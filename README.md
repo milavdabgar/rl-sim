@@ -96,6 +96,10 @@ transitive deps are **not** pip-installed — they come from apt via
 
 - `rlsim/gpu_bootstrap.py` — the LD_PRELOAD re-exec fix.
 - `rlsim/train_pendulum.py` — Milestone 1: PPO on `InvertedPendulum-v5`.
+- `rlsim/train_metaworld_reach.py` — Milestone 4: PPO on Metaworld's
+  `reach-v3`, with per-episode goal resampling (`RandomTaskOnReset` —
+  needed to actually generalize across the task's goal distribution, see
+  RESEARCH-GOAL.md for why).
 - `scripts/run.sh` — convenience launcher (venv + LD_PRELOAD).
 - `scripts/train_maml_watchdog.sh` — launches `pytorch-maml-rl`'s `train.py`
   and kills+reports it if its metrics stop growing for too long (found a
@@ -107,6 +111,10 @@ transitive deps are **not** pip-installed — they come from apt via
   change from upstream is marked in-code with a `PORTED (2026-07-25)` or
   `ADDED (2026-07-25)` comment; full rationale in RESEARCH-GOAL.md. Run with:
   `./scripts/train_maml_watchdog.sh runs/<name> -- --config configs/maml/halfcheetah-vel.yaml --seed 1 --use-cuda`
+- Metaworld (`/home/milav/code/Metaworld`, top-level, not inside this repo)
+  — installed into this venv with a small pin-relaxation patch committed
+  directly in its own git history (not duplicated here). See
+  RESEARCH-GOAL.md for what changed and why.
 - `runs/` — tensorboard logs and saved models per run (gitignored).
 - `RESEARCH-GOAL.md` — status tracker; only records independently verified
   results, not raw script output.

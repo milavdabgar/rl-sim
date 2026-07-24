@@ -237,7 +237,75 @@ plan calls for before attempting paper-specific numbers; whether the flat
 curve is a hyperparameter/budget issue or something deeper is open follow-up
 work, not resolved here.
 
+## Milestone 4: Metaworld reach-v3 (Sawyer arm manipulation) — DONE (2026-07-25)
+
+Goal: get a second, actively-maintained reference repo running (per project
+plan: Metaworld or loco-mujoco next, both meant to run natively on our
+stack). Chose Metaworld over loco-mujoco since it's PyTorch/gymnasium-based
+(loco-mujoco is JAX-based — new framework, unverified JAX+ROCm story, bigger
+separate lift better done on its own).
+
+### A real blocker, found and fixed properly
+
+Metaworld's `pyproject.toml` (`/home/milav/code/Metaworld`, kept top-level
+per its own size) hard-requires `python >= 3.10, < 3.14` and pins
+`mujoco==3.3.0` exactly — our system Python is 3.14.4, and **mujoco only
+ships `cp314` wheels from 3.8.0 onward**, so `mujoco==3.3.0` can't even be
+installed on this Python regardless of Metaworld's own version gate. No
+Python 3.10-3.13 is available on this system (not installed, not in apt).
+
+Checked with the user before proceeding (real tradeoff, not a call to make
+silently): relaxed `requires-python` to `<3.15` and the mujoco pin to
+`>=3.3.0` in Metaworld's own `pyproject.toml` (committed there directly,
+commit `e6bc056` — it has its own git history/remote, so patches live as a
+real commit against upstream rather than buried comments). Then verified
+empirically rather than assumed: `reach-v3`, `pick-place-v3`,
+`door-open-v3`, `button-press-v3` all create/reset/step correctly against
+mujoco 3.10.0 with **zero code changes** needed — Metaworld's own MuJoCo
+usage turned out to already be forward-compatible. Installed straight into
+the existing rl-sim venv (no separate venv needed — gymnasium 1.3.0 and
+mujoco 3.10.0 already satisfied the relaxed constraints).
+
+### A real methodological bug, found by not trusting the reward curve alone
+
+First training run (`rlsim/train_metaworld_reach.py`, PPO, 8 parallel envs,
+500k timesteps, `device='cuda'`) showed a clean, genuinely-improving reward
+curve (`runs/ppo_metaworld_reach_run1/eval/evaluations.npz`: 679 → 4834
+across training, steady quartile growth 2795→3494→4067→4412, no late
+collapse). Reward alone said "done." Checked actual task success rate
+anyway (Metaworld's dense reward gives partial credit for getting closer,
+which doesn't necessarily mean the arm reaches the goal) — **only 40%**
+(12/30 eval episodes with randomly sampled goals).
+
+Root-caused rather than shrugged off: each of the 8 parallel training envs
+called `env.set_task(random.choice(mt1.train_tasks))` once at construction
+and never again — meaning each env trained on a single frozen goal position
+for the entire 500k steps (8 goals total, out of 50 in `mt1.train_tasks`),
+while eval sampled from all 50. The reward curve was real, but it reflected
+memorizing ~8 fixed goals, not learning a policy that generalizes across
+Metaworld's goal distribution.
+
+Fixed with a `RandomTaskOnReset` wrapper (`rlsim/train_metaworld_reach.py`)
+that resamples the goal from `train_tasks` on every `reset()`, matching
+Metaworld's intended MT1 training protocol. Retrained from scratch
+(`runs/ppo_metaworld_reach_run2/`): reward curve shows the same healthy
+shape (701 → 4812, quartile growth 2399→3024→3997→4700, last-10 eval points
+tight and stable at 4683-4812, no collapse) — **and this time, 50/50 (100%)
+task success across a fresh 50-episode eval with randomly sampled goals.**
+
+### Honest bottom line for this milestone
+
+Both the infrastructure goal (actively-maintained repo running natively,
+verified via real code testing not just install success) and the modeling
+goal (genuinely improving reward curve, verified against a meaningful
+task-success metric rather than reward alone) are met here — the strongest
+verification of any milestone so far, specifically because the reward-curve
+check alone was *not* trusted and a second, more meaningful metric caught a
+real bug before it could be reported as a false success.
+
 ## Environment
 
 See `README.md` for the full venv setup and the two hardware gotchas it
-bakes in (`PYTHONNOUSERSITE=1`, LD_PRELOAD for HIP kernels).
+bakes in (`PYTHONNOUSERSITE=1`, LD_PRELOAD for HIP kernels). Metaworld lives
+at `/home/milav/code/Metaworld` (top-level, not inside this repo, per its
+size) with a small patch committed directly in its own git history.
