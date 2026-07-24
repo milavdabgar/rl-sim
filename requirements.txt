@@ -1,0 +1,11 @@
+# Installed into venv/ via `pip install -r requirements.txt`.
+#
+# NOT listed here (deliberately): torch, numpy, cloudpickle, typing-extensions,
+# packaging, pillow, sympy, networkx, filelock, fsspec. These come from the
+# venv's --system-site-packages passthrough to apt packages (python3-torch-rocm
+# and friends) — see README.md for why. Do NOT pip-install torch; that shadows
+# the ROCm build with a CUDA-only one that silently can't see the GPU.
+
+gymnasium[mujoco]==1.3.0
+stable-baselines3==2.9.0
+tensorboard==2.21.0

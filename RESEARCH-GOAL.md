@@ -1,0 +1,243 @@
+# Research goal & status
+
+Sandbox for RL-for-robotics experiments (locomotion, balancing, manipulation,
+control) using MuJoCo/PyBullet, trained on the local AMD GPU. Research
+direction informed by Chelsea Finn/Dorsa Sadigh-style robot learning and
+IISc RBCCPS-style control-theory-aware RL (safe/formal control, legged
+locomotion) — not a literal checklist, a lens for what "done well" looks
+like here (verify stability, don't just chase reward numbers).
+
+This file only records results I've independently checked against the raw
+logged data (tensorboard event files / eval `.npz`), not just a script's
+final printed line. Dates below use IST (system clock).
+
+## Milestone 0: GPU compute verified — DONE (2026-07-24)
+
+Real GPU tensor op (not just `torch.cuda.is_available()`), with the
+LD_PRELOAD fix (`rlsim/gpu_bootstrap.py`):
+
+- Device: `AMD Radeon AI PRO R9700` (gfx1201)
+- torch build: apt `python3-torch-rocm` 2.9.1+debian, confirmed
+  `gfx1201` in `torch.cuda.get_arch_list()`
+- 2048x2048 matmul, seed 42: `sum=-143709.59375`, `mean=-0.0343`,
+  `std=45.268`, ~1.34ms/iter over 50 iterations
+- Reproduced the documented failure mode first (`HIP error: invalid
+  argument` on `x.to('cuda')` without the preload), then confirmed the fix
+  resolves it — so this isn't a coincidental pass.
+
+## Milestone 1: PPO on InvertedPendulum-v5 (MuJoCo-backed) — DONE (2026-07-25)
+
+Run: `runs/ppo_invpend_run1/`, tensorboard: `runs/ppo_invpend_run1_1/`.
+300,000 timesteps, 8 parallel envs (SubprocVecEnv), PPO (`MlpPolicy`),
+`device='cuda'`, seed 0.
+
+**Verified from `runs/ppo_invpend_run1/eval/evaluations.npz`** (10-episode
+mean, deterministic eval, every 2000 steps — parsed directly with numpy, not
+read off console output):
+
+| timestep | mean eval reward |
+|---|---|
+| 2,000   | 22.3  |
+| 22,000  | 94.2  |
+| 42,000  | 107.9 |
+| 62,000  | 167.3 |
+| 82,000  | 510.4 |
+| 92,000  | 1000.0 (max possible — episode length cap) |
+| 302,000 | 1000.0 |
+
+Full-curve checks actually run (not assumed):
+- Every one of the 151 eval points inspected. 15 small early/mid-training
+  dips (normal PPO noise, e.g. 121.1→99.0 at step 34k→36k), **zero** dips
+  after first reaching max reward at step 92,000 — reward stays pinned at
+  exactly 1000.0/1000.0 for the remaining 210,000 steps. This directly
+  addresses the "improves then collapses" instability failure mode: it does
+  not happen here.
+- Cross-checked against the independent `rollout/ep_rew_mean` scalar
+  (training-side, different aggregation than the eval callback) in the
+  tensorboard event file — same story: 7.89 at step 8k rising to 1000.0 by
+  end, no divergence between the two signals.
+- `train/value_loss` dropped from ~13-29 (early) to ~0.001-0.002 (late) as
+  the policy converged; `train/entropy_loss` moved from -1.39 to -0.92
+  (mild exploration reduction, not policy collapse to a degenerate
+  deterministic action).
+
+**Caveat worth keeping**: SB3 warns that PPO with an `MlpPolicy` (small
+network, tiny per-step batches) is "primarily intended to run on CPU" and
+GPU utilization will be poor for this specific task size. This milestone
+was about verifying the GPU path works correctly end-to-end for network
+updates, not about GPU giving a speed advantage on a task this small — that
+tradeoff will matter more once Milestone 2 has bigger networks and/or larger
+rollout batches.
+
+## Milestone 2: harder task (Ant-v5 or double pendulum) — NOT STARTED
+
+Note: Ant-v5 was attempted in a prior, discarded agent session (the one with
+the reward-collapse reliability problems that motivated redoing this project
+from scratch). It has **not** been redone here — don't treat it as done.
+
+## Milestone 3: reproduce tristandeleu/pytorch-maml-rl (MAML-RL) on HalfCheetahVel — DONE, with caveats (2026-07-25)
+
+Goal for this milestone (per project decision): before attempting anything
+from a paper description, prove we can reproduce an existing, known-working
+GitHub repo on this hardware. Target: [tristandeleu/pytorch-maml-rl](https://github.com/tristandeleu/pytorch-maml-rl)
+(commit `21d4ba1`, 2020-08-31), a PyTorch reproduction of Chelsea Finn's
+original MAML-RL (ICML 2017). Cloned into `third_party/pytorch-maml-rl/`,
+kept as close to upstream as possible — every change is marked in-code with
+a `PORTED (2026-07-25)` or `ADDED (2026-07-25)` comment and summarized below.
+
+### What had to change to run at all
+
+This repo predates gymnasium and native MuJoCo bindings entirely (last
+commit 2020, built against old `gym`+`mujoco-py`). None of this was
+optional/stylistic — the old stack (`gym`+`mujoco-py`) does not install on
+Python 3.14, so porting to gymnasium/native `mujoco` was the only path to
+"runs on this machine" at all:
+
+- `gym` → `gymnasium` throughout (registration, wrappers, spaces).
+- `maml_rl/envs/mujoco/{half_cheetah,ant}.py`: rewritten to subclass
+  gymnasium's native-MuJoCo-binding env classes (`self.data`/`self.model`
+  instead of mujoco-py's `self.sim.data`), 5-tuple `step()`
+  (terminated/truncated) instead of the old 4-tuple, explicit
+  `observation_space` re-derivation (base class sizes it from its own
+  default `_get_obs`, which these subclasses override), explicit
+  `EzPickle.__init__` re-calls with each subclass's own actual constructor
+  args (needed for `spawn` to correctly reconstruct these envs in worker
+  processes — the base class's own EzPickle call captured the wrong args).
+  Old rendering code (`viewer_setup`/`render`) dropped — unused by training,
+  depended on the removed mujoco-py viewer API.
+- `maml_rl/envs/utils/sync_vector_env.py`: rewritten as a small standalone
+  class rather than subclassing gymnasium's `SyncVectorEnv`, which now
+  auto-resets sub-envs the moment they're done — incompatible with this
+  codebase's "skip already-done envs, build variable-length episodes"
+  batching scheme.
+- `asyncio.get_event_loop()` no longer auto-creates a loop in the main
+  thread on Python 3.14 — added an explicit `new_event_loop()` fallback.
+- Multiprocessing start method forced to `spawn` (`train.py`). Python's own
+  Linux default moved off `fork`, but more importantly: PyTorch refuses to
+  let a *forked* child touch CUDA/HIP once the *parent* has touched it even
+  once (`torch.cuda.is_available()` counts) — fatal for `--use-cuda` workers
+  under `fork`. `spawn` requires everything crossing the process boundary to
+  be picklable, which is what forced the EzPickle fix above.
+- Several CPU/GPU device-placement bugs in `baseline.py`, `episode.py`,
+  `utils/torch_utils.py` (`torch.arange`/`torch.zeros`/`torch.as_tensor`
+  default to CPU; mixed with GPU-resident tensors once `--use-cuda` was
+  used) — these only ever surface with GPU sampling, exactly why upstream's
+  own README hedges "Using CPU is encouraged."
+- `torch.lstsq` (used in `LinearFeatureBaseline.fit`) was removed from
+  PyTorch; its replacement `torch.linalg.lstsq` requires MAGMA, which this
+  apt ROCm torch build wasn't compiled with. The resulting `RuntimeError`
+  was being silently swallowed by the fit loop's broad `except RuntimeError`
+  (retried 5x against an error that doesn't depend on `reg_coeff`, always
+  ending in a generic "not full-rank" message that masked the real cause).
+  Fixed by switching to `torch.linalg.solve` — actually the mathematically
+  correct tool here too, since `XT_X + reg_coeff*I` is square by
+  construction, and it doesn't need MAGMA.
+- Added `metrics.jsonl` logging to `train.py` — upstream computes
+  `train_returns`/`valid_returns` per batch but never persists them (its own
+  docstring says so); needed this to independently verify a real curve
+  rather than eyeballing the tqdm bar.
+
+### A real stall, found and fixed before trusting any result
+
+First full 500-batch run (`--use-cuda`, 11 spawned workers all doing GPU
+sampling) silently hung solid at batch 67/500 for 50+ minutes — one of the
+11 worker processes pegged at ~95% CPU with zero progress while the other 10
+sat idle, main process CPU time still climbing the whole time (looked
+"running", wasn't). A bounded (150s/728-trial) CPU-only stress test of the
+identical rollout code found zero hangs or NaNs, pointing at GPU
+multi-process contention (11 separate processes each opening their own
+HIP context and hitting the GPU concurrently) rather than an algorithmic
+bug — not something worth chasing at the ROCm driver level for this project.
+
+Fix: split sampler device from meta-learner device
+(`train.py --sampler-cuda`, default off — sampler workers stay CPU-only,
+matching upstream's own "CPU encouraged" guidance and the pendulum
+milestone's SB3 finding that GPU is a net negative for small-model,
+small-batch inference anyway). The actual network update (`MAMLTRPO.step`,
+the real TRPO meta-gradient computation) still runs on `--use-cuda`'s
+device, in the single main process, where GPU use has been stable across
+every run. Required adding `BatchEpisodes.to(device)` since episodes now
+cross a CPU→GPU boundary between worker and meta-learner. Also added
+`scripts/train_maml_watchdog.sh`, which kills the run and reports if
+`metrics.jsonl` stalls for >180s — so a repeat of this can't silently burn
+another hour unnoticed.
+
+### Verified results
+
+Run: `runs/maml_halfcheetah_vel_run2/`, exact upstream config
+(`configs/maml/halfcheetah-vel.yaml`, unmodified): 500 batches,
+meta-batch-size 40, fast-batch-size 20, `fast-lr=0.1`, `max-kl=1e-2`, seed 1.
+All numbers below parsed directly from `metrics.jsonl`, not the tqdm output.
+
+**Fast-adaptation gap (valid_return_mean − train_return_mean)** — the
+core MAML signal (does one gradient step of task-specific adaptation help?):
+consistently **+0.42**, stable across the entire run (mean of first 50
+batches: +0.418; last 50: +0.418). Adaptation is genuinely happening and
+isn't degrading — but this gap itself doesn't grow over the 500 batches,
+i.e. no visible sign that the *meta*-learned initialization is getting
+better at fast-adapting over training.
+
+**Aggregate return level**: does **not** show a clear improving trend over
+500 batches — stays noisy, roughly flat around −100 to −105
+(`valid_return_mean`: mean of first 50 batches −100.39, mean of last 50
+batches −102.06; min −137.35 at batch 102, max −75.14 at batch 197). This is
+reported honestly, not spun — unlike the pendulum milestone's clean
+monotonic climb to a ceiling, this run does not demonstrate visible
+meta-training progress at these exact hyperparameters/500-batch budget. Open
+question for later: is 500 batches simply not enough at this `fast-lr`/
+`max-kl`, does the shipped config target a different number of batches than
+what's in the YAML's `num-batches: 500`, or is there still something to find
+here? Not resolved — flagged honestly rather than glossed over.
+
+**`loss_after` numerical explosions — investigated, not a porting bug**:
+27% of batches (135/500) show `loss_after` many orders of magnitude outside
+a sane range (e.g. `-12386820.0`, `-3.97e+24`, one `-inf`), starting at batch
+135 and continuing to the last batch. Root-caused, not just noted:
+- Confirmed via `git diff` against the pristine upstream clone that every
+  line touched in `maml_trpo.py`, `episode.py`, `baseline.py`,
+  `torch_utils.py` is a device-placement or deprecated-API fix — the actual
+  loss/advantage/GAE/normal-equations math is byte-identical to upstream.
+  This is **not** something introduced by porting.
+- Mechanism: TRPO's line search uses an *unclipped* importance-sampling
+  ratio `exp(log_pi_new(a) - log_pi_old(a))` (see `surrogate_loss` in
+  `maml_trpo.py`). As the policy's action-distribution std narrows with
+  training (normal, expected convergence behavior), the same raw action
+  deviation corresponds to a larger standardized log-probability gap,
+  making the ratio increasingly prone to numerical blowup for outlier
+  trajectories — a known theoretical weakness of vanilla TRPO vs. PPO's
+  clipped objective (PPO exists partly *because* of this). This explains
+  the onset timing (batch ~135, once std has shrunk some) and why it never
+  happens at batch 0.
+- Checked whether this is silently corrupting training, not just assumed
+  benign: compared `valid_return_mean` immediately before vs. after each of
+  the 134 anomalous batches with a following batch. 64 regressed after, 70
+  improved/held — split roughly at chance, and the **mean delta after
+  anomalous batches (+0.054) is not worse than the mean delta across all
+  consecutive batch pairs in the run (−0.003)**. No evidence these
+  numerically-exploded "accepts" are disproportionately harming subsequent
+  performance; the accepted parameter step itself stays KL-bounded regardless
+  of how large the pre-acceptance surrogate-loss number reads.
+- Gap in the code, worth naming: the `line_search_failed` flag I added does
+  **not** catch this — these steps satisfy the literal `improve < 0 and kl <
+  max_kl` acceptance condition, they just do so via an exploded, not a
+  genuine, "improvement" value. Left as-is: fixing it would mean adopting a
+  PPO-style clipped surrogate, which is a real algorithmic change beyond the
+  scope of "faithfully reproduce this specific repo."
+
+### Honest bottom line for this milestone
+
+The infrastructure goal is met: this specific known-working repo now runs
+end-to-end on this hardware, 500 batches, no crashes, no silent hangs (after
+the watchdog fix), real GPU compute verified for the actual network update,
+fast-adaptation demonstrably has a small positive effect throughout. The
+*modeling* goal — a clearly improving meta-training curve — is **not**
+demonstrated by this particular run, and that's reported as-is rather than
+buried. This is now the validated infrastructure baseline the task's own
+plan calls for before attempting paper-specific numbers; whether the flat
+curve is a hyperparameter/budget issue or something deeper is open follow-up
+work, not resolved here.
+
+## Environment
+
+See `README.md` for the full venv setup and the two hardware gotchas it
+bakes in (`PYTHONNOUSERSITE=1`, LD_PRELOAD for HIP kernels).
