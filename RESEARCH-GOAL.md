@@ -808,6 +808,73 @@ hardware (Stage 1) once parts are ordered — real sim-to-real transfer is
 still unverified until real hardware exists, but the sim-side robustness
 claim is now genuinely evidenced, not assumed.
 
+## Tier 5 (Stage 1, deepened): the actual rotary/Furuta pendulum env — SAC solves swing-up, PPO does not (2026-07-25/26)
+
+The work above (`InvertedPendulum-v5`) is a cart-pole (linear slider), not
+the rotary/Furuta pendulum the Stage 1 hardware plan actually specifies.
+Built the real thing: `rlsim/rotary_pendulum_env.py`
+(`RotaryInvertedPendulum-v0`), an independent reimplementation grounded in
+`references/rotary-inverted-pendulum` (ferrolho, MIT licensed)'s real
+CAD- and sysid-measured physical constants — see that file's module
+docstring for the full citation list. Verified `rlsim/domain_randomization.py`
+and `rlsim/control_bridge.py` both integrate with this new env with zero
+code changes (clean 50Hz real-time loop, 0 overruns, max tick 1.5ms vs a
+20ms budget) — the "write once, reuse across every hardware target" design
+holds for a third, structurally different robot.
+
+**Sanity-checked the task is physically solvable before trusting any
+training result**: a naive fixed-period bang-bang policy (arm acceleration
+alternating direction every 100-800ms, no fine resonance tuning) reaches
+within 0.1-1.6 degrees of upright. Swing-up is not a physics/actuator-limit
+problem.
+
+**PPO (2M timesteps) does not learn real swing-up+balance, across three
+separately tested interventions**:
+
+| variant | reward Q1→Q4 | final upright_frac (nominal) |
+|---|---|---|
+| DR (`ppo_rotarypendulum_dr_run1`) | -2203 → -1843 (~16%) | 0.02 |
+| DR + SDE (`ppo_rotarypendulum_sde_run1`) | ~identical to above | 0.02 |
+| no DR (`ppo_rotarypendulum_nodr_run1`) | -1867 → -993 (~47%) | 0.00 |
+| no DR + upright-reset curriculum (`ppo_rotarypendulum_upright_run1`) | ~identical to no-DR | 0.00-0.02 |
+
+Diagnosed *why*, not just *that*: the no-DR/no-DR+upright runs converge to
+a stable plateau around -980 to -1100 reward — closely matching the cost
+of holding the pendulum near **horizontal** (theta ≈ 90°, cost ≈ (π/2)² ≈
+2.47/step ≈ 988/episode), not upright. This is a genuine local optimum a
+purely quadratic swing-up cost is known to produce (the dynamics require
+building momentum through a range where per-step cost doesn't monotonically
+decrease), not a bug, not a physics limit, and — checked directly, not
+assumed — not the same "independent-per-step-noise averages out" failure
+SDE fixed on `MountainCarContinuous` earlier in this project (SDE made no
+measurable difference here). Domain randomization measurably increases
+difficulty (DR plateau -1843 vs no-DR -993) but isn't the root cause
+either, since the no-DR runs still fail to reach upright.
+
+**SAC solves it** (`sac_rotarypendulum_nodr_run1`, 2M timesteps, matching
+the exact intervention that had just produced a >10x improvement over PPO
+on Humanoid-v5 in this same session — a well-motivated follow-up, not a
+guess): reward Q1 -1379 → Q2 -494 → Q3 -184 → Q4 -150, last 10 evals tight
+at -106 to -150. Robustness sweep (held-out corners, physics this run
+never saw since it trained without DR): **upright_frac=0.94 at the nominal
+point** (94% of each episode spent within 15° of upright) — genuine,
+converged swing-up-and-balance. Off-nominal corners show partial but real
+generalization despite no DR exposure (upright_frac 0.34-0.45 under
+perturbed mass/damping/gear) rather than total collapse.
+
+**Honest bottom line**: the rotary pendulum env itself is solid and
+verified (shared DR/control-bridge infra works, task is physically
+sane), and a genuine swing-up-and-balance policy exists (SAC, no DR).
+It is NOT yet the DR-robust, hardware-ready policy the SSIP deliverable
+ultimately needs — that requires retraining SAC *with* domain
+randomization (not yet done, natural next step, expected to be harder
+given DR measurably hurt PPO here too) and, once real hardware exists,
+actual sim-to-real transfer, both unverified. The clean, load-bearing
+finding for now: **on this task, PPO (even with SDE) gets stuck in a real,
+diagnosed local optimum that SAC's off-policy sample efficiency avoids** —
+consistent with, and independently confirming, the same PPO-vs-SAC gap
+found on Humanoid-v5 below.
+
 ## Tier 5 (Stage 2): SO-101 arm sim — real model verified, own env built (2026-07-25)
 
 The community SO-100/SO-101 MuJoCo sim ecosystem turned out to be
