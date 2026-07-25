@@ -635,8 +635,12 @@ API, `rlsim/train_metaworld_reach.py`, generalized with `--task-name`).
   `SubprocVecEnv` workers never saw (they re-import fresh and only run
   what's inside `train_gym_env.py`) — fixed by importing
   `gym_pybullet_drones` inside the trainer itself, not just the calling
-  shell. Full 1M-timestep training launched
-  (`runs/ppo_hover_drone_run1/`), in progress.
+  shell. **DONE, verified** (200 eval points): Q1 120 → Q2 409 → Q3 474 →
+  Q4 474, converging to an extremely tight, stable plateau (474.18-474.20
+  across the last 5 evals, essentially zero variance, max 474.20). Clean
+  convergence, no collapse — first real result in a genuinely different
+  control paradigm (continuous thrust/torque, unstable dynamics) than
+  anything else in this project so far.
 
 ### Tier 5 (Stage 1) — a head start: domain-randomized pendulum — DONE (2026-07-25)
 
