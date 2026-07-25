@@ -23,3 +23,11 @@ gymnasium-robotics==1.4.2
 # `pip install references/gym-pybullet-drones`. Pulls in pybullet, which
 # has no cp314 wheel and builds from source (~a few minutes, needs a C++
 # toolchain — already present here).
+
+# rlsim/so101_env.py needs ONLY plain `mujoco` (already listed above via
+# gymnasium[mujoco]) plus the actual asset file at
+# references/lerobot_mujoco_sim/asset/scene_so101_y.xml (clone that repo,
+# no pip install needed for the env itself). mink/glfw/termcolor/qpsolvers/
+# daqp were pip-installed at one point while investigating that repo's own
+# SimpleEnv/tooling (unused here — see RESEARCH-GOAL.md for why) and can be
+# safely skipped/removed; they are not dependencies of rlsim/so101_env.py.

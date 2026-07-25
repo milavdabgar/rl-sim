@@ -727,6 +727,57 @@ hardware (Stage 1) once parts are ordered — real sim-to-real transfer is
 still unverified until real hardware exists, but the sim-side robustness
 claim is now genuinely evidenced, not assumed.
 
+## Tier 5 (Stage 2): SO-101 arm sim — real model verified, own env built (2026-07-25)
+
+The community SO-100/SO-101 MuJoCo sim ecosystem turned out to be
+fragmented and mostly small/unmaintained (`lachlanhurst/so100-mujoco-sim`:
+33 stars, last pushed 2025-04-23; several 0-1-star forks). Checked whether
+the official `huggingface/lerobot` (26k stars, pushed same day) bundles its
+own MuJoCo sim — it doesn't natively. Landed on
+`EE5108-DigitalTwins/lerobot_mujoco_sim` (recently pushed, vendors the real
+SO-101 hardware model), cloned into `references/`.
+
+**Hit a real, unresolvable-without-sudo blocker in that repo's own
+tooling, not the model itself**: its `mujoco_env.y_env.SimpleEnv` class
+unconditionally creates a GLFW window in `__init__`, even for supposedly
+headless use. Neither of the two standard headless-rendering workarounds
+are available on this machine and neither can be installed without sudo
+(already established this session has no interactive sudo):
+`libosmesa6` isn't installed (`MUJOCO_GL=osmesa` fails at the OpenGL
+binding layer) and `Xvfb` isn't installed either (`MUJOCO_GL=egl` gets
+further but then GLFW itself still hard-fails with "DISPLAY environment
+variable is missing").
+
+Rather than get stuck on that repo's specific tooling, checked whether the
+actual asset (the thing that matters) was usable standalone: loading
+`asset/scene_so101_y.xml` with plain `mujoco.MjModel.from_xml_path()`
+**works correctly** (`nq=34, nv=30, nu=6` — 6 arm actuators + 4 free-
+floating pick-and-place blocks). (One dead end ruled out en route: the
+vendored `third_party/SO-ARM100` copy only contains Onshape CAD-export
+metadata `.part` files, not real mesh geometry — not usable directly,
+unrelated to the osmesa/Xvfb issue.)
+
+Built `rlsim/so101_env.py`: a minimal, standard `gymnasium.MujocoEnv`
+subclass directly on that asset (same pattern as every other custom-env
+integration in this project — Ant barrier-shaping, MAML's ported envs),
+registered as `SO101Reach-v0`. Task: move the gripper to a randomly-placed
+target (a `mocap` body already present in the scene, repositioned each
+episode via `data.mocap_pos` — no XML changes needed). Deliberately the
+simplest first SO-101 result, mirroring how Metaworld's `reach-v3` was
+this project's first manipulation milestone before attempting pick-place.
+Caught and fixed one real bug before training: `MujocoEnv` auto-derives
+`action_space` from `actuator_ctrlrange` directly, but the first version of
+`step()` additionally treated actions as pre-normalized to `[-1,1]` and
+rescaled them again — a double-scaling bug, fixed by removing the
+redundant rescale and using the actuator-range action space directly
+(matching how Ant/HalfCheetah already work in this project).
+
+500k-timestep PPO training run launched
+(`runs/ppo_so101_reach_run1/`) — in progress, no result claimed yet. This
+is genuinely the real SO-101 hardware model (not a placeholder), running
+without any GPU-vendor-specific rendering dependency, ready to reuse the
+domain-randomization wrapper once a first working policy exists.
+
 ## Environment
 
 See `README.md` for the full venv setup and the two hardware gotchas it

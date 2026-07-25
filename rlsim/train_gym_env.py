@@ -35,6 +35,8 @@ try:
 except ImportError:
     pass
 
+import rlsim.so101_env  # noqa: F401,E402
+
 
 def main():
     parser = argparse.ArgumentParser()
