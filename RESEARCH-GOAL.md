@@ -606,8 +606,15 @@ API, `rlsim/train_metaworld_reach.py`, generalized with `--task-name`).
 - **Ant-v5** — already covered by Milestone 6's `baseline` run (vanilla
   PPO, no barrier shaping): recovers to ~950-1080 eval reward by 1M steps.
   Not repeated here.
-- Humanoid-v5 / HumanoidStandup-v5 — not started yet (queued, the
-  deliberately hard tier-2 item).
+- **Humanoid-v5** — DONE, verified (2M-step run, 401 eval points). Genuine
+  but modest improvement, appropriately so given this is a notoriously
+  hard task even at much larger budgets: Q1 297 → Q2 352 → Q3 410 → Q4
+  453, last 5 eval points noisy in the 414-508 range
+  (`runs/ppo_humanoid_run1/`). Real, positive signal — not a saturated
+  solution, and not claimed as one.
+- **HumanoidStandup-v5** — in progress (2M timesteps,
+  `runs/ppo_humanoidstandup_run1/`), the other deliberately-hard tier-2
+  item.
 
 ### Tier 3: manipulation
 
@@ -636,11 +643,29 @@ API, `rlsim/train_metaworld_reach.py`, generalized with `--task-name`).
     "fixed" here — reported as a real result and a candidate for a longer
     training budget or better hyperparameters as follow-up work, not
     papered over.
-  - `pick-place-v3` launched (`runs/ppo_metaworld_pickplace_run1/`), in
-    progress. `button-press-v3` queued next.
-- Dexterous manipulation (Shadow Hand-style) — `gymnasium-robotics`
-  installed (clean dependencies, `mujoco>=2.2.0` satisfied by our existing
-  3.10.0), env selection not started yet — lowest priority in this tier.
+  - **`pick-place-v3`** — same pattern, independently confirmed: reward
+    climbs (Q1 20.8 → Q2 37.4 → Q3 56.9 → Q4 121, noisy — last 5 eval
+    points 24-46, well below the Q4 average, which was pulled up by one
+    486 spike, not a clean convergence) but **actual success is 3.3%
+    (1/30)** on a fresh randomly-sampled-goal eval
+    (`runs/ppo_metaworld_pickplace_run1/`). Consistent with `door-open-v3`:
+    two out of three harder Metaworld tasks tried so far genuinely need
+    more than 500-800k timesteps of vanilla PPO to reliably solve, unlike
+    `reach-v3`'s clean 100%. A real, useful pattern across this tier, not
+    two unrelated one-off misses.
+  - `button-press-v3` launched (`runs/ppo_metaworld_buttonpress_run1/`),
+    in progress — third data point for this pattern.
+- **Dexterous manipulation** (`HandManipulateBlock-v1`, gymnasium-robotics)
+  — Dict observation space (`observation`/`achieved_goal`/`desired_goal`),
+  needed SB3's `MultiInputPolicy` instead of `MlpPolicy` (added as a
+  `--policy` flag to `train_gym_env.py`, along with registering
+  `gymnasium_robotics` inside the trainer for the same reason
+  `gym_pybullet_drones` needed it — `SubprocVecEnv` workers only see
+  registrations that happen inside the reimported module). Sparse -1-per-
+  step-until-success reward (no dense shaping at all) — SB3 tracks
+  `success_rate` natively for this env type. 2M-timestep run launched
+  (`runs/ppo_handblock_run1/`), in progress — genuinely the hardest item
+  in this tier, exactly as flagged; no result yet, not assumed.
 
 ### Tier 4: flight
 
