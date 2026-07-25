@@ -70,9 +70,11 @@ OBS_NOISE_STD = np.array([0.005, 0.005, 0.005, 0.15, 0.15])
 ACTION_LATENCY_RANGE = (0, 2)
 
 
-def make_train_env(seed=None):
+def make_train_env(seed=None, domain_rand=True):
     def _make():
         env = gym.make(ENV_ID)
+        if not domain_rand:
+            return env
         return DomainRandomizationWrapper(
             env,
             mass_range=MASS_RANGE,
@@ -153,20 +155,28 @@ def main():
              "vanilla PPO's independent per-step Gaussian noise struggles "
              "to discover for the same reason it failed on "
              "MountainCarContinuous (see RESEARCH-GOAL.md Tier 1).")
+    parser.add_argument("--no-domain-rand", action="store_true",
+        help="Train on fixed nominal physics (no DR) - isolates whether "
+             "domain randomization itself is confounding swing-up "
+             "learning, vs. the task being hard for vanilla PPO either way.")
     args = parser.parse_args()
 
-    run_name = args.run_name or f"ppo_rotarypendulum_dr_{int(time.time())}"
+    domain_rand = not args.no_domain_rand
+    run_name = args.run_name or (
+        f"ppo_rotarypendulum_{'dr' if domain_rand else 'nodr'}_{int(time.time())}")
 
     assert torch.cuda.is_available(), "GPU not available - check LD_PRELOAD fix"
     device = "cuda"
-    print(f"Using device: {device} ({torch.cuda.get_device_name(0)})")
+    print(f"Using device: {device} ({torch.cuda.get_device_name(0)}), domain_rand={domain_rand}")
 
     train_env = make_vec_env(
-        make_train_env(seed=args.seed),
+        make_train_env(seed=args.seed, domain_rand=domain_rand),
         n_envs=args.n_envs,
         vec_env_cls=SubprocVecEnv,
     )
-    eval_env = make_vec_env(make_train_env(seed=args.seed + 1000), n_envs=1)
+    # Eval always on nominal (non-randomized) physics regardless of
+    # --no-domain-rand, so the two conditions are scored on the same metric.
+    eval_env = make_vec_env(make_train_env(seed=args.seed + 1000, domain_rand=False), n_envs=1)
 
     model = PPO(
         "MlpPolicy",
