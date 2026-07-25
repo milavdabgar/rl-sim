@@ -28,6 +28,13 @@ try:
 except ImportError:
     pass
 
+try:
+    import gymnasium as _gym_for_robotics  # noqa: E402
+    import gymnasium_robotics  # noqa: E402
+    _gym_for_robotics.register_envs(gymnasium_robotics)
+except ImportError:
+    pass
+
 
 def main():
     parser = argparse.ArgumentParser()
@@ -47,6 +54,9 @@ def main():
              "net movement instead of discovering a directed strategy.")
     parser.add_argument("--ent-coef", type=float, default=0.0)
     parser.add_argument("--eval-episodes", type=int, default=10)
+    parser.add_argument("--policy", type=str, default="MlpPolicy",
+        help="MultiInputPolicy for Dict observation spaces (e.g. "
+             "gymnasium-robotics goal-based hand-manipulation envs).")
     args = parser.parse_args()
 
     safe_env_name = args.env_id.replace("/", "_").replace("-", "_").lower()
@@ -65,7 +75,7 @@ def main():
     eval_env = make_vec_env(args.env_id, n_envs=1, seed=args.seed + 1000)
 
     model = PPO(
-        "MlpPolicy",
+        args.policy,
         train_env,
         device=device,
         seed=args.seed,
