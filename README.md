@@ -123,6 +123,29 @@ transitive deps are **not** pip-installed — they come from apt via
   correctly but doesn't transfer its gains across environments for free —
   see RESEARCH-GOAL.md for the full mechanism (reward hacking via joint
   jitter once the shaping term dominates).
+- `assets/so101/` — **tracked** (not gitignored): the MuJoCo asset tree
+  `rlsim/so101_env.py` actually loads at runtime, vendored from
+  `EE5108-DigitalTwins/lerobot_mujoco_sim`'s `asset/` directory. Copied
+  here (rather than left in `references/`, which is gitignored) precisely
+  because it's load-bearing — don't let it silently vanish on a fresh
+  clone. See RESEARCH-GOAL.md's Tier 5/Stage 2 section for the full story
+  (including why that repo's own env wrapper isn't used directly).
+- `references/` — **gitignored**, external read-only clones for
+  investigation, each with its own `.git`. Re-clone as needed:
+  - `barrier_shaping`, `rl-locomotion-cbf`, `APReL` — read for reference
+    only, never executed; see RESEARCH-GOAL.md for what was learned from
+    each (`git clone https://github.com/Safe-RL-IISc/barrier_shaping`,
+    `https://github.com/ansh1113/rl-locomotion-cbf`,
+    `https://github.com/Stanford-ILIAD/APReL`).
+  - `gym-pybullet-drones` — pip-installed into the venv
+    (`pip install references/gym-pybullet-drones`); the installed package
+    is what's actually used at runtime, the clone itself is disposable.
+    Re-clone from `https://github.com/utiasDSL/gym-pybullet-drones` and
+    reinstall if needed.
+  - `lerobot_mujoco_sim` — only needed again if extending past the
+    `assets/so101/` copy already vendored (e.g. its pick-and-place
+    blocks/bin scene, or the tabletop variants). Re-clone from
+    `https://github.com/EE5108-DigitalTwins/lerobot_mujoco_sim`.
 - `runs/` — tensorboard logs and saved models per run (gitignored).
 - `RESEARCH-GOAL.md` — status tracker; only records independently verified
   results, not raw script output.

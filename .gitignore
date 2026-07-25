@@ -3,3 +3,10 @@ runs/
 __pycache__/
 *.pyc
 .mujoco/
+
+# External read-only clones for investigation (barrier_shaping, APReL,
+# rl-locomotion-cbf) and packages installed via `pip install references/X`
+# (gym-pybullet-drones) or asset-vendored elsewhere (lerobot_mujoco_sim ->
+# assets/so101/). Each has its own .git - not meant to be tracked here.
+# See README.md for how to re-clone what each is used for.
+references/

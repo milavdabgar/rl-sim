@@ -1,8 +1,11 @@
 """
 SO-101 arm reaching task (Stage 2 prep) built directly on the MuJoCo model
-from EE5108-DigitalTwins/lerobot_mujoco_sim (references/lerobot_mujoco_sim/,
-asset/scene_so101_y.xml - a fork of jeongeun980906/lerobot-mujoco-tutorial,
-itself vendoring TheRobotStudio/SO-ARM100's real hardware model).
+originally from EE5108-DigitalTwins/lerobot_mujoco_sim (a fork of
+jeongeun980906/lerobot-mujoco-tutorial, itself vendoring
+TheRobotStudio/SO-ARM100's real hardware model). The `asset/` tree from
+that repo is vendored into `assets/so101/` in THIS repo (tracked in git,
+unlike `references/`, which is gitignored) specifically because this file
+depends on it at runtime - see README.md.
 
 Not using that repo's own `mujoco_env.y_env.SimpleEnv` / training pipeline
 directly: SimpleEnv unconditionally initializes a GLFW window even in
@@ -29,9 +32,7 @@ from gymnasium.envs.mujoco.mujoco_env import MujocoEnv
 from gymnasium.spaces import Box
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-SCENE_XML = os.path.join(
-    _HERE, "..", "references", "lerobot_mujoco_sim", "asset", "scene_so101_y.xml"
-)
+SCENE_XML = os.path.join(_HERE, "..", "assets", "so101", "scene_so101_y.xml")
 
 # From references/lerobot_mujoco_sim/asset/scene_so101_y.xml - the 6 arm
 # joints occupy qpos[28:34]/qvel[24:30] (the preceding indices are 4
