@@ -22,8 +22,15 @@ Multi-seed (not single-run anecdotes, per Milav's explicit requirement):
 run this script once per (variant, seed) pair, then aggregate with
 rlsim/eval_ant_ablation.py across seeds.
 
+Generalized (2026-07-25) to take --env-id, so the same script/wrappers
+run the identical ablation on a second task (HalfCheetah-v5 - checked
+directly that its 6 actuators map 1:1 to 6 non-degenerate joint ranges,
+same structure as Ant's 8) to test whether the jitter-reduction finding
+is Ant-specific or generalizes. Defaults to Ant-v5 for backward
+compatibility with the original run commands.
+
 Run: ./scripts/run.sh python -m rlsim.train_ant_barrier_ablation \
-    --variant hard_filter_only --seed 1
+    --variant hard_filter_only --seed 1 [--env-id HalfCheetah-v5]
 """
 
 import argparse
@@ -47,9 +54,9 @@ ENV_ID = "Ant-v5"
 VARIANTS = ["baseline", "soft_bf", "hard_filter_only", "hard_filter_reward"]
 
 
-def make_env(variant):
+def make_env(variant, env_id=ENV_ID):
     def _make():
-        env = gym.make(ENV_ID)
+        env = gym.make(env_id)
         if variant == "soft_bf":
             env = BarrierShapingWrapper(env)
         elif variant == "hard_filter_only":
@@ -63,29 +70,37 @@ def make_env(variant):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--variant", choices=VARIANTS, required=True)
+    parser.add_argument("--env-id", type=str, default=ENV_ID)
     parser.add_argument("--timesteps", type=int, default=1_000_000)
     parser.add_argument("--n-envs", type=int, default=4)
     parser.add_argument("--seed", type=int, required=True)
     parser.add_argument("--run-name", type=str, default=None)
     args = parser.parse_args()
 
-    run_name = args.run_name or f"ppo_ant_ablation_{args.variant}_seed{args.seed}"
+    # Keep Ant's original run-name pattern unchanged (backward compat with
+    # already-committed results); other envs get their own clearly-tagged
+    # pattern rather than a confusing "ant" in a non-Ant run's name.
+    if args.env_id == ENV_ID:
+        run_name = args.run_name or f"ppo_ant_ablation_{args.variant}_seed{args.seed}"
+    else:
+        env_tag = args.env_id.split("-")[0].lower()
+        run_name = args.run_name or f"ppo_{env_tag}_ablation_{args.variant}_seed{args.seed}"
 
     assert torch.cuda.is_available(), "GPU not available - check LD_PRELOAD fix"
     device = "cuda"
     print(f"Using device: {device} ({torch.cuda.get_device_name(0)}), "
-          f"variant={args.variant}, seed={args.seed}")
+          f"env={args.env_id}, variant={args.variant}, seed={args.seed}")
 
     train_env = make_vec_env(
-        make_env(args.variant),
+        make_env(args.variant, env_id=args.env_id),
         n_envs=args.n_envs,
         seed=args.seed,
         vec_env_cls=SubprocVecEnv,
     )
-    # Eval always on plain Ant-v5 task reward - same metric across all 4
+    # Eval always on the plain task reward - same metric across all 4
     # variants, the shaping/filter mechanism must never appear in the
     # number used to compare them.
-    eval_env = make_vec_env(ENV_ID, n_envs=1, seed=args.seed + 1000)
+    eval_env = make_vec_env(args.env_id, n_envs=1, seed=args.seed + 1000)
 
     model = PPO(
         "MlpPolicy",

@@ -3,9 +3,9 @@ Aggregates the soft-reward vs. hard-filter CBF ablation
 (rlsim/train_ant_barrier_ablation.py) across seeds - the actual multi-seed
 statistics Milav asked for, not a single-run anecdote per condition.
 
-For each (variant, seed) run, evaluates the final model on PLAIN Ant-v5
-(same env every variant is scored on, matching train_ant_barrier_ablation.py's
-own eval convention) and reports:
+For each (variant, seed) run, evaluates the final model on the PLAIN task
+env (same env every variant is scored on, matching
+train_ant_barrier_ablation.py's own eval convention) and reports:
   - task reward (real, unshaped locomotion reward)
   - joint_vel_jitter_std - the SAME metric physics_fidelity_check.py used
     to characterize Milestone 6's original finding, so this is directly
@@ -15,7 +15,19 @@ Then aggregates mean +/- std ACROSS SEEDS per variant (not just within-seed
 episode variance) - the statistic that actually answers the research
 question, since a single seed's number could be an outlier either way.
 
-Run: ./scripts/run.sh python -m rlsim.eval_ant_ablation --seeds 0 1 2 3
+Generalized (2026-07-25) to take --env-id for the second-task
+generalization check (HalfCheetah-v5). IMPORTANT fix made at the same
+time: the jitter metric used to hardcode `qvel[6:]` to skip the root
+free-joint's 6 DOFs - correct for Ant-v5's 3D free-floating root, but
+WRONG for HalfCheetah-v5, whose root is a 2D planar joint (only 3 DOFs:
+slide-x, slide-z, hinge). Using qvel[6:] there would have silently
+measured only 3 of HalfCheetah's 6 actuated joints. Fixed by computing the
+actuated-joint DOF addresses directly from the model (same non-degenerate-
+range auto-detect logic barrier_shaping.py/hard_barrier_filter.py already
+use), instead of assuming a fixed root size.
+
+Run: ./scripts/run.sh python -m rlsim.eval_ant_ablation --seeds 0 1 2 3 \
+    [--env-id HalfCheetah-v5]
 """
 
 import argparse
@@ -29,14 +41,21 @@ import numpy as np  # noqa: E402
 import gymnasium as gym  # noqa: E402
 from stable_baselines3 import PPO  # noqa: E402
 
-from rlsim.train_ant_barrier_ablation import VARIANTS  # noqa: E402
-
-ENV_ID = "Ant-v5"
+from rlsim.train_ant_barrier_ablation import ENV_ID, VARIANTS  # noqa: E402
 
 
-def eval_one_run(model_path, n_episodes=20, max_steps=1000):
+def _actuated_dof_adr(model):
+    joint_indices = [
+        i for i in range(model.jnt_range.shape[0])
+        if model.jnt_range[i, 1] > model.jnt_range[i, 0]
+    ]
+    return model.jnt_dofadr[joint_indices]
+
+
+def eval_one_run(model_path, env_id, n_episodes=20, max_steps=1000):
     model = PPO.load(model_path, device="cuda")
-    env = gym.make(ENV_ID)
+    env = gym.make(env_id)
+    dof_adr = _actuated_dof_adr(env.unwrapped.model)
 
     rewards, joint_vel_stds = [], []
     for _ in range(n_episodes):
@@ -49,7 +68,7 @@ def eval_one_run(model_path, n_episodes=20, max_steps=1000):
             action, _ = model.predict(obs, deterministic=True)
             obs, reward, terminated, truncated, info = env.step(action)
             ep_reward += reward
-            qvel_samples.append(env.unwrapped.data.qvel[6:].copy())
+            qvel_samples.append(env.unwrapped.data.qvel[dof_adr].copy())
             done = terminated or truncated
             steps += 1
         rewards.append(ep_reward)
@@ -69,18 +88,27 @@ def eval_one_run(model_path, n_episodes=20, max_steps=1000):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--seeds", type=int, nargs="+", required=True)
+    parser.add_argument("--env-id", type=str, default=ENV_ID)
     parser.add_argument("--n-episodes", type=int, default=20)
-    parser.add_argument("--output", type=str,
-                        default="runs/ant_barrier_ablation_results.json")
+    parser.add_argument("--output", type=str, default=None)
     args = parser.parse_args()
+
+    if args.env_id == ENV_ID:
+        run_prefix = "ppo_ant_ablation"
+        default_output = "runs/ant_barrier_ablation_results.json"
+    else:
+        env_tag = args.env_id.split("-")[0].lower()
+        run_prefix = f"ppo_{env_tag}_ablation"
+        default_output = f"runs/{env_tag}_barrier_ablation_results.json"
+    output = args.output or default_output
 
     all_results = {}
     for variant in VARIANTS:
         per_seed = []
         for seed in args.seeds:
-            model_path = f"runs/ppo_ant_ablation_{variant}_seed{seed}/final_model.zip"
+            model_path = f"runs/{run_prefix}_{variant}_seed{seed}/final_model.zip"
             try:
-                r = eval_one_run(model_path, n_episodes=args.n_episodes)
+                r = eval_one_run(model_path, args.env_id, n_episodes=args.n_episodes)
             except FileNotFoundError:
                 print(f"  [SKIP] {variant} seed={seed}: model not found yet ({model_path})")
                 continue
@@ -106,9 +134,9 @@ def main():
         else:
             all_results[variant] = {"per_seed": [], "n_seeds": 0}
 
-    with open(args.output, "w") as f:
+    with open(output, "w") as f:
         json.dump(all_results, f, indent=2)
-    print(f"\nSaved to {args.output}")
+    print(f"\nSaved to {output}")
 
 
 if __name__ == "__main__":
