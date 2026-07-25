@@ -147,6 +147,12 @@ def main():
     parser.add_argument("--n-envs", type=int, default=8)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--run-name", type=str, default=None)
+    parser.add_argument("--use-sde", action="store_true",
+        help="State-dependent exploration - swing-up requires a 'pumping' "
+             "motion (temporally-correlated action sequences), which "
+             "vanilla PPO's independent per-step Gaussian noise struggles "
+             "to discover for the same reason it failed on "
+             "MountainCarContinuous (see RESEARCH-GOAL.md Tier 1).")
     args = parser.parse_args()
 
     run_name = args.run_name or f"ppo_rotarypendulum_dr_{int(time.time())}"
@@ -174,6 +180,7 @@ def main():
         n_epochs=10,
         learning_rate=3e-4,
         gamma=0.99,
+        use_sde=args.use_sde,
     )
 
     eval_callback = EvalCallback(
