@@ -1125,24 +1125,83 @@ statistics, not single-run anecdotes. Evaluated identically
 this result is directly comparable to Milestone 6's and today's earlier
 finding.
 
-**Provisional, 3 of 4 planned seeds so far** (task reward / joint-vel-jitter-std,
-`rlsim/eval_ant_ablation.py`, 20 eval episodes/point) - not a final
-conclusion yet (one more seed to go), but the pattern is now holding
-robustly across every seed, logged incrementally as instructed:
+**Final, all 4 seeds complete** (`rlsim/eval_ant_ablation.py`, 20 eval
+episodes/point, 16 total training runs at 1M timesteps each):
 
-| variant | reward (mean±std across seeds) | jitter (mean±std across seeds) |
+| variant | reward (mean±std, 4 seeds) | jitter (mean±std, 4 seeds) |
 |---|---|---|
-| baseline | 1579.4 ± 161.1 | 2.602 ± 0.146 |
-| soft_bf | -457.5 ± 125.0 | 6.019 ± 0.632 |
-| hard_filter_only | -762.5 ± 241.5 | 1.768 ± 0.686 |
-| hard_filter_reward | 522.1 ± 341.7 | 1.707 ± 0.292 |
+| baseline | 1714.2 ± 150.2 | 2.659 ± 0.174 |
+| soft_bf | -142.1 ± 587.1 | 5.459 ± 1.100 |
+| hard_filter_only | -697.4 ± 186.5 | 1.643 ± 0.501 |
+| hard_filter_reward | 620.8 ± 330.1 | 1.696 ± 0.308 |
 
-The jitter gap is holding up seed-by-seed, not just in the aggregate:
-soft_bf's per-seed jitter (5.43, 5.73, 6.90) never overlaps either
-hard-filter variant's per-seed jitter (hard_filter_only: 1.25, 1.32, 2.74;
-hard_filter_reward: 1.48, 1.53, 2.12) across all 3 seeds so far - a
-consistent, seed-independent separation, not an artifact of averaging.
-hard_filter_reward's task reward is more seed-variable than the others
-(994.8, 372.9, 198.6 - a declining trend, worth watching in the 4th seed)
-but stays positive throughout. Continuing to the 4th seed before treating
-this as a settled finding.
+Per-seed reward/jitter (the 4th seed is where the story got more
+interesting than the clean 3-seed trend suggested):
+
+| seed | soft_bf reward | soft_bf jitter | hard_filter_only reward | hard_filter_only jitter | hard_filter_reward reward | hard_filter_reward jitter |
+|---|---|---|---|---|---|---|
+| 0 | -449.4 | 5.689 | -608.0 | 2.508 | 1048.0 | 2.221 |
+| 1 | -730.7 | 6.916 | -935.0 | 1.308 | 373.9 | 1.437 |
+| 2 | -212.2 | 5.403 | -801.9 | 1.336 | 233.8 | 1.544 |
+| 3 | **823.8** | **3.829** | -444.7 | 1.420 | 827.4 | 1.581 |
+
+Seed 3 broke the pattern the first 3 seeds suggested: soft_bf achieved
+*positive* reward and its jitter dropped to 3.83 - still above every
+hard-filter seed, but well below its own other 3 seeds (5.4-6.9). Reported
+honestly rather than treated as a discardable outlier: soft reward-shaping
+is **seed-dependent/bimodal** here, not reliably bad - 3 of 4 seeds land
+clearly in the jitter-hacking failure mode, one doesn't. This matches a
+general pattern already known in the reward-shaping literature (checked
+during the literature pass: reward-shaping policies "can converge to
+unwanted behaviors... depending on the seed") - consistent with, though
+not identical to, our specific finding.
+
+**Statistical backing** (Welch's t-test, unequal variance, n=4/condition -
+small-sample caveats apply, but the pattern is consistent):
+
+- **Jitter**: soft_bf (5.46) is significantly higher than baseline (2.66,
+  p=0.020), hard_filter_only (1.64, p=0.0047), and hard_filter_reward
+  (1.70, p=0.0071). hard_filter_only vs. hard_filter_reward jitter: **not**
+  significantly different (p=0.88) - the hard filter suppresses jitter to
+  the same statistically indistinguishable low level whether or not the
+  reward term is also present.
+- **Reward**: all three barrier mechanisms score significantly worse than
+  baseline (p<0.01 in all three comparisons) - none of them improve raw
+  task performance over no mechanism at all in this setup (worth noting:
+  barrier_shaping.py's own docstring records that the upstream paper only
+  validated `use_bf` on Anymal/Arm, not Ant/Humanoid - we're already
+  outside the regime the original authors tested). hard_filter_reward's
+  reward (620.8) is significantly better than hard_filter_only's (-697.4,
+  p=0.0022) - adding the reward term back on top of the hard filter
+  recovers real task performance, a genuine, significant effect. soft_bf
+  vs. hard_filter_reward reward is **not** significant (p=0.11) - despite
+  the large mean gap, soft_bf's own seed-to-seed instability (std=587,
+  driven by the seed-3 outlier) is too large to call this difference real
+  with only 4 seeds.
+
+**Honest answer to the research question**: replacing the soft
+reward-shaping term with a hard, closed-form CBF safety filter
+**significantly and consistently reduces joint-jitter** (p<0.01 in every
+comparison), regardless of whether the same reward term is also applied
+on top - this part of the hypothesis holds up. It does **not** come with
+a statistically demonstrated task-reward advantage over soft shaping
+given soft shaping's own seed instability - the honest claim is "achieves
+much lower jitter at reward parity with soft-shaping's (unstable) mean,"
+not "strictly better on both axes."
+
+**A real, evidenced explanation of *why*, not just *that*** (the ablation
+Milav asked for): the hard filter alone (`hard_filter_only`) suppresses
+jitter to *below even baseline's natural level* (1.64 vs. baseline's 2.66)
+while scoring the worst reward of all four conditions - meaning the
+filter isn't surgically removing only the exploitable jitter, it's
+suppressing more motion than an unconstrained policy naturally uses,
+including motion the policy actually needs for effective locomotion. The
+reward term's job in `hard_filter_reward` isn't to fight the filter's
+jitter-suppression (jitter stays statistically identical to
+`hard_filter_only`, p=0.88) - it's to redirect the policy toward *useful*
+motion within the filter's tighter, jitter-free action set, which is why
+adding it back recovers a large, significant chunk of task reward
+(p=0.0022) without reintroducing any jitter. The hard filter and the soft
+reward term are solving two different problems here - safety/jitter
+suppression and task guidance - and both are needed together to get a
+policy that's both non-exploitative and functional.
