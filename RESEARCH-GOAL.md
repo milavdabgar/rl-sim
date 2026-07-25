@@ -120,11 +120,31 @@ updates, not about GPU giving a speed advantage on a task this small — that
 tradeoff will matter more once Milestone 2 has bigger networks and/or larger
 rollout batches.
 
-## Milestone 2: harder task (Ant-v5 or double pendulum) — NOT STARTED
+## Milestone 2: harder task (Ant-v5 or double pendulum) — SUPERSEDED, both done elsewhere (reconciled 2026-07-25)
 
-Note: Ant-v5 was attempted in a prior, discarded agent session (the one with
-the reward-collapse reliability problems that motivated redoing this project
-from scratch). It has **not** been redone here — don't treat it as done.
+This heading predates the curriculum-tier restructuring and was never
+updated once the work it describes actually happened under a different
+name - flagged by Milav as an apparent gap ("Acrobot NOT STARTED") that
+turned out, on inspection, to already be closed. Reconciled here rather
+than silently left stale a second time:
+
+- **Double pendulum** = Acrobot-v1 (the classic actuated-double-pendulum
+  swing-up task) - **DONE, verified**, see Tier 1 / classic control below
+  (`runs/ppo_acrobot_run1/`, Q1 -148.8 → Q4 -84.0). Re-verified directly
+  (2026-07-25) against the real `evaluations.npz`: last 5 eval means
+  -81.0, -85.2, -78.9, -83.6, -79.0 - matches the documented numbers
+  exactly, not a stale claim.
+- **Ant-v5** = covered by Milestone 6's `baseline` run (vanilla PPO, no
+  barrier shaping) and again by the Phase 2 ablation's own `baseline`
+  condition (4 seeds) - see Milestone 6 and the Phase 2 section below.
+  The prior, discarded session's Ant-v5 attempt (reward-collapse
+  reliability problems) was never redone under this heading specifically,
+  but has been superseded by these two independent, verified, working
+  Ant-v5 results elsewhere in this document.
+
+No new work needed under this heading - kept only as a pointer so a
+future reader (or Milav) doesn't get the same false "not started"
+impression from this file again.
 
 ## Milestone 3: reproduce tristandeleu/pytorch-maml-rl (MAML-RL) on HalfCheetahVel — DONE, with caveats (2026-07-25)
 
