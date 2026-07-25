@@ -237,6 +237,44 @@ plan calls for before attempting paper-specific numbers; whether the flat
 curve is a hyperparameter/budget issue or something deeper is open follow-up
 work, not resolved here.
 
+### Follow-up: is the loss_after explosion actually causing the flat curve? — Ruled out (2026-07-25)
+
+Tested directly rather than left as speculation. Two experiments, both run
+to completion and independently verified from `metrics.jsonl` (not assumed):
+
+**1. Second-seed sanity check** (`runs/maml_halfcheetah_vel_seed2/`, seed=2,
+unclipped, otherwise identical config): confirms the flat curve is
+systematic, not one-seed noise. Quartile means: -101.9, -101.1, -100.4,
+-101.3 — same flat band as seed 1. The loss_after anomaly also reproduces
+(37.2%, 186/500 batches, starting even earlier at batch 76 vs. ~135 for
+seed 1) — both the flatness and the numerical quirk are real, repeatable
+properties of this setup, not a fluke of one run.
+
+**2. Clip the TRPO importance ratio** (PPO-style, `torch.clamp(ratio, 0.8,
+1.2)` in `maml_trpo.py`'s `surrogate_loss` — an explicit **experiment**, not
+a faithfulness-preserving port, marked as such in-code): same seed as the
+original run (seed=1) for a direct comparison.
+
+- Anomaly rate: **0.0%** (0/500 batches). `loss_after` now stays in a sane,
+  bounded range (`-0.0118` to `-0.0000012`) for the entire run — the
+  numerical explosion is completely gone, confirming the clip works exactly
+  as intended.
+- Reward curve: **unchanged**. Quartile means -102.3, -102.8, -102.0,
+  -104.2 — statistically indistinguishable from both the unclipped seed-1
+  and seed-2 runs, still flat. Adaptation gap also unchanged (0.433 → 0.423,
+  same small stable positive value as the unclipped runs).
+
+**Conclusion: the loss_after numerical explosion is ruled out as the cause
+of the flat curve.** It's a real, reproducible, now-well-understood
+numerical artifact of unclipped TRPO (see Milestone 3 above for the
+mechanism), but eliminating it entirely changes nothing about the actual
+training dynamics. The flat curve has some other cause — hyperparameters,
+batch budget, or something more fundamental in the setup. Follow-up:
+checking upstream's own issue tracker for prior reports of this exact
+behavior, and a from-scratch sanity check on 2D point navigation (the
+simplest task from the original MAML paper) to isolate whether the
+MAML/TRPO infrastructure itself is sound.
+
 ## Milestone 4: Metaworld reach-v3 (Sawyer arm manipulation) — DONE (2026-07-25)
 
 Goal: get a second, actively-maintained reference repo running (per project

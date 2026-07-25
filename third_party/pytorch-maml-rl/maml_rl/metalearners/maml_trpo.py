@@ -105,6 +105,14 @@ class MAMLTRPO(GradientBasedMetaLearner):
             log_ratio = (pi.log_prob(valid_episodes.actions)
                          - old_pi.log_prob(valid_episodes.actions))
             ratio = torch.exp(log_ratio)
+            # EXPERIMENT (2026-07-25, not part of the faithful reproduction -
+            # a deliberate deviation to test a specific hypothesis): the
+            # unclipped ratio was observed to explode numerically (up to
+            # 1e+32, one -inf) in ~27% of batches from batch ~135 onward
+            # (see RESEARCH-GOAL.md Milestone 3). Clamping it PPO-style
+            # bounds that blowup at its source; testing whether this changes
+            # the loss-anomaly rate and the (previously flat) reward curve.
+            ratio = torch.clamp(ratio, 1.0 - 0.2, 1.0 + 0.2)
 
             losses = -weighted_mean(ratio * valid_episodes.advantages,
                                     lengths=valid_episodes.lengths)
