@@ -34,6 +34,7 @@ from stable_baselines3.common.vec_env import SubprocVecEnv  # noqa: E402
 # this module fresh and only see registrations that happen inside it.
 try:
     import gym_pybullet_drones  # noqa: F401,E402
+    import rlsim.waypoint_aviary  # noqa: F401,E402
 except ImportError:
     pass
 
