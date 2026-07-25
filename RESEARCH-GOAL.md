@@ -1250,19 +1250,19 @@ already-committed numbers confirmed unaffected). Same 4 conditions, same
 PPO hyperparameters, starting at the same 4-seed depth as Ant's first
 pass before deciding whether to scale further.
 
-**2 of 4 seeds so far**:
+**3 of 4 seeds so far**:
 
-| variant | reward (mean±std, 2 seeds) | jitter (mean±std, 2 seeds) |
+| variant | reward (mean±std, 3 seeds) | jitter (mean±std, 3 seeds) |
 |---|---|---|
-| baseline | 2255.4 ± 632.3 | 10.132 ± 0.052 |
-| soft_bf | 3558.1 ± 106.8 | 8.476 ± 0.527 |
-| hard_filter_only | 1372.5 ± 37.1 | 9.880 ± 0.651 |
-| hard_filter_reward | 3449.2 ± 385.5 | 7.562 ± 0.509 |
+| baseline | 2182.9 ± 916.9 | 10.119 ± 0.210 |
+| soft_bf | 3584.1 ± 144.4 | 8.375 ± 0.484 |
+| hard_filter_only | 1370.5 ± 22.6 | 9.698 ± 0.600 |
+| hard_filter_reward | 3665.9 ± 540.1 | 7.674 ± 0.453 |
 
-**This is holding up as a genuinely different pattern than Ant across 2
+**This is holding up as a genuinely different pattern than Ant across 3
 seeds now, not a replication** - reported honestly rather than forced to
 fit the Ant story. Two concrete differences from Ant, both consistent
-across both seeds so far:
+across all 3 seeds so far:
 
 1. On Ant, ALL THREE barrier mechanisms scored significantly *worse* than
    baseline on reward. On HalfCheetah, soft_bf and hard_filter_reward both
