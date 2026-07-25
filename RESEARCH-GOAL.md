@@ -797,6 +797,37 @@ Stage 2 sim-to-real target once this reach task is joined by something
 closer to real deployment (pick-place, or direct porting to real SO-101
 joint limits/dynamics).
 
+## Tier 5 (Stage 3): quadruped locomotion on the real Unitree Go2 — DONE (2026-07-25)
+
+Per the roadmap's explicit preference: tried the real Go2 model via
+`loco-mujoco` first (already verified working — see Tier 4/reconnaissance
+notes above) rather than falling back to a generic quadruped, and it
+worked without needing the fallback.
+
+`rlsim/train_go2.py`: `loco_mujoco`'s `GymnasiumWrapper("UnitreeGo2")`,
+wrapped in the **same, unchanged** `DomainRandomizationWrapper` built for
+the pendulum (Stage 1) — mass ×[0.8,1.2], damping ×[0.7,1.3], friction
+×[0.7,1.3], gear ×[0.9,1.1], 0.01-std observation noise, resampled every
+episode — genuinely reused across a completely different robot and
+physics backend (MuJoCo native bindings via loco-mujoco vs. gymnasium's
+own MujocoEnv elsewhere), not rebuilt. Trained vanilla locomotion (no
+reward shaping) deliberately, directly informed by the Milestone 6
+barrier_shaping transfer-failure finding: this is the real baseline any
+future shaping experiment on Go2 needs to beat, not an assumed one.
+
+**Verified** (2M-timestep PPO run, 401 eval points,
+`runs/ppo_go2_dr_run1/`, eval always on **plain**, non-randomized physics
+so the number is comparable to a nominal deployment): genuine, strong
+improvement — Q1 88 → Q2 147 → Q3 205 → Q4 323, last 10 eval points
+noisier but clearly higher (287-501, max 696 across the run). Real
+locomotion capability learned despite physics varying every training
+episode. Not yet a full corner-of-the-randomization-range robustness
+sweep like the pendulum's (Stage 1's `robustness_sweep.json` pattern) —
+worth doing as a follow-up before treating this as truly "hardware-ready"
+the way the pendulum's Stage 1 result is, but this is a genuine, working,
+domain-randomized locomotion policy on the actual target hardware's model,
+not a placeholder or a generic-quadruped stand-in.
+
 ## Environment
 
 See `README.md` for the full venv setup and the two hardware gotchas it
