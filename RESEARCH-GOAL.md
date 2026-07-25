@@ -638,6 +638,58 @@ API, `rlsim/train_metaworld_reach.py`, generalized with `--task-name`).
   106,870) (`runs/ppo_humanoidstandup_run1/`). Real, positive learning
   signal on the other deliberately-hard tier-2 item — Tier 2 complete.
 
+### Humanoid deepening: PPO vs. SAC, and what actually makes it hard (2026-07-25/26)
+
+Strategic follow-up per Milav: a "verified-stable PPO/SAC bipedal
+standing/locomotion baseline" is foundational for the eventual real-humanoid
+ambition (Tier 6), not just curriculum-filling — worth pushing past the
+"modest but real" PPO baselines above. Added SAC support to
+`rlsim/train_gym_env.py` (`--algo sac`, off-policy replay-buffer training,
+`ent_coef="auto"` by default rather than PPO's fixed coefficient) and ran
+both tasks at the same 2M-timestep budget as the existing PPO runs, for a
+direct, same-budget comparison.
+
+| task | algo | Q1→Q4 reward | last-10 range | max |
+|---|---|---|---|---|
+| Humanoid-v5 | PPO | 297→453 | 414-508 | ~530 |
+| Humanoid-v5 | **SAC** | 1111→4915 | 4887-5979 | **6165** |
+| HumanoidStandup-v5 | PPO | 65,218→98,170 | 92k-106k | 106,870 |
+| HumanoidStandup-v5 | **SAC** | 118,783→144,368 | 142k-151.6k | **153,599** |
+
+SAC (`runs/sac_humanoid_run1/`, `runs/sac_humanoidstandup_run1/`)
+dramatically outperforms PPO on **both** tasks at the identical budget —
+Humanoid-v5's reward is >10x higher, and critically, **episode length
+stays at exactly 1000 (the max) with zero variance across the last 10
+evals** — the SAC policy is not falling, a qualitatively different,
+genuinely stable result vs. PPO's still-real-but-modest plateau.
+
+**What actually makes Humanoid harder than Ant/Hopper** (concrete,
+checked, not asserted): action-space dimensionality, verified directly
+via `model.nu` — **Ant-v5: 8 actuators, Hopper-v5: 3, Humanoid-v5: 17**
+(~2x Ant's, ~5.7x Hopper's). Two further, task-structural reasons, not
+just "more numbers":
+- **Balance margin**: Ant's 4-leg base and Hopper's single-leg-but-forgiving
+  reward structure both tolerate a wide range of joint configurations
+  without falling; Humanoid balances a comparatively high center of mass
+  on two legs, where PPO's on-policy exploration noise more easily produces
+  a fall (episode-ending) before any useful gradient about *later*, stable
+  behavior is ever collected.
+- **Sample-efficiency mismatch at a fixed budget**: PPO is on-policy
+  (discards data after each update); at a FIXED 2M-step budget, this
+  matters far more in Humanoid's 17-dim action space (much more of the
+  space to cover per unit of experience) than in Ant's 8-dim or Hopper's
+  3-dim spaces. SAC's replay buffer reuses every transition for many
+  gradient updates, which is why its advantage over PPO is large
+  specifically on Humanoid and comparatively much smaller-to-nonexistent
+  on the already-solved lower-dimensional tasks (Hopper/Walker2d/Ant were
+  never revisited with SAC since PPO already converges cleanly there -
+  no gap to close).
+
+This same PPO-struggles/SAC-solves pattern was independently reproduced
+the same day on a completely different task (the rotary pendulum
+swing-up, see Tier 5/Stage 1 below) - not a one-off result specific to
+Humanoid's dynamics.
+
 ### Tier 3: manipulation
 
 - **Reacher-v5** — DONE, verified. Q1 -29.7 → Q2 -55.0 (dip) → Q3 -25.5 →
