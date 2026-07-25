@@ -591,9 +591,10 @@ API, `rlsim/train_metaworld_reach.py`, generalized with `--task-name`).
   Clean, strong improvement: Q1 272 → Q2 319 → Q3 508 → Q4 657, last 5
   eval points tight at 693-702 (max 706) (`runs/ppo_walker2d_run1/`). No
   collapse, converges cleanly.
-- **Hopper-v5** — DONE, verified. Clean, strong improvement: Q1 178 → Q2
-  512 → Q3 819 → Q4 945, last 5 eval points 1170-1587
-  (`runs/ppo_hopper_run1/`, still climbing at the point of writing).
+- **Hopper-v5** — DONE, verified (full 1M-step run, 201 eval points).
+  Clean, strong improvement: Q1 387 → Q2 1042 → Q3 2396 → Q4 2884, last 5
+  eval points 3516-3533 — well past the ~3000 reward level Hopper is
+  generally considered solved at (`runs/ppo_hopper_run1/`). No collapse.
 - **HalfCheetah-v5 (standalone PPO, not the MAML meta-learning wrapper)**
   — in progress at time of writing, trending well: Q1 -0.5 → Q2 4.9 → Q3
   131 → Q4 333 on partial data so far (`runs/ppo_halfcheetah_standalone_run1/`).
