@@ -772,11 +772,19 @@ rescaled them again — a double-scaling bug, fixed by removing the
 redundant rescale and using the actuator-range action space directly
 (matching how Ant/HalfCheetah already work in this project).
 
-500k-timestep PPO training run launched
-(`runs/ppo_so101_reach_run1/`) — in progress, no result claimed yet. This
-is genuinely the real SO-101 hardware model (not a placeholder), running
-without any GPU-vendor-specific rendering dependency, ready to reuse the
-domain-randomization wrapper once a first working policy exists.
+**DONE, verified** (500k-timestep PPO run, 101 eval points,
+`runs/ppo_so101_reach_run1/`): reward curve shows genuine, clean
+convergence — Q1 -22.3 → Q2 -12.7 → Q3 -6.4 → Q4 -3.8, last 10 eval
+points stable in the -1.6 to -5.3 range. Checked actual task success
+rather than trusting the improving reward alone (the Metaworld lesson,
+applied here too): **90% success (27/30)** on a fresh 30-episode eval
+with randomized target positions. This is genuinely the real SO-101
+hardware model (not a placeholder), running without any GPU-vendor-
+specific rendering dependency, and now has a working first policy to
+build on — ready to reuse the domain-randomization wrapper for the actual
+Stage 2 sim-to-real target once this reach task is joined by something
+closer to real deployment (pick-place, or direct porting to real SO-101
+joint limits/dynamics).
 
 ## Environment
 
