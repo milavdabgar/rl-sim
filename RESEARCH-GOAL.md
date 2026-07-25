@@ -11,6 +11,57 @@ This file only records results I've independently checked against the raw
 logged data (tensorboard event files / eval `.npz`), not just a script's
 final printed line. Dates below use IST (system clock).
 
+## Roadmap (source of truth, last updated 2026-07-25)
+
+Strategic direction, agreed with Milav: build broad foundational competency
+across the standard range of RL-for-robotics environments, then specialize
+toward real hardware. Physics-parameter domain randomization and a reusable
+real-time control-loop harness are written once, generically
+(`rlsim/domain_randomization.py`, `rlsim/control_bridge.py`), and reused
+across every hardware-facing target rather than rebuilt per robot.
+
+- **Tier 1 — classic control**: Pendulum (done, Milestone 1). Mountain Car,
+  Acrobot — in progress.
+- **Tier 2 — locomotion, increasing DOF**: Hopper, Walker2d, standalone
+  HalfCheetah (plain PPO/SAC, not the MAML meta-learning wrapper used in
+  Milestone 3), Ant (done via Milestone 6's baseline run), Humanoid,
+  HumanoidStandup (the hard tier-2 item).
+- **Tier 3 — manipulation, increasing dexterity**: Reacher, Pusher, then
+  Metaworld beyond `reach-v3` (Milestone 4) — `pick-place-v3`,
+  `door-open-v3`, `button-press-v3` — then dexterous in-hand manipulation
+  if time allows.
+- **Tier 4 — flight** (a real gap until now despite drones being in original
+  scope): quadcopter attitude/hover control, a genuinely different control
+  paradigm (continuous thrust/torque, unstable dynamics).
+- **Tier 5 — real-hardware targets**, resumed after Tiers 1-4, using
+  everything learned from the broader curriculum:
+  - *Stage 1, pendulum/cart-pole* (₹2,000-15,000): DIY rotary inverted
+    pendulum (e.g. `ferrolho/rotary-inverted-pendulum` design), Arduino/
+    ESP32 + DC motor + AS5600 or rotary encoder. Fastest path to a first
+    real-hardware result — the RL problem is trivial, the value is
+    entirely in exercising the sim-to-real pipeline end to end.
+  - *Stage 2, arm manipulation* (₹15,000-40,000): SO-100/SO-101 (LeRobot
+    ecosystem), MuJoCo sim community-supported
+    (`lachlanhurst/so100-mujoco-sim`, `EE5108-DigitalTwins/lerobot_mujoco_sim`,
+    official NVIDIA SO-101 sim-to-real tutorial). Metaworld's `reach-v3`
+    work is a head start, not a direct transfer (different arm model).
+  - *Stage 3, quadruped locomotion* (~₹250,000, one full SSIP grant):
+    Unitree Go2 — confirmed `loco-mujoco` (already cloned, top-level)
+    supports it natively via `GymnasiumWrapper`/`RLFactory`, verified
+    working. Directly informed by the Milestone 6 transfer-failure finding
+    — verify barrier-shaping-style gains actually transfer to this robot
+    rather than assuming they will.
+  - **Hardware purchases (all three stages) require Milav's explicit
+    go-ahead before any money is spent** — flagged as decisions for him,
+    never bought autonomously.
+- **Tier 6 — frontier stretch work**, ongoing, not time-pressured: humanoid
+  locomotion at the Unitree G1/H1 level of ambition, multi-agent/swarm
+  coordination.
+
+The milestones below predate this roadmap structure (numbered
+chronologically) but their verified results stand as-is; new work is
+tracked under the tiers above going forward.
+
 ## Milestone 0: GPU compute verified — DONE (2026-07-24)
 
 Real GPU tensor op (not just `torch.cuda.is_available()`), with the
