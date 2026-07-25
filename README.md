@@ -115,6 +115,14 @@ transitive deps are **not** pip-installed — they come from apt via
   — installed into this venv with a small pin-relaxation patch committed
   directly in its own git history (not duplicated here). See
   RESEARCH-GOAL.md for what changed and why.
+- `rlsim/barrier_shaping.py` — reimplementation (not a port — upstream is
+  IsaacGym/CUDA-locked) of `Safe-RL-IISc/barrier_shaping`'s (ICRA 2024)
+  CBF-inspired reward-shaping technique, as a generic `gymnasium.Wrapper`.
+  `rlsim/train_ant_barrier_shaping.py` — Milestone 6: A/B comparison on
+  `Ant-v5` (`--variant baseline|bf`). Result: the technique reproduces
+  correctly but doesn't transfer its gains across environments for free —
+  see RESEARCH-GOAL.md for the full mechanism (reward hacking via joint
+  jitter once the shaping term dominates).
 - `runs/` — tensorboard logs and saved models per run (gitignored).
 - `RESEARCH-GOAL.md` — status tracker; only records independently verified
   results, not raw script output.

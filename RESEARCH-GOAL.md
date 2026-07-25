@@ -303,6 +303,89 @@ verification of any milestone so far, specifically because the reward-curve
 check alone was *not* trusted and a second, more meaningful metric caught a
 real bug before it could be reported as a false success.
 
+## Milestone 6: reimplement barrier_shaping's reward-shaping technique on Ant-v5 — DONE, technique correctly reproduced, exposes a real transfer failure (2026-07-25)
+
+`references/rl-locomotion-cbf` (queued after Metaworld) turned out to be a
+non-functional scaffold, not real research code: its `QuadrupedEnv` robot
+is a single jointless box, `_apply_action()` is a literal documented no-op,
+joint observations are hardcoded zeros, and `generate_code.py` is a
+549-line generator templating the whole repo as strings, with a single-
+commit, single-timestamp git history. The README's claimed results (99%
+safety rate, zero falls) could not have come from running this code as it
+exists. Confirmed with the user and skipped rather than sinking more time
+into porting something that can't produce real results — moved straight to
+`references/barrier_shaping` (Safe-RL-IISc, ICRA 2024) instead, per the
+original plan's fallback.
+
+`barrier_shaping` itself is IsaacGym-locked (CUDA-only PhysX pipeline, no
+path on this AMD GPU) — not run, **read**. Found the actual technique in
+`env/anymal.py`'s `compute_anymal_reward` (the `use_bf` config path used
+for Anymal/Arm, notably *not* used in `ant.py`'s own reward there):
+
+- Per-joint barrier function `B(pos) = 1 - exp(β(pos-h)) - exp(β(l-pos))`
+  for joint limits `[l, h]` — ≈1 well inside the limits, collapses near
+  either bound.
+- Its time-derivative `Ḃ(pos, vel) = β·vel·(exp(β(l-pos)) - exp(β(pos-h)))`
+  — positive when velocity points away from whichever bound is closer.
+- Shaping reward `rew_bf = A · Σ_joints(B + Ḃ)`, added to the task reward.
+  This is exactly the standard CBF forward-invariance condition
+  `Ḃ + α·B ≥ 0` (α folded into using the same gain `A` on both terms),
+  used as a **soft reward signal** the policy learns from rather than a
+  hard QP safety filter applied at inference time — the contrast with
+  `rl-locomotion-cbf`'s (non-functional) safety-filter framing is exactly
+  the point of this paper. Upstream's own gains: `A=0.1269`, `β=11`.
+
+Reimplemented as a generic `gymnasium.Wrapper`
+(`rlsim/barrier_shaping.py`, `BarrierShapingWrapper`) that auto-detects
+actuated joint limits from `model.jnt_range` (skipping the free/root
+joint) and adds the shaping term to any MuJoCo env's reward — applied to
+`Ant-v5` since it's a legged robot with real joint limits, unlike the
+paper's own Ant config which doesn't use this technique. Trained two PPO
+runs, same seed/hyperparameters, 1M timesteps each, differing only in
+whether `BarrierShapingWrapper` wraps the training env (`eval_env` always
+scores on **plain** Ant-v5 reward for both, so the comparison is apples-
+to-apples on the actual task):
+
+| | `mean first 25%` | `second 25%` | `third 25%` | `last 25%` | last-10 eval range |
+|---|---|---|---|---|---|
+| baseline | 611 | 203 | 393 | **827** | 792 – 1098 |
+| bf-shaped | 933 | 244 | **-34** | **-86** | **-157 – -50** |
+
+**Both curves dip mid-training (a known Ant/PPO pattern — early alive-bonus
+reward before the policy learns to move, then a rocky learning phase)**;
+the baseline recovers cleanly, the bf-shaped run does not — it keeps
+declining into consistently negative *actual task* reward through the
+back half of training, even though its raw training-side reward (task +
+`rew_bf`, what PPO actually optimizes) climbs to ~2000 by the end
+(`rollout/ep_rew_mean`, tensorboard) vs. baseline's ~360-395. Investigated
+why rather than just reporting the number:
+
+- Theoretical max of the `B` term alone (all 8 joints perfectly centered,
+  zero velocity) is `A × 8 ≈ 1.02`. Actual per-step `rew_bf` from the
+  trained bf policy spikes to 20-180+ repeatedly — an order of magnitude
+  beyond what `B` alone could ever contribute, meaning the `Ḃ` (velocity-
+  direction) term is what's dominating.
+- Checked the trained bf policy's actual actions: 2 of 8 action dimensions
+  show `std ≈ 1.0` (near the full `[-1,1]` range) with **16 sign changes
+  in 50 steps** — high-frequency jitter, not a walking gait. This is a
+  reward hack: `Ḃ` rewards "velocity pointing away from whichever bound is
+  closer" every single step, which rapid oscillation near a joint's limits
+  can farm continuously regardless of whether it produces forward motion,
+  since it doesn't require ever completing a real gait cycle.
+
+**Honest conclusion**: the *technique itself* is correctly reproduced — the
+formula matches upstream exactly (verified by direct code reading, not
+assumption), and it behaves exactly as designed on a per-step basis. What
+this reimplementation actually demonstrates is a **transfer failure**: the
+gains (`A=0.1269`, `β=11`) were tuned by the original authors for ANYmal's
+specific joint configuration and reward scale. Naively carrying those same
+constants over to Ant-v5, without re-tuning `A`/`β` relative to Ant's own
+task-reward magnitude, lets the shaping term dominate the total reward and
+teaches the policy to farm `Ḃ` via joint jitter instead of learning to
+walk — a real, mechanistically-understood failure mode, not a bug in the
+reimplementation, and a genuinely useful finding about why reward-shaping
+gains don't transfer across environments for free.
+
 ## Environment
 
 See `README.md` for the full venv setup and the two hardware gotchas it
