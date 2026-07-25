@@ -898,9 +898,49 @@ channels the larger one); `ACTION_LATENCY_RANGE = (0, 2)` added; friction
 range widened to (0.5, 1.25) and gear to (0.8, 1.2) to match the new
 literature-grounded defaults.
 
-*(Retrain launched as `runs/ppo_invpend_dr_realistic_run1/` —
-results to be added here once the run completes and is verified against
-real eval/robustness-sweep data, per standing rule.)*
+**Verified** (300k-timestep PPO run, `runs/ppo_invpend_dr_realistic_run1/`):
+training eval curve stayed noisy throughout (mean_reward oscillating
+708-908 with std 270-480 near the end) — unlike the original (pre-realistic)
+run, which converged to a clean, stable 1000. This was a real signal worth
+chasing, not glossed over.
+
+The training script's own `robustness_sweep()` (via `fixed_params_env()`)
+showed a perfect 1000/1000 at every physics corner — identical to the
+original run — but checking the code confirmed **this sweep never applies
+observation noise or action latency at all**; `fixed_params_env()` only
+mutates mass/damping/friction/gear. So that unchanged result is not
+evidence the realistic additions are harmless — it's testing exactly the
+same thing the original run already passed, and says nothing new.
+
+Built `rlsim/eval_pendulum_noise_latency.py` to isolate noise/latency from
+physics (nominal physics held fixed, only noise on/off and one of 3 fixed
+latency values varied per point, 20 episodes each — not the training
+range's random resampling, so each point is a clean single condition):
+
+| noise | latency (steps) | reward mean | std | min | max |
+|---|---|---|---|---|---|
+| off | 0 | 1000.0 | 0.0 | 1000.0 | 1000.0 |
+| off | 1 | 1000.0 | 0.0 | 1000.0 | 1000.0 |
+| off | 2 | 1000.0 | 0.0 | 1000.0 | 1000.0 |
+| on | 0 | 1000.0 | 0.0 | 1000.0 | 1000.0 |
+| on | 1 | 1000.0 | 0.0 | 1000.0 | 1000.0 |
+| **on** | **2** | **57.7** | **30.8** | **10.0** | **104.0** |
+
+A real, reproducible failure mode: neither sensor noise alone nor 2-step
+action latency alone degrades the policy at all, but **the combination**
+collapses performance by ~95%. Re-checked across 3 additional RNG seeds
+(mean 44.2, 57.9, 43.5 — all badly degraded, not a one-off unlucky
+episode) — this is genuine, not sampling noise. It also explains the
+noisy training-eval curve above: the eval env used the same randomized
+wrapper, so noise+latency=2 episodes occurred throughout training and
+dragged the mean down the whole time, exactly consistent with what's
+found here. **Honest bottom line**: the more realistic domain
+randomization didn't just fail to break anything (as the physics-only
+sweep falsely suggested) — it surfaced a real combined-failure-mode
+vulnerability that the original, less realistic setup could never have
+exposed, since it never modeled latency or per-channel noise at all. This
+is exactly the kind of gap a "more realistic simulation" pass exists to
+find before real hardware does.
 
 ### Go2 retrained with realistic per-channel noise + latency
 
