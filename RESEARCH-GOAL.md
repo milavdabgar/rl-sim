@@ -596,10 +596,11 @@ API, `rlsim/train_metaworld_reach.py`, generalized with `--task-name`).
   eval points 3516-3533 — well past the ~3000 reward level Hopper is
   generally considered solved at (`runs/ppo_hopper_run1/`). No collapse.
 - **HalfCheetah-v5 (standalone PPO, not the MAML meta-learning wrapper)**
-  — in progress at time of writing, trending well: Q1 -0.5 → Q2 4.9 → Q3
-  131 → Q4 333 on partial data so far (`runs/ppo_halfcheetah_standalone_run1/`).
-  Worth the explicit contrast: Milestone 3 only ever trained HalfCheetah
-  through MAML's meta-learning wrapper (`HalfCheetahVel-v2`, a different,
+  — DONE, verified (full 1M-step run, 201 eval points). Clean, strong
+  improvement: Q1 174 → Q2 605 → Q3 860 → Q4 1155, last 5 eval points
+  1199-1260 (`runs/ppo_halfcheetah_standalone_run1/`). No collapse. Worth
+  the explicit contrast: Milestone 3 only ever trained HalfCheetah through
+  MAML's meta-learning wrapper (`HalfCheetahVel-v2`, a different,
   velocity-tracking reward); this is the first plain single-task PPO pass
   on the standard `HalfCheetah-v5` forward-locomotion reward.
 - **Ant-v5** — already covered by Milestone 6's `baseline` run (vanilla
