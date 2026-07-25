@@ -196,8 +196,22 @@ class RotaryInvertedPendulumEnv(gym.Env):
 
     metadata = {"render_modes": [], "render_fps": CONTROL_FREQ_HZ}
 
-    def __init__(self, render_mode=None):
+    def __init__(self, render_mode=None, upright_reset_frac=0.0):
+        """
+        upright_reset_frac : fraction of episodes that start near upright
+            instead of hanging (default 0.0 - legacy hanging-only, matches
+            the module docstring's design). With hanging-only resets, the
+            balance/catch skill only ever receives gradient after a
+            successful swing-up - the cited reference project documents
+            hitting exactly this brittleness with vanilla on-policy
+            training and fixes it the same way: mixing in near-upright
+            starts so balance is learnable directly, decoupled from
+            swing-up. Not the default because it changes what the trained
+            policy actually demonstrates (balance-from-near-upright vs.
+            full swing-up-from-hang) - opt-in per training run.
+        """
         self.render_mode = render_mode
+        self.upright_reset_frac = upright_reset_frac
         xml = build_mjcf()
         self.model = mujoco.MjModel.from_xml_string(xml)
         self.data = mujoco.MjData(self.model)
@@ -239,11 +253,17 @@ class RotaryInvertedPendulumEnv(gym.Env):
         super().reset(seed=seed)
         mujoco.mj_resetData(self.model, self.data)
 
-        # Hang down (qpos=0) plus a small noise, matching real rig startup
-        # (the pendulum settles near-but-not-exactly straight down, per
-        # the cited reference's own DR_THETA_BIAS_MAX_RAD rationale).
         rng = self.np_random if hasattr(self, "np_random") else self.np_random_seeded
-        self.data.qpos[self._pendulum_qpos_adr] = rng.uniform(-0.05, 0.05)
+        if self.upright_reset_frac > 0.0 and rng.uniform() < self.upright_reset_frac:
+            # Near upright (qpos=pi) - trains the balance/catch skill
+            # directly, decoupled from swing-up (see __init__ docstring).
+            self.data.qpos[self._pendulum_qpos_adr] = math.pi + rng.uniform(-0.2, 0.2)
+        else:
+            # Hang down (qpos=0) plus a small noise, matching real rig
+            # startup (the pendulum settles near-but-not-exactly straight
+            # down, per the cited reference's own DR_THETA_BIAS_MAX_RAD
+            # rationale).
+            self.data.qpos[self._pendulum_qpos_adr] = rng.uniform(-0.05, 0.05)
         self.data.qpos[self._motor_qpos_adr] = 0.0
         self.data.qvel[:] = 0.0
 

@@ -70,9 +70,9 @@ OBS_NOISE_STD = np.array([0.005, 0.005, 0.005, 0.15, 0.15])
 ACTION_LATENCY_RANGE = (0, 2)
 
 
-def make_train_env(seed=None, domain_rand=True):
+def make_train_env(seed=None, domain_rand=True, upright_reset_frac=0.0):
     def _make():
-        env = gym.make(ENV_ID)
+        env = gym.make(ENV_ID, upright_reset_frac=upright_reset_frac)
         if not domain_rand:
             return env
         return DomainRandomizationWrapper(
@@ -159,6 +159,13 @@ def main():
         help="Train on fixed nominal physics (no DR) - isolates whether "
              "domain randomization itself is confounding swing-up "
              "learning, vs. the task being hard for vanilla PPO either way.")
+    parser.add_argument("--upright-reset-frac", type=float, default=0.0,
+        help="Fraction of TRAINING episodes that start near upright "
+             "instead of hanging - trains the balance skill directly, "
+             "decoupled from swing-up (see rotary_pendulum_env.py). "
+             "The eval env always starts from hanging regardless, so "
+             "best-model selection still scores the full swing-up+balance "
+             "task even when this is > 0.")
     args = parser.parse_args()
 
     domain_rand = not args.no_domain_rand
@@ -167,16 +174,21 @@ def main():
 
     assert torch.cuda.is_available(), "GPU not available - check LD_PRELOAD fix"
     device = "cuda"
-    print(f"Using device: {device} ({torch.cuda.get_device_name(0)}), domain_rand={domain_rand}")
+    print(f"Using device: {device} ({torch.cuda.get_device_name(0)}), domain_rand={domain_rand}, "
+          f"upright_reset_frac={args.upright_reset_frac}")
 
     train_env = make_vec_env(
-        make_train_env(seed=args.seed, domain_rand=domain_rand),
+        make_train_env(seed=args.seed, domain_rand=domain_rand,
+                        upright_reset_frac=args.upright_reset_frac),
         n_envs=args.n_envs,
         vec_env_cls=SubprocVecEnv,
     )
-    # Eval always on nominal (non-randomized) physics regardless of
-    # --no-domain-rand, so the two conditions are scored on the same metric.
-    eval_env = make_vec_env(make_train_env(seed=args.seed + 1000, domain_rand=False), n_envs=1)
+    # Eval always on nominal (non-randomized) physics AND hanging-only
+    # start regardless of training config, so the metric always reflects
+    # the full swing-up+balance task, not an easier decoupled one.
+    eval_env = make_vec_env(
+        make_train_env(seed=args.seed + 1000, domain_rand=False, upright_reset_frac=0.0),
+        n_envs=1)
 
     model = PPO(
         "MlpPolicy",
