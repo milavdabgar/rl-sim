@@ -730,6 +730,54 @@ API, `rlsim/train_metaworld_reach.py`, generalized with `--task-name`).
   control paradigm (continuous thrust/torque, unstable dynamics) than
   anything else in this project so far.
 
+- **Quadcopter waypoint tracking** (2026-07-25/26, deepening Tier 4 for
+  the planned SSIP drone project): `hover-aviary-v0` only ever holds one
+  fixed setpoint - not representative of what a real drone project needs
+  (sequential navigation). Built `rlsim/waypoint_aviary.py`
+  (`WaypointAviary`, extending the same `BaseRLAviary` base class
+  `HoverAviary` itself subclasses): visit 4 corners of a 0.5m x 0.5m
+  square at 1m altitude in order, real `ActionType.RPM` control (raw
+  per-motor commands - the policy has full responsibility for attitude
+  stabilization, same as the hover result, not a simplification specific
+  to this task).
+
+  **PPO, 1M timesteps, 201 eval points** (`runs/ppo_waypoint_drone_run1/`):
+  reward genuinely improves, Q1 95.4 → Q2 731.8 → Q3 1131.5 → Q4 1174.1,
+  last 10 evals tight at 976-1191.
+
+  **Checked actual task success rather than trusting the reward curve**
+  (this project's standing rule, following the Metaworld/HandManipulateBlock
+  precedent) - fresh 30-episode eval with randomized seeds: **0/30 (0%)
+  complete all 4 waypoints** at the designed 0.15m completion tolerance.
+  Not reported as a flat failure, though - dug into *why*, and the honest
+  picture is meaningfully different from the Metaworld/HandManipulateBlock
+  cases:
+  - Every single episode (30/30) passes at least the first waypoint - the
+    `waypoint_idx` reached distribution is [0, 3, 9, 18] (episodes stuck at
+    idx 0/1/2/3 respectively) - **zero** episodes fail to make any
+    progress at all, and 18/30 (60%) make it all the way to attempting
+    the final leg.
+  - Of those 18, the minimum distance ever achieved to the final waypoint
+    is 0.174-0.307m (mean 0.248m) - **consistently just outside** the
+    0.15m tolerance, not wildly off.
+  - Recomputed success rate at looser (not retrained, purely a
+    post-hoc evaluation-threshold check) tolerances: 3.3% at 0.18m, 3.3%
+    at 0.20m, 40.0% at 0.25m, **90.0% at 0.30m**.
+
+  **Honest characterization**: this is a real, substantial navigation
+  capability (the policy reliably flies the whole 4-corner path and gets
+  within ~17-31cm of each corner) that a strict 0.15m completion
+  threshold reports as a flat 0% - a genuinely different failure mode from
+  Metaworld's door-open/pick-place (where the policy never approached
+  real task completion at all). Whether the right fix is a longer training
+  budget, a looser real-world-appropriate tolerance (0.15m is tight even
+  for real hardware GPS/vision-based waypoint following), or reward
+  shaping that doesn't flatten out near the target (the quartic
+  `max(0, 2 - dist^4)` term is nearly saturated by ~0.3m, giving weak
+  gradient to close the last few cm) is not resolved here - flagged as
+  concrete follow-up, not silently fixed by loosening the threshold after
+  the fact.
+
 ### Tier 5 (Stage 1) — a head start: domain-randomized pendulum — DONE (2026-07-25)
 
 Started before the curriculum-first reprioritization landed; stands as
