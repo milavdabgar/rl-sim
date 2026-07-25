@@ -1234,3 +1234,42 @@ adding it back recovers a large, significant chunk of task reward
 reward term are solving two different problems here - safety/jitter
 suppression and task guidance - and both are needed together to get a
 policy that's both non-exploitative and functional.
+
+### Generalization check: does the same pattern hold on HalfCheetah-v5? (2026-07-25, in progress)
+
+Per Milav's explicit prioritization: generalization evidence across a
+second task is worth more toward publication-strength than tightening
+Ant's confidence interval further, and is cheaper to obtain than jumping
+straight to Humanoid. `rlsim/train_ant_barrier_ablation.py` and
+`rlsim/eval_ant_ablation.py` generalized to take `--env-id` (see their
+git history for the full change, including a real bug caught while
+generalizing: the jitter metric's `qvel[6:]` root-skip was correct for
+Ant's 6-DOF free-floating root but silently wrong for HalfCheetah's 3-DOF
+planar root - fixed before running anything on HalfCheetah, Ant's
+already-committed numbers confirmed unaffected). Same 4 conditions, same
+PPO hyperparameters, starting at the same 4-seed depth as Ant's first
+pass before deciding whether to scale further.
+
+**Seed 0 only so far** (more seeds in progress):
+
+| variant | reward | jitter |
+|---|---|---|
+| baseline | 1628.0 | 10.184 |
+| soft_bf | 3570.9 | 8.997 |
+| hard_filter_only | 1363.2 | 9.252 |
+| hard_filter_reward | 3812.2 | 8.052 |
+
+**Honestly, this looks like a different pattern than Ant, not a
+replication** - reported as a single-seed observation, not a conclusion.
+On Ant, soft_bf's jitter was clearly *higher* than baseline's (5.46 vs.
+2.66) - the jitter-hacking signature. On HalfCheetah's first seed, soft_bf's
+jitter (8.997) is actually *lower* than baseline's (10.184), the opposite
+direction. A plausible (untested) hypothesis: HalfCheetah's task reward
+itself rewards fast forward running, which inherently requires
+high-frequency leg-cycling motion - baseline's own "natural" jitter is
+already high (10.18) because effective locomotion on this task looks
+different from Ant's gait, so the raw `joint_vel_jitter_std` metric may
+not cleanly separate "exploitative" jitter from "legitimate fast-running"
+jitter here the way it did on Ant. Not concluding anything from n=1 -
+continuing through all 4 seeds before treating this as a real
+generalization result (positive, negative, or something else entirely).
