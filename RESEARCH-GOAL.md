@@ -269,11 +269,77 @@ of the flat curve.** It's a real, reproducible, now-well-understood
 numerical artifact of unclipped TRPO (see Milestone 3 above for the
 mechanism), but eliminating it entirely changes nothing about the actual
 training dynamics. The flat curve has some other cause — hyperparameters,
-batch budget, or something more fundamental in the setup. Follow-up:
-checking upstream's own issue tracker for prior reports of this exact
-behavior, and a from-scratch sanity check on 2D point navigation (the
-simplest task from the original MAML paper) to isolate whether the
-MAML/TRPO infrastructure itself is sound.
+batch budget, or something more fundamental in the setup.
+
+### Follow-up: upstream issue tracker + 2D navigation infrastructure sanity check (2026-07-25)
+
+**1. Checked `tristandeleu/pytorch-maml-rl`'s own issue tracker (`gh issue
+list`, then read the relevant ones in full)** — this is a known,
+independently-reported issue, not something specific to our port:
+
+- **Issue #61** (still open): another user reports `train_returns` and
+  `valid_returns` nearly equal (difference always below 1) specifically on
+  **halfcheetah-vel and halfcheetah-dir**, tried `fast-lr` in
+  {0.1, 0.01, 0.001, 10} and 1000 batches — nothing fixed it. Directly
+  matches our finding (adaptation gap ~0.42, flat curve), independently.
+- **Issue #57** — the repo author (tristandeleu) responds directly:
+  *"The code did change significantly between the version we used in the
+  paper and the current version (the paper was written on a very early
+  version of the code, which probably got lost in the many refactoring we
+  did even prior to open-sourcing the code) ... I don't know if the
+  results should still hold with this version (I thought they would)."*
+  This is about bandit tasks specifically, but it's a direct admission
+  that the current public code's fidelity to the paper's actual reported
+  numbers is uncertain, project-wide.
+- **Issue #66** — multiple independent users (three, across different
+  years) hit the exact same "stuck at 0%, waiting on valid_futures"
+  multiprocessing hang we diagnosed and fixed ourselves (different root
+  cause on our end — GPU multi-process contention rather than the asyncio/
+  fork issue — but the same *class* of "this repo's async plumbing hangs
+  and nobody's fixed it upstream" problem).
+- **Issue #72** — another user independently found and worked around the
+  same `torch.lstsq` removal we hit, with a very similar fix.
+- **Issue #45** (worth the caveat) — the author says HalfCheetahVel and
+  AntGoal "work well" in his experience, contrasting with AntVel. This
+  doesn't contradict #61 directly since "works well" isn't defined against
+  the same metric we and #61 are reporting (absolute reward trend /
+  train-valid gap) — flagged as a nuance, not a resolution.
+
+**2. Sanity-checked the MAML/TRPO infrastructure itself on 2D point
+navigation** (`configs/maml/2d-navigation.yaml`, the simplest task from the
+original paper) — needed a small port first: `maml_rl/envs/navigation.py`
+still imported legacy `gym` (skipped earlier since HalfCheetahVel didn't
+need it). Ported the same way as everything else (`gym`→`gymnasium`,
+4-tuple→5-tuple step/reset); it's a small, self-contained, non-MuJoCo file,
+verified working standalone before running the full 500-batch job.
+
+Result, parsed from `metrics.jsonl` (`runs/maml_2dnav_run1/`):
+
+- **The absolute reward curve is flat here too**: -140.5 across every
+  quartile and every 50-batch rolling window, min -151.4, max -128.5 — no
+  visible trend across 500 batches, the same pattern as halfcheetah-vel.
+- **But the fast-adaptation gap is large and meaningful**: +22.7 (first 50
+  batches) vs. +22.5 (last 50 batches) — one gradient step of task-specific
+  adaptation produces a big, real, stable improvement from train to valid
+  return. This is qualitatively different from halfcheetah-vel's ~0.42 gap
+  and directly answers the diagnostic question: **inner-loop fast
+  adaptation genuinely works** in this MAML/TRPO implementation — it's not
+  a broken mechanism. 0.0% loss_after anomalies here too (consistent with
+  already having ruled that out as the flat-curve's cause).
+
+**Conclusion**: the flat *absolute* reward curve is a real, reproducible
+property that shows up across at least two very different tasks
+(HalfCheetahVel and 2D navigation) in this specific, publicly-released
+implementation — independently corroborated by another user's report on
+GitHub, and indirectly acknowledged by the repo's own author as a possible
+consequence of refactoring that happened before open-sourcing. The
+MAML/TRPO *mechanics* are confirmed sound (adaptation demonstrably works,
+sometimes strongly). What doesn't happen, at least at these hyperparameters
+and this training budget, is the *meta*-level curve (getting better at fast-
+adapting *over the course of* meta-training) showing visible improvement.
+This is now a well-evidenced, appropriately-scoped conclusion rather than
+an open question — not something to keep chasing further without a new,
+specific hypothesis.
 
 ## Milestone 4: Metaworld reach-v3 (Sawyer arm manipulation) — DONE (2026-07-25)
 

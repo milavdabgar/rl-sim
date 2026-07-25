@@ -1,8 +1,8 @@
 import numpy as np
-import gym
+import gymnasium as gym
 
-from gym import spaces
-from gym.utils import seeding
+from gymnasium import spaces
+from gymnasium.utils import seeding
 
 
 class Navigation2DEnv(gym.Env):
@@ -47,9 +47,13 @@ class Navigation2DEnv(gym.Env):
         self._task = task
         self._goal = task['goal']
 
-    def reset(self, env=True):
+    def reset(self, *, seed=None, options=None, env=True):
+        # PORTED (2026-07-25): gymnasium reset() takes seed/options kwargs
+        # and returns (obs, info) instead of just obs.
+        if seed is not None:
+            self.seed(seed)
         self._state = np.zeros(2, dtype=np.float32)
-        return self._state
+        return self._state, {}
 
     def step(self, action):
         action = np.clip(action, -0.1, 0.1)
@@ -59,6 +63,11 @@ class Navigation2DEnv(gym.Env):
         x = self._state[0] - self._goal[0]
         y = self._state[1] - self._goal[1]
         reward = -np.sqrt(x ** 2 + y ** 2)
-        done = ((np.abs(x) < 0.01) and (np.abs(y) < 0.01))
+        # PORTED (2026-07-25): 5-tuple (terminated, truncated) instead of the
+        # old 4-tuple `done` - reaching the goal is a real termination, the
+        # episode-length truncation is handled externally by the TimeLimit
+        # wrapper gymnasium.make() applies from this env's registered
+        # max_episode_steps=100 (envs/__init__.py).
+        terminated = ((np.abs(x) < 0.01) and (np.abs(y) < 0.01))
 
-        return self._state, reward, done, {'task': self._task}
+        return self._state, reward, terminated, False, {'task': self._task}
