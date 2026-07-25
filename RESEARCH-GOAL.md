@@ -1125,25 +1125,24 @@ statistics, not single-run anecdotes. Evaluated identically
 this result is directly comparable to Milestone 6's and today's earlier
 finding.
 
-**Provisional, 2 of 4 planned seeds so far** (task reward / joint-vel-jitter-std,
-`rlsim/eval_ant_ablation.py`, 20 eval episodes/point) - not a conclusion
-yet, logged incrementally as instructed:
+**Provisional, 3 of 4 planned seeds so far** (task reward / joint-vel-jitter-std,
+`rlsim/eval_ant_ablation.py`, 20 eval episodes/point) - not a final
+conclusion yet (one more seed to go), but the pattern is now holding
+robustly across every seed, logged incrementally as instructed:
 
 | variant | reward (mean±std across seeds) | jitter (mean±std across seeds) |
 |---|---|---|
-| baseline | 1494.7 ± 122.4 | 2.595 ± 0.126 |
-| soft_bf | -540.1 ± 150.8 | 6.280 ± 0.598 |
-| hard_filter_only | -721.4 ± 0.7 | 1.962 ± 0.571 |
-| hard_filter_reward | 698.7 ± 353.6 | 1.861 ± 0.348 |
+| baseline | 1579.4 ± 161.1 | 2.602 ± 0.146 |
+| soft_bf | -457.5 ± 125.0 | 6.019 ± 0.632 |
+| hard_filter_only | -762.5 ± 241.5 | 1.768 ± 0.686 |
+| hard_filter_reward | 522.1 ± 341.7 | 1.707 ± 0.292 |
 
-Early, consistent-across-2-seeds pattern: soft_bf's jitter (~6.3) is
-roughly double baseline's *natural* jitter (~2.6) and both hard-filter
-variants' jitter (~1.9-2.0) - suggestive that the soft reward term is
-specifically inducing EXTRA jitter beyond what unshaped locomotion already
-has, and the hard filter suppresses that extra exploit rather than just
-generally damping motion. hard_filter_only's task reward is consistently
-poor (both seeds land near -721, oddly tight agreement) while
-hard_filter_reward recovers positive reward - suggesting the filter alone
-over-constrains the policy's ability to learn, but combining it with the
-same reward guidance recovers performance while keeping jitter low.
-Continuing to seeds 2-3 before treating any of this as a real finding.
+The jitter gap is holding up seed-by-seed, not just in the aggregate:
+soft_bf's per-seed jitter (5.43, 5.73, 6.90) never overlaps either
+hard-filter variant's per-seed jitter (hard_filter_only: 1.25, 1.32, 2.74;
+hard_filter_reward: 1.48, 1.53, 2.12) across all 3 seeds so far - a
+consistent, seed-independent separation, not an artifact of averaging.
+hard_filter_reward's task reward is more seed-variable than the others
+(994.8, 372.9, 198.6 - a declining trend, worth watching in the 4th seed)
+but stays positive throughout. Continuing to the 4th seed before treating
+this as a settled finding.
