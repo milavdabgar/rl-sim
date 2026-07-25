@@ -676,9 +676,20 @@ API, `rlsim/train_metaworld_reach.py`, generalized with `--task-name`).
   `gym_pybullet_drones` needed it — `SubprocVecEnv` workers only see
   registrations that happen inside the reimported module). Sparse -1-per-
   step-until-success reward (no dense shaping at all) — SB3 tracks
-  `success_rate` natively for this env type. 2M-timestep run launched
-  (`runs/ppo_handblock_run1/`), in progress — genuinely the hardest item
-  in this tier, exactly as flagged; no result yet, not assumed.
+  `success_rate` natively for this env type. **Run completed
+  (`runs/ppo_handblock_run1/`) — did not learn at all.** `mean_reward`
+  sat at exactly -100 (the -1-per-step floor for a 100-step episode) and
+  `success_rate` at exactly 0.0 for the *entire* 2M-timestep run — every
+  single logged value, not a late plateau after some early progress.
+  Reported honestly as a real, unsurprising result rather than omitted:
+  vanilla PPO with no dense reward shaping essentially never stumbles
+  into a full in-hand block reorientation by chance in a 20-DOF action
+  space, which is exactly the scenario Hindsight Experience Replay (HER)
+  was designed for — this env's own sparse reward is a known hard case
+  for on-policy methods without it. Genuinely the hardest item in this
+  tier, exactly as flagged going in; follow-up (HER, or switching to one
+  of this same package's dense-reward variants) is future work, not
+  attempted here given this tier's explicit "if time allows" priority.
 
 ### Tier 4: flight
 
