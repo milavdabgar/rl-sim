@@ -1,0 +1,212 @@
+"""
+Stage 1 (SSIP hardware roadmap): PPO on the rotary inverted pendulum
+(RotaryInvertedPendulum-v0, rlsim/rotary_pendulum_env.py), domain-
+randomized with THIS project's own generic wrapper
+(rlsim/domain_randomization.py) rather than the cited reference's bespoke
+DR/transport-delay machinery - per the roadmap's "write once, reuse across
+every hardware target" plan, same pattern as the cart-pole pendulum
+(train_pendulum_dr.py) and Go2 (train_go2.py) tracks.
+
+DR ranges grounded in the cited reference's own real, measured values
+where available (see rotary_pendulum_env.py's module docstring for
+citations), mapped onto this wrapper's simpler multiplicative-scaling
+model:
+  - damping_range=(0.5, 2.0): their DR_PENDULUM_FRICTION_MULT_RANGE,
+    applied here to dof_damping (this env's pendulum-joint viscous
+    friction).
+  - mass_range=(0.9, 1.1): their DR_PENDULUM_MASS_FRAC (+/-10%, narrowed
+    from +/-20% once CAD/sysid agreement confirmed low mass uncertainty).
+  - gear_range=(0.75, 1.25): approximates their
+    DR_MOTOR_ACCEL_RANGE_RAD_S2=(110,190) around a nominal 150
+    (110/150=0.73, 190/150=1.27) - motor "authority" variability.
+  - friction_range left at (1.0, 1.0) (a no-op): this env has no active
+    contacts (contype/conaffinity=0 throughout), so geom_friction never
+    enters the dynamics - randomizing it would be inert, not "harmless
+    conservatism," so it's honestly left untouched rather than dressed up
+    as doing something.
+  - obs_noise_std per-channel: position-like channels (motor_pos, sin,
+    cos) get their real DR_OBS_NOISE_STD_POS_RAD (~0.005 rad); velocity-
+    like channels (motor_vel, pendulum_vel) get their real
+    DR_OBS_NOISE_STD_VEL_RAD_S (~0.15 rad/s) - REAL measured hardware
+    noise, not a literature estimate like every other DR default in this
+    project so far.
+  - action_latency_range=(0, 2) control steps (at 50Hz, 2 steps = 40ms) -
+    approximates their real measured ~30ms transport delay (they model it
+    as a first-order lag; this project's wrapper only supports discrete-
+    step delay, an honest simplification, not a hidden one).
+
+Run: ./scripts/run.sh python -m rlsim.train_rotary_pendulum
+"""
+
+import argparse
+import itertools
+import json
+import time
+
+from rlsim.gpu_bootstrap import ensure_gpu_preload
+
+ensure_gpu_preload()  # must happen before `import torch`
+
+import gymnasium as gym  # noqa: E402
+import numpy as np  # noqa: E402
+import torch  # noqa: E402
+from stable_baselines3 import PPO  # noqa: E402
+from stable_baselines3.common.callbacks import EvalCallback  # noqa: E402
+from stable_baselines3.common.env_util import make_vec_env  # noqa: E402
+from stable_baselines3.common.vec_env import SubprocVecEnv  # noqa: E402
+
+import rlsim.rotary_pendulum_env  # noqa: F401,E402 - registers RotaryInvertedPendulum-v0
+from rlsim.domain_randomization import DomainRandomizationWrapper, fixed_params_env  # noqa: E402
+
+ENV_ID = "RotaryInvertedPendulum-v0"
+
+MASS_RANGE = (0.9, 1.1)
+DAMPING_RANGE = (0.5, 2.0)
+FRICTION_RANGE = (1.0, 1.0)  # inert - see module docstring
+GEAR_RANGE = (0.75, 1.25)
+
+# obs = [motor_pos, sin(theta), cos(theta), motor_vel, pendulum_vel]
+OBS_NOISE_STD = np.array([0.005, 0.005, 0.005, 0.15, 0.15])
+ACTION_LATENCY_RANGE = (0, 2)
+
+
+def make_train_env(seed=None):
+    def _make():
+        env = gym.make(ENV_ID)
+        return DomainRandomizationWrapper(
+            env,
+            mass_range=MASS_RANGE,
+            damping_range=DAMPING_RANGE,
+            friction_range=FRICTION_RANGE,
+            gear_range=GEAR_RANGE,
+            obs_noise_std=OBS_NOISE_STD,
+            action_latency_range=ACTION_LATENCY_RANGE,
+            seed=seed,
+        )
+    return _make
+
+
+def robustness_sweep(model, n_episodes=10):
+    """Same held-out-corner pattern as every other track's sweep - fixed
+    (not resampled) physics-parameter points, including the corners of the
+    randomization range, not just the nominal case.
+    """
+    levels = {
+        "mass": [MASS_RANGE[0], 1.0, MASS_RANGE[1]],
+        "damping": [DAMPING_RANGE[0], 1.0, DAMPING_RANGE[1]],
+        "gear": [GEAR_RANGE[0], 1.0, GEAR_RANGE[1]],
+    }
+    points = [
+        {"mass": levels["mass"][0], "damping": levels["damping"][0], "gear": levels["gear"][0]},
+        {"mass": levels["mass"][1], "damping": levels["damping"][1], "gear": levels["gear"][1]},
+        {"mass": levels["mass"][2], "damping": levels["damping"][2], "gear": levels["gear"][2]},
+        {"mass": levels["mass"][0], "damping": levels["damping"][2], "gear": levels["gear"][0]},
+        {"mass": levels["mass"][2], "damping": levels["damping"][0], "gear": levels["gear"][2]},
+    ]
+
+    results = []
+    for point in points:
+        env = gym.make(ENV_ID)
+        env = fixed_params_env(
+            env,
+            mass_scale=point["mass"],
+            damping_scale=point["damping"],
+            gear_scale=point["gear"],
+        )
+        rewards, upright_fracs = [], []
+        for _ in range(n_episodes):
+            obs, info = env.reset()
+            done = False
+            ep_reward = 0.0
+            n_upright = 0
+            n_steps = 0
+            while not done:
+                action, _ = model.predict(obs, deterministic=True)
+                obs, reward, terminated, truncated, info = env.step(action)
+                ep_reward += reward
+                n_upright += int(info["upright"])
+                n_steps += 1
+                done = terminated or truncated
+            rewards.append(ep_reward)
+            upright_fracs.append(n_upright / n_steps)
+        env.close()
+        results.append({
+            "point": point,
+            "mean": float(np.mean(rewards)),
+            "std": float(np.std(rewards)),
+            "min": float(np.min(rewards)),
+            "max": float(np.max(rewards)),
+            "upright_frac_mean": float(np.mean(upright_fracs)),
+        })
+    return results
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--timesteps", type=int, default=1_000_000)
+    parser.add_argument("--n-envs", type=int, default=8)
+    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--run-name", type=str, default=None)
+    args = parser.parse_args()
+
+    run_name = args.run_name or f"ppo_rotarypendulum_dr_{int(time.time())}"
+
+    assert torch.cuda.is_available(), "GPU not available - check LD_PRELOAD fix"
+    device = "cuda"
+    print(f"Using device: {device} ({torch.cuda.get_device_name(0)})")
+
+    train_env = make_vec_env(
+        make_train_env(seed=args.seed),
+        n_envs=args.n_envs,
+        vec_env_cls=SubprocVecEnv,
+    )
+    eval_env = make_vec_env(make_train_env(seed=args.seed + 1000), n_envs=1)
+
+    model = PPO(
+        "MlpPolicy",
+        train_env,
+        device=device,
+        seed=args.seed,
+        verbose=1,
+        tensorboard_log="runs/",
+        n_steps=1024,
+        batch_size=256,
+        n_epochs=10,
+        learning_rate=3e-4,
+        gamma=0.99,
+    )
+
+    eval_callback = EvalCallback(
+        eval_env,
+        best_model_save_path=f"runs/{run_name}/best_model",
+        log_path=f"runs/{run_name}/eval",
+        eval_freq=max(5000 // args.n_envs, 1),
+        n_eval_episodes=10,
+        deterministic=True,
+    )
+
+    model.learn(
+        total_timesteps=args.timesteps,
+        callback=eval_callback,
+        tb_log_name=run_name,
+        progress_bar=False,
+    )
+
+    model.save(f"runs/{run_name}/final_model")
+    train_env.close()
+    eval_env.close()
+
+    print("Running robustness sweep across held-out physics parameter corners...")
+    sweep_results = robustness_sweep(model)
+    for r in sweep_results:
+        print(f"  {r['point']}: mean={r['mean']:.1f} std={r['std']:.1f} "
+              f"min={r['min']:.1f} max={r['max']:.1f} upright_frac={r['upright_frac_mean']:.2f}")
+
+    with open(f"runs/{run_name}/robustness_sweep.json", "w") as f:
+        json.dump(sweep_results, f, indent=2)
+
+    print(f"Done. Logs in runs/{run_name}/, robustness_sweep.json alongside final_model.zip.")
+
+
+if __name__ == "__main__":
+    main()
