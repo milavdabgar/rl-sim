@@ -587,9 +587,10 @@ API, `rlsim/train_metaworld_reach.py`, generalized with `--task-name`).
 
 ### Tier 2: locomotion
 
-- **Walker2d-v5** — DONE, verified. Q1 263 → Q2 280 → Q3 263 → Q4 350, last
-  5 eval points 384-396 (`runs/ppo_walker2d_run1/`). Genuine, if noisy,
-  improvement — stable at the end, no collapse.
+- **Walker2d-v5** — DONE, verified (full 1M-step run, 201 eval points).
+  Clean, strong improvement: Q1 272 → Q2 319 → Q3 508 → Q4 657, last 5
+  eval points tight at 693-702 (max 706) (`runs/ppo_walker2d_run1/`). No
+  collapse, converges cleanly.
 - **Hopper-v5** — DONE, verified. Clean, strong improvement: Q1 178 → Q2
   512 → Q3 819 → Q4 945, last 5 eval points 1170-1587
   (`runs/ppo_hopper_run1/`, still climbing at the point of writing).
