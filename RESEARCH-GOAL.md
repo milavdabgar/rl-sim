@@ -953,8 +953,42 @@ velocity(6) + 12 joint velocities get the larger ~0.2 noise; the remaining
 inspecting real reset output) get an intermediate 0.05. Same
 `ACTION_LATENCY_RANGE = (0, 2)` added as the pendulum.
 
-*(Retrain launched as `runs/ppo_go2_dr_realistic_run1/` — results to be
-added here once the run completes and is verified, per standing rule.)*
+**Verified** (2M-timestep PPO run, 401 eval points, `runs/ppo_go2_dr_realistic_run1/`):
+learns real locomotion (Q1 84 → Q2 141 → Q3 158 → Q4 187, max 379 across
+the run) but plateaus noticeably lower than the original, less realistic
+run (Q4 187 vs. 323, max 379 vs. 696) — the added noise/latency genuinely
+makes the task harder, as expected, not a regression to fix.
+
+Physics-corner sweep (`go2_robustness_sweep.py`, same physics-only limitation
+as the pendulum's — no corner catastrophically fails, means 115-461 across
+the 5 held-out corners) re-run against this model. Since that sweep is
+physics-only (confirmed the same way as the pendulum's — `make_env(domain_rand=False)`
+never applies noise/latency), built `rlsim/eval_go2_noise_latency.py`
+(same isolation pattern as the pendulum's) to check noise/latency
+specifically: nominal physics, noise on/off × latency ∈{0,1,2}, 15
+episodes/point.
+
+| noise | latency | reward mean | std | min | max |
+|---|---|---|---|---|---|
+| off | 0 | 236.9 | 236.9 | 49.9 | 995.4 |
+| off | 1 | 178.0 | 71.2 | 55.7 | 296.3 |
+| off | 2 | 192.9 | 160.1 | 70.3 | 739.5 |
+| on | 0 | 189.2 | 130.8 | 34.8 | 435.7 |
+| on | 1 | 312.6 | 141.9 | 48.6 | 613.9 |
+| on | 2 | 150.6 | 84.8 | 71.0 | 392.6 |
+
+**Genuinely different result from the pendulum, checked the same way**:
+no single noise/latency combination collapses Go2's performance the way
+noise+latency=2 collapsed the pendulum's (1000→~50, a ~95% drop). Every
+Go2 condition stays in the same broad, noisy 150-310 mean range —
+re-confirmed at noise+latency=2 (the pendulum's worst point) across 2
+more seeds (140.8, 247.2 — same range, not a hidden collapse). Honest
+reading: Go2's baseline locomotion is already noisy/high-variance at
+every physics corner (established in the earlier robustness sweep), so a
+similar-magnitude vulnerability would be harder to see against that
+backdrop than it was against the pendulum's previously-perfect
+zero-variance baseline — this doesn't rule out a real weak point, but no
+evidence of one at the granularity tested here.
 
 ### Control bridge wired into a real eval pipeline (2026-07-25)
 
