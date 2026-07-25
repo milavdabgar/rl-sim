@@ -1125,5 +1125,25 @@ statistics, not single-run anecdotes. Evaluated identically
 this result is directly comparable to Milestone 6's and today's earlier
 finding.
 
-*(Results to be added here once the multi-seed runs complete and are
-verified against real data, per standing rule.)*
+**Provisional, 2 of 4 planned seeds so far** (task reward / joint-vel-jitter-std,
+`rlsim/eval_ant_ablation.py`, 20 eval episodes/point) - not a conclusion
+yet, logged incrementally as instructed:
+
+| variant | reward (mean±std across seeds) | jitter (mean±std across seeds) |
+|---|---|---|
+| baseline | 1494.7 ± 122.4 | 2.595 ± 0.126 |
+| soft_bf | -540.1 ± 150.8 | 6.280 ± 0.598 |
+| hard_filter_only | -721.4 ± 0.7 | 1.962 ± 0.571 |
+| hard_filter_reward | 698.7 ± 353.6 | 1.861 ± 0.348 |
+
+Early, consistent-across-2-seeds pattern: soft_bf's jitter (~6.3) is
+roughly double baseline's *natural* jitter (~2.6) and both hard-filter
+variants' jitter (~1.9-2.0) - suggestive that the soft reward term is
+specifically inducing EXTRA jitter beyond what unshaped locomotion already
+has, and the hard filter suppresses that extra exploit rather than just
+generally damping motion. hard_filter_only's task reward is consistently
+poor (both seeds land near -721, oddly tight agreement) while
+hard_filter_reward recovers positive reward - suggesting the filter alone
+over-constrains the policy's ability to learn, but combining it with the
+same reward guidance recovers performance while keeping jitter low.
+Continuing to seeds 2-3 before treating any of this as a real finding.
