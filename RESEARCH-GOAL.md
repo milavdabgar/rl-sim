@@ -1059,3 +1059,71 @@ See `README.md` for the full venv setup and the two hardware gotchas it
 bakes in (`PYTHONNOUSERSITE=1`, LD_PRELOAD for HIP kernels). Metaworld lives
 at `/home/milav/code/Metaworld` (top-level, not inside this repo, per its
 size) with a small patch committed directly in its own git history.
+
+## Phase 2 (2026-07-25, in progress): CBF hard-filter vs. soft-reward-shaping ablation
+
+After finishing the realistic-simulation pass above, Milav's next
+direction: move from curriculum breadth to a real research question -
+specific, falsifiable, literature-checked, multi-seed, with a controlled
+ablation isolating *why*, not just *that*.
+
+**Literature check** (done before any implementation, per standing
+instruction): independently verified two papers Milav's own research
+briefing surfaced. **CBF-RL: Safety Filtering Reinforcement Learning in
+Training with Control Barrier Functions** (Yang, Werner, de Sa, Ames;
+[arXiv:2510.14959](https://arxiv.org/abs/2510.14959), Oct 2025, Caltech) -
+confirmed real, validated on Unitree G1, proposes a hard closed-form
+discrete-time CBF safety filter specifically to avoid the failure modes
+naive soft reward-shaping has. The original `barrier_shaping` paper
+(Nilaksh et al., Kolathaya/Jagtap's group,
+[arXiv:2403.01410](https://arxiv.org/abs/2403.01410), ICRA 2024) confirmed
+as the same group Milav named as a target research area - its abstract
+reports only positive results, no discussion of the jitter-exploit found
+in Milestone 6. A general literature search for "barrier function reward
+shaping joint jitter exploit" found no existing documentation of this
+specific failure mode - genuinely appears open, not already solved.
+`lzyang2000/cbf-rl-navigation-demo` (their own demo code) checked via the
+GitHub API: real, 7 stars, has the exact
+train_naive/train_reward_only/train_filter_only/train_cbf ablation
+structure described, and - checked directly, not assumed - is **not**
+IsaacGym-locked (unlike the earlier dead-end `rl-locomotion-cbf` scaffold);
+it's plain PyTorch+gymnasium+`rsl_rl`+`qpth`, but on a simple 2D
+point-navigation task, not a legged robot - so only the *technique* is
+reused here, adapted to our own Ant-v5 joint-limit barrier, not their code.
+
+**Question**: does replacing `barrier_shaping.py`'s soft reward-shaping
+term with a hard, closed-form discrete-time CBF safety filter - on the
+*same* barrier function, the *same* Ant-v5 task - eliminate or reduce the
+joint-jitter reward-hacking from Milestone 6, under matched training
+conditions?
+
+**Implementation**: `rlsim/hard_barrier_filter.py`'s `HardBarrierFilterWrapper`
+adapts CBF-RL's own closed-form velocity-space projection (their Eq. 20-21:
+project the policy's action onto the CBF-safe halfspace, minimal
+correction, not a QP) to our torque-actuated joints. Since Ant has no
+off-the-shelf reduced-order velocity control interface (CBF-RL's own
+method assumes one, hand-designed per robot), this measures the *real*
+local sensitivity of each constrained joint's acceleration to its own
+ctrl entry via `mujoco.mj_forward` (a genuine read-only one-step dynamics
+evaluation - "same as mj_step but do not integrate in time", verified via
+its own docstring) rather than assuming an idealized decoupled linear
+model. Smoke tested: near-zero commanded torque triggers rare, small
+corrections (mean correction norm 0.014 over 100 steps); a deliberately
+aggressive limit-pushing action triggers frequent corrections (30/50
+steps) - behaves like a real hard constraint, not a rubber stamp that
+never engages.
+
+**Design**: 4 conditions (`rlsim/train_ant_barrier_ablation.py`), same PPO
+hyperparameters, matching the demo repo's own ablation split - baseline
+(no mechanism), soft_bf (Milestone 6's original reward-shaping),
+hard_filter_only (new hard filter, no reward term), hard_filter_reward
+(hard filter + the same soft reward term together, CBF-RL's "cbf"
+condition). 4 seeds per condition (16 runs total) for real cross-seed
+statistics, not single-run anecdotes. Evaluated identically
+(`rlsim/eval_ant_ablation.py`) on task reward and the same
+`joint_vel_jitter_std` metric from today's physics-fidelity check, so
+this result is directly comparable to Milestone 6's and today's earlier
+finding.
+
+*(Results to be added here once the multi-seed runs complete and are
+verified against real data, per standing rule.)*
