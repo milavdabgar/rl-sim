@@ -34,6 +34,21 @@ import gymnasium as gym
 import numpy as np
 
 
+def barrier_terms(pos, vel, l, h, beta):
+    """B, Bdot, and dB/dq (== Bdot/vel, needed by the hard-filter variant
+    in hard_barrier_filter.py) for the same smooth per-joint barrier used
+    throughout this module. Factored out so the soft (reward-shaping) and
+    hard (action-filtering) variants share one definition - they must be
+    testing the exact same barrier, not two subtly different ones.
+    """
+    exp_pos_minus_h = np.exp(beta * (pos - h))
+    exp_l_minus_pos = np.exp(beta * (l - pos))
+    B = 1.0 - (exp_pos_minus_h + exp_l_minus_pos)
+    dBdq = beta * (exp_l_minus_pos - exp_pos_minus_h)
+    Bdot = vel * dBdq
+    return B, Bdot, dBdq
+
+
 class BarrierShapingWrapper(gym.Wrapper):
     def __init__(self, env, A=0.1269, beta=11.0, joint_indices=None):
         super().__init__(env)
@@ -64,13 +79,7 @@ class BarrierShapingWrapper(gym.Wrapper):
         data = self.env.unwrapped.data
         pos = data.qpos[self.qpos_adr]
         vel = data.qvel[self.qvel_adr]
-
-        exp_pos_minus_h = np.exp(self.beta * (pos - self.h))
-        exp_l_minus_pos = np.exp(self.beta * (self.l - pos))
-
-        B = 1.0 - (exp_pos_minus_h + exp_l_minus_pos)
-        Bdot = self.beta * vel * (exp_l_minus_pos - exp_pos_minus_h)
-
+        B, Bdot, _ = barrier_terms(pos, vel, self.l, self.h, self.beta)
         return self.A * float(np.sum(B + Bdot))
 
     def step(self, action):
