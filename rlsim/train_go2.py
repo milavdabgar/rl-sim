@@ -21,6 +21,7 @@ from rlsim.gpu_bootstrap import ensure_gpu_preload
 
 ensure_gpu_preload()  # must happen before `import torch`
 
+import numpy as np  # noqa: E402
 import torch  # noqa: E402
 from stable_baselines3 import PPO  # noqa: E402
 from stable_baselines3.common.callbacks import EvalCallback  # noqa: E402
@@ -28,6 +29,33 @@ from stable_baselines3.common.env_util import make_vec_env  # noqa: E402
 from stable_baselines3.common.vec_env import SubprocVecEnv  # noqa: E402
 
 from rlsim.domain_randomization import DomainRandomizationWrapper
+
+# UnitreeGo2's 38-dim obs (verified 2026-07-25 via a direct reset() call:
+# joint angles/velocities are 0 at rest except the resting hip/thigh/calf
+# pose, matching this layout exactly):
+#   [0]      base height (position-like)
+#   [1:5]    base orientation quaternion (position-like)
+#   [5:17]   12 joint positions (position-like)
+#   [17:23]  base linear + angular velocity, 3+3 (velocity-like)
+#   [23:35]  12 joint velocities (velocity-like)
+#   [35:38]  projected-gravity-style term (non-zero at rest, IMU-derived
+#            but not a raw rate) - given a small-to-medium noise between
+#            the position and velocity scales.
+# Same literature-grounded position/velocity split used for the pendulum
+# (encoder position ~0.01 rad vs. velocity ~0.2 rad/s) - the Go2 has many
+# more channels of each kind, so this is expressed as an array instead of
+# a single position/velocity pair.
+GO2_OBS_NOISE_STD = np.concatenate([
+    np.full(1, 0.01),    # height
+    np.full(4, 0.01),    # quaternion
+    np.full(12, 0.01),   # joint positions
+    np.full(6, 0.2),     # base lin+ang velocity
+    np.full(12, 0.2),    # joint velocities
+    np.full(3, 0.05),    # projected-gravity term
+])
+# 0-2 control-step command delay, same reasoning as the pendulum track -
+# real actuator/serial links never apply a command instantaneously.
+GO2_ACTION_LATENCY_RANGE = (0, 2)
 
 
 def make_env(domain_rand=True, seed=None):
@@ -41,7 +69,8 @@ def make_env(domain_rand=True, seed=None):
                 damping_range=(0.7, 1.3),
                 friction_range=(0.7, 1.3),
                 gear_range=(0.9, 1.1),
-                obs_noise_std=0.01,
+                obs_noise_std=GO2_OBS_NOISE_STD,
+                action_latency_range=GO2_ACTION_LATENCY_RANGE,
                 seed=seed,
             )
         return env

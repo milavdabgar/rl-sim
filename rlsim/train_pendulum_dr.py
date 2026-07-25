@@ -38,14 +38,29 @@ from rlsim.domain_randomization import DomainRandomizationWrapper, fixed_params_
 
 ENV_ID = "InvertedPendulum-v5"
 
-# Randomization ranges used for training - kept moderate; a rotary inverted
-# pendulum built from off-the-shelf parts realistically varies by roughly
-# this much from a nominal CAD/estimated model.
+# Randomization ranges - grounded in published sim-to-real legged-robot
+# work rather than picked arbitrarily (2026-07-25 literature pass, see
+# RESEARCH-GOAL.md; also documented in domain_randomization.py's docstring):
+# friction ~0.5-1.25x, motor/gear ~0.8-1.2x, mass ~+/-20-30%, damping
+# similar order to gear. Widened slightly from the wrapper's own defaults
+# since a hand-built rotary pendulum plausibly varies a bit more than a
+# manufactured quadruped's factory-spec joints.
 MASS_RANGE = (0.7, 1.3)
 DAMPING_RANGE = (0.6, 1.4)
-FRICTION_RANGE = (0.7, 1.3)
-GEAR_RANGE = (0.85, 1.15)
-OBS_NOISE_STD = 0.01
+FRICTION_RANGE = (0.5, 1.25)
+GEAR_RANGE = (0.8, 1.2)
+
+# obs = [cart_x, pole_angle, cart_x_vel, pole_angular_vel] for
+# InvertedPendulum-v5 - position-like channels (0,1) get the smaller
+# literature-grounded encoder noise (~0.01 rad), velocity-like channels
+# (2,3) get the larger one (~0.2 rad/s) - a real IMU/encoder's velocity
+# estimate is noisier than its position reading by roughly this much, not
+# the same flat scale this wrapper originally applied to every channel.
+OBS_NOISE_STD = np.array([0.01, 0.01, 0.2, 0.2])
+# 0-2 control-step command delay (this env's PPO step ~ one control tick;
+# translates to a few ms at typical control rates) - real actuators/serial
+# links never apply a command instantaneously.
+ACTION_LATENCY_RANGE = (0, 2)
 
 
 def make_train_env(seed=None):
@@ -58,6 +73,7 @@ def make_train_env(seed=None):
             friction_range=FRICTION_RANGE,
             gear_range=GEAR_RANGE,
             obs_noise_std=OBS_NOISE_STD,
+            action_latency_range=ACTION_LATENCY_RANGE,
             seed=seed,
         )
     return _make

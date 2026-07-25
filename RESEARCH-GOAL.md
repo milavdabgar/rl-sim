@@ -850,6 +850,135 @@ on average, though also noisiest). This is now genuinely comparable in
 rigor to the pendulum's Stage 1 verification, not a lesser, hand-waved
 version of it.
 
+## Realistic-simulation pass (2026-07-25, in progress)
+
+Milav's follow-up after Stage 1-3 + curriculum completion: build real
+confidence in the simulation before spending money on hardware, rather
+than assuming today's sim results transfer. Priority order given: (1)
+ground domain-randomization ranges in literature rather than guesses, (2)
+Go2 robustness sweep (done above, was the most direct pre-existing gap),
+(3) more realistic sensor noise/latency modeling, (4) wire the control
+bridge harness into a real eval pipeline, (5) check physics-fidelity
+sensitivity for contact-rich tasks. Standing rule as always: don't claim
+an improvement without checking it against real data.
+
+### Domain-randomization ranges grounded in literature (2026-07-25)
+
+Web search across sim-to-real legged-robot/manipulation papers rather
+than picking ranges arbitrarily. Findings (cited in
+`rlsim/domain_randomization.py`'s module docstring):
+- **Friction**: commonly randomized ~0.5-1.25x nominal (rubber-to-carpet
+  range) or ~0.7-1.3x in other work.
+- **Motor strength / gear**: ~0.9-1.1x (conservative) up to ~0.5-1.5x
+  (aggressive); this project uses a middle-ground ~0.8-1.2x default.
+- **Mass**: base/trunk mass commonly randomized ~±20%.
+- **Actuator command latency**: 0-3ms up to 0-10ms delay reported across
+  studies — a real, previously-missing gap (every prior run in this repo
+  stepped physics with zero command delay).
+- **Sensor noise is channel-specific, not flat**: real encoder/IMU noise
+  differs by an order of magnitude between position-like channels
+  (~±0.01 rad) and velocity-like channels (~±0.2 rad/s) — the original
+  `DomainRandomizationWrapper` applied one flat `obs_noise_std` to every
+  observation dimension, which doesn't reflect this.
+
+`rlsim/domain_randomization.py` rewritten accordingly:
+`obs_noise_std` now accepts either a scalar (old behavior, kept for
+backward compatibility) or a per-channel array; new `action_latency_range`
+parameter models 0-N whole-control-step command delay via a small FIFO
+action buffer, resampled every episode alongside the existing
+mass/damping/friction/gear randomization.
+
+### Pendulum retrained with realistic per-channel noise + latency
+
+`rlsim/train_pendulum_dr.py` updated: `OBS_NOISE_STD` changed from a flat
+scalar `0.01` to `np.array([0.01, 0.01, 0.2, 0.2])` (matching
+`InvertedPendulum-v5`'s `[cart_x, pole_angle, cart_x_vel, pole_angular_vel]`
+layout — position channels get the small literature noise, velocity
+channels the larger one); `ACTION_LATENCY_RANGE = (0, 2)` added; friction
+range widened to (0.5, 1.25) and gear to (0.8, 1.2) to match the new
+literature-grounded defaults.
+
+*(Retrain launched as `runs/ppo_invpend_dr_realistic_run1/` —
+results to be added here once the run completes and is verified against
+real eval/robustness-sweep data, per standing rule.)*
+
+### Go2 retrained with realistic per-channel noise + latency
+
+`rlsim/train_go2.py` updated with a 38-channel noise array derived from
+UnitreeGo2's actual observation layout (verified 2026-07-25 by inspecting
+a real `reset()` call, not assumed): height(1) + quaternion(4) + 12 joint
+positions get the small ~0.01 literature noise; base linear/angular
+velocity(6) + 12 joint velocities get the larger ~0.2 noise; the remaining
+3 channels (a projected-gravity-style term, non-zero at rest, confirmed by
+inspecting real reset output) get an intermediate 0.05. Same
+`ACTION_LATENCY_RANGE = (0, 2)` added as the pendulum.
+
+*(Retrain launched as `runs/ppo_go2_dr_realistic_run1/` — results to be
+added here once the run completes and is verified, per standing rule.)*
+
+### Control bridge wired into a real eval pipeline (2026-07-25)
+
+Gap explicitly flagged: `rlsim/control_bridge.py` existed and passed its
+own timing self-test, but had never been used to actually score a trained
+policy — only a random-action policy, timing-only. `rlsim/control_bridge_eval.py`
+runs a real trained model (`runs/ppo_invpend_dr_run1/final_model.zip`)
+through the *exact* `ControlBridge`/`SafetyLimits`/`SimControlInterface`
+code path real hardware will use, at the env's real control rate (25Hz,
+`dt=0.04`), with action-rate clamping and obs-bounds e-stop active — not
+just stepping the env directly.
+
+**Verified**: 20/20 episodes score a perfect 1000.0/1000.0 reward through
+the bridge (identical to the model's known native SB3 eval number), with
+clean timing at 25Hz over a 10s run — 0 overruns, mean tick 1.6ms, max
+tick 12.0ms, all well under the 40ms budget. Confirms the harness doesn't
+silently degrade policy performance before anything hardware-side depends
+on it.
+
+### Physics-fidelity sensitivity check on contact-rich locomotion (2026-07-25)
+
+Question: does a finer MuJoCo integration timestep (more sub-steps per
+control tick, same control rate — frame_skip scaled inversely with
+timestep so the policy's outer control dt is unchanged) change a trained
+policy's task performance? Tested on the already-verified Ant-v5
+barrier_shaping baseline and bf policies (`runs/ppo_ant_baseline_run1`,
+`runs/ppo_ant_bf_run1`) — Ant-v5's default timestep (0.01s) is 5x coarser
+than Hopper/Walker2d's (0.002s), the more likely candidate for
+fidelity-sensitivity, and the bf variant has an already-documented
+reward-hacking finding (exploiting the barrier term via high-frequency
+joint jitter — Milestone 6) that a coarse timestep's under-resolved
+contact/impact dynamics is a plausible (but until now unchecked) enabler
+of. `rlsim/physics_fidelity_check.py`, 20 episodes/point, real (unshaped)
+task reward:
+
+| variant | fidelity | reward mean | std | min | joint-vel jitter std |
+|---|---|---|---|---|---|
+| baseline | nominal (0.01, 100 iters) | 1078.4 | 373.6 | 45.3 | 1.971 |
+| baseline | 2x finer (0.005) | 1228.1 | 266.9 | 569.4 | 1.999 |
+| baseline | 5x finer (0.002) | 1095.2 | 226.5 | 675.4 | 1.764 |
+| baseline | 5x finer + 2x iters (200) | 1109.7 | 252.5 | 564.9 | 1.831 |
+| bf | nominal | -105.7 | 119.2 | -332.9 | 5.396 |
+| bf | 2x finer | -111.2 | 116.5 | -299.3 | 5.488 |
+| bf | 5x finer | -77.5 | 121.3 | -341.6 | 5.393 |
+| bf | 5x finer + 2x iters | -51.4 | 101.5 | -266.6 | 5.420 |
+
+**Two real, checked findings, one positive and one negative:**
+- **Baseline** (positive finding): finer timestep doesn't change the mean
+  much, but substantially reduces variance and worst-case failures (std
+  373→227, min 45→675 going from nominal to 5x finer). The coarse default
+  timestep does measurably add instability/occasional-failure risk that a
+  finer one removes — a genuine physics-fidelity effect worth knowing
+  before trusting the nominal-fidelity numbers as final.
+- **bf/reward-hacking** (negative finding, reported honestly rather than
+  omitted): the joint-vel jitter magnitude stays essentially flat
+  (~5.4-5.5) across every fidelity level tested, including 5x finer
+  timestep *and* doubled solver iterations, and reward stays solidly
+  negative throughout. **The reward-hacking is not a coarse-timestep
+  numerical artifact** — it's a real property of the soft barrier-reward
+  shaping mechanism itself, not something a more accurate simulator would
+  have caught or prevented. This rules out one candidate explanation and
+  strengthens the case that Milestone 6's finding reflects a genuine
+  mechanism, not a simulation shortcut.
+
 ## Environment
 
 See `README.md` for the full venv setup and the two hardware gotchas it

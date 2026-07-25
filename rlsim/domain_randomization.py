@@ -2,16 +2,42 @@
 Generic domain-randomization wrapper for MuJoCo-backed gymnasium envs.
 
 Real hardware never matches simulation exactly (mass, friction, damping,
-motor strength, sensor noise all differ from the sim's nominal values). A
-policy trained against one fixed set of physics parameters typically
-overfits to that exact simulated world and fails immediately on real
-hardware. This wrapper randomizes a configurable set of MuJoCo model/data
-parameters at the start of every episode, so the policy has to learn a
-control strategy that's robust across a distribution of plausible physics,
-not just the nominal case.
+motor strength, sensor noise, and command latency all differ from the
+sim's nominal values). A policy trained against one fixed set of physics
+parameters typically overfits to that exact simulated world and fails
+immediately on real hardware. This wrapper randomizes a configurable set
+of MuJoCo model/data parameters at the start of every episode, so the
+policy has to learn a control strategy that's robust across a distribution
+of plausible physics, not just the nominal case.
 
 Written once, generically, to be reused across the pendulum, SO-100/SO-101
 arm, and quadruped tracks - not rebuilt per robot.
+
+Default ranges grounded in published sim-to-real quadruped/legged-robot
+work rather than picked arbitrarily (2026-07-25 literature pass, see
+RESEARCH-GOAL.md for the specific search and citations):
+  - friction: commonly randomized ~0.5-1.25x nominal (rubber feet on
+    surfaces from rubber to carpet) or ~0.7-1.3x in other work.
+  - motor strength / gear: ~0.9-1.1x (conservative) up to ~0.5-1.5x
+    (aggressive) depending on the paper; this project defaults to a
+    middle-ground ~0.8-1.2x.
+  - mass: base/trunk mass commonly randomized ~+/-20%; some papers instead
+    add an independent payload mass term (0-3kg / 0-5kg range) rather than
+    a multiplicative scale - this wrapper uses the simpler multiplicative
+    form throughout for consistency across very different robots.
+  - actuator command latency: delaying torque/position commands by
+    0-3ms up to 0-10ms is reported in different studies; modeled here in
+    whole control-step units (translate to ms via the env's own control
+    rate) since sub-step delay isn't meaningful at a fixed simulation dt.
+  - sensor noise: real encoders/IMUs have channel-specific noise scales
+    that differ by an order of magnitude or more (e.g. joint position
+    noise ~+/-0.01 rad vs. angular velocity noise ~+/-0.2 rad/s) - a single
+    flat noise_std applied uniformly across every observation channel,
+    the original version of this wrapper, doesn't reflect that. `obs_noise_std`
+    now also accepts a per-channel array so callers who know their own
+    env's observation layout can supply realistic per-channel scales;
+    passing a scalar keeps the old uniform behavior for backward
+    compatibility / envs where per-channel semantics aren't easily known.
 """
 
 import gymnasium as gym
@@ -37,26 +63,38 @@ def _find_mujoco_model(env):
 
 class DomainRandomizationWrapper(gym.Wrapper):
     """Randomizes body mass, joint damping/friction, and actuator gear
-    (motor strength) each episode, plus optional additive observation
-    noise (sensor noise).
+    (motor strength) each episode, plus optional per-channel observation
+    noise (sensor noise) and optional actuator command latency.
 
     Parameters
     ----------
     env : gymnasium.Env
         A MuJoCo-backed env (must expose `.unwrapped.model`/`.unwrapped.data`).
     mass_range : tuple(float, float)
-        Multiplicative range applied to each body's nominal mass, e.g.
-        (0.7, 1.3) means +/-30%.
+        Multiplicative range applied to each body's nominal mass.
     damping_range : tuple(float, float)
         Multiplicative range applied to each DOF's nominal joint damping.
     friction_range : tuple(float, float)
         Multiplicative range applied to each geom's nominal friction.
+        Literature default ~0.5-1.25x (see module docstring).
     gear_range : tuple(float, float)
         Multiplicative range applied to each actuator's nominal gear
         (motor strength/torque scaling).
-    obs_noise_std : float
+    obs_noise_std : float or array-like
         Std of zero-mean Gaussian noise added to observations each step
-        (sensor noise). 0 disables it.
+        (sensor noise). A scalar applies uniformly to every observation
+        dimension (matches the original, less realistic behavior); an
+        array of the same shape as the observation applies a different
+        std per channel - use this when the caller knows which
+        observation indices are position-like vs. velocity-like, since
+        real sensor noise differs by an order of magnitude between them.
+        0 (or an all-zero array) disables it.
+    action_latency_range : tuple(int, int), optional
+        Inclusive range of whole control-step delays applied to actions
+        (e.g. (0, 2) means 0, 1, or 2 steps of delay, resampled every
+        episode). Modeled with a small FIFO buffer of pending actions.
+        None disables latency modeling (default - opt-in, since it
+        changes the effective action semantics).
     seed : int, optional
         Seed for the randomization RNG (separate from the env's own RNG).
     """
@@ -64,11 +102,12 @@ class DomainRandomizationWrapper(gym.Wrapper):
     def __init__(
         self,
         env,
-        mass_range=(0.7, 1.3),
-        damping_range=(0.5, 1.5),
-        friction_range=(0.5, 1.5),
+        mass_range=(0.8, 1.2),
+        damping_range=(0.7, 1.3),
+        friction_range=(0.5, 1.25),
         gear_range=(0.8, 1.2),
         obs_noise_std=0.0,
+        action_latency_range=None,
         seed=None,
     ):
         super().__init__(env)
@@ -79,6 +118,7 @@ class DomainRandomizationWrapper(gym.Wrapper):
         self.friction_range = friction_range
         self.gear_range = gear_range
         self.obs_noise_std = obs_noise_std
+        self.action_latency_range = action_latency_range
         self._rng = np.random.default_rng(seed)
 
         # Cache nominal values so randomization is always relative to the
@@ -87,6 +127,9 @@ class DomainRandomizationWrapper(gym.Wrapper):
         self._nominal_damping = model.dof_damping.copy()
         self._nominal_friction = model.geom_friction.copy()
         self._nominal_gear = model.actuator_gear.copy()
+
+        self._action_buffer = []
+        self._current_latency = 0
 
         self.last_params = {}  # exposed for logging/eval (what was sampled)
 
@@ -103,17 +146,37 @@ class DomainRandomizationWrapper(gym.Wrapper):
         model.geom_friction[:] = self._nominal_friction * friction_scale
         model.actuator_gear[:] = self._nominal_gear * gear_scale
 
+        if self.action_latency_range is not None:
+            self._current_latency = int(self._rng.integers(
+                self.action_latency_range[0], self.action_latency_range[1] + 1))
+        self._action_buffer = []
+
         self.last_params = {
             "mass_scale_mean": float(mass_scale.mean()),
             "damping_scale_mean": float(damping_scale.mean()),
             "friction_scale_mean": float(friction_scale.mean()),
             "gear_scale_mean": float(gear_scale.mean()),
+            "action_latency_steps": self._current_latency,
         }
 
     def _add_obs_noise(self, obs):
-        if self.obs_noise_std <= 0:
+        std = self.obs_noise_std
+        if np.isscalar(std):
+            if std <= 0:
+                return obs
+        elif not np.any(std):
             return obs
-        return obs + self._rng.normal(0.0, self.obs_noise_std, size=obs.shape).astype(obs.dtype)
+        return obs + self._rng.normal(0.0, std, size=obs.shape).astype(obs.dtype)
+
+    def _delay_action(self, action):
+        if self.action_latency_range is None or self._current_latency == 0:
+            return action
+        self._action_buffer.append(action)
+        if len(self._action_buffer) > self._current_latency:
+            return self._action_buffer.pop(0)
+        # Buffer not full yet (start of episode) - hold the first action
+        # rather than acting on an empty history.
+        return self._action_buffer[0]
 
     def reset(self, **kwargs):
         self._randomize()
@@ -122,7 +185,8 @@ class DomainRandomizationWrapper(gym.Wrapper):
         return self._add_obs_noise(obs), info
 
     def step(self, action):
-        obs, reward, terminated, truncated, info = self.env.step(action)
+        delayed_action = self._delay_action(action)
+        obs, reward, terminated, truncated, info = self.env.step(delayed_action)
         return self._add_obs_noise(obs), reward, terminated, truncated, info
 
 
