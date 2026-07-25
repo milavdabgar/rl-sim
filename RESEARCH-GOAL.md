@@ -653,8 +653,21 @@ API, `rlsim/train_metaworld_reach.py`, generalized with `--task-name`).
     more than 500-800k timesteps of vanilla PPO to reliably solve, unlike
     `reach-v3`'s clean 100%. A real, useful pattern across this tier, not
     two unrelated one-off misses.
-  - `button-press-v3` launched (`runs/ppo_metaworld_buttonpress_run1/`),
-    in progress — third data point for this pattern.
+  - **`button-press-v3`** — the third data point, and the most striking
+    one: this run shows a *much* cleaner, stronger-looking reward climb
+    than the other two (Q1 603 → Q2 1050 → Q3 948 → Q4 1734, last 5 eval
+    points 2451-3160, genuinely climbing, not noisy-then-flat) — the kind
+    of curve that would look like a clear success if reward were trusted
+    alone. **Actual success rate: 6.7% (2/30)**
+    (`runs/ppo_metaworld_buttonpress_run1/`) — still low, only marginally
+    better than `pick-place-v3`'s 3.3% and `door-open-v3`'s 0%, despite the
+    visibly stronger reward curve. This is the strongest version of the
+    lesson yet: reward trajectory *shape* (clean vs. noisy, climbing vs.
+    flat) is **not even a loose proxy** for actual task success on these
+    harder Metaworld tasks at this training budget — the only way to know
+    is to check success directly, every time, which is exactly why this
+    project's standing rule is to never report a manipulation result
+    without it.
 - **Dexterous manipulation** (`HandManipulateBlock-v1`, gymnasium-robotics)
   — Dict observation space (`observation`/`achieved_goal`/`desired_goal`),
   needed SB3's `MultiInputPolicy` instead of `MlpPolicy` (added as a
