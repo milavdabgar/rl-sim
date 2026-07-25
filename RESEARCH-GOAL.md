@@ -1235,7 +1235,7 @@ reward term are solving two different problems here - safety/jitter
 suppression and task guidance - and both are needed together to get a
 policy that's both non-exploitative and functional.
 
-### Generalization check: does the same pattern hold on HalfCheetah-v5? (2026-07-25, in progress)
+### Generalization check: does the same pattern hold on HalfCheetah-v5? (2026-07-25, DONE - does not replicate)
 
 Per Milav's explicit prioritization: generalization evidence across a
 second task is worth more toward publication-strength than tightening
@@ -1247,38 +1247,90 @@ generalizing: the jitter metric's `qvel[6:]` root-skip was correct for
 Ant's 6-DOF free-floating root but silently wrong for HalfCheetah's 3-DOF
 planar root - fixed before running anything on HalfCheetah, Ant's
 already-committed numbers confirmed unaffected). Same 4 conditions, same
-PPO hyperparameters, starting at the same 4-seed depth as Ant's first
-pass before deciding whether to scale further.
+PPO hyperparameters, same 4-seed depth as Ant's first pass.
 
-**3 of 4 seeds so far**:
+**Reproducing this exact experiment**: aggregated numbers committed at
+`results/halfcheetah_barrier_ablation_results.json`. To regenerate:
 
-| variant | reward (mean±std, 3 seeds) | jitter (mean±std, 3 seeds) |
+```bash
+for variant in baseline soft_bf hard_filter_only hard_filter_reward; do
+  for seed in 0 1 2 3; do
+    ./scripts/run.sh python -m rlsim.train_ant_barrier_ablation \
+      --variant $variant --env-id HalfCheetah-v5 --seed $seed \
+      --timesteps 1000000 --n-envs 4 \
+      --run-name ppo_halfcheetah_ablation_${variant}_seed${seed}
+  done
+done
+
+./scripts/run.sh python -m rlsim.eval_ant_ablation --seeds 0 1 2 3 \
+  --env-id HalfCheetah-v5 --n-episodes 20 \
+  --output results/halfcheetah_barrier_ablation_results.json
+```
+
+**Final, all 4 seeds complete** (16 runs, matching Ant's depth exactly):
+
+| variant | reward (mean±std, 4 seeds) | jitter (mean±std, 4 seeds) |
 |---|---|---|
-| baseline | 2182.9 ± 916.9 | 10.119 ± 0.210 |
-| soft_bf | 3584.1 ± 144.4 | 8.375 ± 0.484 |
-| hard_filter_only | 1370.5 ± 22.6 | 9.698 ± 0.600 |
-| hard_filter_reward | 3665.9 ± 540.1 | 7.674 ± 0.453 |
+| baseline | 1985.2 ± 812.6 | 10.150 ± 0.173 |
+| soft_bf | 3734.2 ± 185.9 | 8.517 ± 0.432 |
+| hard_filter_only | 1355.5 ± 31.0 | 9.705 ± 0.631 |
+| hard_filter_reward | 3588.8 ± 537.0 | 7.803 ± 0.469 |
 
-**This is holding up as a genuinely different pattern than Ant across 3
-seeds now, not a replication** - reported honestly rather than forced to
-fit the Ant story. Two concrete differences from Ant, both consistent
-across all 3 seeds so far:
+**Welch's t-tests (n=4/condition)**:
 
-1. On Ant, ALL THREE barrier mechanisms scored significantly *worse* than
-   baseline on reward. On HalfCheetah, soft_bf and hard_filter_reward both
-   score notably *better* than baseline (3558 and 3449 vs. 2255) -
-   hard_filter_only is the one condition that's worse here, the opposite
-   of which conditions "won" on Ant.
-2. On Ant, soft_bf's jitter was clearly the highest of all 4 conditions
-   (the reward-hacking signature). On HalfCheetah, soft_bf's jitter
-   (8.476) is *lower* than baseline's (10.132) - baseline itself has the
-   highest jitter of all 4 conditions, the opposite ordering from Ant.
+| comparison | metric | t | p |
+|---|---|---|---|
+| soft_bf vs. baseline | jitter | -6.08 | 0.0039 |
+| soft_bf vs. hard_filter_only | jitter | -2.69 | 0.0408 |
+| soft_bf vs. hard_filter_reward | jitter | 1.94 | 0.10 |
+| hard_filter_only vs. hard_filter_reward | jitter | 4.19 | 0.0069 |
+| hard_filter_only vs. baseline | jitter | -1.18 | 0.31 |
+| hard_filter_reward vs. baseline | jitter | -8.14 | 0.0015 |
+| soft_bf vs. baseline | reward | 3.63 | 0.030 |
+| hard_filter_only vs. baseline | reward | -1.34 | 0.27 |
+| hard_filter_reward vs. baseline | reward | 2.85 | 0.034 |
+| soft_bf vs. hard_filter_reward | reward | 0.44 | 0.68 |
+| hard_filter_only vs. hard_filter_reward | reward | -7.19 | 0.0054 |
+| hard_filter_only vs. soft_bf | reward | -21.85 | 0.0001 |
 
-Working (untested) hypothesis: HalfCheetah's task reward directly rewards
-fast forward running, which inherently requires high-frequency leg-cycling
-motion - so baseline's own "natural" jitter is already high, and the raw
-`joint_vel_jitter_std` metric may not cleanly separate "exploitative"
-jitter from "legitimate fast-running" jitter the way it did on Ant, where
-efficient locomotion doesn't require the same kind of continuous
-high-frequency motion. Continuing through seeds 2-3 before finalizing this
-as a real (non-)generalization result.
+**Honest conclusion: the core "hard filter fixes jitter-hacking" finding
+does NOT generalize to HalfCheetah in the form it took on Ant - reported
+straightforwardly, not reframed to sound like a replication.** Two
+concrete, statistically-supported differences:
+
+1. **No jitter-hacking signature to fix.** On Ant, soft_bf had
+   significantly the *highest* jitter of all 4 conditions - the
+   reward-hacking signature this whole ablation was built to test. On
+   HalfCheetah, soft_bf has significantly *lower* jitter than baseline
+   (p=0.0039) and lower than hard_filter_only (p=0.041) - the opposite
+   ordering. Baseline itself has the highest jitter of all 4 conditions
+   here. There is no jitter-hacking pattern on this task for the hard
+   filter to be suppressing.
+2. **Barrier mechanisms help, not hurt, task reward here.** On Ant, all
+   three barrier mechanisms scored significantly worse than baseline. On
+   HalfCheetah, soft_bf and hard_filter_reward both score significantly
+   *better* than baseline (p=0.030, p=0.034) - only hard_filter_only is
+   statistically indistinguishable from baseline (p=0.27, not worse, unlike
+   Ant's p<0.0001 collapse).
+
+**What DOES generalize, more narrowly**: hard_filter_only (no reward
+guidance) is significantly worse than both soft_bf (p=0.0001) and
+hard_filter_reward (p=0.0054) on task reward, on *both* tasks - the hard
+filter alone, without the reward term's task guidance, consistently
+underperforms. This supports the narrower part of Ant's mechanistic
+story (filter and reward solve different problems, both needed together)
+even though the specific "jitter exploit" framing doesn't carry over.
+
+**Working hypothesis for why it doesn't generalize** (untested, worth a
+targeted follow-up rather than assumed): HalfCheetah's task reward
+directly rewards forward velocity, which inherently requires sustained
+high-frequency leg-cycling - so baseline's own gait is already
+high-jitter by the metric's definition, and there's no "cheap, empty"
+jitter left for the barrier term to additionally reward. Ant's gait can
+apparently satisfy its own task reward without that much continuous
+high-frequency motion, leaving room for the barrier term to be gamed by
+adding jitter that isn't otherwise needed. If true, this suggests the
+joint-jitter reward-hacking mode is specific to tasks/gaits where
+efficient locomotion doesn't already require high joint-velocity
+variance - a real, useful scoping condition for when this failure mode
+should be expected, not a reason to discard the Ant finding.

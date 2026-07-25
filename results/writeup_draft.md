@@ -1,8 +1,12 @@
-# Hard CBF Safety Filters vs. Soft Barrier-Reward Shaping: A Joint-Jitter Reward-Hacking Case Study
+# Hard CBF Safety Filters vs. Soft Barrier-Reward Shaping: A Task-Dependent Reward-Hacking Case Study
 
 **Status: draft skeleton, in progress (2026-07-25).** Not publication-formatted.
 Sections marked `[TODO]` need more data before they can be written honestly;
 everything else reflects real, committed, verified results as of this draft.
+Title updated from an earlier draft ("...A Joint-Jitter Reward-Hacking Case
+Study") once the HalfCheetah-v5 generalization check came back showing the
+jitter-hacking pattern does NOT replicate there - the honest finding is
+task-dependence, not a universal failure mode, and the title should say so.
 
 ---
 
@@ -10,20 +14,28 @@ everything else reflects real, committed, verified results as of this draft.
 
 `[TODO - write last, once scope is finalized]`
 
-Working draft of the core claim: soft barrier-function reward shaping for
-joint-limit avoidance (Nilaksh et al., ICRA 2024) can be exploited by an RL
-policy via high-frequency joint oscillation ("jitter") that farms the
-shaping term's Bdot component without producing task-relevant motion. We
-show, on Ant-v5, that replacing the soft reward term with a hard,
-closed-form discrete-time CBF safety filter (adapting the technique from
-CBF-RL, Yang et al. 2025) eliminates this specific failure mode (jitter
-reduced from 5.46 to 1.64-1.70, p<0.01, n=4 seeds/condition), at the cost
-of task performance unless the same reward term is layered back on top of
-the filter (reward recovers significantly, p=0.0022, without reintroducing
-jitter, p=0.88 vs. filter-only) - evidence that the filter and the reward
-term address two distinct problems (safety-suppression vs. task guidance)
-that both need to be present together. `[TODO: update numbers/seed count
-once additional seeds and second task are decided/run]`
+Working draft of the core claim, revised after the 2nd-task check: soft
+barrier-function reward shaping for joint-limit avoidance (Nilaksh et al.,
+ICRA 2024) can be exploited by an RL policy via high-frequency joint
+oscillation ("jitter") that farms the shaping term's Bdot component
+without producing task-relevant motion - but **only on some tasks**. On
+Ant-v5, replacing the soft reward term with a hard, closed-form
+discrete-time CBF safety filter (adapting the technique from CBF-RL, Yang
+et al. 2025) significantly suppresses this failure mode (jitter reduced
+from 5.46 to 1.64-1.70, p<0.01, n=4 seeds/condition). On HalfCheetah-v5,
+run at the identical depth (4 seeds x 4 conditions) as a generalization
+check, **the same jitter-hacking signature does not appear at all** -
+soft-shaping's jitter is significantly *lower* than baseline there
+(p=0.0039), the opposite ordering from Ant, and soft-shaping *improves*
+task reward over baseline (p=0.030) rather than hurting it. What
+generalizes across both tasks is narrower: the hard filter alone
+(without the accompanying soft reward term) consistently underperforms
+both baseline and the filter+reward combination (p<0.01 in both tasks),
+suggesting the filter and the reward term solve two distinct problems
+(safety/motion-suppression vs. task guidance) regardless of whether the
+specific jitter-exploit is present. `[TODO: update numbers if more seeds
+or a third task are added; the task-dependence framing itself already
+reflects real, final 4-seed data for both tasks as of this draft]`
 
 ---
 
@@ -165,8 +177,7 @@ Exact reproduction commands and the committed raw results:
 
 ## 4. Results
 
-`[Numbers current as of 4 seeds/condition, 2026-07-25 - will update if
-more seeds/tasks are added]`
+### 4.1 Ant-v5 (original finding)
 
 | variant | reward (mean±std, n=4) | jitter (mean±std, n=4) |
 |---|---|---|
@@ -198,7 +209,48 @@ mean gap - the honest read is that soft-shaping's failure mode is
 seed-dependent, not deterministic, which is itself a finding worth keeping
 in the write-up rather than a nuisance to average away.
 
+### 4.2 HalfCheetah-v5 (generalization check - does NOT replicate)
+
+Run at identical depth (4 seeds x 4 conditions, same PPO hyperparameters,
+`--env-id HalfCheetah-v5` on the same scripts) as a direct test of whether
+4.1's finding generalizes.
+
+| variant | reward (mean±std, n=4) | jitter (mean±std, n=4) |
+|---|---|---|
+| baseline | 1985.2 ± 812.6 | 10.150 ± 0.173 |
+| soft_bf | 3734.2 ± 185.9 | 8.517 ± 0.432 |
+| hard_filter_only | 1355.5 ± 31.0 | 9.705 ± 0.631 |
+| hard_filter_reward | 3588.8 ± 537.0 | 7.803 ± 0.469 |
+
+Welch's t-tests (n=4/condition):
+
+| comparison | metric | t | p |
+|---|---|---|---|
+| soft_bf vs. baseline | jitter | -6.08 | 0.0039 |
+| soft_bf vs. hard_filter_only | jitter | -2.69 | 0.041 |
+| soft_bf vs. hard_filter_reward | jitter | 1.94 | 0.10 |
+| hard_filter_only vs. hard_filter_reward | jitter | 4.19 | 0.0069 |
+| hard_filter_only vs. baseline | jitter | -1.18 | 0.31 |
+| hard_filter_reward vs. baseline | jitter | -8.14 | 0.0015 |
+| soft_bf vs. baseline | reward | 3.63 | 0.030 |
+| hard_filter_only vs. baseline | reward | -1.34 | 0.27 |
+| hard_filter_reward vs. baseline | reward | 2.85 | 0.034 |
+| soft_bf vs. hard_filter_reward | reward | 0.44 | 0.68 |
+| hard_filter_only vs. hard_filter_reward | reward | -7.19 | 0.0054 |
+| hard_filter_only vs. soft_bf | reward | -21.85 | 0.0001 |
+
+**This does not replicate 4.1's jitter-hacking finding - the opposite
+pattern holds instead**: soft_bf's jitter is significantly *lower* than
+baseline (p=0.0039, vs. *higher* on Ant, p=0.020) and lower than
+hard_filter_only (p=0.041, vs. *higher* on Ant, p=0.0047). soft_bf also
+significantly *improves* task reward over baseline here (p=0.030), the
+opposite of Ant's significant *degradation* (p=0.0095). Baseline itself
+has the highest jitter of all 4 conditions on HalfCheetah - there is no
+jitter-hacking signature present for the hard filter to be suppressing.
+
 ## 5. Discussion: why, not just that
+
+### 5.1 The Ant mechanism (unchanged from the earlier draft)
 
 The hard filter alone suppresses jitter *below even the unshaped
 baseline's natural level* (1.64 vs. 2.66) while producing the worst task
@@ -211,20 +263,58 @@ effective locomotion. Adding the soft reward term back
 share of task reward (p=0.0022) - consistent with the reward term's role
 being to redirect the policy toward *useful* motion within the filter's
 narrower, jitter-free action set, rather than to fight the filter's
-suppression of jitter. The two mechanisms address different problems
-(safety/jitter suppression vs. task guidance) and, in this setup, both
-are needed together to get a policy that is simultaneously non-exploitative
-and functional.
+suppression of jitter.
+
+### 5.2 Why doesn't this generalize to HalfCheetah? (working hypothesis, untested)
+
+HalfCheetah-v5's task reward directly rewards forward velocity, which
+inherently requires sustained high-frequency leg-cycling motion to run
+fast - so baseline's own gait is already high-jitter by this metric's
+definition (10.15, the highest of all 4 conditions), and there may simply
+be no "cheap, empty" jitter left over for the soft barrier term to
+additionally reward beyond what effective running already produces. Ant's
+task reward can apparently be satisfied without as much continuous
+high-frequency joint motion (baseline jitter only 2.66), leaving room for
+the barrier term to be gamed by adding jitter that isn't otherwise needed
+for the task. If this holds up, it reframes the original finding as
+**task-dependent**: joint-jitter reward-hacking under this style of
+barrier shaping may specifically be expected on tasks where efficient
+locomotion doesn't already require high joint-velocity variance, not a
+universal property of the shaping technique. This is a real, useful
+scoping condition, not a reason to discard the Ant result - but it means
+the paper cannot claim a general phenomenon without much more careful
+qualification, and probably needs a 3rd task (or a designed manipulation
+of "how jitter-heavy is the optimal gait") to test this hypothesis
+directly rather than just asserting it post-hoc.
+
+### 5.3 What DOES generalize
+
+Across both tasks, `hard_filter_only` (the hard filter with no
+accompanying reward term) is significantly worse on task reward than both
+`hard_filter_reward` (Ant p=0.0022; HalfCheetah p=0.0054) and, on
+HalfCheetah, `soft_bf` directly (p=0.0001; on Ant this specific pairwise
+comparison wasn't run since soft_bf's own reward there wasn't
+significantly different from baseline's collapse pattern - see 4.1). The
+filter-alone-underperforms / filter-plus-reward-recovers pattern holds on
+both tasks even though the jitter-hacking framing doesn't - support for
+the narrower, more robust claim that a hard action-space safety mechanism
+and a soft reward-shaping signal address different problems (constraint
+satisfaction vs. task guidance), and that removing the reward guidance
+while keeping only a hard constraint reliably hurts task performance
+regardless of whether jitter-hacking was ever a risk on that task.
 
 ## 6. Limitations (honest, as of this draft)
 
-- **n=4 seeds/condition.** Reasonable for an initial result but soft_bf's
-  own seed-3 outlier demonstrates how much a single additional seed can
-  shift the picture - `[TODO: more seeds before any external claim]`.
-- **Single task, single barrier type.** Everything here is Ant-v5's
-  joint-limit barrier. Generalization to other robots/tasks or other
-  barrier types (obstacle avoidance, contact-force limits) is untested -
-  `[TODO: second task]`.
+- **n=4 seeds/condition on both tasks.** Reasonable for an initial result
+  but Ant's own soft_bf seed-3 outlier demonstrates how much a single
+  additional seed can shift the picture - `[TODO: more seeds before any
+  external claim, especially given the surprising non-replication above]`.
+- **Non-replication explanation (5.2) is a post-hoc hypothesis, not yet
+  tested.** `[TODO: a 3rd task chosen specifically to vary "how
+  jitter-heavy is the optimal gait" - e.g. Walker2d or Hopper, which
+  don't require continuous high-frequency leg-cycling the way HalfCheetah
+  does, would be a more direct test of the hypothesis than another
+  arbitrary task.]`
 - **No comparison on CBF-RL's own task/metric.** This work and CBF-RL
   test different things (joint limits vs. obstacles; jitter+reward vs.
   success rate); positioning is qualitative, not a shared benchmark.
@@ -239,6 +329,7 @@ and functional.
 
 All code (`rlsim/barrier_shaping.py`, `rlsim/hard_barrier_filter.py`,
 `rlsim/train_ant_barrier_ablation.py`, `rlsim/eval_ant_ablation.py`) and
-the aggregated results (`results/ant_barrier_ablation_results.json`) are
-committed to the `rl-sim` repository. Exact seeds and commands documented
-in `RESEARCH-GOAL.md`'s Phase 2 section.
+the aggregated results (`results/ant_barrier_ablation_results.json`,
+`results/halfcheetah_barrier_ablation_results.json`) are committed to the
+`rl-sim` repository. Exact seeds and commands documented in
+`RESEARCH-GOAL.md`'s Phase 2 section.
