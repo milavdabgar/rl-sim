@@ -50,7 +50,7 @@ ensure_gpu_preload()  # must happen before `import torch`
 import gymnasium as gym  # noqa: E402
 import numpy as np  # noqa: E402
 import torch  # noqa: E402
-from stable_baselines3 import PPO  # noqa: E402
+from stable_baselines3 import PPO, SAC  # noqa: E402
 from stable_baselines3.common.callbacks import EvalCallback  # noqa: E402
 from stable_baselines3.common.env_util import make_vec_env  # noqa: E402
 from stable_baselines3.common.vec_env import SubprocVecEnv  # noqa: E402
@@ -159,6 +159,10 @@ def main():
         help="Train on fixed nominal physics (no DR) - isolates whether "
              "domain randomization itself is confounding swing-up "
              "learning, vs. the task being hard for vanilla PPO either way.")
+    parser.add_argument("--algo", type=str, choices=["ppo", "sac"], default="ppo",
+        help="SAC's off-policy sample efficiency dramatically outperformed "
+             "PPO on Humanoid-v5 in this project (2026-07-26) - worth "
+             "trying here too given PPO's swing-up struggles.")
     parser.add_argument("--upright-reset-frac", type=float, default=0.0,
         help="Fraction of TRAINING episodes that start near upright "
              "instead of hanging - trains the balance skill directly, "
@@ -170,7 +174,7 @@ def main():
 
     domain_rand = not args.no_domain_rand
     run_name = args.run_name or (
-        f"ppo_rotarypendulum_{'dr' if domain_rand else 'nodr'}_{int(time.time())}")
+        f"{args.algo}_rotarypendulum_{'dr' if domain_rand else 'nodr'}_{int(time.time())}")
 
     assert torch.cuda.is_available(), "GPU not available - check LD_PRELOAD fix"
     device = "cuda"
@@ -190,20 +194,37 @@ def main():
         make_train_env(seed=args.seed + 1000, domain_rand=False, upright_reset_frac=0.0),
         n_envs=1)
 
-    model = PPO(
-        "MlpPolicy",
-        train_env,
-        device=device,
-        seed=args.seed,
-        verbose=1,
-        tensorboard_log="runs/",
-        n_steps=1024,
-        batch_size=256,
-        n_epochs=10,
-        learning_rate=3e-4,
-        gamma=0.99,
-        use_sde=args.use_sde,
-    )
+    if args.algo == "ppo":
+        model = PPO(
+            "MlpPolicy",
+            train_env,
+            device=device,
+            seed=args.seed,
+            verbose=1,
+            tensorboard_log="runs/",
+            n_steps=1024,
+            batch_size=256,
+            n_epochs=10,
+            learning_rate=3e-4,
+            gamma=0.99,
+            use_sde=args.use_sde,
+        )
+    else:
+        model = SAC(
+            "MlpPolicy",
+            train_env,
+            device=device,
+            seed=args.seed,
+            verbose=1,
+            tensorboard_log="runs/",
+            buffer_size=1_000_000,
+            learning_starts=10_000,
+            batch_size=256,
+            learning_rate=3e-4,
+            gamma=0.99,
+            use_sde=args.use_sde,
+            ent_coef="auto",
+        )
 
     eval_callback = EvalCallback(
         eval_env,
