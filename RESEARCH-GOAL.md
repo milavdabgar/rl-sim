@@ -541,6 +541,91 @@ walk — a real, mechanistically-understood failure mode, not a bug in the
 reimplementation, and a genuinely useful finding about why reward-shaping
 gains don't transfer across environments for free.
 
+## Curriculum: Tiers 1-4 (in progress, 2026-07-25)
+
+Per the Roadmap above. Generic reusable trainer: `rlsim/train_gym_env.py`
+(any registered gymnasium env-id, PPO, GPU, tensorboard, eval callback) —
+used for everything below except Metaworld tasks (their own `MT1`/task
+API, `rlsim/train_metaworld_reach.py`, generalized with `--task-name`).
+
+### Tier 1: classic control
+
+- **Acrobot-v1** — DONE, verified. Clean, genuine improvement:
+  Q1 -148.8 → Q2 -85.0 → Q3 -86.7 → Q4 -84.0 (`runs/ppo_acrobot_run1/`).
+  Started near the -500 episode-length cap (never swinging up), converged
+  to reliably solving in ~78-91 steps. Last 10 eval points tight and
+  stable, no late collapse.
+- **MountainCarContinuous-v0** — run completed, but **did not solve the
+  task** — reported honestly rather than checked off. Every single eval
+  episode across the full 300k-step run (`runs/ppo_mountaincar_run1/`,
+  55 eval points) ran the full 999-step cap (`ep_lengths.min() == 999`,
+  zero episodes terminating early) with reward pinned near 0
+  (`results.max() == -0.0`). This is the classic, well-documented
+  MountainCarContinuous exploration failure: vanilla PPO's per-step
+  independent Gaussian action noise averages out to near-zero net
+  displacement, so the policy converges to "do nothing" (avoiding the
+  small quadratic action-cost penalty) rather than ever discovering the
+  "reverse first to build momentum, then accelerate forward" strategy
+  needed to reach the flag — a real, instructive lesson about exploration
+  in sparse-reward, momentum-building tasks, exactly matching this tier's
+  stated purpose, not a bug in the setup. Follow-up in progress:
+  `--use-sde` (state-dependent exploration, correlated-in-time action
+  noise) added as an option to `train_gym_env.py`
+  (`runs/ppo_mountaincar_sde_run1/`) — will report whether it actually
+  helps once complete, not assumed.
+
+### Tier 2: locomotion
+
+- **Walker2d-v5** — DONE, verified. Q1 263 → Q2 280 → Q3 263 → Q4 350, last
+  5 eval points 384-396 (`runs/ppo_walker2d_run1/`). Genuine, if noisy,
+  improvement — stable at the end, no collapse.
+- **Hopper-v5** — DONE, verified. Clean, strong improvement: Q1 178 → Q2
+  512 → Q3 819 → Q4 945, last 5 eval points 1170-1587
+  (`runs/ppo_hopper_run1/`, still climbing at the point of writing).
+- **HalfCheetah-v5 (standalone PPO, not the MAML meta-learning wrapper)**
+  — in progress at time of writing, trending well: Q1 -0.5 → Q2 4.9 → Q3
+  131 → Q4 333 on partial data so far (`runs/ppo_halfcheetah_standalone_run1/`).
+  Worth the explicit contrast: Milestone 3 only ever trained HalfCheetah
+  through MAML's meta-learning wrapper (`HalfCheetahVel-v2`, a different,
+  velocity-tracking reward); this is the first plain single-task PPO pass
+  on the standard `HalfCheetah-v5` forward-locomotion reward.
+- **Ant-v5** — already covered by Milestone 6's `baseline` run (vanilla
+  PPO, no barrier shaping): recovers to ~950-1080 eval reward by 1M steps.
+  Not repeated here.
+- Humanoid-v5 / HumanoidStandup-v5 — not started yet (queued, the
+  deliberately hard tier-2 item).
+
+### Tier 3: manipulation
+
+- **Reacher-v5** — DONE, verified. Q1 -29.7 → Q2 -55.0 (dip) → Q3 -25.5 →
+  Q4 -8.9, last 10 eval points tight at -7.6 to -9.1
+  (`runs/ppo_reacher_run1/`). Healthy mid-training dip-then-recover
+  pattern, converges to accurate, stable reaching.
+- **Pusher-v5** — DONE, verified. Q1 -50.0 → Q2 -36.2 → Q3 -34.6 → Q4
+  -31.7, last 5 eval points -29.0 to -31.5 (`runs/ppo_pusher_run1/`).
+  Genuine improvement, stable at the end.
+- **Metaworld beyond reach-v3**: `pick-place-v3` launched
+  (`runs/ppo_metaworld_pickplace_run1/`, using the same per-episode
+  goal-resampling wrapper Milestone 4 found was necessary — applied from
+  the start here, not discovered the hard way again). `door-open-v3`,
+  `button-press-v3` queued next.
+- Dexterous manipulation (Shadow Hand-style) — `gymnasium-robotics`
+  installed (clean dependencies, `mujoco>=2.2.0` satisfied by our existing
+  3.10.0), env selection not started yet — lowest priority in this tier.
+
+### Tier 4: flight
+
+- **Quadcopter hover** (`utiasDSL/gym-pybullet-drones`, `hover-aviary-v0`)
+  — actively maintained (2088 stars, pushed 2026-07-11), cloned into
+  `references/`, installed cleanly (pybullet builds from source on this
+  Python, as already established). Hit one real integration bug: the
+  env's registration only happens as an import side-effect, which
+  `SubprocVecEnv` workers never saw (they re-import fresh and only run
+  what's inside `train_gym_env.py`) — fixed by importing
+  `gym_pybullet_drones` inside the trainer itself, not just the calling
+  shell. Full 1M-timestep training launched
+  (`runs/ppo_hover_drone_run1/`), in progress.
+
 ## Environment
 
 See `README.md` for the full venv setup and the two hardware gotchas it

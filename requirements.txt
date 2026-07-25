@@ -10,8 +10,16 @@ gymnasium[mujoco]==1.3.0
 stable-baselines3==2.9.0
 tensorboard==2.21.0
 
+gymnasium-robotics==1.4.2
+
 # metaworld==3.1.1 is NOT installed from PyPI here — it's installed from a
 # local, patched clone: `pip install /home/milav/code/Metaworld` (that repo
 # lives outside this one; see README.md/RESEARCH-GOAL.md for the patch and
 # why). Re-running `pip install -r requirements.txt` alone will NOT restore
 # it.
+
+# gym-pybullet-drones==2.1.0 is likewise NOT on PyPI — installed from
+# references/gym-pybullet-drones/ (cloned from upstream, unmodified):
+# `pip install references/gym-pybullet-drones`. Pulls in pybullet, which
+# has no cp314 wheel and builds from source (~a few minutes, needs a C++
+# toolchain — already present here).

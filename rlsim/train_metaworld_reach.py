@@ -1,8 +1,10 @@
 """
-Milestone 4: PPO on Metaworld's reach-v3 (Sawyer arm manipulation),
-policy/value nets trained on the AMD GPU.
+Milestone 4 / Tier 3: PPO on Metaworld manipulation tasks (Sawyer arm),
+policy/value nets trained on the AMD GPU. Generalized beyond reach-v3
+(the original milestone) via --task-name to reuse for pick-place-v3,
+door-open-v3, button-press-v3, etc.
 
-Run: ./scripts/run.sh python -m rlsim.train_metaworld_reach
+Run: ./scripts/run.sh python -m rlsim.train_metaworld_reach --task-name reach-v3
 """
 
 import argparse
@@ -20,9 +22,6 @@ from stable_baselines3 import PPO  # noqa: E402
 from stable_baselines3.common.callbacks import EvalCallback  # noqa: E402
 from stable_baselines3.common.env_util import make_vec_env  # noqa: E402
 from stable_baselines3.common.vec_env import SubprocVecEnv  # noqa: E402
-
-TASK_NAME = "reach-v3"
-
 
 class RandomTaskOnReset(gym.Wrapper):
     """Resamples the goal position from mt1.train_tasks on every reset().
@@ -45,10 +44,10 @@ class RandomTaskOnReset(gym.Wrapper):
         return self.env.reset(**kwargs)
 
 
-def make_env(seed=None):
+def make_env(task_name, seed=None):
     def _make():
-        mt1 = metaworld.MT1(TASK_NAME, seed=seed)
-        env = mt1.train_classes[TASK_NAME]()
+        mt1 = metaworld.MT1(task_name, seed=seed)
+        env = mt1.train_classes[task_name]()
         env.set_task(random.choice(mt1.train_tasks))
         return RandomTaskOnReset(env, mt1.train_tasks)
     return _make
@@ -56,24 +55,26 @@ def make_env(seed=None):
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--task-name", type=str, default="reach-v3")
     parser.add_argument("--timesteps", type=int, default=500_000)
     parser.add_argument("--n-envs", type=int, default=8)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--run-name", type=str, default=None)
     args = parser.parse_args()
 
-    run_name = args.run_name or f"ppo_metaworld_reach_{int(time.time())}"
+    safe_task = args.task_name.replace("-", "_")
+    run_name = args.run_name or f"ppo_metaworld_{safe_task}_{int(time.time())}"
 
     assert torch.cuda.is_available(), "GPU not available - check LD_PRELOAD fix"
     device = "cuda"
     print(f"Using device: {device} ({torch.cuda.get_device_name(0)})")
 
     train_env = make_vec_env(
-        make_env(seed=args.seed),
+        make_env(args.task_name, seed=args.seed),
         n_envs=args.n_envs,
         vec_env_cls=SubprocVecEnv,
     )
-    eval_env = make_vec_env(make_env(seed=args.seed + 1000), n_envs=1)
+    eval_env = make_vec_env(make_env(args.task_name, seed=args.seed + 1000), n_envs=1)
 
     model = PPO(
         "MlpPolicy",

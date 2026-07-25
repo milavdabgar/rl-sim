@@ -1,0 +1,107 @@
+"""
+Generic PPO trainer for any Gymnasium-native env, reused across the
+foundational RL-for-robotics curriculum (classic control, locomotion,
+manipulation) instead of writing a near-duplicate script per environment.
+
+Run: ./scripts/run.sh python -m rlsim.train_gym_env --env-id Acrobot-v1
+"""
+
+import argparse
+import time
+
+from rlsim.gpu_bootstrap import ensure_gpu_preload
+
+ensure_gpu_preload()  # must happen before `import torch`
+
+import torch  # noqa: E402
+from stable_baselines3 import PPO  # noqa: E402
+from stable_baselines3.common.callbacks import EvalCallback  # noqa: E402
+from stable_baselines3.common.env_util import make_vec_env  # noqa: E402
+from stable_baselines3.common.vec_env import SubprocVecEnv  # noqa: E402
+
+# Registers third-party env IDs (e.g. hover-aviary-v0) as a side effect of
+# import. Harmless no-op for plain gymnasium built-in env-ids. Needed here
+# (not just in the calling shell) because SubprocVecEnv workers re-import
+# this module fresh and only see registrations that happen inside it.
+try:
+    import gym_pybullet_drones  # noqa: F401,E402
+except ImportError:
+    pass
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--env-id", type=str, required=True)
+    parser.add_argument("--timesteps", type=int, default=500_000)
+    parser.add_argument("--n-envs", type=int, default=8)
+    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--run-name", type=str, default=None)
+    parser.add_argument("--n-steps", type=int, default=1024)
+    parser.add_argument("--batch-size", type=int, default=256)
+    parser.add_argument("--learning-rate", type=float, default=3e-4)
+    parser.add_argument("--gamma", type=float, default=0.99)
+    parser.add_argument("--use-sde", action="store_true",
+        help="State-dependent exploration - helps on hard-exploration tasks "
+             "like MountainCarContinuous where vanilla PPO's per-step "
+             "independent Gaussian noise tends to average out to near-zero "
+             "net movement instead of discovering a directed strategy.")
+    parser.add_argument("--ent-coef", type=float, default=0.0)
+    parser.add_argument("--eval-episodes", type=int, default=10)
+    args = parser.parse_args()
+
+    safe_env_name = args.env_id.replace("/", "_").replace("-", "_").lower()
+    run_name = args.run_name or f"ppo_{safe_env_name}_{int(time.time())}"
+
+    assert torch.cuda.is_available(), "GPU not available - check LD_PRELOAD fix"
+    device = "cuda"
+    print(f"Using device: {device} ({torch.cuda.get_device_name(0)}), env={args.env_id}")
+
+    train_env = make_vec_env(
+        args.env_id,
+        n_envs=args.n_envs,
+        seed=args.seed,
+        vec_env_cls=SubprocVecEnv,
+    )
+    eval_env = make_vec_env(args.env_id, n_envs=1, seed=args.seed + 1000)
+
+    model = PPO(
+        "MlpPolicy",
+        train_env,
+        device=device,
+        seed=args.seed,
+        verbose=1,
+        tensorboard_log="runs/",
+        n_steps=args.n_steps,
+        batch_size=args.batch_size,
+        n_epochs=10,
+        learning_rate=args.learning_rate,
+        gamma=args.gamma,
+        use_sde=args.use_sde,
+        ent_coef=args.ent_coef,
+    )
+
+    eval_callback = EvalCallback(
+        eval_env,
+        best_model_save_path=f"runs/{run_name}/best_model",
+        log_path=f"runs/{run_name}/eval",
+        eval_freq=max(5000 // args.n_envs, 1),
+        n_eval_episodes=args.eval_episodes,
+        deterministic=True,
+    )
+
+    model.learn(
+        total_timesteps=args.timesteps,
+        callback=eval_callback,
+        tb_log_name=run_name,
+        progress_bar=False,
+    )
+
+    model.save(f"runs/{run_name}/final_model")
+    print(f"Done. Logs in runs/{run_name}/ and runs/{run_name}_1 (tensorboard).")
+
+    train_env.close()
+    eval_env.close()
+
+
+if __name__ == "__main__":
+    main()
