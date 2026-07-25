@@ -1250,26 +1250,35 @@ already-committed numbers confirmed unaffected). Same 4 conditions, same
 PPO hyperparameters, starting at the same 4-seed depth as Ant's first
 pass before deciding whether to scale further.
 
-**Seed 0 only so far** (more seeds in progress):
+**2 of 4 seeds so far**:
 
-| variant | reward | jitter |
+| variant | reward (mean±std, 2 seeds) | jitter (mean±std, 2 seeds) |
 |---|---|---|
-| baseline | 1628.0 | 10.184 |
-| soft_bf | 3570.9 | 8.997 |
-| hard_filter_only | 1363.2 | 9.252 |
-| hard_filter_reward | 3812.2 | 8.052 |
+| baseline | 2255.4 ± 632.3 | 10.132 ± 0.052 |
+| soft_bf | 3558.1 ± 106.8 | 8.476 ± 0.527 |
+| hard_filter_only | 1372.5 ± 37.1 | 9.880 ± 0.651 |
+| hard_filter_reward | 3449.2 ± 385.5 | 7.562 ± 0.509 |
 
-**Honestly, this looks like a different pattern than Ant, not a
-replication** - reported as a single-seed observation, not a conclusion.
-On Ant, soft_bf's jitter was clearly *higher* than baseline's (5.46 vs.
-2.66) - the jitter-hacking signature. On HalfCheetah's first seed, soft_bf's
-jitter (8.997) is actually *lower* than baseline's (10.184), the opposite
-direction. A plausible (untested) hypothesis: HalfCheetah's task reward
-itself rewards fast forward running, which inherently requires
-high-frequency leg-cycling motion - baseline's own "natural" jitter is
-already high (10.18) because effective locomotion on this task looks
-different from Ant's gait, so the raw `joint_vel_jitter_std` metric may
-not cleanly separate "exploitative" jitter from "legitimate fast-running"
-jitter here the way it did on Ant. Not concluding anything from n=1 -
-continuing through all 4 seeds before treating this as a real
-generalization result (positive, negative, or something else entirely).
+**This is holding up as a genuinely different pattern than Ant across 2
+seeds now, not a replication** - reported honestly rather than forced to
+fit the Ant story. Two concrete differences from Ant, both consistent
+across both seeds so far:
+
+1. On Ant, ALL THREE barrier mechanisms scored significantly *worse* than
+   baseline on reward. On HalfCheetah, soft_bf and hard_filter_reward both
+   score notably *better* than baseline (3558 and 3449 vs. 2255) -
+   hard_filter_only is the one condition that's worse here, the opposite
+   of which conditions "won" on Ant.
+2. On Ant, soft_bf's jitter was clearly the highest of all 4 conditions
+   (the reward-hacking signature). On HalfCheetah, soft_bf's jitter
+   (8.476) is *lower* than baseline's (10.132) - baseline itself has the
+   highest jitter of all 4 conditions, the opposite ordering from Ant.
+
+Working (untested) hypothesis: HalfCheetah's task reward directly rewards
+fast forward running, which inherently requires high-frequency leg-cycling
+motion - so baseline's own "natural" jitter is already high, and the raw
+`joint_vel_jitter_std` metric may not cleanly separate "exploitative"
+jitter from "legitimate fast-running" jitter the way it did on Ant, where
+efficient locomotion doesn't require the same kind of continuous
+high-frequency motion. Continuing through seeds 2-3 before finalizing this
+as a real (non-)generalization result.
