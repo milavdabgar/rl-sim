@@ -626,6 +626,36 @@ API, `rlsim/train_metaworld_reach.py`, generalized with `--task-name`).
   shell. Full 1M-timestep training launched
   (`runs/ppo_hover_drone_run1/`), in progress.
 
+### Tier 5 (Stage 1) — a head start: domain-randomized pendulum — DONE (2026-07-25)
+
+Started before the curriculum-first reprioritization landed; stands as
+genuinely completed Stage 1 work rather than redone later.
+`rlsim/train_pendulum_dr.py`: `InvertedPendulum-v5` wrapped in
+`DomainRandomizationWrapper` (mass ×[0.7,1.3], damping ×[0.6,1.4],
+friction ×[0.7,1.3], gear/motor-strength ×[0.85,1.15], resampled every
+episode, plus 0.01-std observation noise), PPO, 300k timesteps.
+
+**Training curve** (`runs/ppo_invpend_dr_run1/eval/evaluations.npz`, 151
+eval points): 27.4 → 55.4 → 87.4 → 139.0 → 183.9 → reaches the max
+possible 1000.0 at step 82,000, then **stays at exactly 1000.0 for every
+remaining eval point through step 302,000** — zero collapse, same clean
+shape as the original non-randomized Milestone 1, but achieved despite
+physics varying every single episode.
+
+**Robustness sweep** (held-out, non-randomly-sampled corner/center points
+of the randomization range, `runs/ppo_invpend_dr_run1/robustness_sweep.json`,
+10 episodes each): **mean=1000.0, std=0.0, min=1000.0, max=1000.0 at every
+one of the 5 tested points** — including both worst-case corners
+(`mass=1.3, damping=0.6, gear=1.15` and `mass=0.7, damping=1.4,
+gear=0.85`). Genuinely robust, not just good on average: this is the
+strongest possible outcome the sweep could show (zero variance at every
+corner), not a lucky mean masking bad worst-case behavior.
+
+This is the first candidate policy for the actual rotary-inverted-pendulum
+hardware (Stage 1) once parts are ordered — real sim-to-real transfer is
+still unverified until real hardware exists, but the sim-side robustness
+claim is now genuinely evidenced, not assumed.
+
 ## Environment
 
 See `README.md` for the full venv setup and the two hardware gotchas it
