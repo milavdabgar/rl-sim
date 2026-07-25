@@ -617,11 +617,26 @@ API, `rlsim/train_metaworld_reach.py`, generalized with `--task-name`).
 - **Pusher-v5** — DONE, verified. Q1 -50.0 → Q2 -36.2 → Q3 -34.6 → Q4
   -31.7, last 5 eval points -29.0 to -31.5 (`runs/ppo_pusher_run1/`).
   Genuine improvement, stable at the end.
-- **Metaworld beyond reach-v3**: `pick-place-v3` launched
-  (`runs/ppo_metaworld_pickplace_run1/`, using the same per-episode
-  goal-resampling wrapper Milestone 4 found was necessary — applied from
-  the start here, not discovered the hard way again). `door-open-v3`,
-  `button-press-v3` queued next.
+- **Metaworld beyond reach-v3**, all using the same per-episode
+  goal-resampling wrapper Milestone 4 found was necessary (applied from
+  the start here, not discovered the hard way again per task):
+  - **`door-open-v3`** — reward genuinely improves (Q1 508 → Q2 546 → Q3
+    926 → Q4 1190, last 5 eval points 1108-1478,
+    `runs/ppo_metaworld_dooropen_run1/`) — **but actual task success is
+    0% (0/30) across a fresh eval with randomly sampled goals**, checked
+    the same way as reach-v3's 40%→100% story. Confirmed this isn't a
+    regression of the reach-v3 bug (the resampling wrapper is applied
+    correctly here from the start). Genuine, honest finding instead: this
+    task is harder than reach-v3 — Metaworld's dense reward gives credit
+    for approaching/touching the door handle, which a policy can improve
+    on steadily without ever crossing the actual "door opened past X°"
+    success threshold. 500k timesteps of vanilla PPO wasn't enough to get
+    there on this specific manipulation task, unlike reach-v3. Not
+    "fixed" here — reported as a real result and a candidate for a longer
+    training budget or better hyperparameters as follow-up work, not
+    papered over.
+  - `pick-place-v3` launched (`runs/ppo_metaworld_pickplace_run1/`), in
+    progress. `button-press-v3` queued next.
 - Dexterous manipulation (Shadow Hand-style) — `gymnasium-robotics`
   installed (clean dependencies, `mujoco>=2.2.0` satisfied by our existing
   3.10.0), env selection not started yet — lowest priority in this tier.
