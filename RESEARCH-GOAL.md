@@ -1125,6 +1125,35 @@ statistics, not single-run anecdotes. Evaluated identically
 this result is directly comparable to Milestone 6's and today's earlier
 finding.
 
+**Reproducing this exact experiment from a fresh clone**: the aggregated
+numbers below are committed at `results/ant_barrier_ablation_results.json`
+(not gitignored, unlike `runs/` - deliberately carved out so a third party
+can see/cite the real numbers without re-running ~16 GPU-hours of
+training; the underlying model checkpoints and eval `.npz` files are
+NOT committed, standard practice for multi-GB artifacts). To regenerate
+from scratch:
+
+```bash
+# Train all 4 conditions x 4 seeds (seeds 0-3), 1M timesteps each, n_envs=4:
+for variant in baseline soft_bf hard_filter_only hard_filter_reward; do
+  for seed in 0 1 2 3; do
+    ./scripts/run.sh python -m rlsim.train_ant_barrier_ablation \
+      --variant $variant --seed $seed --timesteps 1000000 --n-envs 4 \
+      --run-name ppo_ant_ablation_${variant}_seed${seed}
+  done
+done
+
+# Aggregate across all 4 seeds (20 eval episodes/point, deterministic policy):
+./scripts/run.sh python -m rlsim.eval_ant_ablation --seeds 0 1 2 3 \
+  --n-episodes 20 --output results/ant_barrier_ablation_results.json
+```
+
+Both scripts seed PPO/numpy/the env's own RNG from `--seed` (see
+`train_ant_barrier_ablation.py`'s `make_vec_env(..., seed=args.seed)` and
+`PPO(..., seed=args.seed)`), so the same seed set should reproduce
+statistically consistent (not bit-identical, given SubprocVecEnv/GPU
+nondeterminism) results.
+
 **Final, all 4 seeds complete** (`rlsim/eval_ant_ablation.py`, 20 eval
 episodes/point, 16 total training runs at 1M timesteps each):
 
