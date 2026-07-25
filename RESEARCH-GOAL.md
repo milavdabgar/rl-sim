@@ -612,9 +612,11 @@ API, `rlsim/train_metaworld_reach.py`, generalized with `--task-name`).
   453, last 5 eval points noisy in the 414-508 range
   (`runs/ppo_humanoid_run1/`). Real, positive signal — not a saturated
   solution, and not claimed as one.
-- **HumanoidStandup-v5** — in progress (2M timesteps,
-  `runs/ppo_humanoidstandup_run1/`), the other deliberately-hard tier-2
-  item.
+- **HumanoidStandup-v5** — DONE, verified (2M-step run, 401 eval points).
+  Genuine, strong improvement: Q1 65,218 → Q2 71,395 → Q3 87,271 → Q4
+  98,170, last 10 eval points noisy but clearly higher (92k-106k, max
+  106,870) (`runs/ppo_humanoidstandup_run1/`). Real, positive learning
+  signal on the other deliberately-hard tier-2 item — Tier 2 complete.
 
 ### Tier 3: manipulation
 
