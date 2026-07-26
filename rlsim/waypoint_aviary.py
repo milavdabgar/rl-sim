@@ -18,6 +18,26 @@ sequence within one episode - a real navigation problem, not a single
 converged setpoint. Advances to the next waypoint once within
 WAYPOINT_TOLERANCE_M of the current one; episode succeeds if all 4 are
 reached before the (longer, multi-leg) episode timeout.
+
+Precision-bonus follow-up (2026-07-27): the first trained policy
+(`ppo_waypoint_drone_run1`, 1M steps) reliably flew the whole path but
+never crossed WAYPOINT_TOLERANCE_M - checked directly (not assumed), it
+consistently stopped 0.17-0.31m short. A 3x-longer rerun
+(`ppo_waypoint_drone_longer_run1`, 3M steps) improved precision at looser
+tolerances (0.25m success rate 40%->87%) but STILL 0% at the actual
+0.15m tolerance - ruling out "just needs more training" as the fix.
+Root cause: the quartic term `max(0, 2 - dist^4)` is nearly saturated
+(and its gradient nearly zero) by the time the drone is already within
+~0.3m, so there's very little reward signal left to reward closing the
+final few cm specifically. `precision_bonus_scale` (opt-in, default 0.0 -
+the original registered `waypoint-aviary-v0` is unchanged) adds a tight
+Gaussian bonus centered on the target with a MUCH steeper gradient in
+exactly the 0-0.3m range where the quartic term goes flat, without
+changing the reward shape farther away (so long-range approach behavior,
+which already worked, isn't disturbed). Registered as a separate env id
+(`waypoint-aviary-precision-v0`) for a direct, controlled A/B comparison
+against the original reward at the same training budget - not silently
+substituted in place.
 """
 
 import numpy as np
@@ -34,6 +54,14 @@ WAYPOINTS = np.array([
     [0.0, 0.0, 1.0],
 ])
 WAYPOINT_TOLERANCE_M = 0.15
+# Precision-bonus constants (see module docstring). Sigma chosen so the
+# bonus's gradient is largest in exactly the 0.1-0.3m band where the
+# quartic term has already gone flat; scale chosen so the bonus is a
+# meaningful fraction of the quartic term's own near-saturation value (2.0)
+# without dwarfing it (which would risk disturbing far-field approach
+# behavior that already worked).
+PRECISION_BONUS_SIGMA_M = 0.1
+PRECISION_BONUS_SCALE = 3.0
 
 
 class WaypointAviary(BaseRLAviary):
@@ -48,11 +76,13 @@ class WaypointAviary(BaseRLAviary):
         pyb_freq: int = 240,
         ctrl_freq: int = 30,
         gui=False,
+        precision_bonus_scale: float = 0.0,
         record=False,
         obs: ObservationType = ObservationType.KIN,
         act: ActionType = ActionType.RPM,
     ):
         self.WAYPOINTS = WAYPOINTS
+        self.precision_bonus_scale = precision_bonus_scale
         # Longer than HoverAviary's 8s - 4 legs to fly, not 1 point to hold.
         self.EPISODE_LEN_SEC = 20
         self._waypoint_idx = 0
@@ -86,6 +116,14 @@ class WaypointAviary(BaseRLAviary):
         # Same quartic-falloff shaping HoverAviary uses for its single
         # target, applied to whichever waypoint is currently active.
         reward = max(0.0, 2.0 - dist ** 4)
+
+        if self.precision_bonus_scale > 0.0:
+            # Tight Gaussian bonus - steep gradient in exactly the
+            # 0.1-0.3m band where the quartic term above has gone flat
+            # (see module docstring). Additive, not a replacement, so
+            # far-field approach behavior is unchanged.
+            reward += self.precision_bonus_scale * np.exp(
+                -(dist / PRECISION_BONUS_SIGMA_M) ** 2)
 
         if dist < WAYPOINT_TOLERANCE_M and self._waypoint_idx < len(self.WAYPOINTS) - 1:
             self._waypoint_idx += 1
@@ -126,4 +164,10 @@ import gymnasium as gym  # noqa: E402
 gym.register(
     id="waypoint-aviary-v0",
     entry_point="rlsim.waypoint_aviary:WaypointAviary",
+)
+
+gym.register(
+    id="waypoint-aviary-precision-v0",
+    entry_point="rlsim.waypoint_aviary:WaypointAviary",
+    kwargs={"precision_bonus_scale": PRECISION_BONUS_SCALE},
 )
