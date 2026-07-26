@@ -1,0 +1,232 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{ssipform}[2026/07/25 Shared style for GPP SSIP application forms]
+
+% ---------------------------------------------------------------------------
+% Design intent (not just "fix the LaTeX bugs" but an actual form redesign):
+%   - One accent colour, used sparingly (headers, rules, table header tint) -
+%     restrained and institutional, not decorative.
+%   - Noto Sans for English + the already-vendored Noto Sans Gujarati for
+%     Gujarati text, so both scripts share the same design language (x-height,
+%     weight, stroke contrast) instead of looking like two unrelated fonts
+%     stitched together, which is the single most common way bilingual
+%     documents end up looking amateurish.
+%   - A real letterhead-style header (form reference tag, institution name,
+%     rule) instead of three stacked \Large lines with no visual hierarchy.
+%   - Dotted fill-in blanks (classic, instantly-recognisable "write here"
+%     convention in official forms) instead of mismatched \hrulefill /
+%     \rule{Ncm}{0.4pt} scattered inconsistently through the original draft.
+%   - Section labels ("Team Leader Detail:", etc.) get a consistent coloured
+%     label + thin rule, so the eye can scan a page and find sections instead
+%     of every heading looking like a slightly-bolder paragraph.
+%   - Table grids in a muted grey rather than full black, with a light tint
+%     on header rows - a small change that reads as considerably more
+%     "typeset form" and less "spreadsheet dump".
+% This is a shared package (\usepackage{ssipform}) so the in-campus and
+% external forms are visually a matched pair by construction, not by two
+% separately-hand-tuned documents that happen to look similar.
+% ---------------------------------------------------------------------------
+
+\RequirePackage[a4paper,margin=2.1cm,top=2.1cm,bottom=2.2cm]{geometry}
+\RequirePackage{fontspec}
+\RequirePackage{polyglossia}
+\RequirePackage{microtype}
+\RequirePackage{tabularx}
+\RequirePackage{array}
+\RequirePackage{makecell}
+\RequirePackage{enumitem}
+\RequirePackage{xcolor}
+\RequirePackage{colortbl}
+\RequirePackage{ragged2e}
+\RequirePackage[hidelinks]{hyperref}
+% Long purchase-link labels (e.g. "hiwonder.com/products/ainex") have no
+% spaces, and plain LaTeX only allows line breaks at spaces/hyphens - not at
+% "/" - so a long link label in a narrow table cell overflows (Overfull
+% hbox) rather than wrapping. xurl patches \href/\url to allow breaking at
+% any character, which is the standard fix for URLs inside table cells.
+\RequirePackage{xurl}
+% \normalem keeps \emph behaving as plain LaTeX's italic emphasis - without
+% it, ulem redefines \emph to mean underline, which is not wanted here.
+\RequirePackage[normalem]{ulem}
+
+% ---- Colour palette -------------------------------------------------------
+\definecolor{ssipblue}{RGB}{21,58,99}      % headers, rules, accents
+\definecolor{ssiptint}{RGB}{230,236,243}   % table header row tint
+\definecolor{ssiprule}{RGB}{150,163,178}   % muted grid / divider lines
+\arrayrulecolor{ssiprule}
+
+% ---- Fonts ------------------------------------------------------------
+% "Noto Sans" is a system font (fc-list confirms Regular/Bold/Italic/
+% BoldItalic already registered under that family name) - loaded by family
+% name, so fontspec resolves variants via fontconfig directly; no manual
+% UprightFont/BoldFont path overrides needed (those are for the file-path
+% loading style used below for Gujarati, a different mechanism).
+\setmainfont{Noto Sans}
+\setsansfont{Noto Sans}
+
+\setdefaultlanguage{english}
+\setotherlanguage{gujarati}
+
+\newfontfamily\gujaratifont[
+    Script=Gujarati,
+    Path=/home/milav/code/gpp-astro-dev/fonts/Noto_Sans_Gujarati/static/,
+    Extension=.ttf,
+    UprightFont=*-Regular,
+    BoldFont=*-Bold,
+    Scale=MatchLowercase
+]{NotoSansGujarati}
+
+% Direct font-family switch (not \textgujarati's language-environment
+% indirection) - this is the reliable path for the bold Gujarati variant to
+% actually resolve to NotoSansGujarati-Bold instead of silently falling
+% back to the Latin body font's bold face when \bfseries is active inside
+% the group (a real, reproducible bug found while redesigning this form -
+% verified via a missing-character flood in the compile log before this
+% fix, confirmed clean after).
+\newcommand{\guj}[1]{{\gujaratifont #1}}
+
+% ---- Global layout ----------------------------------------------------
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.42em}
+\renewcommand{\arraystretch}{1.4}
+% \sloppy is a blunt instrument - it raises \tolerance to 9999, which is
+% exactly what let a short paragraph like the Bona-fide Certificate's
+% "This is to certify that..." stretch into ugly wide word-gaps rather than
+% break early. Full justification with graceful degradation instead: modest
+% tolerance, hyphenation preferred over stretching, and \emergencystretch as
+% a last-resort reserve so a genuinely tight line still avoids Overfull
+% instead of visibly gapping.
+\tolerance=1200
+\hyphenpenalty=50
+\exhyphenpenalty=50
+\emergencystretch=3em
+% NOTE: a long unbreakable purchase-link label (e.g.
+% "hiwonder.com/products/ainex") inside a components-table cell can leave a
+% small residual Overfull hbox even after xurl+ulem (below) let \buylink
+% break at "/". \hfuzz would normally be the right tool to suppress a
+% confirmed-negligible overfull, but tabularx's own trial-measurement pass
+% \let's \hfuzz to a scratch register for its internal \hbox (see
+% tabularx.sty's \TX@trial), so \hfuzz assignments never reach the real
+% check inside one of these tables - confirmed by testing, not just
+% reading the docs. See template.tex.j2's components-table comment for how
+% this is instead handled (direct visual verification, not suppression).
+
+\newcolumntype{L}{>{\RaggedRight\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\newcolumntype{R}{>{\RaggedLeft\arraybackslash}X}
+% Fixed-width ragged-right column (use instead of plain p{...}). Body prose
+% (letters, instructions) is meant to be fully justified for a professional
+% look, but a plain p{...} column inherits that same justification - and a
+% short bold header wrapping to two lines (e.g. "Approved Amount Rs." in a
+% p{4cm} cell) then gets its first line force-stretched into a visibly ugly
+% gap, since LaTeX never justifies a paragraph's last line. Table cells read
+% better ragged regardless, so P{...} is what every fixed-width column in
+% this document should use.
+\newcolumntype{P}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+
+% ---- Fill-in blanks -----------------------------------------------------
+% Dotted, not a solid rule - the conventional "write your answer here" signal
+% in official forms, and it reads as more deliberate than a stray underscore.
+% \fillin is stretchable glue (like \dotfill) so it correctly fills
+% whatever space remains on the current line when used inline after other
+% text; \fillinw{width} is the fixed-width variant for standalone blanks
+% (e.g. in a flushright/tabular cell where a specific width is wanted).
+\newcommand{\fillin}{\leavevmode\cleaders\hbox to 6pt{\hss.\hss}\hfill\kern0pt}
+\newcommand{\fillinw}[1]{\leavevmode\hbox to #1{\leaders\hbox to 6pt{\hss.\hss}\hfil}}
+
+% ---- Letterhead identity --------------------------------------------------
+% The institute/cell name used to be repeated, inconsistently capitalised,
+% inside every single \formheader call ("SSIP Cell, G P Palanpur" / "SSIP
+% CELL, G P Palanpur" / "SSIP G P Palanpur" / ...). Real letterhead stationery
+% states the institution once, consistently, as a running header on every
+% page - it is not part of any individual form's own title block. Moving it
+% here also frees \formheader's title slot for what it should actually show:
+% the specific document's own name.
+\newcommand{\ssipinstitute}{Government Polytechnic, Palanpur}
+\newcommand{\ssipcell}{Student Startup and Innovation Policy (SSIP) Cell}
+% Footer identity tag, e.g. "SSIP Fund Application -- In-Campus Packet" -
+% set once per document with \ssipdoctitle{...} before \begin{document}.
+\newcommand{\ssip@doctitle}{SSIP Fund Application}
+\newcommand{\ssipdoctitle}[1]{\renewcommand{\ssip@doctitle}{#1}}
+
+% ---- Form header -----------------------------------------------------------
+% #1 = form/annexure reference (e.g. "Form 1 of 9", "Annexure A"), shown as a
+%      small tag flush right - the conventional top-right-corner placement of
+%      a form number on Indian institutional/government paperwork.
+% #2 = this document's own title (e.g. "Idea Submission Form") - NOT the
+%      institute name, which now lives in the running page header instead.
+% #3 = subtitle / submission instruction (optional, pass empty to omit)
+\newcommand{\formheader}[3]{%
+  \begin{flushright}\vspace{-2pt}{\small\color{ssipblue}\bfseries #1}\end{flushright}
+  \vspace{-11pt}
+  \begin{center}
+    {\Large\bfseries\color{ssipblue} #2}\\[1pt]
+    \ifx&#3&\else{\small\itshape #3}\\[1pt]\fi
+  \end{center}
+  \vspace{-3pt}
+  {\color{ssipblue}\rule{\linewidth}{1.1pt}}
+  \vspace{0.35cm}
+}
+
+% ---- Cover-page title block -------------------------------------------------
+% Used once, on the packet's index/checklist page: the institute/cell name
+% at full letterhead prominence (this is the one place it appears large),
+% then the packet's own title and a one-line description.
+% #1 = packet title (e.g. "SSIP Fund Application -- In-Campus Packet")
+% #2 = one-line description
+\newcommand{\coverheader}[2]{%
+  \begin{center}
+    {\LARGE\bfseries\color{ssipblue} \ssipinstitute}\\[2pt]
+    {\large\color{ssipblue} \ssipcell}\\[12pt]
+    {\Large\bfseries #1}\\[2pt]
+    {\small\itshape #2}
+  \end{center}
+  \vspace{3pt}
+  {\color{ssipblue}\rule{\linewidth}{1.4pt}}
+  \vspace{0.5cm}
+}
+
+% ---- Section / field-group label ------------------------------------------
+% A consistent, scannable label for each logical block of fields
+% ("Team Leader Detail:", "Attachments:", etc.) - coloured, bold, with a
+% short accent rule underneath, so the page has real visual hierarchy
+% instead of every heading being an ordinary bold paragraph.
+\newcommand{\fieldgroup}[1]{%
+  \vspace{0.28cm}\noindent%
+  {\color{ssipblue}\bfseries #1}\par\vspace{0.5pt}%
+  {\color{ssipblue}\rule{2.4cm}{1.4pt}}%
+  \vspace{0.14cm}\par%
+}
+
+% Smaller inline note (e.g. "(attached passbook copy)")
+\newcommand{\fnote}[1]{{\small\color{black!65}#1}}
+
+% Clickable purchase link for a components table cell, e.g.
+% \buylink{https://...}{Robu.in} -> underlined blue "Robu.in", clickable
+% in the PDF. hyperref loaded with [hidelinks] so no ugly colour box
+% border is drawn around it. Uses ulem's \uline (not plain \underline,
+% which forces its argument through math-mode box construction and
+% therefore never breaks across lines - the real cause of an Overfull
+% hbox on long link labels in a narrow column, confirmed by bisection).
+\newcommand{\buylink}[2]{{\small\color{ssipblue}\uline{\href{#1}{#2}}}}
+
+% Empty checkbox (checklist "Attached" column) - drawn directly with \fbox
+% rather than pulling in amssymb for a single glyph.
+\newcommand{\checkbox}{\fbox{\rule{0pt}{6.5pt}\hspace{6.5pt}}}
+
+% ---- Running letterhead header + footer ------------------------------------
+\RequirePackage{fancyhdr}
+\RequirePackage{lastpage}
+\setlength{\headheight}{16pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[C]{\footnotesize\color{ssipblue}\MakeUppercase{\ssipinstitute\ \textbullet\ \ssipcell}}
+\renewcommand{\headrulewidth}{0.6pt}
+\renewcommand{\headrule}{{\color{ssipblue}\hrule height\headrulewidth\vspace{-\headrulewidth}}}
+\renewcommand{\footrulewidth}{0.6pt}
+\fancyfootoffset{0pt}
+\fancyfoot[C]{\footnotesize\color{ssipblue} \ssip@doctitle\hspace{0.5em}\textbullet\hspace{0.5em}Page \thepage\ of \pageref{LastPage}}
+
+% ---- Table header row helper -----------------------------------------
+\newcommand{\theadrow}{\rowcolor{ssiptint}}
+
+\endinput

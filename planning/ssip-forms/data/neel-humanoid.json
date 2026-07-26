@@ -1,0 +1,95 @@
+{
+  "doc_footer_title": "SSIP Fund Application -- Humanoid RL Training Platform (Neel Joshi)",
+  "draft_note": "This is a working draft, not yet ready for submission. Enrollment numbers below are drawn from the institute's own academic-term records and are believed correct; mobile numbers, emails, and bank account details are still needed from each student directly and are left blank rather than invented. Mentor name is also still to be assigned.",
+  "project_title": "Sim-to-Real Reinforcement Learning on a Bipedal Humanoid Robot",
+  "department": "ICT",
+  "academic_year": "2026-27",
+  "end_user": "GPP RL lab",
+  "verified_date": "2026-07-26",
+  "leader": {
+    "name": "Joshi Neel Subhashchandra",
+    "enrollment": "246260332012",
+    "branch_sem": "ICT, Sem 5",
+    "sem": "5"
+  },
+  "members": [
+    {
+      "name": "Shaikh Jeeshan Shahezad",
+      "enrollment": "246260332032",
+      "branch_sem": "ICT, Sem 5",
+      "sem": "5"
+    },
+    {
+      "name": "Kella Yuvraj Jatinbhai",
+      "enrollment": "246260332013",
+      "branch_sem": "ICT, Sem 5",
+      "sem": "5"
+    },
+    {
+      "name": "Musla Rehan Daudbhai",
+      "enrollment": "246260332017",
+      "branch_sem": "ICT, Sem 5",
+      "sem": "5"
+    }
+  ],
+  "bank": {},
+  "mentor": {"name": "", "mobile": "", "email": ""},
+  "idea": {
+    "problem": "GPP has no working platform for developing and testing reinforcement-learning (RL) control on real legged/humanoid hardware. Student exposure to robotics here is simulation-only -- there is no way to find out whether a policy that works in simulation actually works on a real, physical robot, which is the central open problem in robot learning today.",
+    "solution": "Acquire a proven, ROS-based 24-DOF bipedal humanoid (Hiwonder AiNex) and build a genuine sim-to-real RL pipeline for it: train control policies in MuJoCo simulation (using the Humanoid-v5 / HumanoidStandup-v5 environments, already under active development in our team's RL codebase), then transfer them to the real robot using domain randomization and a real-time control bridge, so a policy trained purely in simulation actually works on physical hardware.",
+    "innovation": "Most student robotics projects buy a robot and run the vendor's pre-built demo. Here the deliverable is the trained RL controller and the sim-to-real transfer pipeline itself, validated with real hardware experiments -- not just a simulation reward curve. AiNex ships full ROS source (not a locked-down black box), so we can replace its stock control stack with our own trained policy.",
+    "users": "GPP's own robotics/RL lab (this becomes reusable teaching and research infrastructure for future students), other SSIP teams building on the same hardware and control-bridge code, and other GTU polytechnics that want to replicate a low-cost humanoid RL lab.",
+    "other_uses": "The same sim-to-real pipeline (domain randomization + real-time control bridge, written generically in our codebase) is directly reused by the parallel SSIP projects in this cycle: the open-source humanoid-arm integration project and the aerial-perception drone project, so this is genuinely shared lab infrastructure, not a one-off build.",
+    "more_info": "Policies are trained with PPO/SAC in MuJoCo/Gymnasium, verified against held-out random seeds (not just the best run), then deployed onto the AiNex over ROS. AiNex provides 24 Feetech-class serial-bus servos, a 120-degree HD camera, and a 3-axis IMU for perception feedback, running on its onboard Raspberry Pi 5. We will document what actually transfers vs. what breaks on real hardware -- both outcomes are useful research findings.",
+    "sketch_note": "hand-drawn block diagram to be attached: simulation training loop -- domain randomization -- policy export -- ROS control bridge -- AiNex hardware, with sensor feedback closing the loop",
+    "prior_art": "Sim-to-real transfer for legged robots is an active, unresolved research area (domain randomization for physics-parameter robustness is standard in the literature, e.g. OpenAI's and academic robot-learning work). We are not claiming to invent the underlying RL technique -- we are applying and rigorously testing it on affordable, ROS-accessible commercial hardware (AiNex) that no published lab result we found uses, and documenting exactly where it succeeds or fails."
+  },
+  "components": [
+    {
+      "sr": 1,
+      "name": "Hiwonder AiNex, Standard kit",
+      "specs": "24-DOF humanoid, Raspberry Pi 5, camera, IMU.",
+      "link": "https://www.hiwonder.com/products/ainex",
+      "link_label": "hiwonder.com/products/ainex",
+      "verified_price": "$729.99, in stock",
+      "verified_date": "2026-07-26",
+      "price": "90,000 (landed est., incl. duties)"
+    },
+    {
+      "sr": 2,
+      "name": "Intel RealSense D435i",
+      "specs": "Depth camera for perception research.",
+      "link": "https://www.indiamart.com/proddetail/intel-realsense-depth-camera-d435i-2853627198648.html",
+      "link_label": "indiamart.com (Atlantis Robotics)",
+      "verified_price": "Rs. 39,499/piece excl. tax",
+      "verified_date": "2026-07-26",
+      "price": "39,500"
+    },
+    {
+      "sr": 3,
+      "name": "Bambu Lab P1S, base",
+      "specs": "3D printer -- shared lab infra, prints spares/mounts.",
+      "link": "https://www.electronicscomp.com/bambu-lab-p1s-3d-printer",
+      "link_label": "electronicscomp.com",
+      "verified_price": "Rs. 50,599 excl. 18% GST, 2 in stock",
+      "verified_date": "2026-07-26",
+      "price": "59,700 (incl. GST)"
+    },
+    {
+      "sr": 4,
+      "name": "Spares, cables, tools, contingency",
+      "specs": "Servo horns, mounting hardware, USB/power cables, basic toolkit.",
+      "link": "",
+      "link_label": "",
+      "verified_price": "n/a",
+      "verified_date": "2026-07-26",
+      "price": "25,800"
+    }
+  ],
+  "total_cost_text": "Rs. 2,15,000",
+  "installments": [
+    {"task": "Acquire AiNex + validate stock ROS control", "amount": "90,000"},
+    {"task": "Train + verify sim policies (MuJoCo)", "amount": "65,000"},
+    {"task": "Sim-to-real transfer + documented results", "amount": "60,000"}
+  ]
+}
