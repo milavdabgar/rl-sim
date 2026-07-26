@@ -100,6 +100,8 @@ def main():
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--run-name", type=str, default=None)
     parser.add_argument("--no-domain-rand", action="store_true")
+    parser.add_argument("--continue-from", type=str, default=None,
+        help="Path to a saved model .zip to continue training from.")
     args = parser.parse_args()
 
     domain_rand = not args.no_domain_rand
@@ -122,7 +124,11 @@ def main():
     eval_env = make_vec_env(
         make_env(env_id=args.env_id, domain_rand=False, seed=args.seed + 1000), n_envs=1)
 
-    if args.algo == "ppo":
+    if args.continue_from:
+        cls = PPO if args.algo == "ppo" else SAC
+        model = cls.load(args.continue_from, env=train_env, device=device)
+        print(f"Continuing training from {args.continue_from}")
+    elif args.algo == "ppo":
         model = PPO(
             "MlpPolicy",
             train_env,
@@ -166,6 +172,7 @@ def main():
         callback=eval_callback,
         tb_log_name=run_name,
         progress_bar=False,
+        reset_num_timesteps=(args.continue_from is None),
     )
 
     model.save(f"runs/{run_name}/final_model")
