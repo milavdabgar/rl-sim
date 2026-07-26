@@ -1,22 +1,82 @@
 # GPP Robotics & RL Lab — Component Research (India sourcing)
 
-Researched 2026-07-25, session with Claude (orchestrator). Saved mid-session
-ahead of a context/usage limit — see `ROBOTICS-LAB-PLAN.md` (once written) for
-the full narrative plan this feeds into. All prices approximate, INR, subject
-to change — verify at time of purchase.
+Researched 2026-07-25/26, session with Claude (orchestrator). All prices
+approximate, INR, subject to change — verify at time of purchase.
 
-## Decisions confirmed with Milav (2026-07-25)
+**PHD-PREP CONTEXT (2026-07-26):** Milav joins a PhD at SVNIT next year.
+This portfolio is deliberate hands-on prep — the bar for every decision
+below is "does this produce a real result/product/paper before then,"
+not just "does this fit an institute grant." See `user_phd_svnit_prep`
+memory.
 
-- **Humanoid framing: STAGED.** This SSIP cycle funds pendulum + SO-101 arm +
-  shared 3D printer for the ICT group (~₹1.3L). The full LeRobot Humanoid
-  (~₹2,08,000 in parts alone before shipping/duties) does NOT fit safely
-  inside one ₹2.5L grant alongside that. Humanoid becomes an explicit
-  **Phase 2 follow-up SSIP application** once the arm work is validated.
-- **EC group project: wireless fleet-monitoring dashboard.** IoT telemetry
-  system connecting the pendulum, arm, and drone into one lab dashboard —
-  the most standalone "product/patent"-shaped option of the three
-  considered (co-developing SO-101 electronics; shared motor-driver PCB
-  infra were the other two, not chosen).
+## SUPERSEDED — read the 2026-07-26 section below instead
+
+The "Decisions confirmed 2026-07-25" section further down (humanoid
+staged as Phase 2, EC = dashboard) has been **explicitly overridden by
+Milav on 2026-07-26**. Current, authoritative project structure:
+
+## Current project structure (confirmed 2026-07-26)
+
+Three projects, each capped at ₹2.5L, each its own SSIP application:
+
+1. **Neel Joshi (ICT) — Humanoid.** Not staged/deferred anymore — this is
+   the real deliverable this cycle. Team roster otherwise TBD-confirm
+   (previously: Zeeshan Shaikh, Yuvaraj Rajput, Rehan Musla, Sem 5 ICT —
+   carry forward unless told otherwise).
+2. **Darshan (ICT) — Drone.** "Autonomous Drone Navigation via RL",
+   research unchanged from the 2026-07-25 plan below. Team roster TBD.
+3. **Aamir (EC) — Foundational hardware.** Builds the rotary pendulum +
+   robotic arm + misc (previously assigned to the ICT group) — reframed
+   as EC's natural fit (embedded/electronics work) and as shared
+   infrastructure the other two projects can draw on. Team roster TBD.
+
+**Still needed from Milav before the SSIP forms can be filled:** full team
+rosters for Darshan's and Aamir's groups (beyond the named leader), and
+for every student across all three teams: enrollment number, mobile,
+email, and (for each team leader) bank account details for the passbook
+field. Mentor name(s) also needed. None of this will be fabricated.
+
+## Humanoid path decision (confirmed 2026-07-26)
+
+Investigated two paths for "a proper humanoid":
+
+- **HuggingFace LeRobot Humanoid** (~$2,500 parts, ~₹2,08,000): its own
+  blog post describes it as an "early experimental platform" with "early
+  locomotion experiments" and an "early sim-to-real **standing** policy"
+  — not confirmed to reliably walk, no clean purchasable BOM (the
+  `lerobot-humanoid-hardware` repo referenced doesn't resolve/exist under
+  that name as of this check). Real risk of ending the grant cycle
+  without a working robot.
+- **Hiwonder AiNex** (hiwonder.com/products/ainex): $729.99 for the
+  Standard kit (24 DOF), proven commercial product — already walks,
+  climbs stairs, has vision + IMU out of the box. 24 intelligent serial
+  bus servos (HX-35H/HX-35HM), Raspberry Pi 5, 120° HD camera, 3-axis
+  IMU, 11.1V 3500mAh LiPo. Ships from China; India not in free-shipping
+  list, so duties/GST apply on top.
+
+**Decision: go with AiNex as the proven hardware baseline, and put the
+budget headroom this frees up into the actual RL research** (compute,
+sensors, experiments) rather than into de-risking a robot that might not
+walk. This is the safer bet for "produce a real result before the PhD."
+
+### Project 1 (Neel Joshi) — Humanoid RL research budget
+
+| Item | Price (₹) | Source |
+|---|---|---|
+| Hiwonder AiNex, Standard kit (24 DOF, Pi 5, camera, IMU, battery) | ~90,000 landed (729.99 USD + est. duties/GST) | [hiwonder.com/products/ainex](https://www.hiwonder.com/products/ainex) |
+| NVIDIA Jetson Orin Nano Super Dev Kit (onboard RL-inference upgrade over stock Pi 5) | ~35,000 | [ElectroPi](https://www.electropi.in/nvidia-jetson-orin-nano-super-developer-kit) |
+| Intel RealSense D435i depth camera (better perception than stock HD cam for RL research) | ~39,500 | [IndiaMART](https://www.indiamart.com/proddetail/intel-realsense-depth-camera-d435i-2853627198648.html) |
+| Spares, cables, tools, contingency | ~25,000 | |
+| **Total** | **~1,90,000** | within ₹2.5L, ~₹60k margin |
+
+**Research framing that actually matters here:** the physical robot
+already walks — the SSIP-fundable contribution is the RL work on top of
+it (custom gaits, whole-body coordination, sim-to-real transfer of a
+policy trained in rl-sim's Humanoid-v5/HumanoidStandup-v5 work onto the
+real AiNex). That's the part with a real paper/patent in it, not the
+hardware assembly.
+
+## Decisions confirmed with Milav (2026-07-25) — SUPERSEDED, see above
 
 ## Core insight
 
@@ -30,8 +90,15 @@ written generically for exactly this reuse.
 
 ---
 
-## Project 1 — ICT group (Neel Joshi, Zeeshan Shaikh, Yuvaraj Rajput, Rehan
-Musla; Sem 5 ICT, GPP): "Sim-to-Real RL Platform — Rotary Pendulum → Robotic Arm"
+## Project 3 (Aamir, EC) — "Foundational Sim-to-Real RL Hardware Stack:
+Rotary Pendulum + Robotic Arm" — REASSIGNED from ICT to EC on 2026-07-26
+
+Content below is unchanged research, just reassigned to Aamir's EC team
+(previously drafted for the ICT group before the 2026-07-26 restructure).
+Rationale: EC's natural fit is embedded/electronics work, and this hardware
+is genuinely shared infrastructure — Neel's humanoid and Darshan's drone
+both benefit from the sim-to-real pipeline (`domain_randomization.py`,
+`control_bridge.py`) this project validates and hardens.
 
 ### Phase A — Rotary inverted pendulum
 Reference design: `ferrolho/rotary-inverted-pendulum` (github.com/ferrolho/rotary-inverted-pendulum,
@@ -65,11 +132,11 @@ assembled kits $200–500. [WowRobo SO-ARM101](https://shop.wowrobo.com/products
 |---|---|---|
 | Bambu Lab P1S 3D printer (prints parts for every project in this plan) | ~52,500–70,000 (base, non-combo) | [WOL3D P1S](https://wol3d.com/product/bambu-lab-p1s-3d-printer/) |
 
-**Project 1 total: ~₹1,32,000** (pendulum + arm pair + printer + ~₹15,000 contingency), well under ₹2.5L cap.
+**Project 3 (Aamir, EC) total: ~₹1,32,000** (pendulum + arm pair + printer + ~₹15,000 contingency), well under ₹2.5L cap — ~₹1.18L headroom, could extend to a second pendulum/arm set for parallel student work, extra sensors, or fold in the "misc" scope Milav mentioned.
 
 ---
 
-## Project 2 — Darshan Thakkar: "Autonomous Drone Navigation via RL"
+## Project 2 (Darshan, ICT) — "Autonomous Drone Navigation via RL" — unchanged from 2026-07-25
 
 | Component | Spec | Price (₹) | Source |
 |---|---|---|---|
@@ -85,25 +152,26 @@ assembled kits $200–500. [WowRobo SO-ARM101](https://shop.wowrobo.com/products
 
 ---
 
-## Project 3 — EC group: wireless fleet-monitoring dashboard
+## (Removed 2026-07-26) EC group: wireless fleet-monitoring dashboard
 
-Not yet component-researched (group/members not finalized). Scope: IoT
-telemetry linking pendulum + arm + drone into one dashboard — likely needs
-ESP32/ESP-NOW or LoRa radios per robot, a central gateway (Raspberry Pi or
-similar), and a web dashboard. Component research pending group confirmation.
+This was EC's originally-proposed project as of 2026-07-25. Superseded —
+EC (Aamir) now owns the pendulum+arm foundational-hardware project above
+instead. The dashboard idea itself wasn't rejected on merit, just not
+chosen; could resurface later as a 4th project or a Phase-2 addition.
 
 ---
 
-## Humanoid (Phase 2, future grant) reference
+## Humanoid alternatives reference (not chosen, kept for context)
 
 - **HuggingFace LeRobot Humanoid**: ~$2,500 in parts (~₹2,08,000 before
-  shipping/duties), fully open-source, 3D-printed + off-the-shelf +
-  Feetech servos. Hardware repo: `huggingface/lerobot-humanoid-hardware`.
+  shipping/duties) — investigated and NOT chosen (see "Humanoid path
+  decision" above) due to being an unproven experimental platform.
   [HF blog post](https://huggingface.co/blog/VirgileBatto/lerobot-humanoid).
-  Roadmap includes upper-body integration after the current bipedal
-  platform.
-- Cheaper alternative worth a look later: **Mekion Bimo Project**, ~$500,
-  fully 3D-printable, RL pipeline pre-configured for NVIDIA Isaac Lab.
+  Could still be worth a parallel/stretch attempt later if the AiNex
+  project succeeds and there's appetite/budget for the DIY route too.
+- Cheaper DIY alternative, not investigated in depth: **Mekion Bimo
+  Project**, ~$500, fully 3D-printable, RL pipeline pre-configured for
+  NVIDIA Isaac Lab.
 - [Overview of both + other options (2026 buyer's guide)](https://blog.robozaps.com/b/cheapest-humanoid-robots-2026)
 
 ## All sources (deduplicated)
@@ -131,15 +199,21 @@ similar), and a web dashboard. Component research pending group confirmation.
 - https://blog.robozaps.com/b/cheapest-humanoid-robots-2026
 - https://www.theengineerstore.in/products/f450-quadcopter-frame-kit-with-a2212-kv1000-brushless-motor-and-4-30a-esc-and-2-pair-1045-propeller
 - https://robomart.com/product/f450-quadcopter-frame-with-integrated-pcb/
+- https://www.hiwonder.com/products/ainex (2026-07-26, humanoid decision)
+- https://www.hiwonder.com/collections/humanoid-robot
+- https://www.tindie.com/products/hiwonder/tonypi-pro-hiwonder-rpi-humanoid-robot-kit/
 
-## Still TODO (not done yet, ran low on session budget)
+## Still TODO
 
 - Write `ROBOTICS-LAB-PLAN.md` narrative doc tying this to rl-sim's
   RESEARCH-GOAL.md roadmap.
-- Fill the actual SSIP in-campus LaTeX form for Project 1 (ICT group),
-  using the `ssipform.sty`-based template already built in
-  `gpp-astro-dev/public/docs/ssip-forms/`. Known fields: student names,
-  branch (ICT), semester (5), institute (GPP). Missing fields that need
-  Milav/students to supply: enrollment numbers, mobile numbers, emails,
-  bank account details (leader), mentor name.
-- Component research for Project 3 (EC group) once members are confirmed.
+- Fill the actual SSIP in-campus LaTeX forms (one per project) using the
+  `ssipform.sty`-based template in `gpp-astro-dev/public/docs/ssip-forms/`.
+  Blocked on Milav supplying, for every student across all three teams:
+  full name, enrollment number, mobile, email; for each team leader, bank
+  account details (passbook); and a mentor name per team. Do not fabricate
+  any of this. Only Neel Joshi's original 4-person ICT roster is known
+  (Neel Joshi, Zeeshan Shaikh, Yuvaraj Rajput, Rehan Musla) — but that
+  team is now assigned to the humanoid project, not pendulum+arm.
+  Darshan's and Aamir's full team rosters (beyond the named leader) are
+  still unknown.
