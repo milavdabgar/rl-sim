@@ -170,6 +170,13 @@ def main():
              "The eval env always starts from hanging regardless, so "
              "best-model selection still scores the full swing-up+balance "
              "task even when this is > 0.")
+    parser.add_argument("--continue-from", type=str, default=None,
+        help="Path to a saved model .zip to continue training from (e.g. "
+             "a no-DR SAC swing-up policy) - reuses the already-learned "
+             "skill instead of relearning it simultaneously with whatever "
+             "new training condition (e.g. domain randomization) is added "
+             "in this run. --timesteps is ADDITIONAL steps on top of "
+             "whatever the checkpoint already had.")
     args = parser.parse_args()
 
     domain_rand = not args.no_domain_rand
@@ -194,7 +201,11 @@ def main():
         make_train_env(seed=args.seed + 1000, domain_rand=False, upright_reset_frac=0.0),
         n_envs=1)
 
-    if args.algo == "ppo":
+    if args.continue_from:
+        cls = PPO if args.algo == "ppo" else SAC
+        model = cls.load(args.continue_from, env=train_env, device=device)
+        print(f"Continuing training from {args.continue_from}")
+    elif args.algo == "ppo":
         model = PPO(
             "MlpPolicy",
             train_env,
@@ -240,6 +251,7 @@ def main():
         callback=eval_callback,
         tb_log_name=run_name,
         progress_bar=False,
+        reset_num_timesteps=(args.continue_from is None),
     )
 
     model.save(f"runs/{run_name}/final_model")
