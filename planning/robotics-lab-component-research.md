@@ -120,22 +120,46 @@ one drone flying around.
 
 ---
 
-## Team rosters and personal details — still blocking the SSIP forms
+## Forms status (updated 2026-07-26): all three filled, pipeline built
 
-**None of this will be fabricated.** Still needed from Milav:
-- Full team rosters for Darshan's and Aamir's groups (only the leader's
-  name is known for each). Neel's original 4-person roster (Neel Joshi,
-  Zeeshan Shaikh, Yuvaraj Rajput, Rehan Musla, Sem 5 ICT) is known and
-  carries forward to the humanoid project.
-- For every student across all three teams: enrollment number, mobile,
-  email.
-- For each team leader: bank account details (passbook field).
-- A mentor name per team.
+All three SSIP in-campus application forms are filled and generated —
+not by hand-writing LaTeX, but via a reusable pipeline in
+`rl-sim/planning/ssip-forms/`: `data/<project>.json` +
+`template.tex.j2` (Jinja2) + `generate.py` (auto-escapes LaTeX specials,
+compiles with xelatex, reports real Overfull-hbox/page-count numbers
+rather than trusting "looks done"). Regenerate any form with
+`python3 generate.py data/<project>.json --compile`.
 
-## Next steps once rosters/details arrive
+- `data/neel-humanoid.json` → Neel Joshi's team (Neel, Shaikh Jeeshan
+  Shahezad, Kella Yuvraj Jatinbhai, Musla Rehan Daudbhai — all ICT Sem 5,
+  enrollment numbers confirmed via NBA records), Humanoid RL Training
+  Platform, ~Rs 2,15,000.
+- `data/darshan-drone.json` → Darshan Thakkar + Saurav Patel (both ICT
+  Sem 5, confirmed via NBA records — cross-checked against Neel's batch
+  via shared course-file listings, consistent with Darshan/Saurav being
+  lateral-entry 2023 admits classed with the 2024 direct-entry cohort),
+  Aerial Mocap & Multi-Robot Coordination, ~Rs 2,15,000.
+- `data/aamir-humanoid-legs-arm.json` → Aamir + Mohammed Juber, Kailash,
+  Bhavin Mali, Prajapati Rushil (EC, names only — no enrollment/mobile/
+  email available, left blank per explicit instruction, not fabricated),
+  Full-Body Open-Source Humanoid, ~Rs 2,46,000. **Pricing update: live
+  re-check on 2026-07-26 found the SO-101 leader+follower pair is
+  actually ~Rs 28,000 (the direct product page confirms this price
+  covers BOTH arms, not ~59,000/pair as the review-blog estimate implied)
+  — this project is now comfortably under the Rs 2.5L cap with real
+  margin, the earlier "trim to single arm" fallback is no longer needed.**
 
-1. Fill the three SSIP in-campus LaTeX forms using the `ssipform.sty`
-   template in `gpp-astro-dev/public/docs/ssip-forms/`.
+**Still genuinely missing, left blank in all three forms rather than
+invented:** mobile number, email, and bank account details for every
+student; a mentor name per team; enrollment numbers for Aamir's EC team.
+To be filled in by Milav or the students directly, then regenerate via
+`generate.py`.
+
+## Next steps
+
+1. Once real mobile/email/bank/mentor details arrive, update the
+   relevant `data/*.json` file(s) and regenerate — the pipeline means
+   this is a data edit, not a LaTeX edit.
 2. Write `ROBOTICS-LAB-PLAN.md` tying this to rl-sim's RESEARCH-GOAL.md
    roadmap (Humanoid-v5/HumanoidStandup-v5 work already in progress
    there is the direct sim-side counterpart to Projects 1 and 3).
