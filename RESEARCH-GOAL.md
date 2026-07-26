@@ -1521,3 +1521,36 @@ joint-jitter reward-hacking mode is specific to tasks/gaits where
 efficient locomotion doesn't already require high joint-velocity
 variance - a real, useful scoping condition for when this failure mode
 should be expected, not a reason to discard the Ant finding.
+
+## Tier 6 (2026-07-27, in progress): first real attempt at G1/H1-level humanoid locomotion
+
+Per Milav's autonomous-continuation directive: pushed into the
+explicitly-"not urgent" Tier 6 frontier item rather than stopping at the
+hardware-target work. Checked directly (not assumed) whether loco-mujoco
+- already verified working for Go2 - has a real Unitree G1/H1 model:
+**yes**, confirmed `UnitreeG1`/`UnitreeH1`/`UnitreeH1v2` all available.
+Verified G1's 60-dim observation follows the exact same layout pattern as
+Go2's 38-dim one (height+quat+joint_pos+base_vel+joint_vel+3-term gravity
+vector), just scaled to G1's 23 actuated joints instead of Go2's 12 -
+generalized `rlsim/train_go2.py` accordingly (`--env-id`, `--algo`,
+`--continue-from`) rather than writing a near-duplicate script.
+
+**First attempt** (`sac_unitreeg1_dr_run1`, SAC+DR, 2M timesteps, 400 eval
+points): real, non-trivial learning signal - reward Q1 19.4 → Q4 32.8
+(+70%), episode length (uncapped - episodes end when the humanoid
+actually falls, not on a fixed timer) Q1 65.3 → Q4 85.3 steps (+30%),
+still climbing with no sign of plateau at the end of the budget. **Honest
+characterization**: this is real progress, not a solved policy - G1 is
+still falling within ~65-100 steps every episode, nowhere near a stable
+standing/walking horizon (compare Humanoid-v5 SAC's episode length pinned
+at exactly 1000 with zero variance). A 23-actuator full-size humanoid is
+a harder balance problem than Humanoid-v5's 17, and 2M steps clearly
+wasn't enough budget even with SAC's demonstrated sample-efficiency edge.
+
+Continuing training from this checkpoint (`sac_unitreeg1_dr_continued_run1`,
++2M more steps via the new `--continue-from` mechanism, reusing what was
+already learned rather than restarting) - since the trend was still
+climbing, not flat, more budget is a genuinely motivated next step here,
+not a repeat of the "just train longer" hypothesis already ruled out
+elsewhere (rotary pendulum, waypoint drone) where the curves had already
+plateaued. Results to follow once verified against real eval data.
