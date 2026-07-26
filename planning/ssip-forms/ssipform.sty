@@ -31,6 +31,14 @@
 \RequirePackage{polyglossia}
 \RequirePackage{microtype}
 \RequirePackage{tabularx}
+% xltabular = longtable's page-breaking + tabularx's auto-width X columns.
+% Needed for any table whose row count varies by project data (e.g. the
+% components table) - a plain tabularx never breaks across pages, so a
+% table too tall for the remaining page just overflows into the footer
+% instead of continuing onto the next page (a real, visible defect, found
+% by rendering a 9-component project's PDF - Neel's 4-component table
+% never hit this because it happened to fit on one page).
+\RequirePackage{xltabular}
 \RequirePackage{array}
 \RequirePackage{makecell}
 \RequirePackage{enumitem}

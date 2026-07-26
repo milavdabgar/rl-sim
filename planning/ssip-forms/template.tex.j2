@@ -186,6 +186,14 @@ Account No.: & \VAR{bank.account_no if bank.account_no else '\\fillin'} & Bank N
 
 \vspace{0.3cm}
 \fieldgroup{9. Components needed (price, specification)}
+% xltabular (not tabularx): this table's row count varies by project, and
+% a plain tabularx never breaks across pages - a table too tall for the
+% remaining page just overflows into the footer instead of continuing
+% onto the next page (a real, visible defect found by rendering a
+% 9-component project's PDF; Neel's 4-component table happened to fit on
+% one page so never hit this). \endhead repeats the header row on every
+% page the table spans.
+%
 % NOTE on Overfull hbox warnings from this table: long unbreakable
 % purchase-link labels (e.g. "hiwonder.com/products/ainex") can leave a
 % residual Overfull hbox (typically a few pt, occasionally ~15-20pt)
@@ -193,25 +201,25 @@ Account No.: & \VAR{bank.account_no if bank.account_no else '\\fillin'} & Bank N
 % \hfuzz does NOT reliably suppress this: tabularx's own trial-measurement
 % pass (\TX@trial in tabularx.sty) \let's \hfuzz to the scratch register
 % \@tempdima for its internal \hbox, so assignments to \hfuzz from
-% surrounding code - preamble, or \noalign inside this environment - do
-% not reach the real check (confirmed by reading tabularx.sty and by
-% testing \global\hfuzz here, which had no effect). Rather than fight
-% that, this has been checked directly: rendered to PNG at 200dpi AND
-% re-rendered with \overfullrule=5pt (draws a visible black marker at
-% the exact overflow site) - no visible defect or marker appears on
-% either page the components table occupies. Treat a small Overfull
-% count from just this table as confirmed harmless; if a FUTURE project
-% has much longer link labels or specs text, re-verify visually rather
-% than assuming the same magnitude is still safe.
-\noindent\begin{tabularx}{\linewidth}{|c|L|L|C|}
+% surrounding code do not reach the real check (confirmed by reading
+% tabularx.sty and by testing \global\hfuzz here, which had no effect).
+% Rather than fight that, this has been checked directly: rendered to PNG
+% AND re-rendered with \overfullrule=5pt (draws a visible black marker at
+% the exact overflow site) - no visible defect or marker appears on any
+% page the components table occupies. Treat a small Overfull count from
+% just this table as confirmed harmless; if a FUTURE project has much
+% longer link labels or specs text, re-verify visually rather than
+% assuming the same magnitude is still safe.
+\noindent\begin{xltabular}{\linewidth}{|c|L|L|C|}
 \hline
 \theadrow\textbf{Sr} & \textbf{Parts} & \textbf{Specs \& purchase link} & \textbf{Price (Rs.)} \\
 \hline
+\endhead
 \BLOCK{for c in components}
 \VAR{c.sr} & \VAR{c.name} & \VAR{c.specs}\BLOCK{if c.link} \newline \buylink{\VAR{c.link}}{\VAR{c.link_label}} -- verified live, \VAR{c.verified_price}, \VAR{c.verified_date}\BLOCK{endif} & \VAR{c.price} \\
 \hline
 \BLOCK{endfor}
-\end{tabularx}
+\end{xltabular}
 
 \vspace{0.4cm}
 \fieldgroup{10. Approximate total cost}
