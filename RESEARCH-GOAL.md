@@ -830,6 +830,41 @@ Humanoid's dynamics.
   concrete follow-up, not silently fixed by loosening the threshold after
   the fact.
 
+  **Follow-up 1: longer budget alone** (`ppo_waypoint_drone_longer_run1`,
+  3M steps, 3x the original) - reward plateaus by ~1M steps and doesn't
+  improve further (Q4 1102 vs. the original run's Q4 1174, if anything
+  slightly noisier). Real success check: still **0% at 0.15m**, though
+  precision at looser tolerances did improve (0.20m: 3.3%→23.3%, 0.25m:
+  40%→86.7%). **Rules out "just needs more training"** as a complete fix -
+  it helps some, but doesn't cross the threshold.
+
+  **Follow-up 2: precision-bonus reward shaping** (`ppo_waypoint_precision_run1`,
+  `rlsim/waypoint_aviary.py`'s opt-in `precision_bonus_scale` - a tight
+  Gaussian bonus centered on the target, steep gradient in exactly the
+  0.1-0.3m band where the quartic term goes flat), same 1M-step budget as
+  the original run. Real success: still **0% at 0.15m** (and now 0% even
+  at 0.20m) - but the underlying behavior changed in an informative way:
+  path-completion reliability jumped from 18-21/30 to **29/30** episodes
+  reaching the final leg, and the final-approach distance became far more
+  consistent (mean/median both ~0.22-0.23m, vs. the original's noisy
+  0.174-0.307m spread) - **100% success at 0.25m**. The policy converged
+  to a stable ~0.22m limit rather than continuing to close the gap toward
+  the target.
+
+  **Honest synthesis across all three attempts**: budget, and now reward
+  shaping, both improve reliability/consistency without moving the actual
+  achieved precision past a ~0.2-0.25m floor. This starts to look less
+  like "not enough training" or "wrong reward gradient" and more like a
+  genuine precision ceiling for this control setup (raw RPM attitude
+  control, no position-hold assist) at this control rate - a real,
+  evidence-backed case for treating 0.15m as tighter than what this
+  approach can currently achieve, rather than a target to keep chasing
+  with more of the same kind of fix. Not changed here (would need a
+  fresh, clearly-labeled experiment to confirm, e.g. a 4th run at a
+  deliberately loosened tolerance to check the reward-hacking risk of
+  "success" being too easy) - documented as the honest state, not
+  silently resolved.
+
 ### Tier 5 (Stage 1) — a head start: domain-randomized pendulum — DONE (2026-07-25)
 
 Started before the curriculum-first reprioritization landed; stands as
