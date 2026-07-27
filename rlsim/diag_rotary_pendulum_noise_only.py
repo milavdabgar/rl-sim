@@ -22,16 +22,29 @@ everywhere); `obs_only` alone learns the task fine (upright_frac
 0.51-0.92, close to the no-DR baseline). Action latency is the culprit,
 not obs noise.
 
-`--mode latency_only_history_fix` tests the principled fix: same
-latency-only setup, but DomainRandomizationWrapper(expose_action_history=
-True) appends the recent raw-action queue to the observation, so the
-policy can see what's pending and compensate, instead of the latency
-being a hidden per-episode POMDP variable.
+`--mode latency_only_history_fix` tested the "obvious" fix: append the
+recent raw-action queue to the observation
+(DomainRandomizationWrapper(expose_action_history=True)) so the policy
+can see what's pending. Result: barely moved the needle (upright_frac
+0.02-0.10 vs. latency_only's 0.00-0.03) - still essentially total
+failure. Action history alone doesn't restore the Markov property: two
+different active per-episode latency values can produce the same
+(state, action-history) tuple but different next states, since the
+latency VALUE itself is never observed.
+
+`--mode latency_only_oracle_fix` tests that directly: same setup plus
+expose_latency_value=True (the current episode's sampled delay,
+normalized, appended as an extra scalar). Not a realistic sim-to-real
+fix (real hardware doesn't report its own command latency) - an oracle
+ablation to check whether the missing ingredient really is the delay
+value, before concluding this needs a different approach entirely
+(e.g. recurrence, or accepting narrower latency ranges).
 
 Run: ./scripts/run.sh python -m rlsim.diag_rotary_pendulum_noise_only --mode both
      ./scripts/run.sh python -m rlsim.diag_rotary_pendulum_noise_only --mode obs_only
      ./scripts/run.sh python -m rlsim.diag_rotary_pendulum_noise_only --mode latency_only
      ./scripts/run.sh python -m rlsim.diag_rotary_pendulum_noise_only --mode latency_only_history_fix
+     ./scripts/run.sh python -m rlsim.diag_rotary_pendulum_noise_only --mode latency_only_oracle_fix
 """
 
 import argparse
@@ -60,64 +73,74 @@ from rlsim.train_rotary_pendulum import (
 NO_OP_RANGE = (1.0, 1.0)
 HISTORY_LEN = ACTION_LATENCY_RANGE[1]
 
+MODES = ("both", "obs_only", "latency_only",
+         "latency_only_history_fix", "latency_only_oracle_fix")
+
+# Per-mode training-time settings. expose_action_history/expose_latency_value
+# describe the observation augmentation; the eval/sweep envs below reuse
+# these two (so observation shape matches the trained policy) but always
+# zero out obs_noise_std and action_latency_range, since every mode's
+# eval/robustness envs are nominal-physics/no-noise/no-latency by
+# convention here (only the training env differs by mode).
+_SETTINGS = {
+    "both": dict(obs_noise_std=OBS_NOISE_STD, action_latency_range=ACTION_LATENCY_RANGE,
+                 expose_action_history=False, expose_latency_value=False),
+    "obs_only": dict(obs_noise_std=OBS_NOISE_STD, action_latency_range=None,
+                      expose_action_history=False, expose_latency_value=False),
+    "latency_only": dict(obs_noise_std=0.0, action_latency_range=ACTION_LATENCY_RANGE,
+                          expose_action_history=False, expose_latency_value=False),
+    "latency_only_history_fix": dict(obs_noise_std=0.0, action_latency_range=ACTION_LATENCY_RANGE,
+                                      expose_action_history=True, expose_latency_value=False),
+    "latency_only_oracle_fix": dict(obs_noise_std=0.0, action_latency_range=ACTION_LATENCY_RANGE,
+                                     expose_action_history=True, expose_latency_value=True),
+}
+
+
+def _wrapper_kwargs(mode, for_eval):
+    s = _SETTINGS[mode]
+    needs_history_len = s["expose_action_history"] or s["expose_latency_value"]
+    return dict(
+        mass_range=NO_OP_RANGE,
+        damping_range=NO_OP_RANGE,
+        friction_range=NO_OP_RANGE,
+        gear_range=NO_OP_RANGE,
+        obs_noise_std=0.0 if for_eval else s["obs_noise_std"],
+        action_latency_range=None if for_eval else s["action_latency_range"],
+        expose_action_history=s["expose_action_history"],
+        expose_latency_value=s["expose_latency_value"],
+        action_history_len=HISTORY_LEN if needs_history_len else None,
+    )
+
 
 def make_env(mode, seed=None):
-    obs_noise_std = OBS_NOISE_STD if mode in ("both", "obs_only") else 0.0
-    action_latency_range = (
-        ACTION_LATENCY_RANGE
-        if mode in ("both", "latency_only", "latency_only_history_fix")
-        else None
-    )
-    expose_action_history = mode == "latency_only_history_fix"
+    kwargs = _wrapper_kwargs(mode, for_eval=False)
 
     def _make():
         env = gym.make(ENV_ID)
-        return DomainRandomizationWrapper(
-            env,
-            mass_range=NO_OP_RANGE,
-            damping_range=NO_OP_RANGE,
-            friction_range=NO_OP_RANGE,
-            gear_range=NO_OP_RANGE,
-            obs_noise_std=obs_noise_std,
-            action_latency_range=action_latency_range,
-            expose_action_history=expose_action_history,
-            action_history_len=HISTORY_LEN if expose_action_history else None,
-            seed=seed,
-        )
+        return DomainRandomizationWrapper(env, seed=seed, **kwargs)
     return _make
 
 
 def make_eval_env(mode):
     """The EvalCallback / robustness-sweep eval env is always nominal
     physics with no noise/latency (same convention as every other mode
-    here) - but when the training env's observation space is augmented
-    (latency_only_history_fix), the eval env's observation space has to
-    match shape, or the loaded policy can't be evaluated at all.
+    here) - but when the training env's observation space is augmented,
+    the eval env's observation space has to match shape, or the loaded
+    policy can't be evaluated at all.
     """
-    if mode != "latency_only_history_fix":
+    kwargs = _wrapper_kwargs(mode, for_eval=True)
+    if not (kwargs["expose_action_history"] or kwargs["expose_latency_value"]):
         return lambda: gym.make(ENV_ID)
 
     def _make():
         env = gym.make(ENV_ID)
-        return DomainRandomizationWrapper(
-            env,
-            mass_range=NO_OP_RANGE,
-            damping_range=NO_OP_RANGE,
-            friction_range=NO_OP_RANGE,
-            gear_range=NO_OP_RANGE,
-            obs_noise_std=0.0,
-            action_latency_range=None,
-            expose_action_history=True,
-            action_history_len=HISTORY_LEN,
-        )
+        return DomainRandomizationWrapper(env, **kwargs)
     return _make
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=["both", "obs_only", "latency_only",
-                                            "latency_only_history_fix"],
-                         default="both")
+    parser.add_argument("--mode", choices=list(MODES), default="both")
     parser.add_argument("--continue-from", type=str, default=None,
         help="Path to a saved model .zip to resume from (e.g. a "
              "best_model.zip checkpoint from a run killed mid-training) - "
@@ -173,19 +196,10 @@ def main():
 
     print("Running robustness sweep (physics corners still meaningful even "
           "though this run trained at fixed nominal physics)...")
+    eval_kwargs = _wrapper_kwargs(args.mode, for_eval=True)
     sweep_env_wrapper = None
-    if args.mode == "latency_only_history_fix":
-        sweep_env_wrapper = lambda env: DomainRandomizationWrapper(  # noqa: E731
-            env,
-            mass_range=NO_OP_RANGE,
-            damping_range=NO_OP_RANGE,
-            friction_range=NO_OP_RANGE,
-            gear_range=NO_OP_RANGE,
-            obs_noise_std=0.0,
-            action_latency_range=None,
-            expose_action_history=True,
-            action_history_len=HISTORY_LEN,
-        )
+    if eval_kwargs["expose_action_history"] or eval_kwargs["expose_latency_value"]:
+        sweep_env_wrapper = lambda env: DomainRandomizationWrapper(env, **eval_kwargs)  # noqa: E731
     sweep_results = robustness_sweep(model, env_wrapper=sweep_env_wrapper)
     for r in sweep_results:
         print(f"  {r['point']}: mean={r['mean']:.1f} std={r['std']:.1f} "

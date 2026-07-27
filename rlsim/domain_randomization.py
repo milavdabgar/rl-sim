@@ -117,7 +117,22 @@ class DomainRandomizationWrapper(gym.Wrapper):
         How many recent actions to expose when expose_action_history is
         True. Should be >= the max of action_latency_range in whichever
         env variant actually has latency on, so the full pending-action
-        queue fits. Required if expose_action_history is True.
+        queue fits. Required if expose_action_history is True. Also used
+        (as the normalizer) when expose_latency_value is True.
+    expose_latency_value : bool, optional
+        Whether to append the current episode's sampled latency (steps of
+        delay, normalized by action_history_len) as an extra observation
+        scalar. Checked directly (2026-07-27, see RESEARCH-GOAL.md):
+        expose_action_history ALONE does not fix the action-latency
+        failure - two different active delays can produce the same
+        (state, action-history) tuple but different next states, so the
+        env is still a POMDP without this. Combined with
+        expose_action_history, this gives the policy everything needed to
+        know exactly which queued action is about to be applied. Not
+        realistic for actual sim-to-real transfer (real hardware doesn't
+        report its own command latency) - this is an oracle ablation to
+        isolate whether the missing ingredient is the delay *value*
+        itself, not a proposed real-world fix.
     seed : int, optional
         Seed for the randomization RNG (separate from the env's own RNG).
     """
@@ -133,15 +148,16 @@ class DomainRandomizationWrapper(gym.Wrapper):
         action_latency_range=None,
         expose_action_history=False,
         action_history_len=None,
+        expose_latency_value=False,
         seed=None,
     ):
         super().__init__(env)
         model = _find_mujoco_model(env)
 
-        if expose_action_history:
+        if expose_action_history or expose_latency_value:
             assert action_history_len is not None and action_history_len > 0, (
                 "action_history_len is required (and must be > 0) when "
-                "expose_action_history=True"
+                "expose_action_history or expose_latency_value is True"
             )
 
         self.mass_range = mass_range
@@ -151,6 +167,7 @@ class DomainRandomizationWrapper(gym.Wrapper):
         self.obs_noise_std = obs_noise_std
         self.action_latency_range = action_latency_range
         self.expose_action_history = expose_action_history
+        self.expose_latency_value = expose_latency_value
         self._rng = np.random.default_rng(seed)
 
         # Cache nominal values so randomization is always relative to the
@@ -163,18 +180,25 @@ class DomainRandomizationWrapper(gym.Wrapper):
         self._action_buffer = []
         self._current_latency = 0
 
-        if self.expose_action_history:
+        if self.expose_action_history or self.expose_latency_value:
             self._history_len = action_history_len
+
+        if self.expose_action_history:
             self._action_history = [
                 np.zeros(env.action_space.shape, dtype=np.float32)
                 for _ in range(self._history_len)
             ]
-            action_low = np.tile(env.action_space.low, self._history_len)
-            action_high = np.tile(env.action_space.high, self._history_len)
+
+        obs_low, obs_high = env.observation_space.low, env.observation_space.high
+        if self.expose_action_history:
+            obs_low = np.concatenate([obs_low, np.tile(env.action_space.low, self._history_len)])
+            obs_high = np.concatenate([obs_high, np.tile(env.action_space.high, self._history_len)])
+        if self.expose_latency_value:
+            obs_low = np.concatenate([obs_low, [0.0]])
+            obs_high = np.concatenate([obs_high, [1.0]])
+        if self.expose_action_history or self.expose_latency_value:
             self.observation_space = gym.spaces.Box(
-                low=np.concatenate([env.observation_space.low, action_low]),
-                high=np.concatenate([env.observation_space.high, action_high]),
-                dtype=env.observation_space.dtype,
+                low=obs_low, high=obs_high, dtype=env.observation_space.dtype,
             )
 
         self.last_params = {}  # exposed for logging/eval (what was sampled)
@@ -228,16 +252,21 @@ class DomainRandomizationWrapper(gym.Wrapper):
         # rather than acting on an empty history.
         return self._action_buffer[0]
 
-    def _augment_with_action_history(self, obs):
-        if not self.expose_action_history:
+    def _augment_obs(self, obs):
+        parts = [obs]
+        if self.expose_action_history:
+            parts.extend(self._action_history)
+        if self.expose_latency_value:
+            parts.append(np.array([self._current_latency / self._history_len], dtype=np.float32))
+        if len(parts) == 1:
             return obs
-        return np.concatenate([obs] + self._action_history).astype(obs.dtype)
+        return np.concatenate(parts).astype(obs.dtype)
 
     def reset(self, **kwargs):
         self._randomize()
         obs, info = self.env.reset(**kwargs)
         info["domain_rand_params"] = self.last_params
-        return self._augment_with_action_history(self._add_obs_noise(obs)), info
+        return self._augment_obs(self._add_obs_noise(obs)), info
 
     def step(self, action):
         delayed_action = self._delay_action(action)
@@ -245,7 +274,7 @@ class DomainRandomizationWrapper(gym.Wrapper):
         if self.expose_action_history:
             self._action_history.pop(0)
             self._action_history.append(np.asarray(action, dtype=np.float32))
-        return self._augment_with_action_history(self._add_obs_noise(obs)), reward, terminated, truncated, info
+        return self._augment_obs(self._add_obs_noise(obs)), reward, terminated, truncated, info
 
 
 def fixed_params_env(env, mass_scale=1.0, damping_scale=1.0, friction_scale=1.0, gear_scale=1.0):
