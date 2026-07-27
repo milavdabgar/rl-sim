@@ -1254,6 +1254,44 @@ motivated next step here, not a repeat of "just train longer" already
 ruled out elsewhere - continuing from the 2M checkpoint to 4M via the
 now-generalized `--continue-from`/`--target-timesteps` flags.
 
+### Continuation result (2026-07-28): reward keeps improving modestly, upright_frac stays ~0 even at 4M - oracle exposure alone does not solve this task
+
+Full 0-4M picture (800 eval points, original run's log concatenated with
+the continuation's, checked against raw `.npz` + `robustness_sweep.json`):
+Q1 -1512 → Q2 -1018 → Q3 -907 → Q4 -859, last-10 range -842 to -785 - a
+real further improvement over the 2M checkpoint's Q4 of -975. But the
+**within-continuation trend** (2M→4M only, its own 400 eval points) tells
+a different story: Q1 -885 → Q2 -928 → Q3 -884 → Q4 -834 - flat and
+noisy, not still climbing the way 0→2M genuinely was. The "more budget
+keeps paying off" pattern held once here but didn't extrapolate to a
+second continuation - the exact same corrected-conclusion shape already
+seen on the G1 humanoid track (2M→4M paid off, 4M→6M didn't).
+
+Robustness sweep at 4M: upright_frac 0.00-0.02 across every corner
+(0.00/0.02/0.01/0.00/0.01) - essentially unchanged from the 2M sweep's
+0.00-0.03. Despite reward improving substantially further and genuinely
+(not noise), the actual task-success metric hasn't moved at all.
+
+**Honest, load-bearing conclusion**: even the *oracle* fix - handing the
+policy the true delay value directly, information no real hardware could
+ever self-report - does not solve upright balance under randomized action
+latency, not even with double the training budget. This rules out both
+"not enough information" and "not enough training" as the explanation.
+What's left, per the literature anchor above: this plausibly needs a
+policy architecture that carries state *across* steps (recurrent/belief-
+state inference), not a richer *per-step* observation - which is exactly
+what `diag_rotary_pendulum_recurrent.py` is built to test.
+
+**My view for the next step** (not acted on - per the workflow change,
+waiting for explicit direction rather than self-launching): the recurrent
+(LSTM) experiment already staged is the right next experiment. This
+result specifically strengthens the case for it, rather than just being
+"the next thing on the list" - a richer instantaneous observation clearly
+isn't the fix (tried twice now, both times reward improved while
+upright_frac stayed pinned near 0), so a policy that integrates
+information across steps is the most promising untried direction, not a
+variant of what's already failed twice.
+
 ## Tier 5 (Stage 2): SO-101 arm sim — real model verified, own env built (2026-07-25)
 
 The community SO-100/SO-101 MuJoCo sim ecosystem turned out to be
