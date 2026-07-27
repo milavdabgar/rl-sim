@@ -1,0 +1,112 @@
+"""
+One-off diagnostic (2026-07-27): isolates whether observation noise +
+action latency ALONE (no physics randomization at all) is what prevents
+SAC from learning rotary-pendulum swing-up under domain randomization -
+the piece not yet isolated after narrowing DAMPING_RANGE didn't fix it
+(sac_rotarypendulum_dr_narrowdamping_run1 still showed upright_frac=0.00
+everywhere, just with less severe worst-case corner instability).
+
+Trains SAC with mass/damping/gear ranges all fixed at (1.0, 1.0) - i.e.
+NO physics randomization - but the same OBS_NOISE_STD and
+ACTION_LATENCY_RANGE as every other DR run in this project. If this
+STILL fails to reach upright_frac > 0, the obs-noise/latency stack itself
+(not physics randomization) is the dominant confound. If it succeeds,
+physics randomization (even narrowed) is still the bottleneck.
+
+Run: ./scripts/run.sh python -m rlsim.diag_rotary_pendulum_noise_only
+"""
+
+import time
+
+from rlsim.gpu_bootstrap import ensure_gpu_preload
+
+ensure_gpu_preload()
+
+import gymnasium as gym  # noqa: E402
+import torch  # noqa: E402
+from stable_baselines3 import SAC  # noqa: E402
+from stable_baselines3.common.callbacks import EvalCallback  # noqa: E402
+from stable_baselines3.common.env_util import make_vec_env  # noqa: E402
+from stable_baselines3.common.vec_env import SubprocVecEnv  # noqa: E402
+
+import rlsim.rotary_pendulum_env  # noqa: F401,E402
+from rlsim.domain_randomization import DomainRandomizationWrapper
+from rlsim.train_rotary_pendulum import (
+    ACTION_LATENCY_RANGE,
+    ENV_ID,
+    OBS_NOISE_STD,
+    robustness_sweep,
+)
+
+NO_OP_RANGE = (1.0, 1.0)
+
+
+def make_env(seed=None):
+    def _make():
+        env = gym.make(ENV_ID)
+        return DomainRandomizationWrapper(
+            env,
+            mass_range=NO_OP_RANGE,
+            damping_range=NO_OP_RANGE,
+            friction_range=NO_OP_RANGE,
+            gear_range=NO_OP_RANGE,
+            obs_noise_std=OBS_NOISE_STD,
+            action_latency_range=ACTION_LATENCY_RANGE,
+            seed=seed,
+        )
+    return _make
+
+
+def main():
+    run_name = f"sac_rotarypendulum_noiseonly_{int(time.time())}"
+    assert torch.cuda.is_available(), "GPU not available"
+    device = "cuda"
+
+    train_env = make_vec_env(make_env(seed=0), n_envs=4, vec_env_cls=SubprocVecEnv)
+    eval_env = make_vec_env(
+        lambda: gym.make(ENV_ID), n_envs=1)
+
+    model = SAC(
+        "MlpPolicy",
+        train_env,
+        device=device,
+        seed=0,
+        verbose=1,
+        tensorboard_log="runs/",
+        buffer_size=1_000_000,
+        learning_starts=10_000,
+        batch_size=256,
+        learning_rate=3e-4,
+        gamma=0.99,
+        ent_coef="auto",
+    )
+
+    eval_callback = EvalCallback(
+        eval_env,
+        best_model_save_path=f"runs/{run_name}/best_model",
+        log_path=f"runs/{run_name}/eval",
+        eval_freq=max(5000 // 4, 1),
+        n_eval_episodes=10,
+        deterministic=True,
+    )
+
+    model.learn(total_timesteps=2_000_000, callback=eval_callback,
+                tb_log_name=run_name, progress_bar=False)
+    model.save(f"runs/{run_name}/final_model")
+    train_env.close()
+    eval_env.close()
+
+    print("Running robustness sweep (physics corners still meaningful even "
+          "though this run trained at fixed nominal physics)...")
+    sweep_results = robustness_sweep(model)
+    for r in sweep_results:
+        print(f"  {r['point']}: mean={r['mean']:.1f} std={r['std']:.1f} "
+              f"min={r['min']:.1f} max={r['max']:.1f} upright_frac={r['upright_frac_mean']:.2f}")
+    import json
+    with open(f"runs/{run_name}/robustness_sweep.json", "w") as f:
+        json.dump(sweep_results, f, indent=2)
+    print(f"Done. Logs in runs/{run_name}/")
+
+
+if __name__ == "__main__":
+    main()
