@@ -1006,19 +1006,40 @@ guessing:
    **but still upright_frac=0.00 everywhere, including nominal**. Narrow
    damping helped the *symptom* (catastrophic corners) without fixing the
    *underlying* failure to learn swing-up at all under DR.
-5. **Isolation diagnostic in progress** (`diag_rotary_pendulum_noise_only.py`):
-   physics randomization held at a no-op (1.0, 1.0) for mass/damping/gear,
-   with the SAME observation-noise (position ~0.005 rad, velocity ~0.15
-   rad/s) and action-latency (0-2 steps) stack every other DR run uses.
-   If this ALSO fails to reach upright, the noise/latency stack itself -
-   not physics randomization - is the dominant confound. Results to
-   follow once verified.
+5. **Isolation diagnostic, completed and decisive** (`diag_rotary_pendulum_noise_only.py`,
+   `sac_rotarypendulum_noiseonly_1785118747`, 2M steps, 400 eval points):
+   physics randomization held at a true no-op (mass/damping/gear all fixed
+   at 1.0, zero variation across the entire run) with the SAME
+   observation-noise (position ~0.005 rad, velocity ~0.15 rad/s) and
+   action-latency (0-2 steps) stack every other DR run uses. Result:
+   **upright_frac=0.00 at every single robustness-sweep point, including
+   the exact nominal (mass=1.0, damping=1.0, gear=1.0) physics this run
+   trained on with zero randomization**. Reward converges and plateaus
+   hard by ~500k steps (Q1 -1731 → Q2 -1332 → Q3 -1273 → Q4 -1261, last 10
+   evals tight at -1224 to -1247 - genuinely converged, not still
+   learning, ruling out "not enough budget" for this run specifically).
+   **This is the decisive result of the investigation**: physics
+   randomization is NOT required to reproduce the 0%-upright failure -
+   the observation-noise/action-latency stack alone, with physics held
+   perfectly fixed, is sufficient on its own. The joint low-damping+low-gear
+   corner mechanism found in step 3 is real (it does cause genuine
+   instability when replayed) but is now shown to be non-necessary for the
+   headline 0% result, not the root cause of it. The obs-noise/action-latency
+   stack is the dominant confound.
 
-**Honest state**: a real training failure, investigated to a specific,
-evidenced mechanism (joint-extreme physics corners destabilizing dynamics,
-under-sampled during training but exposed by the sweep) rather than left
-as an unexplained "DR is hard." Narrowing the most extreme range helped
-the symptom but not the root failure - the investigation continues.
+**Honest state, corrected**: the earlier framing ("joint-extreme physics
+corner destabilizes dynamics") explained a real phenomenon but was not
+the load-bearing explanation for the DR run's 0%-upright failure - this
+diagnostic shows the noise/latency stack alone reproduces the same total
+failure with zero physics variation at all. Narrowing damping range
+remains a legitimate independent fix (it measurably improved worst-case
+corner severity, a separate real finding), but the next step is to
+isolate *which part* of the noise/latency stack is doing the damage -
+observation noise or action latency - since flattening both blame it at
+once here. Natural next experiments: repeat this same no-physics-DR setup
+with action latency zeroed (obs noise only) and separately with
+observation noise zeroed (latency only), to find the actual culprit
+before proposing a fix.
 
 ## Tier 5 (Stage 2): SO-101 arm sim — real model verified, own env built (2026-07-25)
 

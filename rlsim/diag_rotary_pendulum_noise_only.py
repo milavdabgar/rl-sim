@@ -1,21 +1,27 @@
 """
-One-off diagnostic (2026-07-27): isolates whether observation noise +
-action latency ALONE (no physics randomization at all) is what prevents
-SAC from learning rotary-pendulum swing-up under domain randomization -
-the piece not yet isolated after narrowing DAMPING_RANGE didn't fix it
+Diagnostic (2026-07-27): isolates whether observation noise + action
+latency ALONE (no physics randomization at all) is what prevents SAC from
+learning rotary-pendulum swing-up under domain randomization - the piece
+not yet isolated after narrowing DAMPING_RANGE didn't fix it
 (sac_rotarypendulum_dr_narrowdamping_run1 still showed upright_frac=0.00
 everywhere, just with less severe worst-case corner instability).
 
-Trains SAC with mass/damping/gear ranges all fixed at (1.0, 1.0) - i.e.
-NO physics randomization - but the same OBS_NOISE_STD and
-ACTION_LATENCY_RANGE as every other DR run in this project. If this
-STILL fails to reach upright_frac > 0, the obs-noise/latency stack itself
-(not physics randomization) is the dominant confound. If it succeeds,
-physics randomization (even narrowed) is still the bottleneck.
+`--mode both` (the original diagnostic, physics held at a no-op (1.0,
+1.0), OBS_NOISE_STD and ACTION_LATENCY_RANGE both on) came back decisive:
+upright_frac=0.00 at every sweep point including the exact nominal
+physics this run trains at, reward converged and plateaued by ~500k
+steps (`sac_rotarypendulum_noiseonly_1785118747` - see RESEARCH-GOAL.md).
+Physics randomization is not required to reproduce the failure - the
+noise/latency stack alone is sufficient. `--mode latency_only` and
+`--mode obs_only` split that stack to find which half is actually
+responsible, still with physics held at the same no-op.
 
-Run: ./scripts/run.sh python -m rlsim.diag_rotary_pendulum_noise_only
+Run: ./scripts/run.sh python -m rlsim.diag_rotary_pendulum_noise_only --mode both
+     ./scripts/run.sh python -m rlsim.diag_rotary_pendulum_noise_only --mode obs_only
+     ./scripts/run.sh python -m rlsim.diag_rotary_pendulum_noise_only --mode latency_only
 """
 
+import argparse
 import time
 
 from rlsim.gpu_bootstrap import ensure_gpu_preload
@@ -41,7 +47,12 @@ from rlsim.train_rotary_pendulum import (
 NO_OP_RANGE = (1.0, 1.0)
 
 
-def make_env(seed=None):
+def make_env(mode, seed=None):
+    obs_noise_std = OBS_NOISE_STD if mode in ("both", "obs_only") else 0.0
+    action_latency_range = (
+        ACTION_LATENCY_RANGE if mode in ("both", "latency_only") else None
+    )
+
     def _make():
         env = gym.make(ENV_ID)
         return DomainRandomizationWrapper(
@@ -50,19 +61,24 @@ def make_env(seed=None):
             damping_range=NO_OP_RANGE,
             friction_range=NO_OP_RANGE,
             gear_range=NO_OP_RANGE,
-            obs_noise_std=OBS_NOISE_STD,
-            action_latency_range=ACTION_LATENCY_RANGE,
+            obs_noise_std=obs_noise_std,
+            action_latency_range=action_latency_range,
             seed=seed,
         )
     return _make
 
 
 def main():
-    run_name = f"sac_rotarypendulum_noiseonly_{int(time.time())}"
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--mode", choices=["both", "obs_only", "latency_only"],
+                         default="both")
+    args = parser.parse_args()
+
+    run_name = f"sac_rotarypendulum_noiseonly_{args.mode}_{int(time.time())}"
     assert torch.cuda.is_available(), "GPU not available"
     device = "cuda"
 
-    train_env = make_vec_env(make_env(seed=0), n_envs=4, vec_env_cls=SubprocVecEnv)
+    train_env = make_vec_env(make_env(args.mode, seed=0), n_envs=4, vec_env_cls=SubprocVecEnv)
     eval_env = make_vec_env(
         lambda: gym.make(ENV_ID), n_envs=1)
 
