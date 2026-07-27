@@ -1095,6 +1095,45 @@ hatch of just narrowing `ACTION_LATENCY_RANGE` (which would sidestep the
 sim-to-real modeling problem this diagnostic exists to represent, not
 solve it) - tested next below.
 
+### Action-history fix tested (2026-07-27): barely helps, doesn't solve it
+
+Added `expose_action_history`/`action_history_len` to
+`DomainRandomizationWrapper` - appends the last `action_latency_range[1]`
+raw (pre-delay) actions to the observation, zero-padded at episode start
+(`--mode latency_only_history_fix`, 2M steps, checked against raw eval
+`.npz` and `robustness_sweep.json`, not just the printed summary):
+
+| mode | Q1→Q4 reward (400 eval pts) | last-10 range | robustness sweep upright_frac |
+|---|---|---|---|
+| `latency_only` (no fix) | -2026 → -1563 → -1335 → -1255 | -1275 to -1247 | 0.00-0.03 (0.00 at nominal) |
+| `latency_only_history_fix` | -1806 → -1673 → -1468 → -1395 | -1461 to -1325 | 0.02-0.10 (**0.02 at nominal**) |
+
+A small, real improvement (reward ~140 better at Q4, upright_frac up to
+0.10 at some corners vs. 0.03 max before) but nowhere close to fixing the
+failure - still essentially total collapse, converged (Q3→Q4 basically
+flat, not still climbing) at almost the same catastrophic level.
+
+**Why the fix doesn't work, reasoned through rather than just reported as
+a miss**: action history alone doesn't actually restore the Markov
+property. Two different active per-episode latency values (e.g. 1 vs. 2
+steps of delay) can produce the *same* (state, last-2-actions) tuple but
+lead to *different* next states, because the history tells the policy
+what it recently sent, not which one of those is the one currently being
+applied - that depends on the delay VALUE, which is never observed. A
+recurrent/stateful policy could in principle infer the delay from how
+observations evolve over the episode and hold it in memory; a
+non-recurrent MLP conditioned on only the last 2 actions has no
+mechanism to do that inference per step.
+
+**Follow-up oracle ablation, launched immediately** (`--mode
+latency_only_oracle_fix`): adds `expose_latency_value=True` - the actual
+sampled per-episode delay (normalized), appended as an extra observation
+scalar, on top of the action history. Not a realistic sim-to-real fix
+(real hardware doesn't self-report its own command latency) - this
+isolates whether the delay value is really the missing ingredient before
+concluding the fix needs to be architectural (recurrence) rather than a
+larger observation.
+
 ## Tier 5 (Stage 2): SO-101 arm sim — real model verified, own env built (2026-07-25)
 
 The community SO-100/SO-101 MuJoCo sim ecosystem turned out to be
