@@ -61,6 +61,50 @@ transfer, don't just chase reward numbers or a single demo. Every
 milestone in this file already gets checked this way — that habit *is*
 the research training, not a separate step.
 
+### Literature anchor for the action-latency thread (checked 2026-07-28)
+
+Before treating the history-fix/oracle-fix findings above as novel, checked
+the actual current literature — they aren't, and that recalibrates what's
+actually left to do:
+
+- **Time-in-State RL** (`nesl/Time-in-State-RL`, CoRL 2020) already showed
+  exposing the *true* delay value as an extra observation fixes variable
+  sensor/actuation delay - this is exactly our oracle-fix result, five
+  years earlier. Same for `rmst/rlrd` ("Reinforcement Learning with Random
+  Delays", ICLR 2020, DC/AC algorithm) - random/variable delay handling via
+  augmented critics, code exists but looks stale (2020 gym/mujoco APIs,
+  authors note the implementation itself was never optimized).
+- **Alves Neto, "RL for Control Systems with Time Delays: A Comprehensive
+  Survey"** (arXiv 2602.00399, Jan 2026) is the right lit-review anchor -
+  categorizes the whole space into five families: (1) state augmentation/
+  history (what we tried, confirmed insufficient alone), (2) recurrent
+  policies with learned memory, (3) predictor/belief-based model-aware
+  methods, (4) robust/domain-randomized training, (5) safe-RL with explicit
+  constraints.
+- The actual open frontier, per this survey and corroborated by recent
+  papers still actively working the problem in 2026 - "Belief-Based
+  Offline RL for Delay-Robust Policy Optimization" (arXiv 2506.00131, Jun
+  2026), "Residual RL for Robot Teleoperation under Stochastic Delays"
+  (arXiv 2605.15480) - is families (2) and (3): inferring *unknown*,
+  time-varying delay from history/belief state, not being handed the
+  ground-truth value. That's the real next experiment here, not another
+  pass at history-length tuning.
+- **The validation gap, not the algorithm, is the wedge.** NVIDIA's own
+  official SO-101 sim-to-real pipeline (`isaac-sim/Sim-to-Real-SO-101-Workshop`)
+  does domain randomization + teleop + GR00T VLA, but nothing found
+  confirms it addresses actuation-latency variability specifically - and
+  every delay-RL paper found above stops at synthetic sim benchmarks
+  (HalfCheetah/Ant/DeepRacer), not real end-to-end hardware transfer on an
+  affordable current-gen arm. A recurrent/belief-state delay-robust policy,
+  actually validated on real SO-100/101 hardware, is the underserved,
+  publishable, and patentable claim - not "we invented delay-awareness."
+
+**Next concrete experiment**: implement a recurrent (GRU/LSTM) SAC policy
+variant on the same rotary-pendulum diagnostic harness already used for
+the history-fix/oracle-fix runs, testing whether learned memory closes the
+gap those two left open - before moving to the SO-100 hardware phase with
+whichever method wins as the thing being transferred.
+
 ## Roadmap (source of truth, last updated 2026-07-25)
 
 Strategic direction, agreed with Milav: build broad foundational competency
