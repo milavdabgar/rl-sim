@@ -3,13 +3,63 @@
 Sandbox for RL-for-robotics experiments (locomotion, balancing, manipulation,
 control) using MuJoCo/PyBullet, trained on the local AMD GPU. Research
 direction informed by Chelsea Finn/Dorsa Sadigh-style robot learning and
-IISc RBCCPS-style control-theory-aware RL (safe/formal control, legged
-locomotion) — not a literal checklist, a lens for what "done well" looks
+IISc RBCCPS-style control-theory-aware RL (Pushpak Jagtap, Ravi Kumar,
+Shishir Kolathaya — safe/formal control, legged locomotion, barrier
+functions) — not a literal checklist, a lens for what "done well" looks
 like here (verify stability, don't just chase reward numbers).
 
 This file only records results I've independently checked against the raw
 logged data (tensorboard event files / eval `.npz`), not just a script's
 final printed line. Dates below use IST (system clock).
+
+## Long-term vision & mission (agreed with Milav, 2026-07-28)
+
+**The bet**: embodied AI — robots and drones that learn and adapt, not
+just execute a fixed policy — is one of the biggest technology waves of
+the next 10-20 years. The plan is not to build many robots. It's to build
+**one real, transferable capability** — fast adaptation across
+embodiments, tasks, and physical quirks the policy wasn't trained on
+(domain randomization, sim-to-real robustness, the action-latency POMDP
+work already underway here) — and let that one capability pay out four
+ways: papers, a patent, a QIP-funded PhD, and eventually a company.
+
+This ties directly to Milav's institutional timeline: advance admission
+under the QIP scheme, a 60-day contact period in 2026, then a 3-year
+deputation to SVNIT's EC department for the PhD itself.
+
+**Staged plan:**
+- **Phase 1 (Year 1 — contact period + PhD start)**: build the core
+  adaptation mechanism on the cheapest platform (pendulum → SO-100 arm,
+  per the Tier 5 roadmap below) as *reusable infrastructure*
+  (`domain_randomization.py`, `control_bridge.py`, whatever the
+  latency-fix architecture turns out to be) — not a one-off script tied
+  to one robot.
+- **Phase 2 (Years 1-2)**: prove the *same* mechanism transfers to a
+  second, genuinely different embodiment (a drone — Tier 4) with minimal
+  re-engineering. This cross-embodiment transfer, not "N robots built,"
+  is the actual thesis-worthy claim and the patent claim.
+- **Phase 3 (Years 2-3)**: teach it, deliberately, while the GTU faculty
+  platform still exists — recruit a small student cohort via the
+  existing SSIP grant structure (including Milav's sister, once her ICT
+  diploma has taken her far enough to contribute) to actually run the
+  toolkit. This is the real test of whether the method is IP (teachable,
+  externalized into an artifact) or just tacit skill that only works in
+  Milav's hands.
+- **Phase 4 (Year 3, transition)**: formalize the company — sister as
+  operating founder, the trained cohort as early staff, Milav as
+  technical mentor rather than day-to-day operator. Deliberately
+  structured this way to keep the government-service conduct-rule
+  question clean; get that specific question answered by someone who
+  knows the actual rules once this phase is close, not before.
+- **Phase 5 (Year 4+)**: optionality, not a pre-commitment. Milav leaves
+  the government job only if the company has real traction by then — the
+  job is the fallback throughout this whole plan, never bet away up
+  front.
+
+The discipline that makes any of this real: verify stability and actual
+transfer, don't just chase reward numbers or a single demo. Every
+milestone in this file already gets checked this way — that habit *is*
+the research training, not a separate step.
 
 ## Roadmap (source of truth, last updated 2026-07-25)
 
