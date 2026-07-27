@@ -962,6 +962,64 @@ diagnosed local optimum that SAC's off-policy sample efficiency avoids** —
 consistent with, and independently confirming, the same PPO-vs-SAC gap
 found on Humanoid-v5 below.
 
+### SAC+DR from scratch: a real training failure, root-caused (2026-07-27)
+
+Milav asked for SAC+DR combined - trained from scratch
+(`sac_rotarypendulum_dr_run1`, 2M timesteps) and the robustness sweep came
+back with **upright_frac=0.00 at every single tested corner, including
+nominal physics** - flagged as needing investigation before anything else,
+not assumed to be "just a hard task." Investigated properly rather than
+guessing:
+
+1. **Raw training curve, not just eval quartiles**: `ep_rew_mean` bucketed
+   over 200k-step windows across the full run shows genuine but
+   insufficient learning (-2440 → -2129 → -1988 → -2107, oscillating in
+   the -2000 to -2200 range for the entire second half of training,
+   never breaking toward the -100 to -150 the no-DR run reached). Rules
+   out a broken eval/sweep harness - training itself gets stuck.
+2. **Continue-from-checkpoint fine-tune** (`sac_rotarypendulum_finetune_dr_run1`
+   - the already-successful no-DR policy, 1M more steps with DR turned
+   on): starts at -276 (matching the loaded checkpoint's real
+   performance) and rapidly degrades to -1550..-1760 within ~300k
+   additional steps, ending in a chaotic state (final robustness sweep:
+   nominal point WORSE, at -1244/upright_frac=0.00, than some off-nominal
+   corners reaching upright_frac=0.57). **DR doesn't just slow down
+   learning from scratch - it actively destabilizes an already-correct
+   policy.**
+3. **Traced the destabilization to a specific mechanism**: replaying the
+   good no-DR policy at the `mass=0.9, damping=0.5, gear=0.75` sweep
+   corner shows real oscillating loss-of-balance (theta swinging out to
+   20-40° and partially recovering, not a clean fall) and a peak pendulum
+   velocity of 62 rad/s - a genuine dynamics instability, not smooth
+   controlled motion. Isolating single parameters (damping=0.5 alone:
+   -139 reward; damping=2.0 alone: -156; both close to nominal's -144)
+   showed damping RANGE WIDTH alone wasn't the problem - it's the JOINT
+   low-damping+low-gear corner specifically (-676) that's much harder, a
+   corner independent per-episode uniform sampling rarely produces during
+   training even though the robustness sweep deliberately probes it.
+4. **Direct fix test**: narrowed `DAMPING_RANGE` from (0.5, 2.0) - copied
+   directly from the reference project's own value - to (0.8, 1.2),
+   matching the conservative treatment already given to `MASS_RANGE`.
+   Result (`sac_rotarypendulum_dr_narrowdamping_run1`, 2M steps): worst-case
+   corner severity genuinely improved (no more -7858/-25692-style
+   blowups, every corner now bounded in a tighter -1300 to -1850 range)
+   **but still upright_frac=0.00 everywhere, including nominal**. Narrow
+   damping helped the *symptom* (catastrophic corners) without fixing the
+   *underlying* failure to learn swing-up at all under DR.
+5. **Isolation diagnostic in progress** (`diag_rotary_pendulum_noise_only.py`):
+   physics randomization held at a no-op (1.0, 1.0) for mass/damping/gear,
+   with the SAME observation-noise (position ~0.005 rad, velocity ~0.15
+   rad/s) and action-latency (0-2 steps) stack every other DR run uses.
+   If this ALSO fails to reach upright, the noise/latency stack itself -
+   not physics randomization - is the dominant confound. Results to
+   follow once verified.
+
+**Honest state**: a real training failure, investigated to a specific,
+evidenced mechanism (joint-extreme physics corners destabilizing dynamics,
+under-sampled during training but exposed by the sweep) rather than left
+as an unexplained "DR is hard." Narrowing the most extreme range helped
+the symptom but not the root failure - the investigation continues.
+
 ## Tier 5 (Stage 2): SO-101 arm sim — real model verified, own env built (2026-07-25)
 
 The community SO-100/SO-101 MuJoCo sim ecosystem turned out to be
