@@ -1664,3 +1664,27 @@ case where extending training plateaued instead. A further continuation
 is a reasonable next step whenever compute is available; not pursued
 further in this pass given the number of concurrent experiments already
 running.
+
+**Follow-up continuation reverses the pattern - the "more budget keeps
+paying off" trend does NOT hold a third time** (`sac_unitreeg1_dr_continued_run2`,
++2M more steps, 4M→6M, launched 2026-07-27 once compute was available):
+across 400 eval points, reward Q1 19.9 → Q2 16.8 → Q3 14.7 → Q4 20.7 -
+flat/noisy, no net improvement, actually dipping through the middle two
+quartiles before recovering to roughly where it started. New maxima are
+both *lower* than the previous run's records: max reward 51.6 (vs. 140.7
+at 4M) and max episode length 174.4 (vs. 198.1 at 4M). Chronological eval
+trace confirms this isn't a slow decay masked by quartile binning - it's
+noisy oscillation in the 9-33 reward / 46-91 step range for the entire
+4M-6M range, no directional trend either way.
+
+**Honest, corrected conclusion**: the earlier "more budget keeps
+genuinely paying off" claim was true for one continuation (2M→4M) but
+did not extrapolate to a second (4M→6M) - two consecutive successes is
+not enough to assume a monotonic trend, and this is now the actual
+evidenced stopping point for this line of continuations rather than
+still-climbing. This makes G1's curve shape closer to the rotary
+pendulum/waypoint drone pattern (diminishing then flat returns from more
+training) than it first appeared after just one continuation - the
+distinction drawn above between G1 and those other tasks should be read
+as provisional/superseded by this result, not a stable characterization
+of the task.
