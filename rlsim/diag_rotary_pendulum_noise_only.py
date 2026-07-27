@@ -72,6 +72,12 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=["both", "obs_only", "latency_only"],
                          default="both")
+    parser.add_argument("--continue-from", type=str, default=None,
+        help="Path to a saved model .zip to resume from (e.g. a "
+             "best_model.zip checkpoint from a run killed mid-training) - "
+             "reuses already-paid compute instead of restarting at step 0. "
+             "The 2M-step target is unchanged; only the remaining steps "
+             "(2_000_000 - checkpoint's num_timesteps) are run.")
     args = parser.parse_args()
 
     run_name = f"sac_rotarypendulum_noiseonly_{args.mode}_{int(time.time())}"
@@ -82,20 +88,25 @@ def main():
     eval_env = make_vec_env(
         lambda: gym.make(ENV_ID), n_envs=1)
 
-    model = SAC(
-        "MlpPolicy",
-        train_env,
-        device=device,
-        seed=0,
-        verbose=1,
-        tensorboard_log="runs/",
-        buffer_size=1_000_000,
-        learning_starts=10_000,
-        batch_size=256,
-        learning_rate=3e-4,
-        gamma=0.99,
-        ent_coef="auto",
-    )
+    if args.continue_from:
+        model = SAC.load(args.continue_from, env=train_env, device=device)
+        print(f"Continuing training from {args.continue_from} "
+              f"(num_timesteps={model.num_timesteps})")
+    else:
+        model = SAC(
+            "MlpPolicy",
+            train_env,
+            device=device,
+            seed=0,
+            verbose=1,
+            tensorboard_log="runs/",
+            buffer_size=1_000_000,
+            learning_starts=10_000,
+            batch_size=256,
+            learning_rate=3e-4,
+            gamma=0.99,
+            ent_coef="auto",
+        )
 
     eval_callback = EvalCallback(
         eval_env,
@@ -106,8 +117,11 @@ def main():
         deterministic=True,
     )
 
-    model.learn(total_timesteps=2_000_000, callback=eval_callback,
-                tb_log_name=run_name, progress_bar=False)
+    TARGET_TIMESTEPS = 2_000_000
+    remaining_timesteps = TARGET_TIMESTEPS - model.num_timesteps if args.continue_from else TARGET_TIMESTEPS
+    model.learn(total_timesteps=remaining_timesteps, callback=eval_callback,
+                tb_log_name=run_name, progress_bar=False,
+                reset_num_timesteps=(args.continue_from is None))
     model.save(f"runs/{run_name}/final_model")
     train_env.close()
     eval_env.close()
