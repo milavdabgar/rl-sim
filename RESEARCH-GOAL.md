@@ -1041,6 +1041,60 @@ with action latency zeroed (obs noise only) and separately with
 observation noise zeroed (latency only), to find the actual culprit
 before proposing a fix.
 
+### Isolation completed (2026-07-27): action latency alone is the culprit, obs noise is not
+
+Ran both split diagnostics (`diag_rotary_pendulum_noise_only.py --mode obs_only`
+and `--mode latency_only`), same no-op physics (mass/damping/gear fixed at
+1.0) and 2M-step budget as the `both` run above. Both were killed mid-run
+(~758k/2M steps, ~38% done) by an unrelated system reboot; rather than
+restarting from scratch, added `--continue-from` to the diag script
+(same checkpoint-resume pattern `train_rotary_pendulum.py` already uses,
+d1abbfa) and resumed both from their `EvalCallback` `best_model.zip`
+checkpoints, reusing the already-paid compute. Both completed the full
+2M-step budget; results below are checked against the raw eval `.npz`
+(original run's log concatenated with the continuation's, deduplicated at
+the resume boundary - 400 eval points each, the full run) and
+`robustness_sweep.json`, not just the script's final printed line.
+
+| mode | Q1→Q4 reward (400 eval pts) | last-10 range | robustness sweep upright_frac |
+|---|---|---|---|
+| `obs_only` | -1246 → -228 → -142 → -153 | -194 to -127 | 0.51-0.92 (**0.92 at nominal**) |
+| `latency_only` | -2026 → -1563 → -1335 → -1255 | -1275 to -1247 | **0.00-0.03 (0.00 at nominal)** |
+| `both` (above, for reference) | -1731 → -1332 → -1273 → -1261 | -1247 to -1224 | 0.00 everywhere |
+
+**Decisive, clean split**: `obs_only` genuinely learns the task - converges
+by Q2/Q3 (no further improvement Q3→Q4, a real plateau, but at a *good*
+level) to a policy close to the no-DR baseline's ~94% upright, and every
+sweep corner shows real balance (51-92% upright, degraded off-nominal but
+nowhere near collapsed). `latency_only` reproduces `both`'s total failure
+almost exactly on its own - reward plateaus hard by Q3/Q4 at essentially
+the same -1250 to -1330 band `both` converged to, and upright_frac is
+0.00-0.03 at every sweep point including nominal physics. Observation
+noise (~0.005 rad position, ~0.15 rad/s velocity) costs the policy
+comparatively little; action latency (0-2 randomized per-episode step
+delay) is what defeats swing-up+balance learning.
+
+**Why this makes sense, checked against the wrapper's actual mechanism**
+(`rlsim/domain_randomization.py`): `_delay_action` holds the agent's sent
+action in a buffer and applies a stale one instead, but the observation
+returned to the agent never reflects that a delay happened or how long it
+is - the agent sees a state transition that doesn't match the action it
+just sent, with the delay itself randomized (0-2 steps) fresh every
+episode. This is a POMDP from the policy's point of view: the same
+observation+action pair can lead to different next states depending on a
+hidden per-episode latency value the policy has no way to observe or
+infer from a single transition. Obs noise, by contrast, is zero-mean and
+i.i.d. per-step - it makes state estimation noisier but doesn't break the
+Markov assumption the same way.
+
+**Honest state**: root cause identified with real isolation data, not
+guessed. The obvious next step is a *principled* fix - expose the recent
+action history in the observation so the policy has the information to
+infer and compensate for the pending latency, rather than the escape
+hatch of just narrowing `ACTION_LATENCY_RANGE` (which would sidestep the
+sim-to-real modeling problem this diagnostic exists to represent, not
+solve it) - tested next below.
+
 ## Tier 5 (Stage 2): SO-101 arm sim — real model verified, own env built (2026-07-25)
 
 The community SO-100/SO-101 MuJoCo sim ecosystem turned out to be
