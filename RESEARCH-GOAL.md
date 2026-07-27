@@ -1588,4 +1588,21 @@ already learned rather than restarting) - since the trend was still
 climbing, not flat, more budget is a genuinely motivated next step here,
 not a repeat of the "just train longer" hypothesis already ruled out
 elsewhere (rotary pendulum, waypoint drone) where the curves had already
-plateaued. Results to follow once verified against real eval data.
+plateaued.
+
+**Verified this pays off, unlike the rotary pendulum/waypoint cases**:
+across the 2M→4M-timestep range (400 eval points), reward Q1 20.6 → Q4
+40.3, episode length Q1 69.9 → Q4 98.9 steps - genuine continued
+improvement, not a plateau. New records: max episode length 198.1 steps
+(exactly double the first run's max of ~99) and max reward 140.7 (double
+the first run's max of 70.7). **Honest state**: still real, ongoing
+progress, not a converged policy - 198 steps is still far short of a
+stable-standing horizon (Humanoid-v5's SAC solution holds exactly 1000
+steps with zero variance), but the trend across two consecutive 2M-step
+runs (first: +70% reward/+30% ep-length; second: comparable relative
+gains again, plus new best-episode records) shows this is a task where
+more budget keeps genuinely paying off, unlike the rotary pendulum's DR
+case where extending training plateaued instead. A further continuation
+is a reasonable next step whenever compute is available; not pursued
+further in this pass given the number of concurrent experiments already
+running.
