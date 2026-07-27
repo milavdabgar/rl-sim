@@ -1228,6 +1228,32 @@ isolates whether the delay value is really the missing ingredient before
 concluding the fix needs to be architectural (recurrence) rather than a
 larger observation.
 
+### Oracle ablation result (2026-07-27/28): reward improves substantially and doesn't plateau, but upright_frac is still ~0 at 2M steps
+
+`latency_only_oracle_fix` (2M steps, checked against raw eval `.npz` and
+`robustness_sweep.json`):
+
+| mode | Q1→Q4 reward (400 eval pts) | last-10 range | robustness sweep upright_frac |
+|---|---|---|---|
+| `latency_only` (no fix) | -2026 → -1563 → -1335 → -1255 | -1275 to -1247 | 0.00-0.03 (0.00 at nominal) |
+| `latency_only_history_fix` | -1806 → -1673 → -1468 → -1395 | -1461 to -1325 | 0.02-0.10 (0.02 at nominal) |
+| `latency_only_oracle_fix` | -1811 → -1212 → -1061 → -975 | -952 to -929 | **0.00-0.03 (0.00 at nominal)** |
+
+Two things are true at once here, and both matter: reward is
+substantially better than either previous attempt (Q4 -975 vs.
+history_fix's -1395 and latency_only's -1255 - a real, large gain, not
+noise), **and** `upright_frac` is still ~0 - by this task's actual
+success metric, the oracle fix has not solved the failure either.
+Checked whether this is "converged-but-still-bad" (matching the other two
+modes) or "still improving" (which would motivate a continuation, the
+same judgment call already made for the G1 humanoid track): Q3→Q4 is
+-1061 → -975, still moving in the same direction as Q1→Q2→Q3, not flat -
+qualitatively different from `latency_only`/`latency_only_history_fix`,
+both of which plateaued hard by Q3. Extending training is a genuinely
+motivated next step here, not a repeat of "just train longer" already
+ruled out elsewhere - continuing from the 2M checkpoint to 4M via the
+now-generalized `--continue-from`/`--target-timesteps` flags.
+
 ## Tier 5 (Stage 2): SO-101 arm sim — real model verified, own env built (2026-07-25)
 
 The community SO-100/SO-101 MuJoCo sim ecosystem turned out to be

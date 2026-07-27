@@ -143,10 +143,15 @@ def main():
     parser.add_argument("--mode", choices=list(MODES), default="both")
     parser.add_argument("--continue-from", type=str, default=None,
         help="Path to a saved model .zip to resume from (e.g. a "
-             "best_model.zip checkpoint from a run killed mid-training) - "
+             "best_model.zip checkpoint from a run killed mid-training, or "
+             "a final_model.zip to extend a completed run further) - "
              "reuses already-paid compute instead of restarting at step 0. "
-             "The 2M-step target is unchanged; only the remaining steps "
-             "(2_000_000 - checkpoint's num_timesteps) are run.")
+             "Only the remaining steps (--target-timesteps minus the "
+             "checkpoint's num_timesteps) are run.")
+    parser.add_argument("--target-timesteps", type=int, default=2_000_000,
+        help="Total timesteps the model should have after this run "
+             "(not additional steps) - e.g. 4_000_000 to extend a "
+             "completed 2M-step run by 2M more via --continue-from.")
     args = parser.parse_args()
 
     run_name = f"sac_rotarypendulum_noiseonly_{args.mode}_{int(time.time())}"
@@ -185,8 +190,10 @@ def main():
         deterministic=True,
     )
 
-    TARGET_TIMESTEPS = 2_000_000
-    remaining_timesteps = TARGET_TIMESTEPS - model.num_timesteps if args.continue_from else TARGET_TIMESTEPS
+    remaining_timesteps = (
+        args.target_timesteps - model.num_timesteps if args.continue_from
+        else args.target_timesteps
+    )
     model.learn(total_timesteps=remaining_timesteps, callback=eval_callback,
                 tb_log_name=run_name, progress_bar=False,
                 reset_num_timesteps=(args.continue_from is None))
