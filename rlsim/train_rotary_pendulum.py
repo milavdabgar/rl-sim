@@ -105,10 +105,19 @@ def make_train_env(seed=None, domain_rand=True, upright_reset_frac=0.0,
     return _make
 
 
-def robustness_sweep(model, n_episodes=10):
+def robustness_sweep(model, n_episodes=10, env_wrapper=None):
     """Same held-out-corner pattern as every other track's sweep - fixed
     (not resampled) physics-parameter points, including the corners of the
     randomization range, not just the nominal case.
+
+    env_wrapper : callable(env) -> env, optional
+        Applied after fixed_params_env, before use. Needed when the model
+        being evaluated expects an observation space this function's
+        plain env doesn't produce on its own - e.g. a policy trained with
+        DomainRandomizationWrapper(expose_action_history=True), whose
+        observation includes a recent-action-history tail the bare env
+        doesn't have. None (default) preserves the original plain-env
+        behavior for every other caller.
     """
     levels = {
         "mass": [MASS_RANGE[0], 1.0, MASS_RANGE[1]],
@@ -132,6 +141,8 @@ def robustness_sweep(model, n_episodes=10):
             damping_scale=point["damping"],
             gear_scale=point["gear"],
         )
+        if env_wrapper is not None:
+            env = env_wrapper(env)
         rewards, upright_fracs = [], []
         for _ in range(n_episodes):
             obs, info = env.reset()
