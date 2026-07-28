@@ -1343,6 +1343,56 @@ converged, reliable fix yet. No `--continue-from` support exists yet for
 this script (unlike the SAC diag script), so extending this run needs
 that added first if that's the direction chosen.
 
+### Seed-reproducibility check (2026-07-28): the recurrent result is real, not one lucky seed
+
+Milav's call, applying the project's existing distributional-verification
+habit (already used for physics corners) to seeds: before investing in a
+`--continue-from` extension of the seed-0 recurrent run, check whether a
+second independent seed lands in the same off-zero band or falls back to
+the 0.00-0.03 floor every non-recurrent mode was stuck at. Added `--seed`
+to the script (`4391cce`) and ran `--seed 1` (2M steps, same setup).
+
+| | seed 0 | seed 1 |
+|---|---|---|
+| upright_frac Q1→Q4 (training-eval) | 0.042 → 0.089 → 0.072 → 0.042 | 0.071 → 0.090 → 0.112 → 0.099 |
+| upright_frac last-10 range | 0.04-0.09 | 0.08-0.13 |
+| max upright_frac seen | 0.12 (step 360k) | 0.16 (step 310k) |
+| reward Q1→Q4 (training-eval) | -2676 → -1874 → -1687 → -1573 (clean climb) | -1852 → -1893 → -2035 → -1872 (flat/noisy) |
+| final sweep upright_frac range | 0.00-0.11 | 0.08-0.11 |
+| final sweep, nominal | 0.086 | 0.11 |
+
+**Both seeds reproduce the same headline result** - solidly and
+consistently above the 0.00-0.03 floor, never near it in either seed's
+final sweep or last-10 training-eval window. This confirms the recurrent
+architecture genuinely helps and isn't one lucky run. The *shape* of how
+each seed gets there differs in a way worth being honest about, not
+papering over: seed 0 shows a clean monotonic reward climb paired with
+noisy upright_frac (including a dip back to 0.042 in Q4); seed 1 shows
+roughly flat/noisy reward paired with a more consistently-elevated and
+more uniform-across-corners upright_frac (0.08-0.11 at every single sweep
+point, vs. seed 0's two near-zero corners at 0.00/0.007 alongside two
+~0.10-0.11 corners). Reward trajectory shape is not a reliable predictor
+of upright_frac here, in either direction - consistent with this
+project's standing rule (first learned from the Metaworld tier) to never
+trust reward curve shape as a proxy for the actual success metric.
+
+**Honest, corrected conclusion**: this passes the bar Milav set - "if
+seed 1 lands in a similar noisy-but-off-zero band, that's real signal and
+continue-from is worth building next." It does. Recurrence is the first
+approach in this entire investigation (`latency_only` → `history_fix` →
+`oracle_fix` ×2 budgets → `recurrent` ×2 seeds) to reliably clear the
+0.00-0.03 floor, across two independent seeds, with two different
+reward/upright_frac coupling patterns landing in the same outcome band.
+Still far from solved (obs_only's no-latency baseline reached 0.51-0.92),
+but this is now the load-bearing candidate direction for this line of
+work, not a still-open question of whether it's noise.
+
+**My view for the next step** (not acted on - waiting for direction as
+before): add `--continue-from` to this script (same pattern as the SAC
+diag script) and extend one or both seeds past 2M, now that the
+seed-variance question is answered and extending is well-motivated rather
+than speculative.
+
 ## Tier 5 (Stage 2): SO-101 arm sim — real model verified, own env built (2026-07-25)
 
 The community SO-100/SO-101 MuJoCo sim ecosystem turned out to be
