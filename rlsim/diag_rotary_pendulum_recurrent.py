@@ -46,8 +46,18 @@ robustness sweep below are therefore custom, hand-written to carry state
 across steps correctly - not reusing `EvalCallback`/`robustness_sweep`
 from train_rotary_pendulum.py.
 
+Both seed 0 and seed 1 (2M steps each) landed solidly above the 0.00-0.03
+floor every non-recurrent mode was pinned at (seed 0: sweep 0.00-0.11,
+nominal 0.086; seed 1: sweep 0.08-0.11, nominal 0.11) - confirmed real,
+not one lucky seed (see RESEARCH-GOAL.md). `--continue-from` (same
+pattern as the SAC diag script) lets either seed's run be extended past
+2M now that seed-variance is resolved and extending is well-motivated.
+
 Run: ./scripts/run.sh python -m rlsim.diag_rotary_pendulum_recurrent
+     ./scripts/run.sh python -m rlsim.diag_rotary_pendulum_recurrent --seed 1
      ./scripts/run.sh python -m rlsim.diag_rotary_pendulum_recurrent --smoke-test
+     ./scripts/run.sh python -m rlsim.diag_rotary_pendulum_recurrent \\
+         --continue-from runs/<run_name>/final_model.zip --target-timesteps 4000000
 """
 
 import argparse
@@ -223,6 +233,13 @@ def main():
     parser.add_argument("--smoke-test", action="store_true",
         help="Tiny run (a few thousand steps) to catch integration bugs "
              "before committing hours of GPU time - not a real result.")
+    parser.add_argument("--continue-from", type=str, default=None,
+        help="Path to a saved model .zip to resume from (e.g. a "
+             "final_model.zip or best_model.zip from a completed/killed "
+             "run) - reuses already-paid compute instead of restarting at "
+             "step 0. Only the remaining steps (--target-timesteps minus "
+             "the checkpoint's num_timesteps) are run, same convention as "
+             "diag_rotary_pendulum_noise_only.py's --continue-from.")
     args = parser.parse_args()
     target_timesteps = 8_000 if args.smoke_test else args.target_timesteps
 
@@ -233,18 +250,23 @@ def main():
     train_env = make_vec_env(make_env(seed=args.seed), n_envs=4, vec_env_cls=SubprocVecEnv)
     eval_env = make_vec_env(make_eval_env(), n_envs=1)
 
-    model = RecurrentPPO(
-        "MlpLstmPolicy",
-        train_env,
-        device=device,
-        seed=args.seed,
-        verbose=1,
-        tensorboard_log="runs/",
-        n_steps=1024,
-        batch_size=256,
-        learning_rate=3e-4,
-        gamma=0.99,
-    )
+    if args.continue_from:
+        model = RecurrentPPO.load(args.continue_from, env=train_env, device=device)
+        print(f"Continuing training from {args.continue_from} "
+              f"(num_timesteps={model.num_timesteps})")
+    else:
+        model = RecurrentPPO(
+            "MlpLstmPolicy",
+            train_env,
+            device=device,
+            seed=args.seed,
+            verbose=1,
+            tensorboard_log="runs/",
+            n_steps=1024,
+            batch_size=256,
+            learning_rate=3e-4,
+            gamma=0.99,
+        )
 
     eval_callback = RecurrentEvalCallback(
         eval_env,
@@ -253,8 +275,13 @@ def main():
         n_eval_episodes=3 if args.smoke_test else 10,
     )
 
-    model.learn(total_timesteps=target_timesteps, callback=eval_callback,
-                tb_log_name=run_name, progress_bar=False)
+    remaining_timesteps = (
+        target_timesteps - model.num_timesteps if args.continue_from
+        else target_timesteps
+    )
+    model.learn(total_timesteps=remaining_timesteps, callback=eval_callback,
+                tb_log_name=run_name, progress_bar=False,
+                reset_num_timesteps=(args.continue_from is None))
     model.save(f"runs/{run_name}/final_model")
     train_env.close()
     eval_env.close()
