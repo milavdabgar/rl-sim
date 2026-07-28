@@ -214,24 +214,30 @@ def robustness_sweep_recurrent(model, n_episodes=10):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--target-timesteps", type=int, default=2_000_000)
+    parser.add_argument("--seed", type=int, default=0,
+        help="First recurrent run (seed 0) showed a noisy, non-monotonic "
+             "upright_frac (0.04-0.12 band) despite a clean monotonic "
+             "reward climb - a second seed distinguishes 'recurrence "
+             "genuinely helps but is unstable' from 'this one run got "
+             "lucky/unlucky' before investing in longer training.")
     parser.add_argument("--smoke-test", action="store_true",
         help="Tiny run (a few thousand steps) to catch integration bugs "
              "before committing hours of GPU time - not a real result.")
     args = parser.parse_args()
     target_timesteps = 8_000 if args.smoke_test else args.target_timesteps
 
-    run_name = f"ppo_rotarypendulum_noiseonly_latency_only_recurrent_{int(time.time())}"
+    run_name = f"ppo_rotarypendulum_noiseonly_latency_only_recurrent_seed{args.seed}_{int(time.time())}"
     assert torch.cuda.is_available(), "GPU not available"
     device = "cuda"
 
-    train_env = make_vec_env(make_env(seed=0), n_envs=4, vec_env_cls=SubprocVecEnv)
+    train_env = make_vec_env(make_env(seed=args.seed), n_envs=4, vec_env_cls=SubprocVecEnv)
     eval_env = make_vec_env(make_eval_env(), n_envs=1)
 
     model = RecurrentPPO(
         "MlpLstmPolicy",
         train_env,
         device=device,
-        seed=0,
+        seed=args.seed,
         verbose=1,
         tensorboard_log="runs/",
         n_steps=1024,
