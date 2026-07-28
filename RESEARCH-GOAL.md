@@ -1292,6 +1292,57 @@ upright_frac stayed pinned near 0), so a policy that integrates
 information across steps is the most promising untried direction, not a
 variant of what's already failed twice.
 
+### Recurrent (LSTM) policy result (2026-07-28): first real upright_frac movement, but noisy and unconverged
+
+`diag_rotary_pendulum_recurrent.py` (RecurrentPPO, `MlpLstmPolicy`, exact
+`latency_only` observation - no action-history or oracle augmentation,
+2M timesteps). Checked against both the raw per-eval log lines (custom
+`RecurrentEvalCallback`, no `evaluations.npz` for this one - see the
+script's own docstring for why the stock SB3 tools can't be reused) and
+`robustness_sweep.json`, not just the printed summary.
+
+**Final robustness sweep** (10 eval episodes/corner, deterministic):
+
+| mode | upright_frac range | nominal (mass=1.0, damping=1.0, gear=1.0) |
+|---|---|---|
+| `latency_only` (no fix) | 0.00-0.03 | 0.00 |
+| `latency_only_history_fix` | 0.02-0.10 | 0.02 |
+| `latency_only_oracle_fix` (2M) | 0.00-0.03 | 0.00 |
+| `latency_only_oracle_fix` (4M) | 0.00-0.02 | 0.02 |
+| **`recurrent` (LSTM, 2M)** | **0.00-0.11** | **0.086** |
+
+The recurrent policy is the first of these five to get meaningfully off
+zero at nominal - nearly 4x `history_fix`'s nominal number, and the two
+low-mass/low-gear corners (0.9, 0.8/1.2, 0.75) hit 0.10-0.11, the best
+single numbers seen anywhere in this whole latency investigation. **But**
+this is a real, qualified win, not a clean one:
+
+- **Training-time eval progression** (200 points, nominal-physics eval env
+  only, logged every 10k steps): reward Q1 -2676 → Q2 -1874 → Q3 -1687 →
+  Q4 -1573 - genuine, monotonic improvement, still moving at the end, not
+  plateaued. `upright_frac` over the same quartiles: **0.042 → 0.089 →
+  0.072 → 0.042** - noisy, non-monotonic, actually *lower* in the last
+  quartile than the second. Peak upright_frac seen mid-training (0.12 at
+  step 360k) was never durably exceeded - the final sweep's 0.086 at
+  nominal is within that same noisy 0.04-0.12 band, not a new high after
+  a clean climb.
+- **High corner-to-corner variance in the sweep itself** (e.g. std=630 on
+  the `mass=0.9, damping=1.2, gear=0.75` corner, min -5131/max -2959 across
+  only 10 episodes) - consistent with an unstable, inconsistently-balancing
+  policy rather than a reliably-converged one.
+
+**Honest characterization**: reward keeps improving cleanly (same
+learning-progress signal as every other mode here), but `upright_frac` -
+the metric that actually matters - is noisy and not clearly trending
+upward by the end of the 2M-step budget, unlike `oracle_fix`'s clean
+(if ultimately unsuccessful) reward climb. This is a genuinely different,
+more promising failure mode than the flat-zero plateaus of
+`latency_only`/`history_fix`/`oracle_fix` - the LSTM is doing *something*
+useful the flat architectures weren't - but it is not evidence of a
+converged, reliable fix yet. No `--continue-from` support exists yet for
+this script (unlike the SAC diag script), so extending this run needs
+that added first if that's the direction chosen.
+
 ## Tier 5 (Stage 2): SO-101 arm sim — real model verified, own env built (2026-07-25)
 
 The community SO-100/SO-101 MuJoCo sim ecosystem turned out to be
