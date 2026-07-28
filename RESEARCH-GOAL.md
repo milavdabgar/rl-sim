@@ -1393,6 +1393,59 @@ diag script) and extend one or both seeds past 2M, now that the
 seed-variance question is answered and extending is well-motivated rather
 than speculative.
 
+### Seed 0 continuation, 2M→4M (2026-07-28/29): plateaus in raw performance, but converges onto the same band seed 1 found
+
+Added `--continue-from` to the recurrent script (`b45ff4f`, smoke-tested
+fresh-run→continue end to end) and extended seed 0 from its 2M
+`final_model.zip` to 4M. Checked against the continuation's own raw
+per-eval log lines and `robustness_sweep.json`:
+
+| | seed 0 (0-2M) | seed 0 (2M-4M continuation) |
+|---|---|---|
+| upright_frac Q1→Q4 | 0.042 → 0.089 → 0.072 → 0.042 | 0.077 → 0.076 → 0.086 → 0.096 |
+| upright_frac last-10 range | 0.04-0.09 | 0.06-0.11 |
+| upright_frac std (full window) | noisy, wide swings | **0.019** - much tighter |
+| reward Q1→Q4 | -2676 → -1874 → -1687 → -1573 (clean climb) | -1689 → -1668 → -1730 → -1766 (flat, slightly worse) |
+| final sweep range | 0.00-0.11 (two corners near zero: 0.00, 0.007) | **0.08-0.11 (every corner, no near-zero corners left)** |
+| final sweep, nominal | 0.086 | 0.09 |
+
+**Raw progress plateaued** - reward is flat-to-slightly-worse over the
+2M-4M window rather than still climbing, and upright_frac's mean barely
+moved (0.084 average over 2M-4M vs. the sweep's already-known ~0.09).
+This is the third time in this project a "more budget" continuation
+didn't keep paying off after paying off once (G1's 4M→6M, `oracle_fix`'s
+2M→4M, now this) - a training-budget increase alone reliably helps once,
+rarely twice, worth treating as close to a house rule for this project
+going forward rather than re-litigating per task.
+
+**But the extension did something seed 1 already showed and seed 0
+originally didn't**: the two near-zero sweep corners seed 0 had at 2M
+(0.00, 0.007) are gone at 4M - every single corner is now in the tight
+0.08-0.11 band, matching seed 1's already-uniform 0.08-0.11 sweep almost
+exactly, and the eval-log variance dropped sharply (std 0.019 vs. the
+original run's noisy 0.04-0.12 swings). **Two independently-seeded runs
+now agree tightly on both the level (~0.08-0.11) and the shape (uniform
+across physics corners)** once each is given enough training to settle -
+this is stronger evidence than either seed alone that recurrence
+produces a real, reproducible ~0.09 upright_frac ceiling under this exact
+setup (`latency_only`, no augmentation, this network size/hyperparams),
+not an artifact of one noisy seed's transient reading.
+
+**Honest bottom line for this whole latency-fix investigation so far**:
+recurrence is confirmed the best approach found (0.08-0.11 vs. every
+non-recurrent mode's 0.00-0.03), reproducible across seeds and stable
+under more training, but it plateaus well short of solving the task
+(obs_only's no-latency baseline: 0.51-0.92). More of the same recipe
+(more steps, more seeds) is not expected to close that gap further, per
+the plateau just observed - closing it further likely needs a different
+lever: larger/different network capacity, reward shaping, a genuinely
+different recurrent architecture, or accepting this as this task's
+practical ceiling under this observation design and moving to the SO-100
+hardware phase with recurrence as the carried-forward technique. No view
+strongly favored over the others yet - flagging the fork rather than
+picking one, since this is exactly the kind of judgment call to bring
+back for direction rather than default into.
+
 ## Tier 5 (Stage 2): SO-101 arm sim — real model verified, own env built (2026-07-25)
 
 The community SO-100/SO-101 MuJoCo sim ecosystem turned out to be
