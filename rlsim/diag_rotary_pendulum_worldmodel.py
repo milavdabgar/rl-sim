@@ -215,21 +215,80 @@ def run_stage_data(args):
 
 class WorldModel(nn.Module):
     """encoder: (obs_t, action_t) -> GRU -> h_t; decoder: h_t -> predicted
-    obs_{t+1}. Teacher-forced (consumes true obs_t at every step, not its
+    DELTA (obs_{t+1} - obs_t), added back to obs_t for the final
+    prediction. Teacher-forced (consumes true obs_t at every step, not its
     own past predictions) - deliberately simple, not a full autoregressive
-    imagination model."""
+    imagination model.
+
+    Two normalization fixes, both found necessary by inspecting the first
+    (broken) training attempt's per-dimension results rather than assumed
+    upfront:
+    - Per-dimension OBS normalization (registered buffers, so they travel
+      with state_dict/.to(device) automatically): this env's 5 obs dims
+      span very different scales (pen_vel std ~21 rad/s vs. motor_pos std
+      ~1), and an unnormalized MSE loss let the highest-variance dim
+      dominate the gradient, leaving low-variance dims essentially
+      untrained (first attempt: aggregate val MSE 6.8x WORSE than a naive
+      "predict no change" baseline).
+    - Predicting the DELTA, not the absolute next_obs, and normalizing
+      the delta separately (its own, typically much smaller and near-
+      zero-mean, scale): even after obs normalization, motor_pos was
+      still catastrophically bad (R^2 -13) because it changes very little
+      per step (delta std ~0.057 vs. its own absolute std ~1.04) -
+      forcing the network to reproduce nearly all of a slow-changing
+      dimension's *absolute* value through a 16-dim bottleneck is a much
+      harder target than predicting "how much did it change," which
+      naturally defaults toward zero for slow dimensions. Standard
+      practice for world models on continuous physical systems, adopted
+      here once the failure mode made clear why it mattered for this env
+      specifically, not applied blindly upfront.
+
+    Both training (here) and Stage 3's online inference
+    (WorldModelBeliefWrapper) go through the same obs normalization for
+    the encoder input, so they can't drift out of sync. The delta
+    normalization/decoder is only used for training/evaluation - Stage 3
+    only consumes the GRU's hidden state, never the decoder output.
+    """
 
     def __init__(self, obs_dim=BASE_OBS_DIM, action_dim=ACTION_DIM, hidden_size=HIDDEN_SIZE):
         super().__init__()
         self.hidden_size = hidden_size
         self.gru = nn.GRU(input_size=obs_dim + action_dim, hidden_size=hidden_size, batch_first=True)
         self.decoder = nn.Linear(hidden_size, obs_dim)
+        self.register_buffer("obs_mean", torch.zeros(obs_dim))
+        self.register_buffer("obs_std", torch.ones(obs_dim))
+        self.register_buffer("delta_mean", torch.zeros(obs_dim))
+        self.register_buffer("delta_std", torch.ones(obs_dim))
+
+    def set_normalization(self, obs_mean, obs_std, delta_mean, delta_std):
+        self.obs_mean.copy_(torch.as_tensor(obs_mean, dtype=torch.float32))
+        self.obs_std.copy_(torch.as_tensor(obs_std, dtype=torch.float32).clamp(min=1e-3))
+        self.delta_mean.copy_(torch.as_tensor(delta_mean, dtype=torch.float32))
+        self.delta_std.copy_(torch.as_tensor(delta_std, dtype=torch.float32).clamp(min=1e-3))
+
+    def normalize_obs(self, obs):
+        return (obs - self.obs_mean) / self.obs_std
+
+    def normalize_delta(self, delta):
+        return (delta - self.delta_mean) / self.delta_std
+
+    def unnormalize_delta(self, delta_norm):
+        return delta_norm * self.delta_std + self.delta_mean
 
     def forward(self, obs_seq, action_seq, h0=None):
-        x = torch.cat([obs_seq, action_seq], dim=-1)
+        """Returns a NORMALIZED delta prediction, the GRU's hidden-state
+        sequence, and its final hidden state."""
+        obs_norm = self.normalize_obs(obs_seq)
+        x = torch.cat([obs_norm, action_seq], dim=-1)
         h_seq, h_n = self.gru(x, h0)
-        pred_next_obs = self.decoder(h_seq)
-        return pred_next_obs, h_seq, h_n
+        pred_delta_norm = self.decoder(h_seq)
+        return pred_delta_norm, h_seq, h_n
+
+    def predict_next_obs(self, obs_seq, action_seq, h0=None):
+        """Raw-scale next-obs prediction: obs_t + unnormalized predicted delta."""
+        pred_delta_norm, h_seq, h_n = self.forward(obs_seq, action_seq, h0)
+        pred_delta = self.unnormalize_delta(pred_delta_norm)
+        return obs_seq + pred_delta, h_seq, h_n
 
 
 def train_world_model(obs_seqs, action_seqs, next_obs_seqs, n_epochs, val_frac=0.2, seed=0):
@@ -246,24 +305,39 @@ def train_world_model(obs_seqs, action_seqs, next_obs_seqs, n_epochs, val_frac=0
     action_t = torch.from_numpy(action_seqs)
     next_obs_t = torch.from_numpy(next_obs_seqs)
 
+    # Normalization stats from TRAIN episodes only (no val leakage).
+    train_obs_flat = obs_seqs[train_idx].reshape(-1, obs_seqs.shape[-1])
+    obs_mean = train_obs_flat.mean(axis=0)
+    obs_std = train_obs_flat.std(axis=0)
+    train_delta_flat = (next_obs_seqs[train_idx] - obs_seqs[train_idx]).reshape(-1, obs_seqs.shape[-1])
+    delta_mean = train_delta_flat.mean(axis=0)
+    delta_std = train_delta_flat.std(axis=0)
+
     model = WorldModel()
+    model.set_normalization(obs_mean, obs_std, delta_mean, delta_std)
     opt = torch.optim.Adam(model.parameters(), lr=1e-3)
 
     batch_size = min(32, len(train_idx))
     for epoch in range(n_epochs):
         perm_e = np.random.permutation(train_idx)
+        epoch_loss, n_batches = 0.0, 0
         for start in range(0, len(perm_e), batch_size):
             idx = perm_e[start:start + batch_size]
             opt.zero_grad()
-            pred, _, _ = model(obs_t[idx], action_t[idx])
-            loss = nn.functional.mse_loss(pred, next_obs_t[idx])
+            pred_delta_norm, _, _ = model(obs_t[idx], action_t[idx])
+            target_delta_norm = model.normalize_delta(next_obs_t[idx] - obs_t[idx])
+            loss = nn.functional.mse_loss(pred_delta_norm, target_delta_norm)
             loss.backward()
             opt.step()
+            epoch_loss += loss.item()
+            n_batches += 1
+        if epoch == 0 or epoch == n_epochs - 1 or (epoch + 1) % max(1, n_epochs // 5) == 0:
+            print(f"  epoch {epoch + 1}/{n_epochs}: normalized train MSE = {epoch_loss / n_batches:.4f}")
 
     model.eval()
     with torch.no_grad():
-        pred_val, _, _ = model(obs_t[val_idx], action_t[val_idx])
-    pred_val = pred_val.numpy()
+        pred_val, _, _ = model.predict_next_obs(obs_t[val_idx], action_t[val_idx])
+        pred_val = pred_val.numpy()
     true_val = next_obs_t[val_idx].numpy()
     naive_val = obs_t[val_idx].numpy()  # "predict no change"
 
@@ -342,8 +416,11 @@ class WorldModelBeliefWrapper(gym.Wrapper):
         self._last_obs = None
 
     def _gru_step(self, obs_t, action_t):
-        x = torch.from_numpy(np.concatenate([obs_t, action_t]).astype(np.float32)).view(1, 1, -1)
+        obs_tensor = torch.from_numpy(obs_t.astype(np.float32)).view(1, 1, -1)
+        action_tensor = torch.from_numpy(action_t.astype(np.float32)).view(1, 1, -1)
         with torch.no_grad():
+            obs_norm = self.world_model.normalize_obs(obs_tensor)
+            x = torch.cat([obs_norm, action_tensor], dim=-1)
             _, h_n = self.world_model.gru(x, self._h)
         self._h = h_n
         return h_n.squeeze(0).squeeze(0).numpy()
