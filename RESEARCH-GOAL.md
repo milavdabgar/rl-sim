@@ -1446,6 +1446,91 @@ strongly favored over the others yet - flagging the fork rather than
 picking one, since this is exactly the kind of judgment call to bring
 back for direction rather than default into.
 
+### Belief/predictor-family experiment (2026-07-29): Stage A strongly positive, Stage B a clean negative - and a coherent reason why
+
+Milav's call: try the survey's other open family (3, predictor/belief-
+state) before accepting the recurrent ceiling as final - `diag_rotary_pendulum_belief_predictor.py`,
+two stages, smoke-tested end to end first (fresh Stage A run + fresh
+Stage B run + a `--continue-from` check, all clean) before committing
+real time to either stage.
+
+**Stage A (`--stage data`)**: rolled out the `history_fix` checkpoint
+(deliberately not `oracle_fix` - it never saw the ground-truth latency
+value itself, so its behavior isn't already conditioned on the answer
+being recovered) under real `latency_only` conditions across nominal
+physics + the 4 sweep corners (500 episodes, 50,000 subsampled
+(10-step-window, true-delay) rows). Trained a small 3-way MLP classifier
+to predict the episode's true sampled delay from the window alone.
+**Result: 83.2% validation accuracy vs. 33.3% chance, balanced across all
+three classes (81-86% per-class recall)** - checked via the actual
+confusion matrix, not just the aggregate number, ruling out "high
+accuracy from one dominant class." **The true delay is genuinely
+recoverable from a short observation/action history** - a clean, decisive
+positive answer to Stage A's own question, independent of what Stage B
+would go on to show.
+
+**Stage B (`--stage rl`)**: appended the estimator's own causal, online
+prediction (never ground truth) as one extra scalar to the raw
+`latency_only` observation, trained plain SAC (2M steps, deliberately not
+RecurrentPPO, to keep belief-state and recurrence unconflated), checked
+against the raw eval `.npz` and `robustness_sweep.json`:
+
+| mode | reward (last-10 or nominal-quartile range) | robustness sweep upright_frac | nominal |
+|---|---|---|---|
+| `latency_only` (no fix) | -1275 to -1247 | 0.00-0.03 | 0.00 |
+| `history_fix` | -1461 to -1325 | 0.02-0.10 | 0.02 |
+| `oracle_fix` (2M) | -952 to -929 | 0.00-0.03 | 0.00 |
+| `oracle_fix` (4M) | -842 to -785 | 0.00-0.02 | 0.02 |
+| `recurrent` (best of 2 seeds x 2 budgets) | - | 0.08-0.11 | 0.09-0.11 |
+| **`belief_fix` (estimated delay, SAC)** | **-1324 to -1276** | **0.00-0.003** | **0.00** |
+
+Reward converged (Q3→Q4 -1387→-1305, not still climbing) at essentially
+`latency_only`'s own level - clearly worse than `oracle_fix`'s reward
+gain, and **upright_frac is a clean floor result (0.000-0.0028
+everywhere)** - no meaningful improvement over `latency_only` at all,
+despite an 83%-accurate belief signal.
+
+**Why this makes sense, not just "another miss"**: `oracle_fix` already
+tested the *upper bound* of this exact mechanism - a single per-step
+scalar (ground truth, i.e. 100%-accurate) appended to a flat SAC policy's
+observation - and it topped out at upright_frac 0.00-0.03 even with
+double the training budget. An 83%-accurate *estimate* of the same
+quantity, fed through the identical mechanism, cannot outperform the
+100%-accurate ground-truth case, and empirically it doesn't (both land at
+the same ~0.00 floor). This reframes the real finding: **the bottleneck
+was never "the policy doesn't have the delay information" - `oracle_fix`
+ruled that out weeks ago - it's that a flat (non-recurrent) policy
+structurally can't turn a per-step delay scalar, however accurate, into
+the fine closed-loop compensation this task needs.** The recurrent
+experiment's partial success (0.08-0.11) now reads as evidence for a
+different mechanism entirely - integrating information *across* steps via
+a carried hidden state - not "the LSTM incidentally infers delay better
+than an explicit estimator can." An explicit estimator can predict delay
+just fine (83%, cleanly demonstrated here); the missing piece is what the
+policy architecture *does* with a delay signal once it has it, not
+whether it has an accurate one.
+
+**Honest bottom line for the whole latency-fix investigation now**: five
+approaches tried - `history_fix`, `oracle_fix` (2 budgets), `belief_fix`,
+and `recurrent` (2 seeds x 2 budgets). Every *flat*-policy approach
+(history, oracle value, estimated belief) plateaus at or near the
+`latency_only` floor regardless of how much or how accurate the
+per-step information is. Only the *architectural* change - a policy that
+carries state across steps - broke meaningfully past that floor, and
+only partially (0.08-0.11 vs. obs_only's no-latency 0.51-0.92 ceiling).
+This is now a well-supported causal story, not a growing pile of
+unexplained misses.
+
+**My view for the next step** (not acted on - waiting for direction as
+before): recurrence is the load-bearing direction confirmed by process of
+elimination now, not just "the best number so far." The open fork from
+the seed-0 continuation writeup above (more capacity / reward shaping /
+different recurrent architecture / accept the ceiling and move to SO-100
+hardware) still stands - this result doesn't resolve that fork, but it
+does close off "try more per-step observation augmentation variants" as
+a productive branch, since three different variants of that idea
+(history, oracle, belief) all converged on the same floor.
+
 ## Tier 5 (Stage 2): SO-101 arm sim — real model verified, own env built (2026-07-25)
 
 The community SO-100/SO-101 MuJoCo sim ecosystem turned out to be
