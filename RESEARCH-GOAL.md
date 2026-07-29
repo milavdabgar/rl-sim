@@ -1633,19 +1633,63 @@ could plausibly pay off further, the same judgment call already applied
 to `oracle_fix` and `recurrent`'s earlier continuations - not acted on
 here per the current workflow, noted as a candidate.
 
-**Honest bottom line, whole investigation, six approaches now tried**:
-`latency_only` (0.00), `history_fix` (0.02), `oracle_fix` (0.00-0.02
-despite a large reward gain), `belief_fix` (0.00, despite an accurate
-83% classifier), `recurrent` (0.08-0.11, confirmed real and reproducible
-but plateaued), `worldmodel_fix` (0.13-0.23, current best by a clear
-margin). The pattern holds and sharpens: three flat-policy per-step-scalar
-variants all floor near zero regardless of information accuracy; the two
+**Honest bottom line at 2M, six approaches then tried**: `latency_only`
+(0.00), `history_fix` (0.02), `oracle_fix` (0.00-0.02 despite a large
+reward gain), `belief_fix` (0.00, despite an accurate 83% classifier),
+`recurrent` (0.08-0.11, confirmed real and reproducible but plateaued),
+`worldmodel_fix` (0.13-0.23, best by a clear margin at that point). The
+pattern held and sharpened: three flat-policy per-step-scalar variants
+all floor near zero regardless of information accuracy; the two
 approaches that carry state *across* steps (recurrent hidden state,
 learned world-model hidden state) both broke past that floor, and the one
 trained with an *explicit* prediction objective did meaningfully better
-than the one trained only incidentally via the RL loss - direct support
-for the hypothesis that motivated this experiment, not just a bigger
-number.
+than the one trained only incidentally via the RL loss.
+
+### Continuation, 2M→4M (2026-07-30): the reward trend hadn't flattened, and this time extending it paid off enormously
+
+Milav's call, same judgment already applied to `oracle_fix` and
+`recurrent`: reward was still trending down (improving) at 2M, not
+clearly plateaued, so extend via `--continue-from` before concluding
+anything final. Checked against the raw eval `.npz` (original run's log
+concatenated with the continuation's, 800 eval points total) and
+`robustness_sweep.json`:
+
+| | 0-2M (original) | 2M-4M (continuation, own quartiles) | combined 0-4M |
+|---|---|---|---|
+| reward Q1→Q4 | -1799→-1260→-1074→-950 | -572→-322→-323→-244 | -1529→-1012→-447→-283 |
+| reward last-10 | -917 to -821 | - | **-278 to -158** |
+| sweep upright_frac range | 0.13-0.23 | - | **0.66-0.85** |
+| sweep upright_frac, nominal | 0.23 | - | **0.85** |
+
+Unlike `oracle_fix`'s 2M→4M continuation (which plateaued - flat/noisy
+reward, upright_frac barely moved) or G1's 4M→6M (which reversed
+outright), **this continuation's own 2M-4M reward trend kept climbing
+cleanly** (-572 → -322 → -323 → -244, a real further ~2.3x improvement
+over the window, not noise) - the "more budget keeps paying off" pattern
+held a second time here, unlike every other case in this project where it
+was tested. The robustness sweep result is the headline: **upright_frac
+jumped from 0.13-0.23 at 2M to 0.66-0.85 at 4M** - every corner, not just
+the average, and the worst corner at 4M (0.66) already exceeds the best
+corner seen anywhere else in this entire investigation before this run.
+**This is now within direct comparison range of `obs_only`'s no-latency
+ceiling (0.51-0.92)** - the world-model-belief-augmented policy under
+REAL randomized action latency is approaching what a policy achieves with
+*no latency at all*.
+
+**Honest, corrected bottom line for the whole action-latency
+investigation**: the earlier six-approach comparison at 2M already showed
+a real, sharp architectural distinction (flat per-step augmentation vs.
+carrying state across steps); this continuation shows that distinction
+was understating the world-model approach's ceiling specifically -
+`recurrent` was seed/budget-checked to have genuinely plateaued at
+0.08-0.11 (two seeds, two budgets, tight agreement), while
+`worldmodel_fix` was still climbing at the point it was first reported
+and, given more of the exact same budget increment that failed to help
+`oracle_fix` or `recurrent` further, closed most of the remaining gap to
+the no-latency baseline. The explicit-prediction-objective belief state
+is not just "somewhat better than incidental LSTM recurrence" - at this
+budget, it is close to solving the task under real action latency, a
+qualitatively different outcome from every other approach tried.
 
 Not acting further - waiting for direction, per the current workflow.
 
