@@ -1531,6 +1531,86 @@ does close off "try more per-step observation augmentation variants" as
 a productive branch, since three different variants of that idea
 (history, oracle, belief) all converged on the same floor.
 
+### World-model / learned latent-belief experiment (2026-07-29/30, in progress)
+
+Milav's redirect, explicitly superseding the earlier "move to SO-100
+hardware next" framing: before touching real hardware, try one more,
+bigger simulation approach - a lightweight self-supervised world model,
+not another observation-augmentation variant. Motivation: `belief_fix`
+(83%-accurate delay *classifier* fed to a flat policy) and `oracle_fix`
+(100%-accurate ground truth, same mechanism) both floor at upright_frac
+~0.00 - the bottleneck isn't missing information, it's what a *flat*
+policy can do with a per-step scalar. `recurrent` broke past that floor
+but only partially (0.08-0.11). Hypothesis: RecurrentPPO's LSTM gets only
+a weak, incidental signal for tracking delay (a side effect of the RL
+loss, not a direct objective) - a representation trained with an
+*explicit* next-observation-prediction objective might capture a richer
+belief state. Also motivated by the long-term research direction (see
+"Long-term vision & mission" above): a component that infers hidden
+context from a short interaction window via self-supervised prediction is
+exactly the building block the cross-embodiment/meta-RL direction needs
+later.
+
+Three stages (`diag_rotary_pendulum_worldmodel.py`), scoped down from a
+full Dreamer-style latent-imagination/planning world model to "train a
+filter via next-observation prediction, then use its hidden state as an
+observation augmentation." Smoke-tested end to end (all three stages,
+including `--continue-from`) before any real run.
+
+**Stage 1 (data collection) - done**: rolled out `history_fix`
+*stochastically* (not deterministic - broader state coverage) under real
+`latency_only` conditions across nominal + the 4 sweep corners, 500
+episodes x 400 steps, logging full (obs, action, next_obs) sequences.
+
+**Stage 2 (world model training) - done, two real bugs found and fixed
+by inspecting the first attempt's per-dimension breakdown rather than
+accepting an extreme result at face value**:
+
+- **First attempt: a genuine, extreme failure** - val MSE 63.4 vs. a
+  naive "predict no change" baseline's 9.3 (the model was *worse* than
+  doing nothing), aggregate -580%, with one obs dimension (`motor_pos`)
+  at R^2 = -309. Too extreme to accept as "delay/dynamics genuinely
+  unpredictable" without checking for a methodology bug first, per this
+  project's standing discipline.
+- **Root cause 1**: this env's 5 obs dims span very different scales
+  (`pen_vel` std ~21 rad/s vs. `motor_pos` std ~1), and the training loss
+  was computed on raw, unnormalized values - the highest-variance
+  dimension dominated the gradient, leaving low-variance dimensions
+  essentially untrained. Fixed with per-dimension obs normalization baked
+  into the model itself (registered buffers, travel with
+  state_dict/`.to(device)` automatically, used identically by training
+  and by Stage 3's online inference so they can't drift out of sync).
+- **Root cause 2** (found after fixing #1 - `motor_pos` was *still* at
+  R^2 = -13): the model was predicting the *absolute* next observation,
+  forcing the network to reproduce almost all of a slow-changing
+  dimension's value (`motor_pos` delta std ~0.057 vs. its own absolute
+  std ~1.04) through a 16-dim bottleneck - much harder than predicting
+  the *delta*, which naturally defaults toward zero for slow-changing
+  dimensions. Standard world-model practice, adopted here once the
+  per-dimension failure pattern made clear why it specifically mattered
+  for this env, not applied blindly upfront.
+- **Result after both fixes, checked against the real per-epoch training
+  log (loss decreasing cleanly, 1.06 to 0.45 over 30 epochs, not
+  unstable) and the validation breakdown, not just the final printed
+  line**: val MSE 4.62 vs. naive's 9.32 - **50.4% aggregate reduction**,
+  every single obs dimension now genuinely positive: R^2 = 0.78
+  (`motor_pos`), 0.55 (`sin_theta`), 0.60 (`cos_theta`), 0.29
+  (`motor_vel`), 0.51 (`pen_vel`). Train loss was still decreasing at
+  epoch 30 (not yet fully plateaued), but already well past "clearly,
+  broadly predictive" - decisively clears the bar to proceed to Stage 3.
+
+**Stage 3 (world-model-belief-augmented SAC, 2M steps) - launched,
+running**: exposes the world model's full causal online hidden state
+(16-dim, not a scalar - deliberately richer than `belief_fix`, since the
+hypothesis under test is specifically that a richer, prediction-trained
+belief state helps where a single classifier scalar didn't) as an
+observation augmentation. Plain SAC, not RecurrentPPO, for the same
+decoupling-of-mechanisms reason `belief_fix` used SAC: stacking a learned
+belief state with policy-level recurrence in one experiment would leave
+no way to attribute which mechanism is doing the work. Result and full
+comparison against all five existing baselines to follow once this run
+completes.
+
 ## Tier 5 (Stage 2): SO-101 arm sim — real model verified, own env built (2026-07-25)
 
 The community SO-100/SO-101 MuJoCo sim ecosystem turned out to be
