@@ -1599,17 +1599,55 @@ accepting an extreme result at face value**:
   epoch 30 (not yet fully plateaued), but already well past "clearly,
   broadly predictive" - decisively clears the bar to proceed to Stage 3.
 
-**Stage 3 (world-model-belief-augmented SAC, 2M steps) - launched,
-running**: exposes the world model's full causal online hidden state
-(16-dim, not a scalar - deliberately richer than `belief_fix`, since the
-hypothesis under test is specifically that a richer, prediction-trained
-belief state helps where a single classifier scalar didn't) as an
-observation augmentation. Plain SAC, not RecurrentPPO, for the same
-decoupling-of-mechanisms reason `belief_fix` used SAC: stacking a learned
-belief state with policy-level recurrence in one experiment would leave
-no way to attribute which mechanism is doing the work. Result and full
-comparison against all five existing baselines to follow once this run
-completes.
+**Stage 3 (world-model-belief-augmented SAC, 2M steps) - done, and this
+is the best result in the entire investigation**: exposes the world
+model's full causal online hidden state (16-dim, not a scalar -
+deliberately richer than `belief_fix`, since the hypothesis under test is
+specifically that a richer, prediction-trained belief state helps where a
+single classifier scalar didn't) as an observation augmentation. Plain
+SAC, not RecurrentPPO, for the same decoupling-of-mechanisms reason
+`belief_fix` used SAC: stacking a learned belief state with policy-level
+recurrence in one experiment would leave no way to attribute which
+mechanism is doing the work. Checked against the raw eval `.npz` and
+`robustness_sweep.json`, not just the printed summary:
+
+| mode | reward (last-10 or nominal-quartile range) | robustness sweep upright_frac | nominal |
+|---|---|---|---|
+| `latency_only` (no fix) | -1275 to -1247 | 0.00-0.03 | 0.00 |
+| `history_fix` | -1461 to -1325 | 0.02-0.10 | 0.02 |
+| `oracle_fix` (best, 4M) | -842 to -785 | 0.00-0.02 | 0.02 |
+| `belief_fix` | -1324 to -1276 | 0.00-0.003 | 0.00 |
+| `recurrent` (best of 2 seeds x 2 budgets) | - | 0.08-0.11 | 0.09-0.11 |
+| **`worldmodel_fix` (learned belief, SAC)** | **-917 to -821** | **0.13-0.23** | **0.23** |
+
+Every sweep corner beats `recurrent`'s entire prior range - even
+`worldmodel_fix`'s *worst* corner (0.13) exceeds `recurrent`'s best
+single corner (0.11), and its nominal (0.23) is roughly double
+`recurrent`'s best nominal (0.11). Reward converged similarly to
+`oracle_fix`'s level (Q1 -1799 -> Q2 -1260 -> Q3 -1074 -> Q4 -950, last-10
+-917 to -821) but - unlike `oracle_fix`, which reached comparable reward
+with upright_frac stuck near 0 - this time the reward improvement came
+with genuine, non-trivial task success. Q3->Q4 was still trending down
+(not clearly flat), suggesting a `--continue-from` extension past 2M
+could plausibly pay off further, the same judgment call already applied
+to `oracle_fix` and `recurrent`'s earlier continuations - not acted on
+here per the current workflow, noted as a candidate.
+
+**Honest bottom line, whole investigation, six approaches now tried**:
+`latency_only` (0.00), `history_fix` (0.02), `oracle_fix` (0.00-0.02
+despite a large reward gain), `belief_fix` (0.00, despite an accurate
+83% classifier), `recurrent` (0.08-0.11, confirmed real and reproducible
+but plateaued), `worldmodel_fix` (0.13-0.23, current best by a clear
+margin). The pattern holds and sharpens: three flat-policy per-step-scalar
+variants all floor near zero regardless of information accuracy; the two
+approaches that carry state *across* steps (recurrent hidden state,
+learned world-model hidden state) both broke past that floor, and the one
+trained with an *explicit* prediction objective did meaningfully better
+than the one trained only incidentally via the RL loss - direct support
+for the hypothesis that motivated this experiment, not just a bigger
+number.
+
+Not acting further - waiting for direction, per the current workflow.
 
 ## Tier 5 (Stage 2): SO-101 arm sim — real model verified, own env built (2026-07-25)
 
