@@ -466,14 +466,23 @@ def make_worldmodel_env(worldmodel_path, seed=None, for_eval=False):
     return _make
 
 
-def _worldmodel_sweep_wrapper(worldmodel_path):
+def _worldmodel_sweep_wrapper(worldmodel_path, latency_range=None):
+    """latency_range=None (default) matches every eval/sweep convention
+    used throughout this investigation: no ACTUAL latency at eval,
+    measuring whether training under randomized delay produces a policy
+    that generalizes to the no-delay case. Passing latency_range=
+    ACTION_LATENCY_RANGE instead measures the more decision-relevant
+    number directly - performance WITH real randomized delay actually
+    present at test time, same as training - everything else (physics
+    corners, episode count, world-model belief augmentation) identical.
+    """
     def _wrap(env):
         model, ckpt = _load_world_model(worldmodel_path)
         wrapped = DomainRandomizationWrapper(
             env,
             mass_range=NO_OP_RANGE, damping_range=NO_OP_RANGE,
             friction_range=NO_OP_RANGE, gear_range=NO_OP_RANGE,
-            obs_noise_std=0.0, action_latency_range=None,
+            obs_noise_std=0.0, action_latency_range=latency_range,
             expose_action_history=False, expose_latency_value=False,
         )
         return WorldModelBeliefWrapper(wrapped, model, ckpt["hidden_size"], ckpt["obs_dim"], ckpt["action_dim"])
@@ -546,9 +555,40 @@ def run_stage_rl(args):
     print(f"Done. Logs in runs/{run_name}/")
 
 
+def run_stage_eval(args):
+    """Eval-only: no training. Re-runs the robustness sweep against an
+    already-trained checkpoint, optionally WITH real action latency
+    present at test time (--eval-latency) instead of the usual
+    latency-off convention - see _worldmodel_sweep_wrapper's docstring
+    for why this is a different, more decision-relevant question. CPU is
+    enough for pure inference over a handful of eval episodes.
+    """
+    assert args.model_path, "--model-path is required for --stage eval"
+    assert args.worldmodel_path, "--worldmodel-path is required for --stage eval"
+
+    model = SAC.load(args.model_path, device="cpu")
+    latency_range = ACTION_LATENCY_RANGE if args.eval_latency else None
+    label = "latency-ON (real randomized delay at test time)" if args.eval_latency else "latency-OFF (usual convention)"
+    print(f"Running robustness sweep, {label}...")
+
+    sweep_results = robustness_sweep(
+        model, n_episodes=args.n_eval_episodes,
+        env_wrapper=_worldmodel_sweep_wrapper(args.worldmodel_path, latency_range=latency_range))
+    for r in sweep_results:
+        print(f"  {r['point']}: mean={r['mean']:.1f} std={r['std']:.1f} "
+              f"min={r['min']:.1f} max={r['max']:.1f} upright_frac={r['upright_frac_mean']:.2f}")
+
+    run_name = f"belief_worldmodel_eval_{'latencyon' if args.eval_latency else 'latencyoff'}_{int(time.time())}"
+    out_dir = f"runs/{run_name}"
+    os.makedirs(out_dir, exist_ok=True)
+    with open(f"{out_dir}/robustness_sweep.json", "w") as f:
+        json.dump(sweep_results, f, indent=2)
+    print(f"Done. Logs in {out_dir}/")
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--stage", choices=["data", "world-model", "rl"], required=True)
+    parser.add_argument("--stage", choices=["data", "world-model", "rl", "eval"], required=True)
     parser.add_argument("--smoke-test", action="store_true",
         help="Tiny run (few episodes / few epochs / few RL steps) to catch "
              "integration bugs before committing real time - not a result.")
@@ -562,12 +602,22 @@ def main():
     parser.add_argument("--worldmodel-path", type=str, default=None)
     parser.add_argument("--target-timesteps", type=int, default=2_000_000)
     parser.add_argument("--continue-from", type=str, default=None)
+    # Eval-only stage args
+    parser.add_argument("--model-path", type=str, default=None,
+        help="SAC checkpoint (.zip) to evaluate - --stage eval only.")
+    parser.add_argument("--eval-latency", action="store_true",
+        help="Evaluate WITH real action latency present (same "
+             "ACTION_LATENCY_RANGE as training), instead of the usual "
+             "latency-off eval/sweep convention - --stage eval only.")
+    parser.add_argument("--n-eval-episodes", type=int, default=10)
     args = parser.parse_args()
 
     if args.stage == "data":
         run_stage_data(args)
     elif args.stage == "world-model":
         run_stage_world_model(args)
+    elif args.stage == "eval":
+        run_stage_eval(args)
     else:
         run_stage_rl(args)
 
