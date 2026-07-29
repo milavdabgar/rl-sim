@@ -1686,10 +1686,70 @@ was understating the world-model approach's ceiling specifically -
 `worldmodel_fix` was still climbing at the point it was first reported
 and, given more of the exact same budget increment that failed to help
 `oracle_fix` or `recurrent` further, closed most of the remaining gap to
-the no-latency baseline. The explicit-prediction-objective belief state
-is not just "somewhat better than incidental LSTM recurrence" - at this
-budget, it is close to solving the task under real action latency, a
-qualitatively different outcome from every other approach tried.
+the no-latency baseline.
+
+**Correction (2026-07-30) to the claim just above**: "close to solving
+the task under real action latency" was imprecise in a way that matters.
+Every eval/sweep in this entire investigation, including the 0.66-0.85
+number above, uses `action_latency_range=None` at eval time - it measures
+whether training under randomized delay produces a policy that
+*generalizes to the no-delay case*, not performance with delay actually
+present at test time. Milav's catch, flagged specifically because this
+result is now good enough to make hardware transfer a live question and
+that's the number that actually matters before any such discussion.
+
+### Latency-ON vs. latency-OFF eval, same checkpoint (2026-07-30)
+
+Added `--stage eval` (no training - re-runs the robustness sweep against
+an already-trained checkpoint) and `_worldmodel_sweep_wrapper`'s new
+`latency_range` parameter, then ran the 4M `worldmodel_fix` checkpoint
+through the *identical* sweep (same 5 physics corners, same 10 episodes,
+same world-model belief augmentation) twice - once with
+`action_latency_range=None` (the convention used everywhere above) and
+once with it set to `ACTION_LATENCY_RANGE`, matching training exactly:
+
+| point | latency-OFF upright_frac | latency-ON upright_frac | OFF reward | ON reward |
+|---|---|---|---|---|
+| (0.9, 0.8, 0.75) | 0.83 | 0.32 | -314 | -1007 |
+| nominal (1.0, 1.0, 1.0) | 0.93 | 0.51 | -188 | -504 |
+| (1.1, 1.2, 1.25) | 0.65 | 0.22 | -553 | -936 |
+| (0.9, 1.2, 0.75) | 0.84 | 0.30 | -323 | -1207 |
+| (1.1, 0.8, 1.25) | 0.63 | 0.32 | -561 | -829 |
+| **mean** | **0.775** | **0.333** | | |
+
+**Real, substantial, honestly-reported gap**: latency-ON performance is
+~43% of latency-OFF (0.333 vs. 0.775 mean upright_frac) - roughly halved
+at nominal (0.93 -> 0.51). This is not "comparable, strong additional
+confirmation" - the earlier headline number materially overstated
+performance under the condition that actually matters for hardware.
+
+**But also not a collapse, and this matters just as much**: 0.22-0.51
+under real randomized delay is still dramatically better than every
+other approach's *latency-OFF* number (the easier condition) -
+`latency_only` (0.00-0.03), `history_fix` (0.02-0.10), `oracle_fix`
+(0.00-0.02), `belief_fix` (0.00-0.003), `recurrent` (0.08-0.11 at its
+best). None of those were re-tested latency-ON here, but since they were
+already near the 0.00 floor at the *easier* latency-OFF condition, and
+latency-ON is a harder-or-equal condition for a policy that saw the same
+training distribution either way, there's no plausible way their
+latency-ON numbers would be higher - the comparison holds without
+needing to re-run them. The world-model belief state gives the policy
+genuine, real delay-compensation capability, not just a lucky
+zero-delay-only skill that happened to score well under an eval
+convention that never tested what it was actually trained for - it's
+just meaningfully less complete than the headline number suggested.
+
+**Honest, corrected bottom line**: `worldmodel_fix` remains the clear
+best approach in this investigation by a wide margin, and the mechanism
+(explicit-prediction-objective belief state) is validated as doing real
+work under the actual deployment-relevant condition, not just an eval-
+convention artifact. But "close to solving the task" was wrong - under
+real latency, nominal performance is 0.51, not 0.93, and the worst corner
+drops to 0.22. Whether to extend to 6M (the original next step being
+considered) should be weighed against this corrected number, not the
+latency-OFF one - a candidate follow-up worth flagging: track upright_frac
+under BOTH conditions during any future continuation, not latency-OFF
+alone, so this gap doesn't silently reappear.
 
 Not acting further - waiting for direction, per the current workflow.
 
