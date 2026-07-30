@@ -1979,6 +1979,47 @@ already seen elsewhere in this project (`oracle_fix`, the original
 nominal `worldmodel_fix`) means this shouldn't be assumed to continue
 indefinitely without checking.
 
+### Third curriculum extension, 8M→10M (2026-07-30): the predicted caveat happened - a real regression, worst corner hit hardest
+
+Milav's call, extending the same trend one more increment. Checked
+against the raw eval `.npz` for this run's own 8M-10M window (Q1 -342 ->
+Q2 -287 -> Q3 -330 -> Q4 -297 - noisy, no clear trend either direction,
+unlike the clean climbs of earlier extensions) and both
+`robustness_sweep.json`s:
+
+| | 6M curriculum | 8M curriculum | 10M curriculum |
+|---|---|---|---|
+| latency-OFF mean | 0.831 | 0.818 | **0.738** |
+| latency-OFF nominal | 0.867 | 0.856 | 0.788 |
+| latency-ON mean | 0.552 | 0.663 | **0.494** |
+| latency-ON nominal | 0.529 | 0.688 | 0.616 |
+| latency-ON worst corner | 0.31 | 0.592 | **0.264** |
+
+**This is a real regression, not sweep noise dressed up as one** - it
+lands on every number, in the direction the previous writeup explicitly
+flagged as a risk ("shouldn't be assumed to continue indefinitely without
+checking"). latency-ON mean dropped from 0.663 to 0.494 (below even the
+6M value), and the worst corner - the exact number the 6M->8M extension
+had specifically improved - collapsed from 0.592 back to 0.264, worse
+than 6M's 0.31. The training-eval reward log staying noisy-but-flat
+through 8M-10M (no visible collapse there) means, once again, that
+nominal/training-eval tracking alone would have completely hidden this -
+the same lesson from the earlier nominal-only 4M->6M finding, now
+repeated in this curriculum context too.
+
+**Honest, corrected bottom line**: **the 8M curriculum checkpoint is the
+best artifact from this whole line, not 10M** -
+`runs/sac_rotarypendulum_noiseonly_latency_only_worldmodel_fix_physicsdr_1785391298/final_model.zip`.
+Third data point in this project (after `oracle_fix`'s 2M->4M and the
+original nominal `worldmodel_fix`'s 4M->6M) where a continuation that
+paid off stopped paying off on the very next increment, and second time
+specifically where the regression hit robustness/worst-case numbers while
+leaving nominal-style tracking comparatively unbothered. Worth treating
+as a standing pattern for this project now, not a one-off surprise each
+time: **check the robustness sweep after every continuation, not just
+reward**, and expect a payoff window of roughly one-to-two continuations
+before diminishing returns turn into real regressions.
+
 Not acting further - waiting for direction, per the current workflow.
 
 ## Tier 5 (Stage 2): SO-101 arm sim — real model verified, own env built (2026-07-25)
