@@ -1818,6 +1818,75 @@ mean / 0.51 nominal (latency-ON, the deployment-relevant condition).
 
 Not acting further - waiting for direction, per the current workflow.
 
+### Physics DR + world-model belief fix, trained from scratch (2026-07-30): a clean, informative negative result that maps onto an already-root-caused failure mode
+
+Milav's call: the whole latency investigation trained with physics held
+at NO_OP - directly why the 6M continuation's overfitting hurt the
+never-trained-on sweep corners. Rather than routing around that, combine
+physics DR (`MASS_RANGE`/`DAMPING_RANGE`/`GEAR_RANGE`, same ranges every
+other track in this project uses) with the validated world-model belief
+mechanism. Added `--physics-dr` and `--stage check-transfer` to
+`diag_rotary_pendulum_worldmodel.py` (smoke-tested end to end, including
+`--continue-from` combined with `--physics-dr`, before any real run).
+
+**Transfer check, decisively positive - no retraining needed**: evaluated
+the EXISTING (nominal-physics-trained) world model against 500 fresh
+episodes collected under real continuous physics randomization (not the
+5 fixed sweep corners - true per-episode sampling, matching what the RL
+training env would actually see). Per-dim R^2: `[0.83, 0.44, 0.63, 0.38,
+0.62]`, aggregate 60.8% MSE reduction vs. naive - matching, and on some
+dimensions exceeding, the original nominal-only validation (`[0.775,
+0.551, 0.597, 0.289, 0.51]`, 50.4% reduction). The world model's short-
+horizon dynamics prediction generalizes cleanly across this physics
+range without modification.
+
+**RL result: a clean floor, both latency conditions** - trained plain SAC
+from scratch (2M steps, `--physics-dr`, reusing the existing world model
+unmodified) and swept both latency-OFF and latency-ON, checked against
+the raw eval `.npz` (Q1->Q4: -1719 -> -1276 -> -1218 -> -1221, genuinely
+converged/flat by Q3, not still improving) and both `robustness_sweep.json`s:
+
+| condition | upright_frac range | nominal |
+|---|---|---|
+| latency-OFF | 0.01-0.03 | 0.01 |
+| latency-ON | 0.00-0.05 | 0.00 |
+
+Essentially back to `latency_only`'s original floor (0.00-0.03) - all of
+the 4M reference checkpoint's hard-won latency-compensation competence
+(0.775 mean latency-OFF, 0.333 mean latency-ON) is gone, despite reward
+improving substantially through training (Q1 -1719 -> Q4 -1221) and the
+world model itself being validated as predicting the wider physics
+distribution just fine.
+
+**This is not a new, unexplained failure - it's the same one this
+project already root-caused** (see "SAC+DR from scratch: a real training
+failure, root-caused," 2026-07-27, above): training SAC+DR completely
+from scratch means learning swing-up, balance, physics-robustness, AND
+(here, additionally) latency-compensation all simultaneously - already
+shown to get stuck at upright_frac=0.00 even WITHOUT the latency
+complication. That earlier work's own mitigation was curriculum-style:
+continue training an already-successful policy with DR turned on, rather
+than learning everything at once (`sac_rotarypendulum_finetune_dr_run1`
+and friends). This run trained fresh `SAC()` from step 0 under the full
+combined difficulty instead of warm-starting from the 4M checkpoint's
+already-excellent latency-compensation skill - the same "learn
+everything at once" setup already known to fail on this exact codebase,
+just with one more difficulty axis stacked on.
+
+**Honest bottom line**: physics DR did not simply "fail to combine" with
+the world-model belief fix - the belief mechanism itself (world model
+transfer) is unaffected and validated; the RL training recipe (from
+scratch, all difficulties at once) is what's known-bad here, independent
+of the belief-state question this whole investigation has been about.
+This isn't evidence against the world-model approach.
+
+**My view for the next step** (not acted on - waiting for direction):
+the well-motivated fix, directly following this project's own established
+pattern, is a curriculum continuation - `--continue-from` the 4M
+reference checkpoint with `--physics-dr` turned on, so the policy only
+has to adapt its already-working latency-compensation to physics
+variation, not learn both from nothing. Not run here.
+
 ## Tier 5 (Stage 2): SO-101 arm sim — real model verified, own env built (2026-07-25)
 
 The community SO-100/SO-101 MuJoCo sim ecosystem turned out to be
