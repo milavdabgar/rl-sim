@@ -2022,6 +2022,32 @@ before diminishing returns turn into real regressions.
 
 Not acting further - waiting for direction, per the current workflow.
 
+**Milav's decision (2026-07-30): this line of investigation is closed for
+now.** Confirmed the 8M curriculum checkpoint as this project's reference
+artifact for the action-latency+physics-DR problem, not 10M -
+`runs/sac_rotarypendulum_noiseonly_latency_only_worldmodel_fix_physicsdr_1785391298/final_model.zip`
+(world model unchanged throughout:
+`runs/belief_worldmodel_stage2_1785352043/world_model.pt`). Its numbers:
+latency-OFF mean 0.818 / nominal 0.856; latency-ON (deployment-relevant)
+mean 0.663 / nominal 0.688 / worst-corner 0.592.
+
+**Full arc of this investigation, for future reference**: `latency_only`
+(0.00-0.03) -> `history_fix`/`oracle_fix`/`belief_fix` (all flat-policy
+per-step augmentation variants, all floored near zero regardless of
+information accuracy) -> `recurrent` (0.08-0.11, real but plateaued
+architectural improvement) -> `worldmodel_fix` (explicit-prediction-
+objective belief state, 0.66-0.85 latency-OFF / 0.22-0.51 latency-ON at
+4M - the first approach to meaningfully beat the floor) -> physics DR
+combined in, from-scratch collapse traced to an already-known "learn
+everything at once" failure mode -> curriculum continuation from the 4M
+checkpoint fixed it, peaking at 8M (latency-ON mean 0.663, worst-corner
+0.592) before a real regression at 10M. Reusable lessons banked along the
+way: normalize world-model training per-dimension and predict deltas,
+not absolute values; test latency-ON not just latency-OFF before treating
+a result as deployment-relevant; check the robustness sweep after every
+continuation, not just reward, and expect diminishing returns within
+1-2 continuations.
+
 ## Tier 5 (Stage 2): SO-101 arm sim — real model verified, own env built (2026-07-25)
 
 The community SO-100/SO-101 MuJoCo sim ecosystem turned out to be
