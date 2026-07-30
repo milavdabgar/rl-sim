@@ -69,9 +69,40 @@ here. Compares final robustness-sweep upright_frac against all five
 existing baselines: latency_only (0.00-0.03), history_fix (0.02-0.10),
 oracle_fix (0.00-0.03), belief_fix (0.00-0.003), recurrent (0.08-0.11).
 
+Result (2026-07-30, see RESEARCH-GOAL.md): decisive. `worldmodel_fix`
+(2M steps) reached upright_frac 0.13-0.23; a --continue-from extension to
+4M reached 0.66-0.85 (latency-OFF eval) / 0.22-0.51 (latency-ON, the
+deployment-relevant condition) - the best result in this whole
+investigation by a wide margin. A further 4M->6M extension made things
+*worse* on the held-out physics-corner sweep (mean upright_frac 0.775->
+0.463 latency-OFF) despite flat nominal performance - traced to
+overfitting toward the fixed nominal physics every stage of this
+investigation trained at, since the sweep corners were never trained
+against. Milav's decision: the 4M checkpoint
+(`runs/sac_rotarypendulum_noiseonly_latency_only_worldmodel_fix_1785357989/final_model.zip`,
+world model `runs/belief_worldmodel_stage2_1785352043/world_model.pt`)
+is this investigation's reference artifact.
+
+**Follow-up (2026-07-30, `--physics-dr`)**: combines this validated
+world-model belief mechanism with physics domain randomization
+(MASS_RANGE/DAMPING_RANGE/GEAR_RANGE, same ranges every other track in
+this project uses) instead of the NO_OP physics this whole thread trained
+at - directly targeting the overfitting mechanism just found. `--stage
+check-transfer` tests whether the EXISTING (nominal-physics-trained)
+world model still predicts well under a physics-randomized rollout
+distribution before assuming it transfers; `--stage data
+--physics-dr`/`--stage world-model` retrain one if needed; `--stage rl
+--physics-dr` trains SAC with physics DR + latency both on. Now that
+training itself randomizes physics, the robustness-sweep corners are
+IN-distribution - a genuine improvement there (not just matching the old
+numbers) is the signal to look for.
+
 Run: ./scripts/run.sh python -m rlsim.diag_rotary_pendulum_worldmodel --stage data
      ./scripts/run.sh python -m rlsim.diag_rotary_pendulum_worldmodel --stage world-model --data-path runs/<...>/rollout_data.npz
      ./scripts/run.sh python -m rlsim.diag_rotary_pendulum_worldmodel --stage rl --worldmodel-path runs/<...>/world_model.pt
+     ./scripts/run.sh python -m rlsim.diag_rotary_pendulum_worldmodel --stage check-transfer --worldmodel-path runs/<...>/world_model.pt --data-path runs/<...>/rollout_data.npz
+     ./scripts/run.sh python -m rlsim.diag_rotary_pendulum_worldmodel --stage data --physics-dr
+     ./scripts/run.sh python -m rlsim.diag_rotary_pendulum_worldmodel --stage rl --physics-dr --worldmodel-path runs/<...>/world_model.pt
      (each stage also accepts --smoke-test)
 """
 
@@ -114,12 +145,23 @@ HIDDEN_SIZE = 16   # GRU hidden state size - the belief-state dimensionality
 DEFAULT_ROLLOUT_MODEL = (
     "runs/sac_rotarypendulum_noiseonly_latency_only_history_fix_1785170843/best_model/best_model.zip"
 )
-ROLLOUT_WRAPPER_KWARGS = dict(
-    mass_range=NO_OP_RANGE, damping_range=NO_OP_RANGE,
-    friction_range=NO_OP_RANGE, gear_range=NO_OP_RANGE,
-    obs_noise_std=0.0, action_latency_range=ACTION_LATENCY_RANGE,
-    expose_action_history=True, action_history_len=2, expose_latency_value=False,
-)
+
+
+def _rollout_wrapper_kwargs(physics_dr):
+    """physics_dr=False (default): mass/damping/gear held at NO_OP, the
+    convention every stage of this investigation used before the 4M->6M
+    overfitting finding. physics_dr=True: real per-episode randomization
+    (MASS_RANGE/DAMPING_RANGE/GEAR_RANGE, same ranges every other track
+    in this project uses), matching what the physics-DR RL training env
+    will actually see."""
+    return dict(
+        mass_range=MASS_RANGE if physics_dr else NO_OP_RANGE,
+        damping_range=DAMPING_RANGE if physics_dr else NO_OP_RANGE,
+        friction_range=NO_OP_RANGE,
+        gear_range=GEAR_RANGE if physics_dr else NO_OP_RANGE,
+        obs_noise_std=0.0, action_latency_range=ACTION_LATENCY_RANGE,
+        expose_action_history=True, action_history_len=2, expose_latency_value=False,
+    )
 
 
 def _sweep_points():
@@ -142,46 +184,73 @@ def _sweep_points():
 # Stage 1: sequence data collection
 # ---------------------------------------------------------------------
 
-def collect_sequences(rollout_model, n_episodes_per_point, seed_base=0):
-    """Rolls out `rollout_model` (matching ROLLOUT_WRAPPER_KWARGS's
+def _rollout_one_episode(env, rollout_model):
+    obs, info = env.reset()
+    obs_ep, action_ep, next_obs_ep = [], [], []
+    done = False
+    while not done:
+        action, _ = rollout_model.predict(obs, deterministic=False)
+        base_obs = np.asarray(obs[:BASE_OBS_DIM], dtype=np.float32)
+        next_obs, reward, terminated, truncated, info = env.step(action)
+        next_base_obs = np.asarray(next_obs[:BASE_OBS_DIM], dtype=np.float32)
+
+        obs_ep.append(base_obs)
+        action_ep.append(np.asarray(action, dtype=np.float32).reshape(ACTION_DIM))
+        next_obs_ep.append(next_base_obs)
+
+        obs = next_obs
+        done = terminated or truncated
+    return np.stack(obs_ep), np.stack(action_ep), np.stack(next_obs_ep)
+
+
+def collect_sequences(rollout_model, n_episodes_per_point, physics_dr=False, seed_base=0):
+    """Rolls out `rollout_model` (matching _rollout_wrapper_kwargs's
     observation shape) *stochastically* under real latency_only
-    conditions across nominal + the 4 sweep corners, logging full
-    (obs, action, next_obs) sequences (raw BASE_OBS_DIM-dim observations,
-    not the rollout policy's own augmented view).
+    conditions, logging full (obs, action, next_obs) sequences (raw
+    BASE_OBS_DIM-dim observations, not the rollout policy's own augmented
+    view).
+
+    physics_dr=False (default): fixed physics at nominal + the 4
+    robustness-sweep corners (5 discrete points, `fixed_params_env`),
+    matching the original nominal-physics investigation.
+    physics_dr=True: TRUE per-episode continuous randomization
+    (DomainRandomizationWrapper's own mass_range/damping_range/gear_range
+    sampling, no fixed_params_env) - matches the physics-DR RL training
+    distribution the world model needs to predict under, rather than 5
+    discrete held-out points.
     """
     obs_seqs, action_seqs, next_obs_seqs = [], [], []
+    wrapper_kwargs = _rollout_wrapper_kwargs(physics_dr)
     episode_idx = 0
-    for point in _sweep_points():
-        for _ in range(n_episodes_per_point):
+
+    if physics_dr:
+        n_total = n_episodes_per_point * len(_sweep_points())
+        for _ in range(n_total):
             env = gym.make(ENV_ID)
-            env = fixed_params_env(
-                env, mass_scale=point["mass"], damping_scale=point["damping"],
-                gear_scale=point["gear"],
-            )
             env = DomainRandomizationWrapper(
-                env, seed=seed_base + episode_idx, **ROLLOUT_WRAPPER_KWARGS)
+                env, seed=seed_base + episode_idx, **wrapper_kwargs)
             episode_idx += 1
-
-            obs, info = env.reset()
-            obs_ep, action_ep, next_obs_ep = [], [], []
-            done = False
-            while not done:
-                action, _ = rollout_model.predict(obs, deterministic=False)
-                base_obs = np.asarray(obs[:BASE_OBS_DIM], dtype=np.float32)
-                next_obs, reward, terminated, truncated, info = env.step(action)
-                next_base_obs = np.asarray(next_obs[:BASE_OBS_DIM], dtype=np.float32)
-
-                obs_ep.append(base_obs)
-                action_ep.append(np.asarray(action, dtype=np.float32).reshape(ACTION_DIM))
-                next_obs_ep.append(next_base_obs)
-
-                obs = next_obs
-                done = terminated or truncated
-
-            obs_seqs.append(np.stack(obs_ep))
-            action_seqs.append(np.stack(action_ep))
-            next_obs_seqs.append(np.stack(next_obs_ep))
+            obs_ep, action_ep, next_obs_ep = _rollout_one_episode(env, rollout_model)
+            obs_seqs.append(obs_ep)
+            action_seqs.append(action_ep)
+            next_obs_seqs.append(next_obs_ep)
             env.close()
+    else:
+        for point in _sweep_points():
+            for _ in range(n_episodes_per_point):
+                env = gym.make(ENV_ID)
+                env = fixed_params_env(
+                    env, mass_scale=point["mass"], damping_scale=point["damping"],
+                    gear_scale=point["gear"],
+                )
+                env = DomainRandomizationWrapper(
+                    env, seed=seed_base + episode_idx, **wrapper_kwargs)
+                episode_idx += 1
+                obs_ep, action_ep, next_obs_ep = _rollout_one_episode(env, rollout_model)
+                obs_seqs.append(obs_ep)
+                action_seqs.append(action_ep)
+                next_obs_seqs.append(next_obs_ep)
+                env.close()
 
     return (np.stack(obs_seqs).astype(np.float32),
             np.stack(action_seqs).astype(np.float32),
@@ -195,12 +264,15 @@ def run_stage_data(args):
     print(f"Loading rollout policy from {args.rollout_model} (stochastic sampling)...")
     rollout_model = SAC.load(args.rollout_model, device="cuda")
 
-    print(f"Collecting sequences: {n_episodes} episodes x 5 points...")
+    mode = "continuous physics-DR" if args.physics_dr else "5 fixed physics points"
+    print(f"Collecting sequences: {n_episodes} episodes x 5, {mode}...")
     t0 = time.time()
-    obs_seqs, action_seqs, next_obs_seqs = collect_sequences(rollout_model, n_episodes)
+    obs_seqs, action_seqs, next_obs_seqs = collect_sequences(
+        rollout_model, n_episodes, physics_dr=args.physics_dr)
     print(f"Collected {obs_seqs.shape[0]} episodes ({obs_seqs.shape}) in {time.time() - t0:.1f}s")
 
-    run_name = f"belief_worldmodel_stage1_{int(time.time())}"
+    suffix = "_physicsdr" if args.physics_dr else ""
+    run_name = f"belief_worldmodel_stage1{suffix}_{int(time.time())}"
     out_dir = f"runs/{run_name}"
     os.makedirs(out_dir, exist_ok=True)
     data_path = f"{out_dir}/rollout_data.npz"
@@ -334,18 +406,35 @@ def train_world_model(obs_seqs, action_seqs, next_obs_seqs, n_epochs, val_frac=0
         if epoch == 0 or epoch == n_epochs - 1 or (epoch + 1) % max(1, n_epochs // 5) == 0:
             print(f"  epoch {epoch + 1}/{n_epochs}: normalized train MSE = {epoch_loss / n_batches:.4f}")
 
-    model.eval()
-    with torch.no_grad():
-        pred_val, _, _ = model.predict_next_obs(obs_t[val_idx], action_t[val_idx])
-        pred_val = pred_val.numpy()
-    true_val = next_obs_t[val_idx].numpy()
-    naive_val = obs_t[val_idx].numpy()  # "predict no change"
+    mse_model, mse_naive, r2_dim = evaluate_world_model(
+        model, obs_seqs[val_idx], action_seqs[val_idx], next_obs_seqs[val_idx])
+    return model, mse_model, mse_naive, r2_dim
 
-    mse_model_dim = ((pred_val - true_val) ** 2).mean(axis=(0, 1))
-    mse_naive_dim = ((naive_val - true_val) ** 2).mean(axis=(0, 1))
+
+def evaluate_world_model(model, obs_seqs, action_seqs, next_obs_seqs):
+    """No training - pure evaluation of an already-loaded/trained model
+    against a given (obs, action, next_obs) dataset, using ITS OWN baked-
+    in normalization (never recomputed here), against the naive "predict
+    no change" baseline. Shared by train_world_model's own val split and
+    --stage check-transfer's "does an existing checkpoint still predict
+    well under a different data distribution" question - same metric
+    definition either way, so results are directly comparable.
+    """
+    model.eval()
+    obs_t = torch.from_numpy(obs_seqs)
+    action_t = torch.from_numpy(action_seqs)
+    next_obs_t = torch.from_numpy(next_obs_seqs)
+    with torch.no_grad():
+        pred, _, _ = model.predict_next_obs(obs_t, action_t)
+        pred = pred.numpy()
+    true = next_obs_t.numpy()
+    naive = obs_t.numpy()  # "predict no change"
+
+    mse_model_dim = ((pred - true) ** 2).mean(axis=(0, 1))
+    mse_naive_dim = ((naive - true) ** 2).mean(axis=(0, 1))
     r2_dim = 1.0 - mse_model_dim / mse_naive_dim
 
-    return model, float(mse_model_dim.mean()), float(mse_naive_dim.mean()), r2_dim
+    return float(mse_model_dim.mean()), float(mse_naive_dim.mean()), r2_dim
 
 
 def run_stage_world_model(args):
@@ -365,7 +454,8 @@ def run_stage_world_model(args):
     print(f"Aggregate reduction vs. naive: {100 * (1 - mse_model / mse_naive):.1f}%")
     print(f"Per-obs-dim R^2 vs. naive baseline: {np.round(r2_dim, 3).tolist()}")
 
-    run_name = f"belief_worldmodel_stage2_{int(time.time())}"
+    suffix = "_physicsdr" if "physicsdr" in args.data_path else ""
+    run_name = f"belief_worldmodel_stage2{suffix}_{int(time.time())}"
     out_dir = f"runs/{run_name}"
     os.makedirs(out_dir, exist_ok=True)
     model_path = f"{out_dir}/world_model.pt"
@@ -380,6 +470,33 @@ def run_stage_world_model(args):
     }, model_path)
     print(f"Saved world model to {model_path}")
     print(f"Done. Logs in {out_dir}/")
+
+
+def run_stage_check_transfer(args):
+    """No training. Loads an EXISTING world-model checkpoint and
+    evaluates it (its own baked-in normalization, never recomputed) on a
+    NEW dataset - typically one collected under a different distribution
+    (e.g. physics-DR) than the one it was trained on - to check whether it
+    still predicts well before assuming it transfers. Same metric
+    definition as Stage 2's own validation (evaluate_world_model), so the
+    numbers are directly comparable to the original training-time report.
+    """
+    assert args.worldmodel_path, "--worldmodel-path is required for --stage check-transfer"
+    assert args.data_path, "--data-path is required for --stage check-transfer"
+
+    print(f"Loading world model from {args.worldmodel_path}...")
+    model, ckpt = _load_world_model(args.worldmodel_path)
+    print(f"Loading data from {args.data_path}...")
+    d = np.load(args.data_path)
+    obs_seqs, action_seqs, next_obs_seqs = d["obs"], d["action"], d["next_obs"]
+    print(f"Loaded {obs_seqs.shape[0]} episodes, {obs_seqs.shape[1]} steps each")
+
+    mse_model, mse_naive, r2_dim = evaluate_world_model(model, obs_seqs, action_seqs, next_obs_seqs)
+    print(f"MSE (model): {mse_model:.6f}   MSE (naive 'no change'): {mse_naive:.6f}")
+    print(f"Aggregate reduction vs. naive: {100 * (1 - mse_model / mse_naive):.1f}%")
+    print(f"Per-obs-dim R^2 vs. naive baseline: {np.round(r2_dim, 3).tolist()}")
+    print(f"(Original training-time val R^2, for comparison: "
+          f"{np.round(np.array(ckpt['val_r2_per_dim']), 3).tolist()})")
 
 
 # ---------------------------------------------------------------------
@@ -449,14 +566,23 @@ def _load_world_model(worldmodel_path):
     return model, ckpt
 
 
-def make_worldmodel_env(worldmodel_path, seed=None, for_eval=False):
+def make_worldmodel_env(worldmodel_path, seed=None, for_eval=False, physics_dr=False):
+    """physics_dr only affects the TRAINING env (for_eval=False) - the
+    eval env stays at NO_OP physics regardless, same convention as every
+    other eval/sweep in this investigation (the robustness-sweep corners
+    are the actual physics-variation test, applied separately via
+    fixed_params_env + _worldmodel_sweep_wrapper, which is also always
+    NO_OP on top of that fixed scaling)."""
     def _make():
         model, ckpt = _load_world_model(worldmodel_path)
         env = gym.make(ENV_ID)
+        use_dr = physics_dr and not for_eval
         env = DomainRandomizationWrapper(
             env,
-            mass_range=NO_OP_RANGE, damping_range=NO_OP_RANGE,
-            friction_range=NO_OP_RANGE, gear_range=NO_OP_RANGE,
+            mass_range=MASS_RANGE if use_dr else NO_OP_RANGE,
+            damping_range=DAMPING_RANGE if use_dr else NO_OP_RANGE,
+            friction_range=NO_OP_RANGE,
+            gear_range=GEAR_RANGE if use_dr else NO_OP_RANGE,
             obs_noise_std=0.0,
             action_latency_range=None if for_eval else ACTION_LATENCY_RANGE,
             expose_action_history=False, expose_latency_value=False,
@@ -495,10 +621,11 @@ def run_stage_rl(args):
     device = "cuda"
     target_timesteps = 8_000 if args.smoke_test else args.target_timesteps
 
-    run_name = f"sac_rotarypendulum_noiseonly_latency_only_worldmodel_fix_{int(time.time())}"
+    suffix = "_physicsdr" if args.physics_dr else ""
+    run_name = f"sac_rotarypendulum_noiseonly_latency_only_worldmodel_fix{suffix}_{int(time.time())}"
 
     train_env = make_vec_env(
-        make_worldmodel_env(args.worldmodel_path, seed=0, for_eval=False),
+        make_worldmodel_env(args.worldmodel_path, seed=0, for_eval=False, physics_dr=args.physics_dr),
         n_envs=4, vec_env_cls=SubprocVecEnv)
     eval_env = make_vec_env(
         make_worldmodel_env(args.worldmodel_path, for_eval=True), n_envs=1)
@@ -588,14 +715,25 @@ def run_stage_eval(args):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--stage", choices=["data", "world-model", "rl", "eval"], required=True)
+    parser.add_argument("--stage", choices=["data", "world-model", "rl", "eval", "check-transfer"], required=True)
     parser.add_argument("--smoke-test", action="store_true",
         help="Tiny run (few episodes / few epochs / few RL steps) to catch "
              "integration bugs before committing real time - not a result.")
+    parser.add_argument("--physics-dr", action="store_true",
+        help="Turn on mass/damping/gear domain randomization (MASS_RANGE/"
+             "DAMPING_RANGE/GEAR_RANGE, same ranges every other track in "
+             "this project uses) alongside the existing action latency, "
+             "instead of the NO_OP physics this whole investigation "
+             "trained at until now. --stage data: continuous per-episode "
+             "randomization instead of 5 fixed points. --stage rl: "
+             "randomizes the TRAINING env only (eval/sweep stay NO_OP, "
+             "same convention as ever). No effect on --stage world-model/"
+             "eval/check-transfer (they operate on whatever data/env "
+             "they're pointed at).")
     # Stage 1 args
     parser.add_argument("--rollout-model", type=str, default=DEFAULT_ROLLOUT_MODEL)
     parser.add_argument("--n-episodes-per-point", type=int, default=100)
-    # Stage 2 args
+    # Stage 2 / check-transfer args
     parser.add_argument("--data-path", type=str, default=None)
     parser.add_argument("--n-epochs", type=int, default=30)
     # Stage 3 args
@@ -618,6 +756,8 @@ def main():
         run_stage_world_model(args)
     elif args.stage == "eval":
         run_stage_eval(args)
+    elif args.stage == "check-transfer":
+        run_stage_check_transfer(args)
     else:
         run_stage_rl(args)
 
