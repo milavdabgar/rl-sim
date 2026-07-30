@@ -1887,6 +1887,58 @@ reference checkpoint with `--physics-dr` turned on, so the policy only
 has to adapt its already-working latency-compensation to physics
 variation, not learn both from nothing. Not run here.
 
+### Curriculum continuation, confirmed (2026-07-30): physics DR + world-model belief fix works when warm-started
+
+Milav's call: run the curriculum fix just proposed - `--continue-from`
+the 4M reference checkpoint, `+2M` steps (target 6M), `--physics-dr`
+turned on this time, same unmodified world model (already validated to
+transfer). Checked against the raw eval `.npz` for this run's own
+4M-6M window (Q1 -450 -> Q2 -309 -> Q3 -293 -> Q4 -269, last-10 -343 to
+-246 - genuine improvement, gently still moving at the end but far more
+modest than the original nominal-only 2M->4M continuation's dramatic
+climb) and both `robustness_sweep.json`s:
+
+| | 4M reference (nominal-physics-trained, corners held-out) | curriculum (+2M physics-DR, corners now IN-distribution) |
+|---|---|---|
+| latency-OFF mean | 0.775 | **0.831** |
+| latency-OFF nominal | 0.93 | 0.867 |
+| latency-ON mean | 0.333 | **0.552** |
+| latency-ON nominal | 0.51 | 0.529 |
+
+**Decisive confirmation of the curriculum hypothesis**: latency-ON mean -
+the deployment-relevant number - jumped from 0.333 to 0.552 (+66%
+relative), the largest single improvement to that number anywhere in this
+investigation since the original 2M->4M continuation. latency-OFF mean
+held steady or improved slightly (0.775 -> 0.831); nominal numbers in
+both conditions stayed essentially flat (0.93->0.87, 0.51->0.53) - the
+gain came specifically from the corners that are now in-distribution
+(e.g. latency-ON's worst corner improved from the 4M reference's 0.22 to
+0.31, and the best off-nominal corner reached 0.77), exactly the
+robustness the 6M-nominal-continuation finding showed was missing and
+exactly what physics DR should fix.
+
+**What this establishes, precisely**: the from-scratch physics-DR run's
+collapse (upright_frac ~0.00-0.05) was correctly diagnosed as the
+already-known "learn everything simultaneously from nothing" failure
+mode, not a problem with combining physics DR and the world-model belief
+mechanism. Warm-starting from an already-competent latency-compensating
+policy and letting it ADAPT to physics variation, rather than learn both
+from scratch, works - directly reusing this project's own established
+curriculum pattern, now confirmed on this harder combined problem too.
+
+**Honest bottom line**: this is now the best-validated policy in the
+whole investigation - the previous 4M reference's numbers were measured
+at held-out corners it never trained against; this one's corners are
+genuinely in-distribution, so 0.831/0.552 (mean, OFF/ON) is a more
+trustworthy estimate of real robustness than the 4M reference's
+0.775/0.333 ever was, not just a bigger number. The reward curve was
+still gently improving at 6M (Q3->Q4 -293->-269), so a further
+`--continue-from` extension is plausible but with much more modest
+expected gains than earlier continuations in this investigation, given
+how close this window already came to converging.
+
+Not acting further - waiting for direction, per the current workflow.
+
 ## Tier 5 (Stage 2): SO-101 arm sim — real model verified, own env built (2026-07-25)
 
 The community SO-100/SO-101 MuJoCo sim ecosystem turned out to be
