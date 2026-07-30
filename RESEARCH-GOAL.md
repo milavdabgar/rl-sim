@@ -1937,6 +1937,48 @@ still gently improving at 6M (Q3->Q4 -293->-269), so a further
 expected gains than earlier continuations in this investigation, given
 how close this window already came to converging.
 
+### Second curriculum extension, 6M→8M (2026-07-30): the latency-ON gain kept compounding, and got more uniform
+
+Milav's call after independently verifying the 6M numbers matched exactly:
+extend the same curriculum run by 2M more (`--continue-from` -> target
+8M, same `--physics-dr`, same unmodified world model). Checked against
+the raw eval `.npz` for this run's own 6M-8M window (Q1 -346 -> Q2 -352
+-> Q3 -317 -> Q4 -253, last-10 -238 to -168 - largely converged/flat
+through the middle, a modest further gain at the end, consistent with
+the "much more modest expected gains" prediction) and both
+`robustness_sweep.json`s:
+
+| | 4M reference (held-out corners) | 6M curriculum (in-dist.) | 8M curriculum (in-dist.) |
+|---|---|---|---|
+| latency-OFF mean | 0.775 | 0.831 | 0.818 |
+| latency-OFF nominal | 0.93 | 0.867 | 0.856 |
+| latency-ON mean | 0.333 | 0.552 | **0.663** |
+| latency-ON nominal | 0.51 | 0.529 | **0.688** |
+| latency-ON worst corner | 0.22 | 0.31 | **0.592** |
+
+**latency-OFF essentially flat 6M->8M** (0.831 -> 0.818, within sweep
+noise) - that number has plateaued. **latency-ON kept improving, and the
+improvement this time was specifically in uniformity, not just the
+average**: worst corner nearly doubled (0.31 -> 0.59), and the full
+per-corner spread tightened from a wide 0.31-0.77 at 6M to a much more
+consistent 0.59-0.71 at 8M. This is a qualitatively different kind of
+gain than earlier continuations in this investigation (which mostly
+moved the mean/nominal) - here the extra budget went into closing the
+worst-case gap specifically, which is arguably the more important number
+for any eventual hardware transfer (worst-case reliability, not just
+average performance).
+
+**Honest bottom line**: the curriculum-trained policy at 8M is the best
+result in this entire investigation on every measure that matters most -
+latency-ON mean (0.663), latency-ON nominal (0.688), and critically
+latency-ON worst-case (0.592, now respectably far from 0). latency-OFF
+has plateaued; latency-ON had not fully converged even at 8M (Q4 was
+still the best quartile in the 6M-8M window), so further extension
+remains plausible, but the diminishing-and-then-reconverging pattern
+already seen elsewhere in this project (`oracle_fix`, the original
+nominal `worldmodel_fix`) means this shouldn't be assumed to continue
+indefinitely without checking.
+
 Not acting further - waiting for direction, per the current workflow.
 
 ## Tier 5 (Stage 2): SO-101 arm sim — real model verified, own env built (2026-07-25)
