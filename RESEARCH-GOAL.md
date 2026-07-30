@@ -1809,6 +1809,13 @@ sweep numbers, not just nominal/training-eval numbers, whenever deciding
 whether a continuation helped - nominal alone would have hidden this
 entirely.
 
+**Milav's decision (2026-07-30)**: use the 4M checkpoint going forward as
+this investigation's reference artifact, not 6M -
+`runs/sac_rotarypendulum_noiseonly_latency_only_worldmodel_fix_1785357989/final_model.zip`
+(world model: `runs/belief_worldmodel_stage2_1785352043/world_model.pt`).
+Its numbers: upright_frac 0.775 mean / 0.93 nominal (latency-OFF), 0.333
+mean / 0.51 nominal (latency-ON, the deployment-relevant condition).
+
 Not acting further - waiting for direction, per the current workflow.
 
 ## Tier 5 (Stage 2): SO-101 arm sim — real model verified, own env built (2026-07-25)
