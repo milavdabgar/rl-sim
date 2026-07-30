@@ -1751,6 +1751,64 @@ latency-OFF one - a candidate follow-up worth flagging: track upright_frac
 under BOTH conditions during any future continuation, not latency-OFF
 alone, so this gap doesn't silently reappear.
 
+### Continuation, 4M→6M (2026-07-30): extending further did NOT help, and off-nominal robustness got meaningfully worse
+
+Milav's call, tracking both latency conditions this time as flagged
+above. `--continue-from` the 4M checkpoint to 6M, then both the built-in
+latency-OFF sweep (from the training run itself) and a separate
+`--stage eval --eval-latency` pass on the resulting checkpoint:
+
+| point | 4M OFF | 6M OFF | 4M ON | 6M ON |
+|---|---|---|---|---|
+| (0.9, 0.8, 0.75) | 0.83 | 0.50 | 0.32 | 0.17 |
+| nominal | 0.93 | 0.80 | 0.51 | **0.51** |
+| (1.1, 1.2, 1.25) | 0.65 | 0.25 | 0.22 | 0.13 |
+| (0.9, 1.2, 0.75) | 0.84 | 0.49 | 0.30 | 0.42 |
+| (1.1, 0.8, 1.25) | 0.63 | 0.28 | 0.32 | 0.14 |
+| **mean** | **0.775** | **0.463** | **0.333** | **0.276** |
+
+**This is a real regression, not noise dressed up as one - checked
+against the raw eval log, not just the sweep summary**: the EvalCallback's
+own nominal-only tracking through the 4M-6M window stayed healthy and
+stable (Q1 -241 -> Q2 -171 -> Q3 -172 -> Q4 -200, last-10 -284 to -149,
+no sign of collapse) - so this isn't a training blowup in the ordinary
+sense. But the *held-out physics-corner* sweep tells a different story:
+mean upright_frac dropped in both conditions (OFF: 0.775 -> 0.463, ON:
+0.333 -> 0.276), and two of the five corners ((0.9,0.8,0.75) and
+(1.1,0.8,1.25)) show genuine instability that wasn't there at 4M -
+extreme variance (std up to 3333, one single episode as low as -12,189
+reward) alongside otherwise-reasonable upright_frac, consistent with
+"usually fine, occasionally catastrophic" rather than uniformly worse.
+
+**Plausible mechanism, not just "it got worse"**: training itself has
+always held physics at a true no-op (mass/damping/gear fixed at nominal
+the entire time, across every experiment in this whole investigation) -
+the 5 sweep corners are held-out generalization checks the policy never
+trains against. Continuing to train at fixed nominal physics for 2M more
+steps plausibly let the policy specialize further toward nominal dynamics
+specifically, actively trading away robustness to the untrained-for
+corners it isn't optimizing for - overfitting via overtraining, not a
+generic "more budget stopped helping" plateau (which would show flat
+numbers, not a corner-specific regression with new catastrophic tail
+episodes). The nominal-latency-ON number holding exactly flat (0.51 ->
+0.51) while the corner mean drops is consistent with this: nominal is
+what training actually optimizes, and it neither improved nor regressed;
+the corners it doesn't train against are what got worse.
+
+**Honest bottom line**: the 4M checkpoint is the better artifact of the
+two, not 6M - this continuation should be treated as a completed,
+informative negative result, not extended further along the same
+recipe. Consistent with the pattern already seen twice elsewhere in this
+project (`oracle_fix`'s 2M->4M, G1's 4M->6M): "more budget keeps paying
+off" does not generalize past one continuation, and this case adds a
+sharper, more specific lesson - for a policy trained at fixed nominal
+physics, overtraining doesn't just plateau, it can measurably erode
+held-out robustness while the metric actually being optimized (nominal
+performance) looks unchanged. Worth carrying forward: report robustness-
+sweep numbers, not just nominal/training-eval numbers, whenever deciding
+whether a continuation helped - nominal alone would have hidden this
+entirely.
+
 Not acting further - waiting for direction, per the current workflow.
 
 ## Tier 5 (Stage 2): SO-101 arm sim — real model verified, own env built (2026-07-25)
