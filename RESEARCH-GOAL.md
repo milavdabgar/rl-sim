@@ -2716,3 +2716,245 @@ training) than it first appeared after just one continuation - the
 distinction drawn above between G1 and those other tasks should be read
 as provisional/superseded by this result, not a stable characterization
 of the task.
+
+## Cross-embodiment generalization test: does the pendulum's action-latency recipe transfer to SO-101? — CLOSED, genuine negative result (2026-07-30/31)
+
+New direction, decided with Milav once the pendulum's action-latency
+investigation closed out (see "Milav's decision (2026-07-30): this line
+of investigation is closed for now," above): test whether the winning
+recipe there - a world-model belief state (encoder→GRU→decoder predicting
+next_obs) plus curriculum-style physics domain randomization - is a
+*reusable capability* that transfers to a second, genuinely different
+embodiment, or whether it was somehow specific to the pendulum's own fast,
+unstable dynamics. Per the project's long-term-vision framing, this
+cross-embodiment transfer question is the actual thesis-worthy claim, not
+"N robots solved." SO-101 (already have a real, verified MuJoCo model and
+a working `SO101ReachEnv`, Tier 5/Stage 2 below) was the natural second
+target.
+
+**Standing discipline applied throughout, stated once here rather than
+repeated at every step below**: never build the expensive belief/DR
+pipeline before cheaply checking the *precondition* it depends on -
+does the candidate task's flat, non-recurrent baseline actually suffer
+under the target latency magnitude at all? If it doesn't, there is no
+gap for a belief-state mechanism to close, and building the pipeline
+would be testing a hypothesis that's already false. This governed every
+decision below.
+
+### Reach: immune to latency at any literature-grounded magnitude — a real risk, confirmed before building anything
+
+`rlsim/eval_so101_noise_latency.py`: took the existing no-latency-trained
+`SO101ReachEnv` checkpoint (90% success, `runs/ppo_so101_reach_run1`) and
+injected fixed action latency post-hoc at eval time (no retraining - same
+pattern as `eval_pendulum_noise_latency.py`/`eval_go2_noise_latency.py`).
+
+| latency | success_rate (literature range) | | latency (extended) | success_rate |
+|---|---|---|---|---|
+| 0-30ms | flat at 0.90 | | 100ms | 0.70 |
+| | | | 200ms | 0.55 |
+| | | | 400ms | 0.30 |
+
+Success rate is completely flat across the entire literature-grounded
+range (0-3ms to ~20ms aggressive, per this project's own DR-range
+citations); real degradation only starts at 100ms+, 5-10x beyond any
+grounded actuator-latency value. Root cause: reach is a quasi-static
+point-to-move task with 200 steps (2s) of slack and a 2cm success margin
+- a few steps of command delay just costs a little convergence time at
+the tail end, unlike the pendulum's fast, unstable balance dynamics where
+the same delay magnitude is a large fraction of the system's own
+characteristic timescale. Confirmed the risk flagged going in rather than
+building the belief/DR pipeline on a task with no latency-induced gap to
+close.
+
+### Pick-place v1: two real bugs found and fixed before trusting any result
+
+Milav's call: reach is too forgiving, but pick-place has a genuinely
+dynamic component (grasp timing, a block that moves *with* the arm once
+held) that reach's stationary target doesn't - closer in spirit to the
+pendulum's dynamic balance problem. Built `SO101PickPlace-v0`
+(`rlsim/so101_pickplace_env.py`): one active block (`body_obj_block_1`,
+randomized xy each episode), fixed bin, a deliberately farmable-bonus-free
+two-term reward (`-dist(gripper,block) - dist(block,bin_center) -
+0.01·‖action‖²`, directly informed by the Milestone 6 barrier-shaping
+jitter-exploit finding), and a *physical* success check (block settled
+inside the bin's footprint) rather than a reward-threshold proxy -
+same discipline the Metaworld Tier-3 pick-place-v3/door-open-v3 findings
+already established the hard way.
+
+A 300k-step mechanical-validation run (not a result, an integration
+check) surfaced two real, root-caused bugs, neither a training-scale
+issue:
+
+1. **Block-spawn/bin overlap**: the block-randomization workspace box
+   (reused from reach without checking it against the bin's own position)
+   overlapped the bin's success disk by ~10.6% of its area. ~10% of
+   episodes spawned the block already inside the success zone, gravity-
+   settling into a "success" the arm never touched - confirmed by tracing
+   individual rollouts (5/7 successes happened at step 4-7 with
+   `distance_to_block` still at its spawn value), not just the aggregate
+   number. Fixed by shifting the spawn box's y-range to keep ~12cm of
+   bin clearance.
+2. **Grasp-diagnostic miscalibration + a structural exploit path**: the
+   grasp-lift check compared block height against its *spawn* height
+   (only ~1.7mm above true resting height) instead of the actual resting
+   height, silently demanding ~3.7cm of lift instead of the intended
+   2cm - masking real ~1.7-2.4cm partial-lift attempts. Separately,
+   direct measurement of the bin's real geometry (table top z=0.800, bin
+   floor interior z=0.812, wall top z=0.8305 - measured from the sim, not
+   XML arithmetic) showed the ~3cm wall blocks a smooth horizontal slide,
+   but nothing stopped a single strike/knock from launching the block
+   over the rim without ever holding it - reward-equivalent to a real
+   carry despite requiring no sustained grip, which would have quietly
+   undermined the entire reason pick-place was chosen over reach. Fixed
+   both: corrected the height baseline, and gated `success` on an
+   episode-level `ever_grasped` flag having been true at some point,
+   closing the exploit path structurally rather than hoping training
+   never found it.
+
+A third bug, found while building the actual training script
+(`rlsim/train_so101_pickplace.py`): `physics_dr=False` originally returned
+a bare, unwrapped env, which silently disabled action latency too -
+meaning the actual `latency_only` condition (physics at nominal, latency
+on - the exact baseline the pendulum's whole investigation started from)
+could never have been produced. Fixed by making `physics_dr` and
+`action_latency` independent (`NO_OP_RANGE` pattern, matching
+`diag_rotary_pendulum_worldmodel.py`'s own convention).
+
+### Pick-place `latency_only` baseline: real success, but the latency-ON gap doesn't survive proper statistics
+
+Trained SAC (`latency_only`: physics nominal, `ACTION_LATENCY_RANGE=(0,2)`
+control steps at 100Hz, i.e. 0-20ms - deliberately the *same* magnitude
+the pendulum used, for a fair comparison), 2M then continued to 4M via
+`--continue-from` (same curriculum pattern as every other track).
+
+**A real methodological catch along the way**: the checkpoint's own
+built-in `robustness_sweep()` never applies latency at all (`env_wrapper`
+defaults to `None`, and latency only exists via `DomainRandomizationWrapper`,
+which isn't in that chain) - so the first read of "78-100% success at
+`ACTION_LATENCY_RANGE=(0,2)`" was actually the **latency-OFF** number,
+mislabeled. Added `latency_sweep_wrapper()` to get the real latency-ON
+comparison. This mirrors the pendulum's own `--stage eval --eval-latency`
+lesson ("test latency-ON not just latency-OFF before treating a result as
+deployment-relevant") - re-learned here rather than assumed carried over.
+
+Checked properly, at increasing rigor once the first (n=10) read proved
+noisy:
+
+| | n | success OFF | success ON | grasped OFF | grasped ON | pooled z (success) |
+|---|---|---|---|---|---|---|
+| 2M, n=30/corner | 150/cond | 0.767 | 0.693 | 0.813 | 0.860 | 1.44 |
+| 4M, n=30/corner | 150/cond | 0.880 | 0.840 | 0.887 | 0.847 | 1.00 |
+
+Neither aggregate gap clears even a lenient `z>1.96` (p<0.05) significance
+threshold. The single "worst corner" each time looked suggestive in
+isolation (z=2.30 at 2M, z=1.97 at 4M) but **neither survives a
+Bonferroni correction for testing 5 corners** (needs z>2.58) - and the
+identity of the worst corner *changed* between the two checkpoints, not a
+stable, reproducible localized failure the way the pendulum's real
+regressions (6M-nominal overtraining, the 10M curriculum regression) hit
+the *same* corners consistently. The clearest single tell: `grasped_frac`'s
+latency effect **flipped sign** between checkpoints (ON higher at 2M, ON
+lower at 4M) - a real effect doesn't do that; noise does.
+
+### Tight variant: the pre-agreed second (and final) iteration, also null, with the sign reversed
+
+Before concluding a magnitude-based null, Milav's call to spend one more
+iteration on a genuinely harder variant, with an explicit cap agreed in
+advance: **2 iterations maximum** (the `latency_only` baseline above,
+plus one harder redesign) before treating a magnitude-based null as the
+real finding rather than continuing to redesign the task indefinitely.
+
+Grounded the redesign empirically before picking any numbers (no
+retraining needed for this part): traced the 4M checkpoint's own rollouts
+and found **time slack was large** (median completion at step 56-60 of a
+400-step budget, ~7x headroom) but **spatial slack was smaller than
+expected** (successful placements already landed within 60-99% of the
+xy/z/velocity limits). A cheap post-hoc check - re-scoring the *existing*
+checkpoint's rollouts against shorter time cutoffs without retraining -
+found almost no widening gap even at aggressive cutoffs, an important
+caveat carried into the design: truncating *evaluation* after the fact
+is not the same experiment as training *under* the constraint, since a
+policy trained with abundant slack was never pressured to develop
+different, more failure-prone-under-delay strategies.
+
+Built `SO101PickPlaceTight-v0` (`rlsim/so101_pickplace_env.py`):
+`max_episode_steps` 400→150 (~2.5x median completion rather than 400's
+~7x) and `success_xy_radius` 0.045→0.035m (~22% tighter, deliberately
+modest since spatial slack was already smaller than time slack) - z-band
+and velocity threshold left unchanged so any effect found could be
+attributed to just these two changes, not a third simultaneous confound.
+`--continue-from` the 4M `latency_only` checkpoint (same warm-start
+curriculum pattern as everywhere else in this project, not learning the
+tighter task from scratch), +2M steps to 6M.
+
+**Result, same pooled-z-test discipline applied from the start this
+time**: success OFF=0.647, ON=0.707 (z=−1.11); grasped OFF=0.687,
+ON=0.747 (z=−1.15). Both far from significant (need |z|>1.96) - and
+**the direction reversed**: latency-ON scored *higher* than latency-OFF,
+the opposite of what the hypothesis predicts. A harder task with less
+slack did not surface a latency-sensitivity gap either; if anything it
+underlines that whatever's being measured is noise around a null, not a
+small-but-real effect that a harder task would amplify.
+
+### Honest, closed conclusion
+
+**Action latency at 0-2 control steps (0-20ms) at SO-101's 100Hz control
+rate produces no measurable effect on this class of manipulation task, on
+either of the two task designs tested, at either of the two difficulty
+levels tested.** Full arc: reach (dead flat, 0.90 success rate identical
+at 0ms through 30ms, real degradation only 5-10x past any literature-
+grounded magnitude) → pick-place `latency_only` at 2M/4M (a gap that
+looked real at n=10 evaporated under a proper pooled z-test and
+Bonferroni-aware corner analysis, with the grasped-effect sign flipping
+between checkpoints) → the Tight variant, explicitly designed to remove
+the recovery slack the loose variant had, still null, with the direction
+reversed. Per the 2-iteration cap agreed with Milav in advance, this is
+treated as the real finding, not an inconclusive result waiting on a
+third redesign.
+
+**This does not contradict the pendulum's own action-latency finding -
+it scopes it.** The pendulum's fast, unstable balance dynamics make a
+40ms delay a large fraction of the system's own characteristic timescale;
+SO-101's manipulation tasks at this control rate, even redesigned
+specifically to remove recovery margin, don't share that property at
+this delay magnitude. The world-model-belief + curriculum-DR recipe was
+never actually tested at scale here, because its precondition - a real,
+reproducible latency-induced performance gap for a flat baseline to
+close - was never established on this embodiment. That's a genuine,
+well-tested negative result about *where the pendulum's finding
+generalizes*, not a failure to execute the recipe.
+
+**Reusable methodological notes, worth carrying into future
+cross-embodiment or robustness comparisons on this project**:
+- Before crediting any latency-OFF/ON (or any two-condition) gap as real,
+  run a **pooled two-proportion z-test** on the aggregate, not just eyeball
+  per-corner numbers - an aggregate gap that looks meaningful at a glance
+  (e.g. the pick-place baseline's n=10 read) can evaporate at a larger
+  sample.
+- When sweeping multiple held-out corners (this project's standard
+  robustness-sweep pattern), a single corner's large-looking deviation
+  needs a **Bonferroni (or equivalent multiple-comparison) correction**
+  before being treated as a localized failure mode - a real, reproducible
+  mechanism (like the pendulum's 6M/10M overtraining regressions) hits
+  the *same* corners consistently across independent checks; noise
+  produces a *different* "worst corner" each time you re-measure.
+- A metric's effect **flipping sign** between two otherwise-comparable
+  checkpoints (here, `grasped_frac`'s latency effect) is a strong tell
+  that the "effect" is noise, not a small real signal - worth checking
+  explicitly, not just comparing magnitudes.
+- **Post-hoc truncation of an existing checkpoint's rollouts is not a
+  substitute for retraining under the harder constraint** - a policy
+  trained with abundant slack was never pressured to develop different,
+  more failure-prone-under-delay strategies, so re-scoring its existing
+  behavior under a stricter cutoff can understate what a genuinely
+  retrained policy would show either way.
+- Before running a decision-relevant sweep, **confirm what a "robustness
+  sweep" function actually varies** - this project's own default
+  `robustness_sweep()` was latency-OFF by construction (no wrapper
+  applied), which was momentarily misread as a latency-ON confirmation.
+  Matches the pendulum's own earlier "latency-OFF vs. latency-ON eval,
+  same checkpoint" lesson, independently re-learned here.
+- **Agreeing on a stopping rule (here: 2 iterations max) before seeing the
+  second result** is what makes a negative result trustworthy rather than
+  a moving goalpost - decided in advance, not rationalized after the fact
+  once the second null came in.
