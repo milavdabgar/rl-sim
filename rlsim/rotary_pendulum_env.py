@@ -216,7 +216,9 @@ class RotaryInvertedPendulumEnv(gym.Env):
 
     def __init__(self, render_mode=None, upright_reset_frac=0.0,
                  pendulum_com_m=PENDULUM_COM_M,
-                 pendulum_i_com_swing=PENDULUM_I_COM_SWING_KG_M2):
+                 pendulum_i_com_swing=PENDULUM_I_COM_SWING_KG_M2,
+                 episode_steps=MAX_EPISODE_STEPS,
+                 theta_tolerance_rad=0.0):
         """
         upright_reset_frac : fraction of episodes that start near upright
             instead of hanging (default 0.0 - legacy hanging-only, matches
@@ -239,9 +241,27 @@ class RotaryInvertedPendulumEnv(gym.Env):
             the same delay (in real seconds) be tested against a swept
             instability timescale on the exact same system, rather than
             comparing across genuinely different embodiments.
+        episode_steps / theta_tolerance_rad : override the episode length
+            and add a dead-band to the theta cost term, both default to
+            the original pendulum-native behavior (400 steps, pure
+            theta^2). Added 2026-08-01 for the task-structure isolation
+            test (see RESEARCH-GOAL.md) - these make episodes SO-101-like
+            (much longer relative to the dynamics timescale) or the
+            reward SO-101-like (forgiving of small deviations, like a
+              generous success radius) while holding physics/R fixed, to
+            separate "task structure" from "R" as the driver of
+            action-latency sensitivity. NOTE: when constructing via
+            gym.make(ENV_ID, episode_steps=N, ...), also pass
+            max_episode_steps=N to gym.make() itself - gymnasium wraps
+            every env in its own TimeLimit at the value registered at
+            gym.register() time (400) unless overridden there too, which
+            would otherwise silently cap episodes at 400 regardless of
+            this param.
         """
         self.render_mode = render_mode
         self.upright_reset_frac = upright_reset_frac
+        self._max_episode_steps = episode_steps
+        self._theta_tolerance_rad = theta_tolerance_rad
         xml = build_mjcf(pendulum_com_m=pendulum_com_m, pendulum_i_com_swing=pendulum_i_com_swing)
         self.model = mujoco.MjModel.from_xml_string(xml)
         self.data = mujoco.MjData(self.model)
@@ -326,8 +346,13 @@ class RotaryInvertedPendulumEnv(gym.Env):
         motor_vel = self.data.qvel[self._motor_qvel_adr]
         pen_vel = self.data.qvel[self._pendulum_qvel_adr]
 
+        if self._theta_tolerance_rad > 0.0:
+            theta_cost = max(0.0, abs(theta) - self._theta_tolerance_rad) ** 2
+        else:
+            theta_cost = theta ** 2
+
         cost = (
-            theta ** 2
+            theta_cost
             + K_PEN_VEL * pen_vel ** 2
             + K_MOTOR_POS * motor_pos ** 2
             + K_MOTOR_VEL * motor_vel ** 2
@@ -336,7 +361,7 @@ class RotaryInvertedPendulumEnv(gym.Env):
         reward = -cost
 
         self._elapsed_steps += 1
-        truncated = self._elapsed_steps >= MAX_EPISODE_STEPS
+        truncated = self._elapsed_steps >= self._max_episode_steps
         terminated = False  # deliberately no hard-stop termination - see module docstring
 
         info = {"theta": theta, "upright": bool(abs(theta) < math.radians(15.0))}

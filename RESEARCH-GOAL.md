@@ -3056,3 +3056,117 @@ the terminal/session dying again) with unbuffered stdout (`python -u`)
 this time, so a repeat crash wouldn't lose trailing log output again.
 No science was lost; ~45 minutes of GPU time was saved vs. a clean
 restart of point 7.
+
+## Task-structure isolation test: does episode length or reward tolerance explain latency-insensitivity, independent of R? (2026-08-01) — CLOSED, negative result
+
+The [[causal crossover test]] above established R as real and
+load-bearing but not sufficient: even the lowest-R point swept
+(R=0.027) stayed nominally significant, and R alone doesn't explain
+SO-101's total insensitivity. Leftover hypothesis: SO-101's tasks had
+generous episode time and forgiving success tolerances (recovery slack)
+that the pendulum's task structure doesn't share - maybe that's a second
+necessary condition alongside R, not just a confound R already absorbs.
+
+Tested two SO-101-like task-structure changes in isolation (not
+combined, so a positive result would be attributable to one specific
+mechanism), both starting from the identical R=0.278 physics/latency
+setup (`length_200mm` from the crossover sweep, reused as the control
+rather than retrained):
+
+- **long_episode**: episode length 400->2000 steps (5x, roughly matching
+  SO-101 reach's own ~7x time-slack ratio). Tests whether diluting a
+  transient latency-induced wobble over a much longer horizon shrinks
+  the OFF/ON gap in the aggregate `upright_frac` metric.
+- **forgiving_reward**: episode length unchanged, but the theta² cost
+  term gets a 15-degree dead-band (this project's own existing
+  "upright" definition) instead of pure theta². Tests whether not
+  punishing small excursions removes the incentive that makes latency
+  costly.
+
+Same eval convention throughout: `upright_frac` (|theta|<15deg), n=60
+episodes/condition, Welch's t-test.
+
+### Results
+
+| condition | episode_steps | reward | upright OFF | upright ON | Welch t | p |
+|---|---|---|---|---|---|---|
+| baseline (native structure) | 400 | theta² | 0.827 | 0.378 | 9.79 | 2.7e-16 |
+| long_episode | 2000 (5x) | theta² | 0.867 | 0.365 | 9.90 | 5.2e-16 |
+| forgiving_reward | 400 | theta² w/ 15° dead-band | 0.426 | 0.257 | 9.13 | 2.9e-14 |
+
+### Honest read: both structural changes tested, neither rescues latency-insensitivity
+
+**long_episode**: OFF/ON gap (0.502) is essentially unchanged from
+baseline (0.449), if anything slightly larger, and just as significant
+(p=5.2e-16 vs 2.7e-16). Diluting the wobble over 5x more steps didn't
+shrink the aggregate metric's sensitivity to latency at all - consistent
+with the mechanism flagged in the experiment design: SAC's effective
+gamma=0.99 horizon (~100 steps) doesn't change with episode length, so
+the policy is under the same moment-to-moment pressure regardless of
+how long the episode runs.
+
+**forgiving_reward**: absolute `upright_frac` dropped a lot in both
+conditions (0.827->0.426 OFF, 0.378->0.257 ON) - expected, since the
+15-degree dead-band removes the gradient that pulls the policy tightly
+upright, so it balances more loosely overall. But the OFF/ON gap
+(0.169) shrank only modestly relative to baseline (0.449) and remained
+highly significant (p=2.9e-14). Not-punishing small excursions did not
+remove the latency penalty; it just moved the whole operating point to
+a looser equilibrium where latency still bites, proportionally.
+
+**Conclusion: neither mechanism is the missing second factor.** Both
+arms remain highly significant at R=0.278 - the same R that produced a
+strong, clean latency effect in the crossover sweep. This rules out (at
+least for these two specific, literature/SO-101-motivated mechanisms)
+the hypothesis that task structure alone explains SO-101's total
+insensitivity independent of R. The leftover possibilities from the
+crossover test still stand: either SO-101's insensitivity is explained
+by something about task structure this pair of manipulations didn't
+capture (e.g. quasi-static manipulation dynamics generally, not just
+episode length or reward shape), or the true safe-R threshold for
+real-hardware-buildable pendulum variants is below R=0.027, deeper than
+either sweep has gone. Not pursuing either further right now - this was
+a bounded, 2-arm test of a specific leftover hypothesis, and it's now
+answered negatively.
+
+### Methodological notes (2026-08-01)
+
+**Machine reboot mid-training.** Arm A (`long_episode`) was ~43%
+(855,000/2,000,000 steps, per training-time progress, though the
+checkpoint itself read back at 780,000 - `best_model.zip` is the
+best-eval snapshot, not necessarily the exact last step, a small and
+harmless re-training overlap) through training when the whole machine
+rebooted, killing every process and tmux session outright - a strictly
+harder failure than the tmux-session-loss recovery above, since
+`setsid`+`nohup`+detached stdin can keep a process alive across a lost
+terminal but not across the kernel itself restarting. `EvalCallback`'s
+`best_model.zip` checkpointing was still the effective mitigation - it
+survives on disk regardless of what killed the process - so recovery
+was the same `--continue-from` warm-start pattern as before. No
+reboot-specific hardening was added beyond that; periodic checkpointing
+already covers the practical risk without over-engineering for a rare
+event.
+
+**Parallel execution on a second machine.** Arm B (`forgiving_reward`)
+was run concurrently on a Mac mini (Apple M4, CPU backend,
+`device="cpu"` in `SAC(...)`/`SAC.load(...)`) rather than queued after
+Arm A on the R9700, and finished faster despite the weaker hardware -
+~1000 steps/sec vs. the R9700's ~200-300 for this tiny MLP policy,
+where the network is far too small to benefit from a GPU and per-step
+Python/env overhead dominates. MPS (Apple's GPU backend) was not used
+because the pendulum env's observations are float64 and MPS doesn't
+support float64 tensors. Worth reusing this pattern for future
+tiny-network experiments on this project: for small-network RL (SAC/PPO
+MLP policies on low-dimensional envs, not the world-model or
+vision-based work), a CPU-backed run on a second machine can be strictly
+faster than GPU, and running arms in parallel across two machines
+finishes a multi-arm sweep in wall-clock time closer to the slowest
+single arm rather than the sum of all arms. One real gotcha hit while
+merging results: the R9700 run's local `pendulum_task_structure_results.json`
+didn't know about the Mac mini's completed `forgiving_reward` result and
+started a redundant retrain of it after finishing `long_episode` - caught
+and killed before it wasted significant GPU time, then both machines'
+results merged by hand into one `runs/pendulum_task_structure_results.json`.
+Any future split-machine run needs either a shared results file or a
+manual merge step before letting either side's script auto-advance to
+the next arm.
