@@ -108,21 +108,39 @@ def _arm_inertia_about_motor():
     return arm_I_self + ARM_MASS_KG * ARM_COM_M ** 2
 
 
-def _motor_joint_inertia():
+def _motor_joint_inertia(pendulum_com_m, pendulum_i_com_swing):
     """Total inertia the motor actuator sees: arm (parallel-axis) + pendulum
     mass concentrated at the arm tip + pendulum's own inertia about its
     swing joint. Used only to critically damp the position actuator's kv
     gain - matches the derivation in the cited reference's build_mjcf().
+    Takes the pendulum's physical params as arguments (rather than reading
+    the module globals directly) so a physically-different pendulum
+    (2026-07-31 causal action-latency-crossover sweep - see
+    RESEARCH-GOAL.md) gets a correctly-recomputed, self-consistent motor
+    gain, not one sized for the nominal hardware regardless of what
+    pendulum is actually attached.
     """
     I_arm_about_motor = _arm_inertia_about_motor()
     I_pen_at_arm_tip = PENDULUM_MASS_KG * ARM_LENGTH_M ** 2
-    I_pen_self = PENDULUM_MASS_KG * PENDULUM_COM_M ** 2 + PENDULUM_I_COM_SWING_KG_M2
+    I_pen_self = PENDULUM_MASS_KG * pendulum_com_m ** 2 + pendulum_i_com_swing
     return I_arm_about_motor + I_pen_at_arm_tip + I_pen_self
 
 
-def build_mjcf() -> str:
+def build_mjcf(pendulum_com_m=PENDULUM_COM_M, pendulum_i_com_swing=PENDULUM_I_COM_SWING_KG_M2) -> str:
+    """pendulum_com_m/pendulum_i_com_swing default to the grounded nominal
+    hardware values but are overridable - the 2026-07-31 causal sweep
+    testing whether action-latency sensitivity is governed by the
+    pendulum's own local instability timescale (omega = sqrt(m*g*l/(I +
+    m*l^2)), see RESEARCH-GOAL.md) varies exactly these two parameters
+    while holding the arm, motor limits, control rate, and reward
+    unchanged. PENDULUM_MASS_KG is deliberately NOT made a sweep parameter
+    here - its effect on omega is largely absorbed by these two (l and I
+    already span the relevant range), and keeping mass fixed avoids also
+    having to re-derive whether e.g. gripper/motor torque limits would
+    need rescaling for a genuinely heavier pendulum.
+    """
     arm_I_self = ARM_MASS_KG * ARM_LENGTH_M ** 2 / 12.0
-    I_motor_joint = _motor_joint_inertia()
+    I_motor_joint = _motor_joint_inertia(pendulum_com_m, pendulum_i_com_swing)
     kp = 1000.0
     kv = 2.0 * math.sqrt(kp * I_motor_joint)  # critical damping
 
@@ -156,12 +174,12 @@ def build_mjcf() -> str:
         <joint name="pendulum_joint" type="hinge" axis="1 0 0"
                damping="{PENDULUM_VISCOUS_FRICTION}"
                frictionloss="{PENDULUM_COULOMB_FRICTION}"/>
-        <inertial pos="0 0 -{PENDULUM_COM_M}" mass="{PENDULUM_MASS_KG}"
-                  diaginertia="{PENDULUM_I_COM_SWING_KG_M2} {PENDULUM_I_COM_SWING_KG_M2} 1e-7"/>
+        <inertial pos="0 0 -{pendulum_com_m}" mass="{PENDULUM_MASS_KG}"
+                  diaginertia="{pendulum_i_com_swing} {pendulum_i_com_swing} 1e-7"/>
         <geom name="pendulum_visual" type="capsule"
-              fromto="0 0 0 0 0 -{PENDULUM_COM_M * 2}" size="0.003"
+              fromto="0 0 0 0 0 -{pendulum_com_m * 2}" size="0.003"
               rgba="0.8 0.4 0.4 1"/>
-        <geom name="pendulum_tip" type="sphere" pos="0 0 -{PENDULUM_COM_M * 2}"
+        <geom name="pendulum_tip" type="sphere" pos="0 0 -{pendulum_com_m * 2}"
               size="0.006" rgba="0.9 0.7 0.2 1"/>
       </body>
     </body>
@@ -196,7 +214,9 @@ class RotaryInvertedPendulumEnv(gym.Env):
 
     metadata = {"render_modes": [], "render_fps": CONTROL_FREQ_HZ}
 
-    def __init__(self, render_mode=None, upright_reset_frac=0.0):
+    def __init__(self, render_mode=None, upright_reset_frac=0.0,
+                 pendulum_com_m=PENDULUM_COM_M,
+                 pendulum_i_com_swing=PENDULUM_I_COM_SWING_KG_M2):
         """
         upright_reset_frac : fraction of episodes that start near upright
             instead of hanging (default 0.0 - legacy hanging-only, matches
@@ -209,10 +229,20 @@ class RotaryInvertedPendulumEnv(gym.Env):
             swing-up. Not the default because it changes what the trained
             policy actually demonstrates (balance-from-near-upright vs.
             full swing-up-from-hang) - opt-in per training run.
+        pendulum_com_m / pendulum_i_com_swing : override the pendulum's
+            physical COM distance / moment of inertia about its own swing
+            axis, both default to the grounded nominal hardware values.
+            Added 2026-07-31 for the causal action-latency-crossover sweep
+            (see RESEARCH-GOAL.md) - these two parameters directly set the
+            pendulum's own local instability growth rate omega =
+            sqrt(m*g*l/(I+m*l^2)) near the upright equilibrium, letting
+            the same delay (in real seconds) be tested against a swept
+            instability timescale on the exact same system, rather than
+            comparing across genuinely different embodiments.
         """
         self.render_mode = render_mode
         self.upright_reset_frac = upright_reset_frac
-        xml = build_mjcf()
+        xml = build_mjcf(pendulum_com_m=pendulum_com_m, pendulum_i_com_swing=pendulum_i_com_swing)
         self.model = mujoco.MjModel.from_xml_string(xml)
         self.data = mujoco.MjData(self.model)
         self.frame_skip = FRAME_SKIP

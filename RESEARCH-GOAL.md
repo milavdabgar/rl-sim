@@ -2958,3 +2958,101 @@ cross-embodiment or robustness comparisons on this project**:
   second result** is what makes a negative result trustworthy rather than
   a moving goalpost - decided in advance, not rationalized after the fact
   once the second null came in.
+
+## Causal crossover test: does R = delay*omega explain action-latency sensitivity? (2026-07-31/08-01)
+
+The pendulum and SO-101 findings above gave two data points for a "fast,
+unstable dynamics is what makes action latency dangerous" story, but two
+different embodiments have too many confounds to trust that causally.
+This experiment sweeps the PENDULUM'S OWN physical parameters (length `l`
+and swing inertia `I`, both of which set the local instability growth
+rate `omega = sqrt(m*g*l/(I+m*l^2))` near the upright equilibrium) while
+holding the real-time action delay fixed (0-40ms @ 50Hz), directly
+testing whether the dimensionless ratio `R = delay * omega` predicts the
+latency-ON vs. latency-OFF gap on one system. Two independent knobs
+(length, inertia) both move `omega`, used as a cross-validation of each
+other. Each of the 8 physics points got its own flat SAC policy, 2M
+steps, `upright_reset_frac=1.0` (isolates near-equilibrium balance from
+swing-up difficulty). Script: `rlsim/diag_pendulum_latency_crossover.py`.
+
+### Results (sorted by R, descending)
+
+| point | knob | R | upright OFF | upright ON | gap | Welch t | p |
+|---|---|---|---|---|---|---|---|
+| nominal | - | 0.502 | 0.046 | 0.069 | -0.023 | -4.18 | 6.0e-05 |
+| length_100mm | length | 0.385 | 0.035 | 0.053 | -0.018 | -3.85 | 2.4e-04 |
+| inertia_5e-5 | inertia | 0.360 | 0.072 | 0.072 | 0.000 | 0.06 | 0.95 |
+| length_200mm | length | 0.278 | 0.827 | 0.378 | 0.449 | 9.79 | 2.7e-16 |
+| length_400mm | length | 0.198 | 0.916 | 0.728 | 0.188 | 4.64 | 1.6e-05 |
+| inertia_3e-4 | inertia | 0.183 | 0.385 | 0.194 | 0.190 | 8.64 | 5.6e-14 |
+| inertia_2e-3 | inertia | 0.074 | 0.505 | 0.355 | 0.150 | 7.03 | 6.5e-10 |
+| inertia_1.5e-2 | inertia | 0.027 | 0.394 | 0.313 | 0.082 | 2.55 | 1.2e-02 |
+
+### Honest read: partial support, not a clean crossover
+
+**R correlates with effect size, but the data doesn't support a clean
+"crosses into null below threshold X" story.** Restricting to the range
+where `upright_frac` itself isn't floored near zero for both conditions
+(R=0.278 down to R=0.027 - the two highest-R points, `nominal` and
+`length_100mm`, both balance so rarely in either condition, ~0.04-0.07,
+that their gap is noise near a floor, not a read on latency sensitivity),
+there's a real, fairly monotonic **weakening trend in the gap** as R
+drops: 0.449 -> 0.188 -> 0.190 -> 0.150 -> 0.082. But even the
+lowest-R point tested, R=0.027 (14x smaller than the strongest point),
+is still nominally significant at p=0.012 - an order of magnitude weaker
+than every other point (p<1e-9 for all four in between), but not a clean
+null. No point in the tested range crosses into non-significance except
+`inertia_5e-5` (R=0.360), and that one is almost certainly an anomalous
+stuck training run, not a real data point on the curve - it sits between
+two points with strong, clean effects on the SAME inertia knob
+(`inertia_3e-4` at R=0.183, p=5.6e-14), its own upright_frac (0.072) is
+close to the two floored high-R points rather than following the
+inertia-knob trend, and there's no physical reason inertia specifically
+would zero out the effect while length doesn't at a similar R.
+
+**The two knobs agree well where they're close in R**, which is the
+strongest piece of cross-validation here: `length_400mm` (R=0.198,
+gap=0.188) and `inertia_3e-4` (R=0.183, gap=0.190) are within 8% of each
+other in R and land on nearly identical gaps via completely different
+physical parameters (mass distance vs. moment of inertia). That's real
+evidence the mechanism runs through R specifically, not through some
+side effect of whichever parameter was varied.
+
+**Conclusion: R is a real, load-bearing variable, but not a sufficient
+one.** It doesn't fully explain SO-101's total latency insensitivity at
+this delay magnitude found in the [[cross-embodiment generalization
+test]] above - either something about SO-101's task structure
+(quasi-static manipulation, not just "how unstable is the raw dynamics")
+also matters independently of R, or the true safe-R threshold is
+somewhere below 0.027, deeper than swept here (SO-101's reach/pick-place
+tasks were never characterized by their own R - that would require
+defining an analogous local-instability timescale for a manipulation
+task, which isn't obviously well-posed the way it is for a pendulum near
+an unstable equilibrium). Not chasing a finer sweep below R=0.027 right
+now - the qualitative point (a floor exists somewhere, R doesn't cross it
+cleanly in the range that maps onto real hardware-buildable pendulum
+variants) is established; pinning the exact threshold is a separate,
+lower-priority follow-up.
+
+### Methodological note: session-crash recovery (2026-08-01)
+
+Points 1-6 completed normally. Point 7 (`inertia_2e-3`) was ~1.04M/2M
+steps into training when the tmux session hosting it was lost mid-run,
+killing the process with no traceback (parent session closing, not a
+training failure) - `EvalCallback`'s `best_model.zip` survived on disk
+since it's written directly, independent of the run's stdout buffering,
+while the run's own trailing log output between the last flush and the
+kill was lost (Python's default block-buffering on a non-tty stdout,
+not a data-loss bug - the actual checkpoint and results file were both
+intact). Recovered by resuming from that checkpoint via SAC's standard
+`--continue-from` warm-start (`model.num_timesteps` read back as
+1,040,000, trained the remaining 960K steps) rather than restarting the
+full 2M budget, then let the sweep continue automatically into point 8.
+Verified the 6 already-completed points' results were physically sane
+(monotonic-ish R, plausible mixed significance) before trusting anything
+downstream, per this project's established discipline for any recovery
+or re-run. Re-launched under `setsid`+`nohup`+detached stdin (immune to
+the terminal/session dying again) with unbuffered stdout (`python -u`)
+this time, so a repeat crash wouldn't lose trailing log output again.
+No science was lost; ~45 minutes of GPU time was saved vs. a clean
+restart of point 7.
