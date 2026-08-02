@@ -40,12 +40,14 @@ robots solved."
   passed decisively, Stage 3 (RL with the belief wrapper) cut the latency
   gap by more than half at 1M steps, then a 1M->2M curriculum extension
   closed it to statistical non-significance (reward Welch p=0.122, crash-
-  rate Fisher p=0.497 - see the dedicated section below for the full
-  numbers). Not extending the latency-only budget further - no clear
-  question left. Physics DR mechanism now built and verified
-  (`rlsim/pybullet_physics_dr.py`) and a physics-DR + belief-fix run,
-  warm-started from the 2M checkpoint (2M->3M), is running now - see the
-  dedicated section below for its outcome.
+  rate Fisher p=0.497). Physics DR mechanism built and verified
+  (`rlsim/pybullet_physics_dr.py`); the first warm-started combination
+  (2M->3M) showed a real regression on the ON-condition crash rate (2%->
+  26%, back near the raw baseline's 36%) - read as "increment 1 of a
+  curriculum that needs more steps," not a verdict yet, per this
+  project's own precedent that combining new DR axes typically needs
+  more than one extension before paying off. Extending to 4M now - see
+  the dedicated section below for the full numbers and reasoning.
 
 **Open threads:**
 1. Tiers 1-3 broad-curriculum backfill (Mountain Car, Acrobot, Hopper,
@@ -58,9 +60,9 @@ robots solved."
    failure, HER or a dense-reward variant flagged as the follow-up,
    never attempted (Tier 3's explicit "if time allows" item).
 
-**What's next**: check the 2M->3M physics-DR + belief-fix run when it
-finishes (`runs/quadcopter_hover_worldmodel_rl_physicsdr_3M.log` /
-`runs/quadcopter_hover_worldmodel_results_physicsdr_3M.json`) against
+**What's next**: check the 3M->4M physics-DR + belief-fix extension when
+it finishes (`runs/quadcopter_hover_worldmodel_rl_physicsdr_4M.log` /
+`runs/quadcopter_hover_worldmodel_results_physicsdr_4M.json`) against
 both the raw latency-only baseline AND the belief-fix-alone 2M
 checkpoint - does adding physics DR hold up warm-started (the pendulum
 arc's own pattern), or need a further curriculum step itself.
@@ -3469,4 +3471,29 @@ eval/sweep in this project). Smoke-tested successfully resuming from the
 fix + latency all on, warm-started from the belief-fix-alone 2M
 checkpoint - mirrors exactly how the pendulum arc combined physics DR
 with its own belief fix (collapsed trained from scratch, worked
-warm-started). Result pending.
+warm-started).
+
+**2M->3M result: a real regression at this budget, not yet a verdict.**
+
+| | reward OFF | reward ON | gap | Welch p | crash OFF | crash ON | Fisher p |
+|---|---|---|---|---|---|---|---|
+| raw latency-only | 444.0 | 368.1 | 75.9 | - | 10% | 36% | - |
+| belief-fix 2M (no DR) | 473.1 | 463.9 | 9.2 | 0.122 | 0% | 2% | 0.497 |
+| belief-fix+physicsDR 3M | 470.3 | 380.2 | 90.1 | 8.6e-08 | 0% | 26% | 4.6e-09 |
+
+OFF performance held up fine (473.1->470.3, essentially unchanged) but
+the ON-condition crash rate jumped back to 26% - nearly the raw
+baseline's 36%, undoing almost all of the belief fix's progress on the
+deployment-relevant condition specifically. Read as a genuine, checked
+regression (not reward-only noise - the crash-rate signal moved the same
+direction and is even more significant), but NOT concluded as "physics DR
+doesn't combine with the belief fix" yet: this is exactly the shape this
+project already knows to expect from newly-introduced training-
+distribution variability before the policy has had enough steps to adapt
+(the pendulum's own physics-DR combination "collapsed... but worked when
+warm-started" - warm-starting alone doesn't guarantee the FIRST extension
+budget is enough, and this project's separate, distinct finding is that
+continuations reliably pay off for 1-2 increments - the two patterns
+aren't in tension, this could simply be increment 1 of a curriculum that
+still needs to play out). Extending further (3M->4M) before drawing a
+conclusion, matching the increment size used throughout this sub-arc.
