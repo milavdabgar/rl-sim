@@ -3170,3 +3170,78 @@ results merged by hand into one `runs/pendulum_task_structure_results.json`.
 Any future split-machine run needs either a shared results file or a
 manual merge step before letting either side's script auto-advance to
 the next arm.
+
+## Extending the action-latency thread to Tier 4: does latency bite quadcopter hover? (2026-08-01/02) — real, robust effect confirmed
+
+The task-structure test above closed the "what explains SO-101's total
+insensitivity" question negatively (twice), with no sharper hypothesis
+left to test on that embodiment. Rather than a third SO-101 follow-up,
+picked Tier 4 (quadcopter flight, `HoverAviary` from
+`utiasDSL/gym-pybullet-drones` - already DONE and verified here, Tier 4
+section above: Q4 474.18-474.20, zero-variance plateau) as a better
+candidate for the actual Phase 2 question (does the pendulum's
+latency-robustness recipe transfer to a second, genuinely different
+embodiment?): raw per-motor RPM control at only ctrl_freq=30 (33.3ms/
+step), no inner-loop attitude assist - fast, continuously-unstable
+rotational dynamics much closer to the pendulum's regime than SO-101's
+quasi-static 100Hz manipulation.
+
+**Infrastructure change required first**: `DomainRandomizationWrapper`
+(`rlsim/domain_randomization.py`) unconditionally looked up a MuJoCo
+model in `__init__` - `HoverAviary` is PyBullet-backed and has none, so
+the wrapper would crash at construction even with physics randomization
+fully disabled via the project's existing `NO_OP_RANGE = (1.0, 1.0)`
+convention. Generalized it to skip the MuJoCo lookup entirely whenever
+all four physics ranges (mass/damping/friction/gear) are exactly that
+no-op tuple - backward compatible (verified against both a MuJoCo env
+with real physics DR on and one with `NO_OP_RANGE`, plus the new
+PyBullet case, all three construct and step correctly) and in the spirit
+of the file's own stated goal (one generic wrapper reused across every
+track, not rebuilt per robot).
+
+**Diagnostic** (`rlsim/diag_quadcopter_hover_latency.py`): PPO (not SAC -
+the algorithm already confirmed to solve `HoverAviary` cleanly; an
+untested algorithm here would risk the same "floored baseline, noise not
+signal" trap the crossover sweep's own R=0.502 nominal point fell into),
+1M timesteps, `action_latency_range=(0,2)` at HoverAviary's native
+ctrl_freq=30 (0-67ms - same 0-2-control-step convention as the pendulum
+[0-40ms @ 50Hz] and SO-101 [0-20ms @ 100Hz], each embodiment's own native
+step count rather than a fixed wall-clock figure), physics DR off
+(NO_OP_RANGE). Primary metric: episode reward (`HoverAviary`'s own
+`max(0, 2-dist^4)` term summed over the episode - directly comparable to
+the already-verified 474 plateau number). Secondary: mean episode length,
+since `_computeTerminated`/`_computeTruncated` end an episode early on
+instability (drone flies >1.5m off target or tilts >0.4 rad) - checked
+directly rather than trusting reward alone, this project's standing
+discipline.
+
+**First pass, n=30 episodes/condition: ambiguous, not clean either way.**
+Reward OFF=417.5±92.2, ON=372.2±128.7, Welch p=0.129 - not significant.
+The reward distribution turned out clearly bimodal (episodes either
+hover near-ceiling ~455-469, or crash to <350, with almost nothing
+in between) - checked the crash rate directly (threshold 350, chosen
+from the visible gap in the data) rather than trusting the mean: OFF
+6/30 (20%) vs ON 11/30 (37%), but Fisher's exact test on that was also
+not significant (p=0.25). Both checks pointed the same direction with a
+real-looking effect size (~2x crash rate) but neither crossed
+significance - read as underpowered given the bimodal variance, not as
+a clean null (unlike SO-101, where every check landed flat with sign
+flips between checkpoints - a real noise signature, not this pattern).
+
+**Re-evaluated the same trained model (no retraining, no new condition -
+just tighter statistical power on a fixed policy) at n=100 episodes:
+confirmed, decisively.** Reward OFF=444.0±64.2, ON=368.1±128.3, Welch
+t=5.26, **p=4.97e-7**. Crash rate OFF=10/100 (10%), ON=36/100 (36%),
+Fisher's exact **p=1.81e-5**. Both metrics now solidly significant, same
+direction, same effect size ballpark as the n=30 pass - this was a power
+problem, not an ambiguous effect.
+
+**Conclusion: action latency produces a real, robust effect on
+quadcopter hover control** - a genuinely different outcome from SO-101,
+where the precondition (a real latency-induced gap for a robustness
+recipe to close) never held at any literature-grounded delay magnitude
+tested. It holds here. This reopens the actual Phase 2 thesis-relevant
+question the SO-101 test couldn't answer: does the pendulum's
+latency-robustness recipe (world-model belief + physics DR + curriculum
+warm-start) transfer to a second, genuinely different embodiment - not
+yet attempted on the drone, tracked as the next concrete step.

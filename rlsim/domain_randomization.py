@@ -89,6 +89,15 @@ class DomainRandomizationWrapper(gym.Wrapper):
         observation indices are position-like vs. velocity-like, since
         real sensor noise differs by an order of magnitude between them.
         0 (or an all-zero array) disables it.
+    Physics-parameter randomization (mass/damping/friction/gear) requires a
+    MuJoCo-backed env; action-latency modeling and observation noise do not
+    and work on any gymnasium env. If all four ranges are exactly (1.0, 1.0)
+    - this project's established NO_OP_RANGE convention for disabling
+    physics randomization while keeping the wrapper's other mechanisms - the
+    MuJoCo model lookup is skipped entirely, so the wrapper can also be used
+    on non-MuJoCo envs (e.g. gym_pybullet_drones' PyBullet backend) as long
+    as physics randomization stays off for them.
+
     action_latency_range : tuple(int, int), optional
         Inclusive range of whole control-step delays applied to actions
         (e.g. (0, 2) means 0, 1, or 2 steps of delay, resampled every
@@ -152,7 +161,6 @@ class DomainRandomizationWrapper(gym.Wrapper):
         seed=None,
     ):
         super().__init__(env)
-        model = _find_mujoco_model(env)
 
         if expose_action_history or expose_latency_value:
             assert action_history_len is not None and action_history_len > 0, (
@@ -170,12 +178,21 @@ class DomainRandomizationWrapper(gym.Wrapper):
         self.expose_latency_value = expose_latency_value
         self._rng = np.random.default_rng(seed)
 
-        # Cache nominal values so randomization is always relative to the
-        # model's original parameters, not compounded across resets.
-        self._nominal_mass = model.body_mass.copy()
-        self._nominal_damping = model.dof_damping.copy()
-        self._nominal_friction = model.geom_friction.copy()
-        self._nominal_gear = model.actuator_gear.copy()
+        # Physics-param randomization needs a MuJoCo model; skip the lookup
+        # entirely when all four ranges are the established NO_OP_RANGE
+        # (1.0, 1.0) convention, so this wrapper also works on non-MuJoCo
+        # envs (e.g. gym_pybullet_drones) when only latency/obs-noise are
+        # wanted. Cache nominal values so randomization is always relative
+        # to the model's original parameters, not compounded across resets.
+        self._randomize_physics = not all(
+            r == (1.0, 1.0) for r in (mass_range, damping_range, friction_range, gear_range)
+        )
+        if self._randomize_physics:
+            model = _find_mujoco_model(env)
+            self._nominal_mass = model.body_mass.copy()
+            self._nominal_damping = model.dof_damping.copy()
+            self._nominal_friction = model.geom_friction.copy()
+            self._nominal_gear = model.actuator_gear.copy()
 
         self._action_buffer = []
         self._current_latency = 0
@@ -204,17 +221,27 @@ class DomainRandomizationWrapper(gym.Wrapper):
         self.last_params = {}  # exposed for logging/eval (what was sampled)
 
     def _randomize(self):
-        model = _find_mujoco_model(self.env)
+        self.last_params = {}
 
-        mass_scale = self._rng.uniform(*self.mass_range, size=self._nominal_mass.shape)
-        damping_scale = self._rng.uniform(*self.damping_range, size=self._nominal_damping.shape)
-        friction_scale = self._rng.uniform(*self.friction_range, size=self._nominal_friction.shape)
-        gear_scale = self._rng.uniform(*self.gear_range, size=self._nominal_gear.shape)
+        if self._randomize_physics:
+            model = _find_mujoco_model(self.env)
 
-        model.body_mass[:] = self._nominal_mass * mass_scale
-        model.dof_damping[:] = self._nominal_damping * damping_scale
-        model.geom_friction[:] = self._nominal_friction * friction_scale
-        model.actuator_gear[:] = self._nominal_gear * gear_scale
+            mass_scale = self._rng.uniform(*self.mass_range, size=self._nominal_mass.shape)
+            damping_scale = self._rng.uniform(*self.damping_range, size=self._nominal_damping.shape)
+            friction_scale = self._rng.uniform(*self.friction_range, size=self._nominal_friction.shape)
+            gear_scale = self._rng.uniform(*self.gear_range, size=self._nominal_gear.shape)
+
+            model.body_mass[:] = self._nominal_mass * mass_scale
+            model.dof_damping[:] = self._nominal_damping * damping_scale
+            model.geom_friction[:] = self._nominal_friction * friction_scale
+            model.actuator_gear[:] = self._nominal_gear * gear_scale
+
+            self.last_params.update({
+                "mass_scale_mean": float(mass_scale.mean()),
+                "damping_scale_mean": float(damping_scale.mean()),
+                "friction_scale_mean": float(friction_scale.mean()),
+                "gear_scale_mean": float(gear_scale.mean()),
+            })
 
         if self.action_latency_range is not None:
             self._current_latency = int(self._rng.integers(
@@ -225,13 +252,7 @@ class DomainRandomizationWrapper(gym.Wrapper):
             for a in self._action_history:
                 a[:] = 0.0
 
-        self.last_params = {
-            "mass_scale_mean": float(mass_scale.mean()),
-            "damping_scale_mean": float(damping_scale.mean()),
-            "friction_scale_mean": float(friction_scale.mean()),
-            "gear_scale_mean": float(gear_scale.mean()),
-            "action_latency_steps": self._current_latency,
-        }
+        self.last_params["action_latency_steps"] = self._current_latency
 
     def _add_obs_noise(self, obs):
         std = self.obs_noise_std
