@@ -1,0 +1,602 @@
+"""
+Port of the pendulum's world-model belief pipeline
+(`diag_rotary_pendulum_worldmodel.py`) to the quadcopter hover task
+(2026-08-02), now that `diag_quadcopter_hover_latency.py` established a
+real, robust latency-induced effect here (reward p=4.97e-7 at n=100,
+crash-rate p=1.81e-5 - see RESEARCH-GOAL.md) - the precondition SO-101
+never had, reopening whether the pendulum's latency-robustness recipe
+(world-model belief + physics DR + curriculum warm-start) transfers to a
+second, genuinely different embodiment.
+
+Deliberately scoped to JUST this stage's slice for now: world model +
+latency, physics DR still OFF (NO_OP, same as `diag_quadcopter_hover_
+latency.py` trained at) - mirrors the pendulum arc's own order
+(world-model belief validated on latency alone FIRST, physics DR added
+only afterward, since combining both from scratch is this project's
+already-known "learn everything at once" collapse mode). Physics DR for
+a PyBullet-backed env needs its own new mechanism (PyBullet's
+`changeDynamics`/URDF params, not `DomainRandomizationWrapper`'s
+MuJoCo-model access) - not built here, tracked as later follow-up work,
+contingent on this stage actually showing the dynamics are predictable
+at all.
+
+Key difference from the pendulum port: `HoverAviary` episodes are NOT
+fixed-length - `_computeTerminated`/`_computeTruncated` end an episode
+early on instability (drone >1.5m off target, tilt >0.4 rad), unlike the
+pendulum's always-exactly-400-steps episodes the original script assumed
+throughout (`np.stack` over raw sequences would fail on this env's
+ragged episode lengths). Sequences are zero-padded to the longest episode
+actually observed in each collected batch (empirically up to 242, not
+the naive EPISODE_LEN_SEC*ctrl_freq=240 figure - HoverAviary's own
+truncation check allows 1-2 steps of slack, measured directly rather
+than assumed) with an explicit `lengths` array, and both training and
+evaluation apply a per-timestep mask so padded steps never contribute to
+the loss/metrics - this also means an episode ending early (crashed) is
+itself informative (a real dynamics discontinuity, not an artifact), not
+something to hide by only training on full-length episodes.
+
+Three stages implemented (same names as the pendulum script, for
+consistency):
+
+Stage 1 (--stage data): rolls out the already-trained latency-only PPO
+checkpoint (`runs/ppo_hover_latency_1785605817/final_model.zip`,
+stochastic sampling for broad state coverage) under real latency
+conditions (ACTION_LATENCY_RANGE=(0,2), same as the diagnostic that
+found the effect), fixed nominal physics (no sweep points here - there's
+no physics-DR mechanism yet to characterize discrete corners of).
+
+Stage 2 (--stage world-model): trains the same GRU world-model
+architecture (encoder: obs_t, action_t -> GRU -> h_t; decoder: h_t ->
+predicted normalized delta), teacher-forced, episode-level train/val
+split, masked for padding. Reports validation MSE against a naive
+"predict no change" baseline and per-obs-dim R^2, same standing
+discipline as the pendulum version: a model that doesn't clearly beat
+the naive baseline is a real, stopping-worthy negative result, not a
+reason to build Stage 3 anyway.
+
+Result (2026-08-02, 300 episodes, 30 epochs): decisive pass - 56.7%
+aggregate MSE reduction vs. naive, EVERY one of 72 obs dims has positive
+R^2 (min 0.207, median 0.582, max 0.899, zero dims below 0). Green light
+for Stage 3.
+
+Stage 3 (--stage rl): wraps the latency env with `WorldModelBeliefWrapper`
+(ported from the pendulum version - appends the world model's own
+causal, online GRU hidden state to the raw, FLATTENED observation; the
+raw obs/action here are flattened from HoverAviary's own (1,72)/(1,4)
+shapes to match Stage 1/2's preprocessing, so the augmented observation
+is a flat (72+HIDDEN_SIZE,) vector rather than HoverAviary's native 2D
+shape - fine for PPO's MlpPolicy, which flattens Box observations
+internally regardless), then trains PPO from scratch under latency
+(can't warm-start from the latency-only checkpoint - the observation
+space itself is a different shape/dimensionality now). Same PPO
+hyperparameters as `diag_quadcopter_hover_latency.py`, since that's the
+one already confirmed to solve `HoverAviary`. Evaluates latency-OFF vs.
+latency-ON on both reward (Welch's t-test) and crash rate (Fisher's
+exact test, threshold 350 - same as the raw-latency diagnostic), at
+n=100 episodes from the start (the raw-latency diagnostic's own n=30
+first pass turned out underpowered, not null - no reason to repeat that
+mistake here), compared directly against the raw latency-only baseline's
+numbers (OFF=444.0/ON=368.1 reward, 10%/36% crash rate) to see whether
+the belief fix closes the gap.
+
+Run: ./scripts/run.sh python -m rlsim.diag_quadcopter_hover_worldmodel --stage data --smoke-test
+     ./scripts/run.sh python -m rlsim.diag_quadcopter_hover_worldmodel --stage data
+     ./scripts/run.sh python -m rlsim.diag_quadcopter_hover_worldmodel --stage world-model --data-path runs/<...>/rollout_data.npz
+     ./scripts/run.sh python -m rlsim.diag_quadcopter_hover_worldmodel --stage rl --worldmodel-path runs/<...>/world_model.pt
+"""
+
+import argparse
+import os
+import time
+
+from rlsim.gpu_bootstrap import ensure_gpu_preload
+
+ensure_gpu_preload()
+
+import gymnasium as gym  # noqa: E402
+import numpy as np  # noqa: E402
+from scipy import stats  # noqa: E402
+import torch  # noqa: E402
+import torch.nn as nn  # noqa: E402
+from stable_baselines3 import PPO  # noqa: E402
+from stable_baselines3.common.callbacks import EvalCallback  # noqa: E402
+from stable_baselines3.common.env_util import make_vec_env  # noqa: E402
+from stable_baselines3.common.vec_env import SubprocVecEnv  # noqa: E402
+
+from rlsim.diag_quadcopter_hover_latency import make_env  # noqa: E402
+
+BASE_OBS_DIM = 72   # HoverAviary's own observation_space.shape, flattened
+ACTION_DIM = 4      # its action_space.shape, flattened
+HIDDEN_SIZE = 32    # GRU hidden state size - the belief-state dimensionality
+CRASH_THRESHOLD = 350  # same threshold as diag_quadcopter_hover_latency.py's crash-rate check
+
+DEFAULT_ROLLOUT_MODEL = "runs/ppo_hover_latency_1785605817/final_model.zip"
+
+
+# ---------------------------------------------------------------------
+# Stage 1: sequence data collection
+# ---------------------------------------------------------------------
+
+def _rollout_one_episode(env, rollout_model):
+    """Returns RAGGED (un-padded) sequences - padding to a common length
+    across the whole collected batch happens in collect_sequences, once
+    the actual max length in this batch is known. Not hardcoded to a
+    computed step budget: empirically, HoverAviary's own truncation
+    check (`step_counter/PYB_FREQ > EPISODE_LEN_SEC`, checked BEFORE that
+    step's counter increment) allows episodes to run 1-2 steps past the
+    naive EPISODE_LEN_SEC*ctrl_freq=240 figure (242 observed directly) -
+    safer to measure than to assume.
+    """
+    obs, info = env.reset()
+    obs_ep, action_ep, next_obs_ep = [], [], []
+    done = False
+    while not done:
+        action, _ = rollout_model.predict(obs, deterministic=False)
+        base_obs = np.asarray(obs, dtype=np.float32).reshape(BASE_OBS_DIM)
+        next_obs, reward, terminated, truncated, info = env.step(action)
+        next_base_obs = np.asarray(next_obs, dtype=np.float32).reshape(BASE_OBS_DIM)
+
+        obs_ep.append(base_obs)
+        action_ep.append(np.asarray(action, dtype=np.float32).reshape(ACTION_DIM))
+        next_obs_ep.append(next_base_obs)
+
+        obs = next_obs
+        done = terminated or truncated
+
+    return np.stack(obs_ep), np.stack(action_ep), np.stack(next_obs_ep)
+
+
+def _pad_to(arr, target_len):
+    pad = target_len - arr.shape[0]
+    if pad <= 0:
+        return arr
+    return np.concatenate([arr, np.zeros((pad,) + arr.shape[1:], dtype=arr.dtype)])
+
+
+def collect_sequences(rollout_model, n_episodes, seed_base=0):
+    """Rolls out `rollout_model` stochastically under latency_only
+    conditions at fixed nominal physics (NO_OP - no physics-DR mechanism
+    exists yet for this PyBullet-backed env, see module docstring).
+    Returns zero-padded (obs, action, next_obs) arrays (padded to the
+    longest episode actually observed in this batch) plus a `lengths`
+    array recording each episode's real (pre-padding) length.
+    """
+    raw_obs, raw_action, raw_next_obs, lengths = [], [], [], []
+    for i in range(n_episodes):
+        env = make_env(action_latency=True, seed=seed_base + i)()
+        obs_ep, action_ep, next_obs_ep = _rollout_one_episode(env, rollout_model)
+        raw_obs.append(obs_ep)
+        raw_action.append(action_ep)
+        raw_next_obs.append(next_obs_ep)
+        lengths.append(obs_ep.shape[0])
+        env.close()
+
+    max_len = max(lengths)
+    obs_seqs = np.stack([_pad_to(a, max_len) for a in raw_obs]).astype(np.float32)
+    action_seqs = np.stack([_pad_to(a, max_len) for a in raw_action]).astype(np.float32)
+    next_obs_seqs = np.stack([_pad_to(a, max_len) for a in raw_next_obs]).astype(np.float32)
+    return obs_seqs, action_seqs, next_obs_seqs, np.array(lengths, dtype=np.int64)
+
+
+def run_stage_data(args):
+    assert torch.cuda.is_available(), "GPU not available"
+    n_episodes = 4 if args.smoke_test else args.n_episodes
+
+    print(f"Loading rollout policy from {args.rollout_model} (stochastic sampling)...")
+    rollout_model = PPO.load(args.rollout_model, device="cuda")
+
+    print(f"Collecting {n_episodes} episodes under latency_only conditions...")
+    t0 = time.time()
+    obs_seqs, action_seqs, next_obs_seqs, lengths = collect_sequences(rollout_model, n_episodes)
+    max_len = obs_seqs.shape[1]
+    print(f"Collected {obs_seqs.shape[0]} episodes ({obs_seqs.shape}) in {time.time() - t0:.1f}s "
+          f"(mean length {lengths.mean():.1f}/{max_len}, "
+          f"{(lengths < max_len).sum()}/{len(lengths)} truncated early)")
+
+    run_name = f"quadcopter_belief_worldmodel_stage1_{int(time.time())}"
+    out_dir = f"runs/{run_name}"
+    os.makedirs(out_dir, exist_ok=True)
+    data_path = f"{out_dir}/rollout_data.npz"
+    np.savez(data_path, obs=obs_seqs, action=action_seqs, next_obs=next_obs_seqs, lengths=lengths)
+    print(f"Saved to {data_path}")
+    print(f"Done. Logs in {out_dir}/")
+
+
+# ---------------------------------------------------------------------
+# Stage 2: self-supervised world model
+# ---------------------------------------------------------------------
+
+class WorldModel(nn.Module):
+    """Same architecture/rationale as the pendulum's WorldModel (per-
+    dimension obs normalization, delta prediction + separate delta
+    normalization - see diag_rotary_pendulum_worldmodel.py's docstring
+    for why both were necessary there). Padding-agnostic by construction:
+    the GRU/decoder don't know about padding at all - masking happens
+    entirely in the training/eval loss computation below, since zero-
+    padded steps after an episode ends don't affect the GRU's hidden
+    state at earlier, real timesteps (causal, processed in order).
+    """
+
+    def __init__(self, obs_dim=BASE_OBS_DIM, action_dim=ACTION_DIM, hidden_size=HIDDEN_SIZE):
+        super().__init__()
+        self.hidden_size = hidden_size
+        self.gru = nn.GRU(input_size=obs_dim + action_dim, hidden_size=hidden_size, batch_first=True)
+        self.decoder = nn.Linear(hidden_size, obs_dim)
+        self.register_buffer("obs_mean", torch.zeros(obs_dim))
+        self.register_buffer("obs_std", torch.ones(obs_dim))
+        self.register_buffer("delta_mean", torch.zeros(obs_dim))
+        self.register_buffer("delta_std", torch.ones(obs_dim))
+
+    def set_normalization(self, obs_mean, obs_std, delta_mean, delta_std):
+        self.obs_mean.copy_(torch.as_tensor(obs_mean, dtype=torch.float32))
+        self.obs_std.copy_(torch.as_tensor(obs_std, dtype=torch.float32).clamp(min=1e-3))
+        self.delta_mean.copy_(torch.as_tensor(delta_mean, dtype=torch.float32))
+        self.delta_std.copy_(torch.as_tensor(delta_std, dtype=torch.float32).clamp(min=1e-3))
+
+    def normalize_obs(self, obs):
+        return (obs - self.obs_mean) / self.obs_std
+
+    def normalize_delta(self, delta):
+        return (delta - self.delta_mean) / self.delta_std
+
+    def unnormalize_delta(self, delta_norm):
+        return delta_norm * self.delta_std + self.delta_mean
+
+    def forward(self, obs_seq, action_seq, h0=None):
+        obs_norm = self.normalize_obs(obs_seq)
+        x = torch.cat([obs_norm, action_seq], dim=-1)
+        h_seq, h_n = self.gru(x, h0)
+        pred_delta_norm = self.decoder(h_seq)
+        return pred_delta_norm, h_seq, h_n
+
+    def predict_next_obs(self, obs_seq, action_seq, h0=None):
+        pred_delta_norm, h_seq, h_n = self.forward(obs_seq, action_seq, h0)
+        pred_delta = self.unnormalize_delta(pred_delta_norm)
+        return obs_seq + pred_delta, h_seq, h_n
+
+
+def _length_mask(lengths, max_len):
+    """(len(lengths), max_len, 1) float mask, 1 for real steps, 0 for padding."""
+    steps = np.arange(max_len)[None, :]
+    mask = (steps < lengths[:, None]).astype(np.float32)
+    return torch.from_numpy(mask).unsqueeze(-1)
+
+
+def _valid_entries(arr, lengths):
+    """Flattens (N, max_len, D) -> (total_real_steps, D), dropping padding."""
+    return np.concatenate([arr[i, :lengths[i]] for i in range(len(lengths))], axis=0)
+
+
+def train_world_model(obs_seqs, action_seqs, next_obs_seqs, lengths, n_epochs, val_frac=0.2, seed=0):
+    """Episode-level train/val split, masked for padding throughout."""
+    rng = np.random.default_rng(seed)
+    n_episodes = obs_seqs.shape[0]
+    perm = rng.permutation(n_episodes)
+    n_val = max(1, int(n_episodes * val_frac))
+    val_idx, train_idx = perm[:n_val], perm[n_val:]
+
+    obs_t = torch.from_numpy(obs_seqs)
+    action_t = torch.from_numpy(action_seqs)
+    next_obs_t = torch.from_numpy(next_obs_seqs)
+
+    # Normalization stats from TRAIN episodes' REAL (non-padded) steps only.
+    train_obs_flat = _valid_entries(obs_seqs[train_idx], lengths[train_idx])
+    obs_mean = train_obs_flat.mean(axis=0)
+    obs_std = train_obs_flat.std(axis=0)
+    train_delta_flat = _valid_entries(
+        next_obs_seqs[train_idx] - obs_seqs[train_idx], lengths[train_idx])
+    delta_mean = train_delta_flat.mean(axis=0)
+    delta_std = train_delta_flat.std(axis=0)
+
+    model = WorldModel()
+    model.set_normalization(obs_mean, obs_std, delta_mean, delta_std)
+    opt = torch.optim.Adam(model.parameters(), lr=1e-3)
+
+    obs_dim = obs_seqs.shape[-1]
+    batch_size = min(32, len(train_idx))
+    for epoch in range(n_epochs):
+        perm_e = np.random.permutation(train_idx)
+        epoch_loss, n_batches = 0.0, 0
+        for start in range(0, len(perm_e), batch_size):
+            idx = perm_e[start:start + batch_size]
+            mask = _length_mask(lengths[idx], obs_seqs.shape[1])
+            opt.zero_grad()
+            pred_delta_norm, _, _ = model(obs_t[idx], action_t[idx])
+            target_delta_norm = model.normalize_delta(next_obs_t[idx] - obs_t[idx])
+            sq_err = (pred_delta_norm - target_delta_norm) ** 2 * mask
+            loss = sq_err.sum() / (mask.sum() * obs_dim)
+            loss.backward()
+            opt.step()
+            epoch_loss += loss.item()
+            n_batches += 1
+        if epoch == 0 or epoch == n_epochs - 1 or (epoch + 1) % max(1, n_epochs // 5) == 0:
+            print(f"  epoch {epoch + 1}/{n_epochs}: normalized train MSE = {epoch_loss / n_batches:.4f}")
+
+    mse_model, mse_naive, r2_dim = evaluate_world_model(
+        model, obs_seqs[val_idx], action_seqs[val_idx], next_obs_seqs[val_idx], lengths[val_idx])
+    return model, mse_model, mse_naive, r2_dim
+
+
+def evaluate_world_model(model, obs_seqs, action_seqs, next_obs_seqs, lengths):
+    """No training - pure evaluation against the naive 'predict no
+    change' baseline, masked so padded steps never contribute.
+    """
+    model.eval()
+    obs_t = torch.from_numpy(obs_seqs)
+    action_t = torch.from_numpy(action_seqs)
+    next_obs_t = torch.from_numpy(next_obs_seqs)
+    mask = _length_mask(lengths, obs_seqs.shape[1])
+    with torch.no_grad():
+        pred, _, _ = model.predict_next_obs(obs_t, action_t)
+        pred = pred.numpy()
+    true = next_obs_t.numpy()
+    naive = obs_t.numpy()  # "predict no change"
+    mask_np = mask.numpy()
+
+    n_valid = mask_np.sum()
+    mse_model_dim = ((pred - true) ** 2 * mask_np).sum(axis=(0, 1)) / n_valid
+    mse_naive_dim = ((naive - true) ** 2 * mask_np).sum(axis=(0, 1)) / n_valid
+    r2_dim = 1.0 - mse_model_dim / mse_naive_dim
+
+    return float(mse_model_dim.mean()), float(mse_naive_dim.mean()), r2_dim
+
+
+def run_stage_world_model(args):
+    assert args.data_path, "--data-path is required for --stage world-model"
+    n_epochs = 2 if args.smoke_test else args.n_epochs
+
+    print(f"Loading rollout data from {args.data_path}...")
+    d = np.load(args.data_path)
+    obs_seqs, action_seqs, next_obs_seqs, lengths = d["obs"], d["action"], d["next_obs"], d["lengths"]
+    print(f"Loaded {obs_seqs.shape[0]} episodes, max {obs_seqs.shape[1]} steps "
+          f"(mean real length {lengths.mean():.1f})")
+
+    print(f"Training world model ({n_epochs} epochs)...")
+    model, mse_model, mse_naive, r2_dim = train_world_model(
+        obs_seqs, action_seqs, next_obs_seqs, lengths, n_epochs)
+
+    print(f"Val MSE (model): {mse_model:.6f}   Val MSE (naive 'no change'): {mse_naive:.6f}")
+    print(f"Aggregate reduction vs. naive: {100 * (1 - mse_model / mse_naive):.1f}%")
+    print(f"Per-obs-dim R^2 vs. naive baseline: min={r2_dim.min():.3f} "
+          f"median={np.median(r2_dim):.3f} max={r2_dim.max():.3f} "
+          f"(n_dims_R2_below_0={int((r2_dim < 0).sum())}/{len(r2_dim)})")
+
+    run_name = f"quadcopter_belief_worldmodel_stage2_{int(time.time())}"
+    out_dir = f"runs/{run_name}"
+    os.makedirs(out_dir, exist_ok=True)
+    model_path = f"{out_dir}/world_model.pt"
+    torch.save({
+        "state_dict": model.state_dict(),
+        "obs_dim": BASE_OBS_DIM,
+        "action_dim": ACTION_DIM,
+        "hidden_size": HIDDEN_SIZE,
+        "val_mse_model": mse_model,
+        "val_mse_naive": mse_naive,
+        "val_r2_per_dim": r2_dim.tolist(),
+    }, model_path)
+    print(f"Saved world model to {model_path}")
+    print(f"Done. Logs in {out_dir}/")
+
+
+# ---------------------------------------------------------------------
+# Stage 3: RL with the world-model belief wrapper
+# ---------------------------------------------------------------------
+
+class WorldModelBeliefWrapper(gym.Wrapper):
+    """Ported from diag_rotary_pendulum_worldmodel.py - appends the world
+    model's own causal, online GRU hidden state (the FULL HIDDEN_SIZE-dim
+    vector) to the raw observation. Same feature/update convention: at
+    step t, the hidden state is updated using (obs_t, action_t) BEFORE
+    stepping the env, so the state exposed alongside obs_{t+1} was
+    computed on the same basis Stage 2 trained on.
+
+    Unlike the pendulum version, the underlying env's obs/action are 2D
+    ((1, 72) / (1, 4), HoverAviary's own shape) - flattened to 1D here to
+    match Stage 1/2's preprocessing exactly, so the augmented observation
+    is a flat (72+hidden_size,) vector. The action passed to `env.step`
+    stays in its original (1, 4) shape (only the GRU's own input is
+    flattened) - the wrapper doesn't change action_space at all.
+    """
+
+    def __init__(self, env, world_model, hidden_size, obs_dim, action_dim):
+        super().__init__(env)
+        self.world_model = world_model
+        self.world_model.eval()
+        self.hidden_size = hidden_size
+        self.obs_dim = obs_dim
+        self.action_dim = action_dim
+        obs_low = np.concatenate([
+            env.observation_space.low.flatten(), np.full(hidden_size, -np.inf, dtype=np.float32)])
+        obs_high = np.concatenate([
+            env.observation_space.high.flatten(), np.full(hidden_size, np.inf, dtype=np.float32)])
+        self.observation_space = gym.spaces.Box(low=obs_low, high=obs_high, dtype=np.float32)
+        self._h = None
+        self._last_obs = None
+
+    def _gru_step(self, obs_t, action_t):
+        obs_tensor = torch.from_numpy(obs_t.astype(np.float32)).view(1, 1, -1)
+        action_tensor = torch.from_numpy(action_t.astype(np.float32)).view(1, 1, -1)
+        with torch.no_grad():
+            obs_norm = self.world_model.normalize_obs(obs_tensor)
+            x = torch.cat([obs_norm, action_tensor], dim=-1)
+            _, h_n = self.world_model.gru(x, self._h)
+        self._h = h_n
+        return h_n.squeeze(0).squeeze(0).numpy()
+
+    def reset(self, **kwargs):
+        obs, info = self.env.reset(**kwargs)
+        self._h = torch.zeros(1, 1, self.hidden_size)
+        self._last_obs = np.asarray(obs, dtype=np.float32).reshape(self.obs_dim)
+        h_np = self._h.squeeze(0).squeeze(0).numpy()
+        return np.concatenate([self._last_obs, h_np]).astype(np.float32), info
+
+    def step(self, action):
+        action_arr = np.asarray(action, dtype=np.float32).reshape(self.action_dim)
+        h_np = self._gru_step(self._last_obs, action_arr)
+        obs, reward, terminated, truncated, info = self.env.step(action)
+        self._last_obs = np.asarray(obs, dtype=np.float32).reshape(self.obs_dim)
+        aug_obs = np.concatenate([self._last_obs, h_np]).astype(np.float32)
+        return aug_obs, reward, terminated, truncated, info
+
+
+def _load_world_model(worldmodel_path):
+    ckpt = torch.load(worldmodel_path, map_location="cpu")
+    model = WorldModel(ckpt["obs_dim"], ckpt["action_dim"], ckpt["hidden_size"])
+    model.load_state_dict(ckpt["state_dict"])
+    model.eval()
+    return model, ckpt
+
+
+def make_worldmodel_env(worldmodel_path, seed=None, for_eval=False):
+    """Physics stays NO_OP always (no PyBullet physics-DR mechanism yet,
+    see module docstring) - only latency differs between train/eval,
+    same convention as diag_quadcopter_hover_latency.py.
+    """
+    def _make():
+        model, ckpt = _load_world_model(worldmodel_path)
+        env = make_env(action_latency=not for_eval, seed=seed)()
+        return WorldModelBeliefWrapper(env, model, ckpt["hidden_size"], ckpt["obs_dim"], ckpt["action_dim"])
+    return _make
+
+
+def train_rl(worldmodel_path, target_timesteps, n_envs, n_steps, smoke_test, continue_from=None):
+    run_name = f"ppo_hover_worldmodel_belief_{int(time.time())}"
+    print(f"=== Training quadcopter-hover world-model-belief RL -> {run_name} "
+          f"{'(continuing from ' + continue_from + ')' if continue_from else ''} ===", flush=True)
+
+    train_env = make_vec_env(
+        make_worldmodel_env(worldmodel_path, seed=0, for_eval=False), n_envs=n_envs, vec_env_cls=SubprocVecEnv)
+    eval_env = make_vec_env(make_worldmodel_env(worldmodel_path, seed=1000, for_eval=True), n_envs=1)
+
+    if continue_from:
+        model = PPO.load(continue_from, env=train_env, device="cuda")
+        print(f"Resumed at num_timesteps={model.num_timesteps}", flush=True)
+    else:
+        model = PPO(
+            "MlpPolicy", train_env, device="cuda", seed=0, verbose=1,
+            tensorboard_log="runs/",
+            n_steps=n_steps if not smoke_test else 128,
+            batch_size=64,
+        )
+
+    eval_callback = EvalCallback(
+        eval_env,
+        best_model_save_path=f"runs/{run_name}/best_model",
+        log_path=f"runs/{run_name}/eval",
+        eval_freq=max((500 if smoke_test else 5000) // n_envs, 1),
+        n_eval_episodes=2 if smoke_test else 10,
+        deterministic=True,
+    )
+    target = 2_000 if smoke_test else target_timesteps
+    remaining = target - model.num_timesteps if continue_from else target
+    model.learn(total_timesteps=remaining,
+                callback=eval_callback, tb_log_name=run_name, progress_bar=False,
+                reset_num_timesteps=(continue_from is None))
+    model.save(f"runs/{run_name}/final_model")
+    train_env.close()
+    eval_env.close()
+    return run_name, f"runs/{run_name}/final_model.zip"
+
+
+def eval_worldmodel_latency_off_on(model_path, worldmodel_path, n_episodes):
+    model = PPO.load(model_path, device="cpu")
+    results = {}
+    for label, for_eval in [("off", True), ("on", False)]:
+        env = make_worldmodel_env(worldmodel_path, seed=2000, for_eval=for_eval)()
+        rewards, ep_lens = [], []
+        for ep in range(n_episodes):
+            obs, info = env.reset()
+            done = False
+            ep_reward, n_steps = 0.0, 0
+            while not done:
+                action, _ = model.predict(obs, deterministic=True)
+                obs, reward, terminated, truncated, info = env.step(action)
+                ep_reward += reward
+                n_steps += 1
+                done = terminated or truncated
+            rewards.append(ep_reward)
+            ep_lens.append(n_steps)
+        env.close()
+        results[label] = {
+            "reward_mean": float(np.mean(rewards)), "reward_std": float(np.std(rewards)),
+            "rewards": rewards,
+            "ep_len_mean": float(np.mean(ep_lens)),
+            "crash_rate": float(np.mean([r < CRASH_THRESHOLD for r in rewards])),
+            "n_crashed": int(sum(r < CRASH_THRESHOLD for r in rewards)),
+        }
+
+    t, p = stats.ttest_ind(results["off"]["rewards"], results["on"]["rewards"], equal_var=False)
+    results["welch_t"] = float(t)
+    results["welch_p"] = float(p)
+    _, fisher_p = stats.fisher_exact([
+        [results["off"]["n_crashed"], n_episodes - results["off"]["n_crashed"]],
+        [results["on"]["n_crashed"], n_episodes - results["on"]["n_crashed"]],
+    ])
+    results["fisher_p"] = float(fisher_p)
+    return results
+
+
+def run_stage_rl(args):
+    assert args.worldmodel_path, "--worldmodel-path is required for --stage rl"
+    assert torch.cuda.is_available(), "GPU not available"
+
+    run_name, model_path = train_rl(
+        args.worldmodel_path, args.target_timesteps, args.n_envs, args.n_steps, args.smoke_test,
+        continue_from=args.continue_from)
+
+    n_eval_episodes = 2 if args.smoke_test else args.n_eval_episodes
+    print(f"Evaluating latency-OFF vs latency-ON with belief wrapper ({n_eval_episodes} episodes each)...",
+          flush=True)
+    r = eval_worldmodel_latency_off_on(model_path, args.worldmodel_path, n_episodes=n_eval_episodes)
+
+    record = {
+        "run_name": run_name, "model_path": model_path, "worldmodel_path": args.worldmodel_path,
+        "reward_off": r["off"]["reward_mean"], "reward_on": r["on"]["reward_mean"],
+        "crash_rate_off": r["off"]["crash_rate"], "crash_rate_on": r["on"]["crash_rate"],
+        "welch_t": r["welch_t"], "welch_p": r["welch_p"], "fisher_p": r["fisher_p"],
+        "baseline_reward_off": 444.0, "baseline_reward_on": 368.1,
+        "baseline_crash_rate_off": 0.10, "baseline_crash_rate_on": 0.36,
+    }
+    print(f"  belief-fix reward OFF={record['reward_off']:.1f} ON={record['reward_on']:.1f}  "
+          f"Welch p={record['welch_p']:.2e}", flush=True)
+    print(f"  belief-fix crash rate OFF={record['crash_rate_off']:.2f} ON={record['crash_rate_on']:.2f}  "
+          f"Fisher p={record['fisher_p']:.2e}", flush=True)
+    print(f"  (raw latency-only baseline: reward OFF=444.0 ON=368.1, crash rate OFF=0.10 ON=0.36)",
+          flush=True)
+
+    import json
+    with open(args.output, "w") as f:
+        json.dump(record, f, indent=2)
+    print(f"Done. Results in {args.output}")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--stage", choices=["data", "world-model", "rl"], required=True)
+    parser.add_argument("--smoke-test", action="store_true")
+    # Stage 1 args
+    parser.add_argument("--rollout-model", type=str, default=DEFAULT_ROLLOUT_MODEL)
+    parser.add_argument("--n-episodes", type=int, default=300)
+    # Stage 2 args
+    parser.add_argument("--data-path", type=str, default=None)
+    parser.add_argument("--n-epochs", type=int, default=30)
+    # Stage 3 args
+    parser.add_argument("--worldmodel-path", type=str, default=None)
+    parser.add_argument("--target-timesteps", type=int, default=1_000_000)
+    parser.add_argument("--n-envs", type=int, default=8)
+    parser.add_argument("--n-steps", type=int, default=1024)
+    parser.add_argument("--n-eval-episodes", type=int, default=100)
+    parser.add_argument("--continue-from", type=str, default=None)
+    parser.add_argument("--output", type=str, default="runs/quadcopter_hover_worldmodel_results.json")
+    args = parser.parse_args()
+
+    if args.stage == "data":
+        run_stage_data(args)
+    elif args.stage == "world-model":
+        run_stage_world_model(args)
+    else:
+        run_stage_rl(args)
+
+
+if __name__ == "__main__":
+    main()

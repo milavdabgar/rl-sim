@@ -3245,3 +3245,53 @@ question the SO-101 test couldn't answer: does the pendulum's
 latency-robustness recipe (world-model belief + physics DR + curriculum
 warm-start) transfer to a second, genuinely different embodiment - not
 yet attempted on the drone, tracked as the next concrete step.
+
+### Porting the world-model belief pipeline to the drone (2026-08-02)
+
+`rlsim/diag_quadcopter_hover_worldmodel.py`, ported from the pendulum's
+`diag_rotary_pendulum_worldmodel.py`. Deliberately scoped to the same
+world-model-first order the original arc used: validate the belief
+mechanism on latency alone before attempting to add PyBullet physics DR
+(not built yet - `DomainRandomizationWrapper`'s physics-randomization
+half is MuJoCo-only; the drone would need its own new mechanism via
+PyBullet's `changeDynamics`/URDF params, tracked as later follow-up,
+contingent on the belief fix actually helping first).
+
+One real adaptation needed: `HoverAviary` episodes aren't fixed-length
+like the pendulum's (always exactly 400 steps) - `_computeTerminated`/
+`_computeTruncated` end an episode early on instability. Sequence
+collection pads to the longest episode actually observed in each batch
+(measured empirically at up to 242 steps, not the naive
+EPISODE_LEN_SEC*ctrl_freq=240 figure - `HoverAviary`'s own truncation
+check allows 1-2 steps of slack) with an explicit per-episode length
+array, and both training and evaluation mask out padded steps so they
+never contribute to the loss/metrics.
+
+**Stage 1+2 result (300 episodes, 30 epochs): decisive pass.** Rolled
+out the already-trained latency-only PPO checkpoint
+(`runs/ppo_hover_latency_1785605817/final_model.zip`, stochastic
+sampling - 196/300 episodes crashed before completing, useful diverse
+coverage of both stable and unstable dynamics) under real latency,
+trained the same GRU world-model architecture (obs_t, action_t -> GRU ->
+h_t -> predicted normalized delta) as the pendulum version. **56.7%
+aggregate MSE reduction vs. the naive "predict no change" baseline,
+every single one of 72 observation dimensions has positive R² (min
+0.207, median 0.582, max 0.899, zero dims below 0)** - a clean pass on
+this project's standing discipline (a model that doesn't beat the naive
+baseline is a stopping-worthy negative result on its own). The drone's
+latency-affected dynamics are genuinely predictable from a short history
+window - green light for Stage 3.
+
+**Stage 3 (in progress)**: `WorldModelBeliefWrapper`, ported directly
+from the pendulum version (appends the world model's causal, online GRU
+hidden state to the raw observation - flattened to match Stage 1/2's
+preprocessing, since `HoverAviary`'s native obs/action are 2D). PPO
+trained from scratch under latency with this belief-augmented
+observation (can't warm-start from the raw latency-only checkpoint - the
+observation space itself changed shape). Launched at n=100 eval episodes
+from the start this time (the raw-latency diagnostic's own n=30 first
+pass turned out underpowered, not null - no reason to repeat that
+mistake here). Comparing against the raw latency-only baseline directly:
+reward OFF=444.0/ON=368.1, crash rate OFF=10%/ON=36% - the question is
+whether the belief fix meaningfully closes that gap, the same question
+the pendulum arc answered yes to. Result pending.
