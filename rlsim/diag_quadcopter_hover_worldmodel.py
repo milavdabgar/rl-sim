@@ -431,20 +431,30 @@ class WorldModelBeliefWrapper(gym.Wrapper):
     flattened) - the wrapper doesn't change action_space at all.
     """
 
-    def __init__(self, env, world_model, hidden_size, obs_dim, action_dim):
+    def __init__(self, env, world_model, hidden_size, obs_dim, action_dim, expose_physics_params=False):
         super().__init__(env)
         self.world_model = world_model
         self.world_model.eval()
         self.hidden_size = hidden_size
         self.obs_dim = obs_dim
         self.action_dim = action_dim
+        self.expose_physics_params = expose_physics_params
         obs_low = np.concatenate([
             env.observation_space.low.flatten(), np.full(hidden_size, -np.inf, dtype=np.float32)])
         obs_high = np.concatenate([
             env.observation_space.high.flatten(), np.full(hidden_size, np.inf, dtype=np.float32)])
+        if expose_physics_params:
+            # Oracle ablation (2026-08-02) - see RESEARCH-GOAL.md's "does
+            # the policy need to know the true physics params" section.
+            # Bounds generous relative to any range actually used (0.8-1.2
+            # at widest); NOT realistic for sim-to-real, an oracle probe
+            # only, same status as the pendulum's expose_latency_value.
+            obs_low = np.concatenate([obs_low, [0.0, 0.0]])
+            obs_high = np.concatenate([obs_high, [2.0, 2.0]])
         self.observation_space = gym.spaces.Box(low=obs_low, high=obs_high, dtype=np.float32)
         self._h = None
         self._last_obs = None
+        self._physics_params = None
 
     def _gru_step(self, obs_t, action_t):
         obs_tensor = torch.from_numpy(obs_t.astype(np.float32)).view(1, 1, -1)
@@ -456,20 +466,34 @@ class WorldModelBeliefWrapper(gym.Wrapper):
         self._h = h_n
         return h_n.squeeze(0).squeeze(0).numpy()
 
+    def _augment(self, obs, h_np):
+        parts = [obs, h_np]
+        if self.expose_physics_params:
+            parts.append(np.array(
+                [self._physics_params["mass_scale"], self._physics_params["thrust_coeff_scale"]],
+                dtype=np.float32))
+        return np.concatenate(parts).astype(np.float32)
+
     def reset(self, **kwargs):
         obs, info = self.env.reset(**kwargs)
         self._h = torch.zeros(1, 1, self.hidden_size)
         self._last_obs = np.asarray(obs, dtype=np.float32).reshape(self.obs_dim)
         h_np = self._h.squeeze(0).squeeze(0).numpy()
-        return np.concatenate([self._last_obs, h_np]).astype(np.float32), info
+        if self.expose_physics_params:
+            # physics_dr_params is only ever set in reset()'s info by
+            # PyBulletPhysicsDRWrapper (physics is fixed for the whole
+            # episode) - cached here and reused for every step() this
+            # episode, since step()'s own info never carries it.
+            self._physics_params = info.get(
+                "physics_dr_params", {"mass_scale": 1.0, "thrust_coeff_scale": 1.0})
+        return self._augment(self._last_obs, h_np), info
 
     def step(self, action):
         action_arr = np.asarray(action, dtype=np.float32).reshape(self.action_dim)
         h_np = self._gru_step(self._last_obs, action_arr)
         obs, reward, terminated, truncated, info = self.env.step(action)
         self._last_obs = np.asarray(obs, dtype=np.float32).reshape(self.obs_dim)
-        aug_obs = np.concatenate([self._last_obs, h_np]).astype(np.float32)
-        return aug_obs, reward, terminated, truncated, info
+        return self._augment(self._last_obs, h_np), reward, terminated, truncated, info
 
 
 def _load_world_model(worldmodel_path):
@@ -501,35 +525,45 @@ def _make_base_env(action_latency, physics_dr, physics_dr_narrow=False, seed=Non
     )
 
 
-def make_worldmodel_env(worldmodel_path, seed=None, for_eval=False, physics_dr=False, physics_dr_narrow=False):
+def make_worldmodel_env(worldmodel_path, seed=None, for_eval=False, physics_dr=False, physics_dr_narrow=False,
+                         physics_dr_oracle=False):
     """physics_dr only affects the TRAINING env (for_eval=False) - the
     eval env stays at NO_OP physics regardless, same convention as the
     pendulum's own make_worldmodel_env (measuring whether training under
     randomized physics produces a policy that generalizes to the nominal
-    case, not evaluating under randomized physics itself).
+    case, not evaluating under randomized physics itself). physics_dr_
+    oracle (observation-space-shape flag, applies to both train and eval
+    so they stay compatible) exposes the true mass/thrust-coefficient
+    scale to the policy - see WorldModelBeliefWrapper's docstring; at
+    eval (physics DR off), this is always the neutral (1.0, 1.0) value.
     """
     def _make():
         model, ckpt = _load_world_model(worldmodel_path)
         use_dr = physics_dr and not for_eval
         env = _make_base_env(
             action_latency=not for_eval, physics_dr=use_dr, physics_dr_narrow=physics_dr_narrow, seed=seed)
-        return WorldModelBeliefWrapper(env, model, ckpt["hidden_size"], ckpt["obs_dim"], ckpt["action_dim"])
+        return WorldModelBeliefWrapper(env, model, ckpt["hidden_size"], ckpt["obs_dim"], ckpt["action_dim"],
+                                        expose_physics_params=physics_dr_oracle)
     return _make
 
 
 def train_rl(worldmodel_path, target_timesteps, n_envs, n_steps, smoke_test, continue_from=None,
-             physics_dr=False, physics_dr_narrow=False):
-    suffix = "_physicsdr" + ("_narrow" if physics_dr_narrow else "") if physics_dr else ""
+             physics_dr=False, physics_dr_narrow=False, physics_dr_oracle=False):
+    suffix = "_physicsdr" + ("_narrow" if physics_dr_narrow else "") + ("_oracle" if physics_dr_oracle else "") \
+        if physics_dr else ""
     run_name = f"ppo_hover_worldmodel_belief{suffix}_{int(time.time())}"
     print(f"=== Training quadcopter-hover world-model-belief RL{' + physics DR' if physics_dr else ''}"
-          f"{' (narrow range)' if physics_dr and physics_dr_narrow else ''} "
+          f"{' (narrow range)' if physics_dr and physics_dr_narrow else ''}"
+          f"{' (oracle physics params)' if physics_dr and physics_dr_oracle else ''} "
           f"-> {run_name} {'(continuing from ' + continue_from + ')' if continue_from else ''} ===", flush=True)
 
     train_env = make_vec_env(
         make_worldmodel_env(worldmodel_path, seed=0, for_eval=False, physics_dr=physics_dr,
-                             physics_dr_narrow=physics_dr_narrow),
+                             physics_dr_narrow=physics_dr_narrow, physics_dr_oracle=physics_dr_oracle),
         n_envs=n_envs, vec_env_cls=SubprocVecEnv)
-    eval_env = make_vec_env(make_worldmodel_env(worldmodel_path, seed=1000, for_eval=True), n_envs=1)
+    eval_env = make_vec_env(
+        make_worldmodel_env(worldmodel_path, seed=1000, for_eval=True, physics_dr_oracle=physics_dr_oracle),
+        n_envs=1)
 
     if continue_from:
         model = PPO.load(continue_from, env=train_env, device="cuda")
@@ -561,11 +595,12 @@ def train_rl(worldmodel_path, target_timesteps, n_envs, n_steps, smoke_test, con
     return run_name, f"runs/{run_name}/final_model.zip"
 
 
-def eval_worldmodel_latency_off_on(model_path, worldmodel_path, n_episodes):
+def eval_worldmodel_latency_off_on(model_path, worldmodel_path, n_episodes, physics_dr_oracle=False):
     model = PPO.load(model_path, device="cpu")
     results = {}
     for label, for_eval in [("off", True), ("on", False)]:
-        env = make_worldmodel_env(worldmodel_path, seed=2000, for_eval=for_eval)()
+        env = make_worldmodel_env(worldmodel_path, seed=2000, for_eval=for_eval,
+                                   physics_dr_oracle=physics_dr_oracle)()
         rewards, ep_lens = [], []
         for ep in range(n_episodes):
             obs, info = env.reset()
@@ -605,16 +640,19 @@ def run_stage_rl(args):
 
     run_name, model_path = train_rl(
         args.worldmodel_path, args.target_timesteps, args.n_envs, args.n_steps, args.smoke_test,
-        continue_from=args.continue_from, physics_dr=args.physics_dr, physics_dr_narrow=args.physics_dr_narrow)
+        continue_from=args.continue_from, physics_dr=args.physics_dr, physics_dr_narrow=args.physics_dr_narrow,
+        physics_dr_oracle=args.physics_dr_oracle)
 
     n_eval_episodes = 2 if args.smoke_test else args.n_eval_episodes
     print(f"Evaluating latency-OFF vs latency-ON with belief wrapper ({n_eval_episodes} episodes each)...",
           flush=True)
-    r = eval_worldmodel_latency_off_on(model_path, args.worldmodel_path, n_episodes=n_eval_episodes)
+    r = eval_worldmodel_latency_off_on(model_path, args.worldmodel_path, n_episodes=n_eval_episodes,
+                                        physics_dr_oracle=args.physics_dr_oracle)
 
     record = {
         "run_name": run_name, "model_path": model_path, "worldmodel_path": args.worldmodel_path,
         "physics_dr": args.physics_dr, "physics_dr_narrow": args.physics_dr_narrow,
+        "physics_dr_oracle": args.physics_dr_oracle,
         "reward_off": r["off"]["reward_mean"], "reward_on": r["on"]["reward_mean"],
         "crash_rate_off": r["off"]["crash_rate"], "crash_rate_on": r["on"]["crash_rate"],
         "welch_t": r["welch_t"], "welch_p": r["welch_p"], "fisher_p": r["fisher_p"],
@@ -662,6 +700,14 @@ def main():
              "Added after the full-width ranges regressed for two "
              "consecutive training extensions (crash rate ON went from "
              "2%% to 26%% to 30%%) rather than recovering.")
+    parser.add_argument("--physics-dr-oracle", action="store_true",
+        help="Expose the TRUE per-episode mass_scale/thrust_coeff_scale "
+             "to the policy as an oracle observation - only has an "
+             "effect combined with --physics-dr. Not realistic for "
+             "sim-to-real; an ablation to test whether the missing "
+             "ingredient for combining physics DR with the belief fix "
+             "is physics-parameter inference specifically, mirroring "
+             "the pendulum arc's own expose_latency_value ablation.")
     parser.add_argument("--target-timesteps", type=int, default=1_000_000)
     parser.add_argument("--n-envs", type=int, default=8)
     parser.add_argument("--n-steps", type=int, default=1024)

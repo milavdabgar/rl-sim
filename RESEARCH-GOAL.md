@@ -3611,24 +3611,76 @@ pendulum's full recipe) has NOT been resolved positively here**, despite
 four separate warm-started attempts (wide/narrow ranges x two increments
 each) - crash rate under latency never got closer than ~10x the
 no-DR reference, and more training made wide ranges worse, not better.
-This is a real, checked negative result for the specific approach tried
-(layering physics DR via `--continue-from` warm-start onto an
-already-fully-converged, zero-physics-variation latency belief policy) -
-not a claim that physics DR can never combine with this mechanism on
-this embodiment, since a different approach was never tried: training
-physics DR + belief fix jointly from an earlier, less-specialized
-checkpoint (or from scratch alongside the belief fix, the way the
-pendulum's OWN successful combination was actually structured, rather
-than added after the fact to an already-narrow policy). That's a
-meaningfully different next experiment, not a variant of what's already
-been tried four times - flagged as the open next step, not attempted
-here.
+
+**Correction (2026-08-02, caught before acting on it)**: this section
+originally proposed "warm-starting from an earlier, less-specialized
+checkpoint" as the untried next lever, reasoning that layering physics DR
+onto an already-fully-converged policy was itself the problem. Checked
+that claim against the actual pendulum precedent (`RESEARCH-GOAL.md`'s
+own "Curriculum continuation, confirmed" section, 2026-07-30) before
+running with it - and it's wrong. The pendulum's successful physics-DR
+combination warm-started from its **4M reference checkpoint**, its own
+most-converged, fully-competent latency-compensating policy at the time
+- structurally identical to what was tried here (warm-start from the
+2M belief-fix-alone checkpoint). "Train from an earlier checkpoint" was
+not, in fact, how the pendulum succeeded - it isn't a real untried lever,
+it's a mischaracterization of what already failed. Also checked the
+actual ranges: the pendulum's `MASS_RANGE=(0.9,1.1)` is nearly identical
+to the "narrow" quadcopter range tried here, which also plateaued around
+21-24% crash rate - so range magnitude isn't the main story either.
+
+**Better-motivated hypothesis, not yet tested**: quadcopter hover
+requires computing a precise steady-state thrust that's a direct,
+near-linear function of the exact (randomized) mass and thrust
+coefficient - get either wrong and the hover point itself shifts, not
+just the dynamics around it. Pendulum balance is comparatively more
+reactive/dynamic - a range of mass/damping/gear values still admit a
+qualitatively similar stabilizing response. The belief mechanism here
+only encodes *latency* history, never physics-parameter information, so
+the policy may have no way to infer the current episode's actual
+mass/thrust-coefficient from short-term interaction - a fundamentally
+different missing ingredient than "more training" or "narrower range."
+The sharp, well-motivated test, mirroring this project's own
+`expose_latency_value` oracle-ablation precedent (used earlier in this
+same investigation to isolate whether the missing ingredient was the
+delay *value* itself): expose the TRUE per-episode mass_scale/thrust_
+coeff_scale as an oracle observation and see if that closes the gap. Not
+realistic for sim-to-real, but decisive for isolating the bottleneck -
+if it works, the missing ingredient is confirmed to be physics-parameter
+inference specifically (pointing toward a *learned* physics-belief
+component as the real fix, analogous to the latency belief state); if it
+doesn't, something else is wrong. See the dedicated section below.
 
 **Where this leaves the standing objective**: the quadcopter proves the
 latency-robustness mechanism transfers across embodiments. Whether the
 FULL recipe (latency belief + physics DR + curriculum) transfers is
-still open - genuinely unresolved, not negative, since the untried joint-
-training approach is a real, different lever, not just "try again."
-Stopping the physics-DR chase here per the pre-committed rule; this is a
-natural point to report back rather than open-endedly designing new
-experiments.
+still open - genuinely unresolved, not negative.
+
+### Oracle physics-exposure ablation (2026-08-02): is physics-parameter inference the missing ingredient?
+
+Added `expose_physics_params` to `WorldModelBeliefWrapper` - appends the
+TRUE per-episode `mass_scale`/`thrust_coeff_scale` (read from
+`PyBulletPhysicsDRWrapper`'s `info["physics_dr_params"]`, cached at
+`reset()` since physics is fixed for the whole episode and `step()`'s
+own info never carries it) directly to the observation, alongside the
+GRU belief state. `--physics-dr-oracle` CLI flag. Same status as this
+project's own `expose_latency_value` ablation earlier in the investigation
+(not realistic for sim-to-real, a diagnostic to isolate one specific
+missing ingredient) - at eval (physics DR off), this is always the
+neutral (1.0, 1.0) value, matching the "eval always NO_OP physics"
+convention used everywhere else.
+
+**Can't warm-start this one** - the observation space itself gained 2
+dimensions (checked directly: `PPO.load(...)` raised a clear "observation
+spaces do not match" error attempting to warm-start from the 104-dim
+belief-fix-alone checkpoint into the new 106-dim oracle observation
+space), so this trains from scratch. Less risky than it sounds: the
+original "learn everything at once" collapse mode was about learning
+swing-up/balance/physics-robustness/latency-compensation all
+simultaneously with NO shortcut available; here, oracle exposure makes
+the physics-adaptation half of the problem close to a direct lookup
+rather than something requiring inference, so a fresh-trained policy
+only has to learn to USE an already-given signal, not discover it -
+smoke-tested clean, launched at 1M steps (matching Stage 3's own first
+successful from-scratch-equivalent budget), narrow physics-DR range
+(already the more promising of the two tried). Result pending.
