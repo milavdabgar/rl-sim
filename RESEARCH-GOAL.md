@@ -3294,4 +3294,37 @@ pass turned out underpowered, not null - no reason to repeat that
 mistake here). Comparing against the raw latency-only baseline directly:
 reward OFF=444.0/ON=368.1, crash rate OFF=10%/ON=36% - the question is
 whether the belief fix meaningfully closes that gap, the same question
-the pendulum arc answered yes to. Result pending.
+the pendulum arc answered yes to.
+
+**Stage 3 result: yes, at the very first budget (1M steps, no physics DR,
+no curriculum warm-start yet).**
+
+| | reward OFF | reward ON | gap | crash OFF | crash ON | crash gap |
+|---|---|---|---|---|---|---|
+| raw latency-only (`diag_quadcopter_hover_latency.py`) | 444.0 | 368.1 | 75.9 | 10% | 36% | 26pp |
+| + world-model belief fix | 472.6 | 438.4 | 34.2 | 0% | 9% | 9pp |
+
+The belief-augmented policy improved absolute performance in BOTH
+conditions (not just a narrower gap from a worse OFF baseline - the
+augmentation is a net win, not a trade) and cut the OFF/ON gap by more
+than half on both metrics (reward gap 75.9->34.2, crash-rate gap
+26pp->9pp). The remaining gap is still statistically real (reward Welch
+p=2.8e-3, crash-rate Fisher p=3.2e-3) - partial, not full, closure at
+this first budget - the same qualitative shape as the pendulum arc's own
+first-budget `worldmodel_fix` result (upright_frac 0.13-0.23 at 2M,
+before later budget extensions pushed it much further). **First
+successful cross-embodiment transfer of the pendulum's latency-
+robustness mechanism** - the actual Phase 2 thesis-relevant result the
+SO-101 test couldn't produce, since SO-101 never had a real gap to close
+in the first place.
+
+Natural next step, following the pendulum arc's own precedent exactly:
+extend the training budget (`--continue-from`, matching the pendulum's
+2M->4M->6M->8M->10M curriculum pattern) and check whether the gap keeps
+shrinking - checking the robustness angle honestly each time, not just
+trusting the nominal-eval number, per this project's own repeated
+finding that continuations reliably pay off for 1-2 increments then
+regress. Physics DR (needs a new PyBullet-specific mechanism, not built
+yet) remains the piece that would make this a genuine sim-to-real
+candidate rather than a fixed-nominal-physics result. Not yet decided
+whether to pursue either - flagged as the concrete open options.
