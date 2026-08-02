@@ -125,6 +125,18 @@ from rlsim.pybullet_physics_dr import PyBulletPhysicsDRWrapper  # noqa: E402
 # behavioral verification these ranges were checked against.
 MASS_RANGE = (0.8, 1.2)
 THRUST_COEFF_RANGE = (0.85, 1.15)
+# Narrower variant (2026-08-02): the full-width ranges above, warm-started
+# from the belief-fix-alone checkpoint, regressed for two consecutive
+# training extensions in a row (crash rate ON 2%->26%->30% - getting
+# worse, not converging) rather than showing the "collapses initially,
+# recovers with more budget" pattern this project has seen before for
+# other mechanism combinations. Testing whether the perturbation magnitude
+# itself is the problem (hover precision directly depends on knowing
+# mass/thrust accurately, unlike the pendulum's balance task) with half
+# the deviation from nominal on both axes, before concluding the
+# combination doesn't work at all.
+MASS_RANGE_NARROW = (0.9, 1.1)
+THRUST_COEFF_RANGE_NARROW = (0.95, 1.05)
 
 BASE_OBS_DIM = 72   # HoverAviary's own observation_space.shape, flattened
 ACTION_DIM = 4      # its action_space.shape, flattened
@@ -468,7 +480,7 @@ def _load_world_model(worldmodel_path):
     return model, ckpt
 
 
-def _make_base_env(action_latency, physics_dr, seed=None):
+def _make_base_env(action_latency, physics_dr, physics_dr_narrow=False, seed=None):
     """Same latency/obs-noise stack as diag_quadcopter_hover_latency.py's
     make_env, with PyBulletPhysicsDRWrapper optionally spliced in between
     the raw env and the latency wrapper - can't reuse make_env directly
@@ -476,7 +488,9 @@ def _make_base_env(action_latency, physics_dr, seed=None):
     """
     env = HoverAviary()
     if physics_dr:
-        env = PyBulletPhysicsDRWrapper(env, mass_range=MASS_RANGE, thrust_coeff_range=THRUST_COEFF_RANGE, seed=seed)
+        mass_range = MASS_RANGE_NARROW if physics_dr_narrow else MASS_RANGE
+        thrust_range = THRUST_COEFF_RANGE_NARROW if physics_dr_narrow else THRUST_COEFF_RANGE
+        env = PyBulletPhysicsDRWrapper(env, mass_range=mass_range, thrust_coeff_range=thrust_range, seed=seed)
     return DomainRandomizationWrapper(
         env,
         mass_range=NO_OP_RANGE, damping_range=NO_OP_RANGE,
@@ -487,7 +501,7 @@ def _make_base_env(action_latency, physics_dr, seed=None):
     )
 
 
-def make_worldmodel_env(worldmodel_path, seed=None, for_eval=False, physics_dr=False):
+def make_worldmodel_env(worldmodel_path, seed=None, for_eval=False, physics_dr=False, physics_dr_narrow=False):
     """physics_dr only affects the TRAINING env (for_eval=False) - the
     eval env stays at NO_OP physics regardless, same convention as the
     pendulum's own make_worldmodel_env (measuring whether training under
@@ -497,19 +511,23 @@ def make_worldmodel_env(worldmodel_path, seed=None, for_eval=False, physics_dr=F
     def _make():
         model, ckpt = _load_world_model(worldmodel_path)
         use_dr = physics_dr and not for_eval
-        env = _make_base_env(action_latency=not for_eval, physics_dr=use_dr, seed=seed)
+        env = _make_base_env(
+            action_latency=not for_eval, physics_dr=use_dr, physics_dr_narrow=physics_dr_narrow, seed=seed)
         return WorldModelBeliefWrapper(env, model, ckpt["hidden_size"], ckpt["obs_dim"], ckpt["action_dim"])
     return _make
 
 
-def train_rl(worldmodel_path, target_timesteps, n_envs, n_steps, smoke_test, continue_from=None, physics_dr=False):
-    suffix = "_physicsdr" if physics_dr else ""
+def train_rl(worldmodel_path, target_timesteps, n_envs, n_steps, smoke_test, continue_from=None,
+             physics_dr=False, physics_dr_narrow=False):
+    suffix = "_physicsdr" + ("_narrow" if physics_dr_narrow else "") if physics_dr else ""
     run_name = f"ppo_hover_worldmodel_belief{suffix}_{int(time.time())}"
-    print(f"=== Training quadcopter-hover world-model-belief RL{' + physics DR' if physics_dr else ''} "
+    print(f"=== Training quadcopter-hover world-model-belief RL{' + physics DR' if physics_dr else ''}"
+          f"{' (narrow range)' if physics_dr and physics_dr_narrow else ''} "
           f"-> {run_name} {'(continuing from ' + continue_from + ')' if continue_from else ''} ===", flush=True)
 
     train_env = make_vec_env(
-        make_worldmodel_env(worldmodel_path, seed=0, for_eval=False, physics_dr=physics_dr),
+        make_worldmodel_env(worldmodel_path, seed=0, for_eval=False, physics_dr=physics_dr,
+                             physics_dr_narrow=physics_dr_narrow),
         n_envs=n_envs, vec_env_cls=SubprocVecEnv)
     eval_env = make_vec_env(make_worldmodel_env(worldmodel_path, seed=1000, for_eval=True), n_envs=1)
 
@@ -587,7 +605,7 @@ def run_stage_rl(args):
 
     run_name, model_path = train_rl(
         args.worldmodel_path, args.target_timesteps, args.n_envs, args.n_steps, args.smoke_test,
-        continue_from=args.continue_from, physics_dr=args.physics_dr)
+        continue_from=args.continue_from, physics_dr=args.physics_dr, physics_dr_narrow=args.physics_dr_narrow)
 
     n_eval_episodes = 2 if args.smoke_test else args.n_eval_episodes
     print(f"Evaluating latency-OFF vs latency-ON with belief wrapper ({n_eval_episodes} episodes each)...",
@@ -596,7 +614,7 @@ def run_stage_rl(args):
 
     record = {
         "run_name": run_name, "model_path": model_path, "worldmodel_path": args.worldmodel_path,
-        "physics_dr": args.physics_dr,
+        "physics_dr": args.physics_dr, "physics_dr_narrow": args.physics_dr_narrow,
         "reward_off": r["off"]["reward_mean"], "reward_on": r["on"]["reward_mean"],
         "crash_rate_off": r["off"]["crash_rate"], "crash_rate_on": r["on"]["crash_rate"],
         "welch_t": r["welch_t"], "welch_p": r["welch_p"], "fisher_p": r["fisher_p"],
@@ -637,6 +655,13 @@ def main():
              "(rlsim/pybullet_physics_dr.py) alongside the existing "
              "action latency, on the TRAINING env only (eval stays "
              "NO_OP physics, same convention as the pendulum arc).")
+    parser.add_argument("--physics-dr-narrow", action="store_true",
+        help="Use MASS_RANGE_NARROW/THRUST_COEFF_RANGE_NARROW (half the "
+             "deviation from nominal) instead of the default wider "
+             "ranges - only has an effect combined with --physics-dr. "
+             "Added after the full-width ranges regressed for two "
+             "consecutive training extensions (crash rate ON went from "
+             "2%% to 26%% to 30%%) rather than recovering.")
     parser.add_argument("--target-timesteps", type=int, default=1_000_000)
     parser.add_argument("--n-envs", type=int, default=8)
     parser.add_argument("--n-steps", type=int, default=1024)

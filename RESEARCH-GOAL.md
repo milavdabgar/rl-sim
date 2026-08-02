@@ -34,20 +34,21 @@ robots solved."
   real gap on this embodiment at any literature-grounded magnitude
   tested, so the recipe's transfer was never actually stress-tested
   (precondition not established, not falsified).
-- Quadcopter (`HoverAviary`): IN PROGRESS, strong result so far. Latency
-  confirmed to produce a real, robust effect (unlike SO-101). World-model
-  belief fix ported successfully - Stage 1+2 (dynamics predictability)
-  passed decisively, Stage 3 (RL with the belief wrapper) cut the latency
-  gap by more than half at 1M steps, then a 1M->2M curriculum extension
-  closed it to statistical non-significance (reward Welch p=0.122, crash-
-  rate Fisher p=0.497). Physics DR mechanism built and verified
-  (`rlsim/pybullet_physics_dr.py`); the first warm-started combination
-  (2M->3M) showed a real regression on the ON-condition crash rate (2%->
-  26%, back near the raw baseline's 36%) - read as "increment 1 of a
-  curriculum that needs more steps," not a verdict yet, per this
-  project's own precedent that combining new DR axes typically needs
-  more than one extension before paying off. Extending to 4M now - see
-  the dedicated section below for the full numbers and reasoning.
+- Quadcopter (`HoverAviary`): IN PROGRESS. Latency confirmed to produce a
+  real, robust effect (unlike SO-101). World-model belief fix closed the
+  latency gap to statistical non-significance by 2M steps (reward Welch
+  p=0.122, crash-rate Fisher p=0.497). Physics DR mechanism built and
+  verified (`rlsim/pybullet_physics_dr.py`); the first two warm-started
+  combination extensions (2M->3M->4M) both regressed further, not
+  recovered (crash rate ON: 2%->26%->30%, gap widening both times) - NOT
+  the pendulum's "collapses then recovers with more budget" pattern, two
+  increments trending the same bad direction. Working hypothesis: the
+  physics-DR ranges (0.8-1.2x mass, 0.85-1.15x thrust) are too aggressive
+  for hover precision specifically (which directly depends on knowing
+  mass/thrust accurately, unlike the pendulum's more tolerant balance
+  task). Testing narrower ranges (0.9-1.1x / 0.95-1.05x) now, restarted
+  from the last known-good 2M checkpoint rather than continuing the
+  degraded trajectory - see the dedicated section below for the outcome.
 
 **Open threads:**
 1. Tiers 1-3 broad-curriculum backfill (Mountain Car, Acrobot, Hopper,
@@ -60,14 +61,19 @@ robots solved."
    failure, HER or a dense-reward variant flagged as the follow-up,
    never attempted (Tier 3's explicit "if time allows" item).
 
-**What's next**: check the 3M->4M physics-DR + belief-fix extension when
-it finishes (`runs/quadcopter_hover_worldmodel_rl_physicsdr_4M.log` /
-`runs/quadcopter_hover_worldmodel_results_physicsdr_4M.json`) against
-both the raw latency-only baseline AND the belief-fix-alone 2M
-checkpoint - does adding physics DR hold up warm-started (the pendulum
-arc's own pattern), or need a further curriculum step itself.
-`Milavs-Mac-mini.local` is available for any CPU-heavy parallel work
-this needs (see [[rlsim_macmini_ssh]] memory) but doesn't
+**What's next**: check the narrow-range physics-DR run
+(`runs/quadcopter_hover_worldmodel_rl_physicsdr_narrow_3M.log` /
+`runs/quadcopter_hover_worldmodel_results_physicsdr_narrow_3M.json`)
+against the belief-fix-alone 2M checkpoint and the wide-range 3M/4M
+results - if narrower ranges combine successfully, that confirms the
+mechanism works but the original ranges were too aggressive (a real,
+useful finding); if narrow ranges ALSO regress, that's stronger evidence
+this specific combination (physics DR layered onto an already-converged
+latency-belief policy via warm-start) doesn't work well for hover
+precision at all, which would itself be a genuine, informative negative
+result worth writing up as such rather than continuing to chase it
+indefinitely. `Milavs-Mac-mini.local` is available for any CPU-heavy
+parallel work this needs (see [[rlsim_macmini_ssh]] memory) but doesn't
 have `gym_pybullet_drones` installed yet.
 
 ## Long-term vision & mission (agreed with Milav, 2026-07-28)
@@ -3497,3 +3503,40 @@ continuations reliably pay off for 1-2 increments - the two patterns
 aren't in tension, this could simply be increment 1 of a curriculum that
 still needs to play out). Extending further (3M->4M) before drawing a
 conclusion, matching the increment size used throughout this sub-arc.
+
+**3M->4M result: worse, not better - two increments trending the wrong
+direction, not "increment 1 of a curriculum."**
+
+| | reward OFF | reward ON | gap | Welch p | crash OFF | crash ON | Fisher p |
+|---|---|---|---|---|---|---|---|
+| belief-fix 2M (no DR) | 473.1 | 463.9 | 9.2 | 0.122 | 0% | 2% | 0.497 |
+| +physicsDR 3M | 470.3 | 380.2 | 90.1 | 8.6e-08 | 0% | 26% | 4.6e-09 |
+| +physicsDR 4M | 470.7 | 361.7 | 109.0 | 5.9e-09 | 0% | 30% | 1.4e-10 |
+
+OFF performance stayed flat and fine (470.3->470.7) but the ON-condition
+crash rate kept climbing (26%->30%) and the gap widened further (90.1->
+109.0), both more significant than at 3M. This is the opposite of the
+pendulum's "collapses, then recovers with more warm-start budget"
+pattern - here more training under the wide physics-DR ranges is making
+the deployment-relevant condition steadily worse, not better. Not
+extending further at these ranges - two increments trending the same bad
+direction is itself the signal, not something that needs a third
+increment to confirm.
+
+**Working hypothesis**: the perturbation magnitude (mass 0.8-1.2x,
+thrust coefficient 0.85-1.15x) may simply be too aggressive for hover
+precision specifically. Unlike the pendulum's balance task (tolerant of
+a range of physical parameters as long as the control loop reacts fast
+enough), quadcopter hover directly depends on knowing mass/thrust
+accurately - the exact RPM needed to hover changes proportionally with
+both, so wide DR ranges may be forcing the policy to spend its capacity
+on physics-adaptation at the expense of the already-hard-won latency
+compensation, actively fighting the belief mechanism rather than
+combining with it.
+
+**Testing with narrower ranges** (`--physics-dr-narrow`: mass 0.9-1.1x,
+thrust coefficient 0.95-1.05x - half the deviation from nominal on both
+axes), restarting from the last known-good checkpoint (the 2M belief-fix-
+alone policy, not the now-degraded 4M physics-DR checkpoint) rather than
+continuing a trajectory that's already trending the wrong way. Result
+pending.
