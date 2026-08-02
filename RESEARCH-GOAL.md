@@ -12,6 +12,66 @@ This file only records results I've independently checked against the raw
 logged data (tensorboard event files / eval `.npz`), not just a script's
 final printed line. Dates below use IST (system clock).
 
+## Current status snapshot (maintained in place - last updated 2026-08-02)
+
+Everything below this section is a chronological log; this section is
+the exception - kept current rather than dated, so a quick read here is
+enough to reorient without scrolling ~3000 lines. Update this in place
+whenever the standing objective or open threads change; don't let it
+drift the way the old Tier 4 roadmap line just did (see the Roadmap
+section's Tier 4 entry for that correction).
+
+**Standing objective** (Phase 2 of the Long-term vision below): prove
+the pendulum's action-latency-robustness recipe (world-model belief +
+physics DR + curriculum warm-start) transfers to a second, genuinely
+different embodiment - the actual thesis/patent-relevant claim, not "N
+robots solved."
+
+**Where the cross-embodiment-transfer thread stands:**
+- Pendulum (source recipe): DONE, closed 2026-07-30. Reference checkpoint
+  in the "Full arc of this investigation" section.
+- SO-101: CLOSED, genuine negative - action latency never produced a
+  real gap on this embodiment at any literature-grounded magnitude
+  tested, so the recipe's transfer was never actually stress-tested
+  (precondition not established, not falsified).
+- Quadcopter (`HoverAviary`): IN PROGRESS, promising. Latency confirmed
+  to produce a real, robust effect (unlike SO-101). World-model belief
+  fix ported successfully - Stage 1+2 (dynamics predictability) passed
+  decisively, Stage 3 (RL with the belief wrapper) cut the latency gap
+  by more than half at the first budget (1M steps, no physics DR yet).
+  A 1M->2M curriculum extension is running now (matching the pendulum's
+  own curriculum pattern) - see the dedicated section below for the
+  full story and check `runs/quadcopter_hover_worldmodel_rl_2M.log` /
+  `runs/quadcopter_hover_worldmodel_results_2M.json` for its outcome.
+
+**Open threads (not currently being worked, flagged so they aren't lost):**
+1. PyBullet-specific physics-DR mechanism for the drone - not built yet.
+   `DomainRandomizationWrapper`'s physics-randomization half is
+   MuJoCo-only; needed before combining physics DR with the belief fix
+   (the pendulum arc's own history says that combination collapses from
+   scratch and needs a working warm-start checkpoint first - exactly
+   what's being built up now) and before this result is a genuine
+   sim-to-real candidate rather than fixed-nominal-physics.
+2. Tiers 1-3 broad-curriculum backfill (Mountain Car, Acrobot, Hopper,
+   Walker2d, Humanoid, Reacher, Pusher, Metaworld pick-place/door-open/
+   button-press) - incomplete per the Roadmap below, deprioritized in
+   favor of the action-latency thread since 2026-07-27ish.
+3. Waypoint-drone precision ceiling (~0.2-0.25m, see Tier 4 section) -
+   flagged as an unresolved follow-up, never revisited.
+4. HandManipulateBlock (sparse-reward in-hand manipulation) - flat
+   failure, HER or a dense-reward variant flagged as the follow-up,
+   never attempted (Tier 3's explicit "if time allows" item).
+
+**What's next**, once the current 2M-step run reports back: if the gap
+keeps shrinking (or at least doesn't regress), the next rung is either
+another curriculum extension (4M, matching the pendulum's own pattern)
+or building the physics-DR mechanism (open thread #1) and warm-starting
+physics DR from this checkpoint, mirroring exactly how the pendulum arc
+combined the two. If it regresses (this project's own track record says
+continuations reliably help for 1-2 increments then regress), stop
+extending naively and treat whichever checkpoint was best as the
+reference, same as the pendulum did at its own plateau.
+
 ## Long-term vision & mission (agreed with Milav, 2026-07-28)
 
 **The bet**: embodied AI — robots and drones that learn and adapt, not
@@ -124,9 +184,14 @@ across every hardware-facing target rather than rebuilt per robot.
   Metaworld beyond `reach-v3` (Milestone 4) — `pick-place-v3`,
   `door-open-v3`, `button-press-v3` — then dexterous in-hand manipulation
   if time allows.
-- **Tier 4 — flight** (a real gap until now despite drones being in original
-  scope): quadcopter attitude/hover control, a genuinely different control
-  paradigm (continuous thrust/torque, unstable dynamics).
+- **Tier 4 — flight**: quadcopter attitude/hover control, a genuinely
+  different control paradigm (continuous thrust/torque, unstable dynamics).
+  Hover and waypoint-tracking both DONE (2026-07-25/26, see Tier 4 section
+  below); now also the second embodiment in the action-latency
+  cross-embodiment-transfer thread (2026-08-01/02, see that section) -
+  this stale "a real gap" framing left in place until 2026-08-02 despite
+  the section below already describing completed work; corrected once
+  noticed rather than left to keep drifting.
 - **Tier 5 — real-hardware targets**, resumed after Tiers 1-4, using
   everything learned from the broader curriculum:
   - *Stage 1, pendulum/cart-pole* (₹2,000-15,000): DIY rotary inverted
