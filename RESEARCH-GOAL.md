@@ -35,29 +35,37 @@ robots solved."
   tested, so the recipe's transfer was never actually stress-tested
   (precondition not established, not falsified).
 - Quadcopter (`HoverAviary`): SPLIT RESULT, physics-DR chase paused
-  (2026-08-02) - see the dedicated section below for full numbers.
+  (2026-08-02) - see the dedicated sections below for full numbers.
   **Latency-robustness half: clean success.** World-model belief fix
   closed the latency gap to statistical non-significance by 2M steps
   (reward Welch p=0.122, crash-rate Fisher p=0.497) - this alone is the
   Phase-2 cross-embodiment-transfer result SO-101 couldn't produce, and
   stands regardless of what follows. **Physics-DR combination half:
-  unresolved, not negative.** Four warm-started attempts (wide/narrow
-  ranges x two budget increments each) all left crash rate under latency
-  at ~21-30%, never closer than ~10x the no-DR reference (2%) - a real,
-  checked result for THIS specific approach (layering physics DR via
-  `--continue-from` onto an already-fully-converged, zero-physics-
-  variation policy), pre-committed stopping rule now reached. The
-  untried, genuinely different lever: train physics DR + belief fix
-  jointly from an earlier, less-specialized checkpoint (closer to how
-  the pendulum's own successful combination was actually structured)
-  rather than layering DR onto a policy already narrowly tuned to fixed
-  physics. Not started - a real design decision, not a quick variant,
-  flagged for Milav rather than launched autonomously.
+  unresolved, not negative, after two rounds of investigation.** Round 1
+  (four warm-started attempts, wide/narrow ranges x two increments each)
+  plateaued at ~21-30% crash rate under latency, ~10x the no-DR
+  reference (2%) - pre-committed stopping rule reached. Checked the
+  actual pendulum precedent before proposing a next lever and caught a
+  mischaracterization: the pendulum's own successful combination also
+  warm-started from its most-converged checkpoint (not an earlier one as
+  first written), so that wasn't a real untried option. Round 2: an
+  oracle ablation (expose the TRUE mass/thrust-coefficient to the
+  policy, testing whether physics-parameter inference was the missing
+  ingredient) had to train from scratch (obs space gained 2 dims, can't
+  warm-start) and hit a DIFFERENT failure mode instead - non-convergence
+  (100% crash rate both conditions, reward ~140-167 vs. the ~470
+  "converged" level) - confounded, not a clean test either way. Pausing
+  here: the next well-motivated step (train an oracle-augmented baseline
+  under latency alone FIRST, matching how every other checkpoint in this
+  arc was built, then warm-start with physics DR on) is a new experiment
+  to design, not a quick variant, and this sub-thread has now consumed
+  substantial compute across six variants without resolving either way.
 
 **Open threads:**
-1. Whether to pursue the joint-training-from-an-earlier-checkpoint idea
-   for the quadcopter physics-DR combination (see above) - a genuinely
-   new experimental design, not a parameter tweak of what's been tried.
+1. The oracle-baseline-first design for the quadcopter physics-DR
+   question (see above) - a genuinely new experimental design requiring
+   a prerequisite training run, not a parameter tweak of what's been
+   tried six times already.
 2. Tiers 1-3 broad-curriculum backfill (Mountain Car, Acrobot, Hopper,
    Walker2d, Humanoid, Reacher, Pusher, Metaworld pick-place/door-open/
    button-press) - incomplete per the Roadmap below, deprioritized in
@@ -69,15 +77,18 @@ robots solved."
    never attempted (Tier 3's explicit "if time allows" item).
 
 **What's next**: this is a genuine decision point, not a mechanical
-continuation - the quadcopter's physics-DR chase hit its pre-committed
-stopping rule with a real but incomplete result. Options: (a) pursue the
-joint-training-from-an-earlier-checkpoint idea as a new experiment, (b)
-treat the latency-robustness result alone as sufficient for now and move
-to a different open thread (Tiers 1-3 backfill, or the waypoint-drone
-precision follow-up), (c) something else Milav prioritizes. Not decided
-autonomously - flagged for explicit direction. `Milavs-Mac-mini.local` is
-available for any CPU-heavy parallel work (see [[rlsim_macmini_ssh]]
-memory) but doesn't have `gym_pybullet_drones` installed yet.
+continuation - the quadcopter's physics-DR chase has now tried six
+variants (4 warm-started + 1 from-scratch oracle, discounting the
+already-successful latency-only checkpoint) without a resolution, and
+the sub-thread has earned a pause. Options: (a) design and run the
+oracle-baseline-first experiment (open thread #1) as a genuinely new
+piece of work, (b) treat the latency-robustness result alone as
+sufficient for the Phase-2 claim and move to a different open thread
+(Tiers 1-3 backfill, or the waypoint-drone precision follow-up), (c)
+something else Milav prioritizes. Not decided autonomously - flagged for
+explicit direction. `Milavs-Mac-mini.local` is available for any
+CPU-heavy parallel work (see [[rlsim_macmini_ssh]] memory) but doesn't
+have `gym_pybullet_drones` installed yet.
 
 ## Long-term vision & mission (agreed with Milav, 2026-07-28)
 
@@ -3674,13 +3685,49 @@ convention used everywhere else.
 dimensions (checked directly: `PPO.load(...)` raised a clear "observation
 spaces do not match" error attempting to warm-start from the 104-dim
 belief-fix-alone checkpoint into the new 106-dim oracle observation
-space), so this trains from scratch. Less risky than it sounds: the
-original "learn everything at once" collapse mode was about learning
-swing-up/balance/physics-robustness/latency-compensation all
-simultaneously with NO shortcut available; here, oracle exposure makes
-the physics-adaptation half of the problem close to a direct lookup
-rather than something requiring inference, so a fresh-trained policy
-only has to learn to USE an already-given signal, not discover it -
-smoke-tested clean, launched at 1M steps (matching Stage 3's own first
-successful from-scratch-equivalent budget), narrow physics-DR range
-(already the more promising of the two tried). Result pending.
+space), so this trains from scratch. Expected this to be less risky than
+a bare from-scratch attempt, reasoning that oracle exposure makes the
+physics-adaptation half of the problem close to a direct lookup rather
+than something requiring inference - smoke-tested clean, launched at 1M
+steps (matching Stage 3's own first successful from-scratch-equivalent
+budget), narrow physics-DR range (already the more promising of the two
+tried).
+
+**Result: inconclusive, confounded by non-convergence - not a clean test
+of the hypothesis.** Crash rate 100% in BOTH conditions (OFF and ON),
+reward OFF=167.1/ON=140.1, both far below the ~470 "converged, near-
+ceiling hover" level every warm-started variant in this sub-thread
+reached (training curve confirms: still oscillating around 188-217 mean
+reward at the full 1M-step budget, never approaching convergence). This
+is the well-known "learn everything at once" collapse mode this project
+has hit repeatedly (pendulum's own bare from-scratch physics-DR attempt
+collapsed to upright_frac~0.00-0.05 the same way) - reasoning that oracle
+exposure would sidestep this collapse mode was wrong, or at least not
+sufficient at this budget. **This result cannot distinguish "physics-
+parameter inference isn't the missing ingredient" from "1M steps from
+scratch just isn't enough to converge on this combined problem, oracle
+info or not"** - the confound is real and the test as run doesn't
+resolve it either way.
+
+**To properly test the hypothesis** would need a new baseline: train the
+oracle-augmented observation space (2 extra dims, but held at the
+trivial constant (1.0, 1.0) since physics DR would be off) under latency
++ belief alone first - mirroring exactly how every other successful
+checkpoint in this whole arc was built (establish it works without the
+complication, THEN warm-start with the complication turned on) - then
+warm-start that with `--physics-dr --physics-dr-oracle` turned on,
+finally giving the oracle-vs-non-oracle comparison a fair, converged
+starting point on both sides. This is a genuinely new experimental
+design (a new training run to build a prerequisite checkpoint before the
+real test can even run), not a mechanical continuation of what's already
+in flight - flagged for direction rather than launched autonomously.
+
+**Where the quadcopter physics-DR combination sub-thread stands now**:
+still genuinely unresolved. Four warm-started attempts (wide/narrow x 2
+increments) plateaued at 21-30% crash rate; the oracle ablation meant to
+sharpen the diagnosis instead hit a different, confounding failure mode
+(non-convergence from scratch) before it could test anything. Pausing
+the autonomous chase here - the next well-motivated step (the oracle-
+baseline-first design above) is a new experiment to design and launch,
+not a quick check, and this sub-thread has now consumed substantial
+compute across many variants without a resolution either way.
