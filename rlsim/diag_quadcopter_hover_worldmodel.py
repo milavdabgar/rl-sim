@@ -8,17 +8,28 @@ never had, reopening whether the pendulum's latency-robustness recipe
 (world-model belief + physics DR + curriculum warm-start) transfers to a
 second, genuinely different embodiment.
 
-Deliberately scoped to JUST this stage's slice for now: world model +
-latency, physics DR still OFF (NO_OP, same as `diag_quadcopter_hover_
-latency.py` trained at) - mirrors the pendulum arc's own order
-(world-model belief validated on latency alone FIRST, physics DR added
-only afterward, since combining both from scratch is this project's
-already-known "learn everything at once" collapse mode). Physics DR for
-a PyBullet-backed env needs its own new mechanism (PyBullet's
-`changeDynamics`/URDF params, not `DomainRandomizationWrapper`'s
-MuJoCo-model access) - not built here, tracked as later follow-up work,
-contingent on this stage actually showing the dynamics are predictable
-at all.
+Originally scoped to JUST world model + latency first (physics DR OFF),
+mirroring the pendulum arc's own order (world-model belief validated on
+latency alone FIRST, physics DR added only afterward, since combining
+both from scratch is this project's already-known "learn everything at
+once" collapse mode). That validated: Stage 1+2 passed decisively, and
+Stage 3 (no physics DR) cut the latency gap by more than half at 1M
+steps, then closed it to statistical non-significance by 2M (reward
+Welch p=0.122, crash-rate Fisher p=0.497 - see RESEARCH-GOAL.md).
+
+**Physics DR (2026-08-02)**: now built (`rlsim/pybullet_physics_dr.py`,
+`PyBulletPhysicsDRWrapper` - mass via `pybullet.changeDynamics`, thrust/
+torque coefficient via direct attribute assignment, both re-randomized
+in `reset()` since `HoverAviary.reset()` reloads the URDF from nominal
+every episode; verified to actually perturb the simulated dynamics in
+the expected direction, not just that the API calls succeed - see that
+module's docstring). `--stage rl --physics-dr` turns it on for the
+TRAINING env only (eval stays NO_OP, same convention as every other
+eval/sweep in this project) and is meant to be combined with
+`--continue-from` pointed at the 2M belief-fix-alone checkpoint
+(`runs/ppo_hover_worldmodel_belief_1785679038/final_model.zip`) -
+mirroring exactly how the pendulum arc combined physics DR with its own
+belief fix (collapsed from scratch, worked warm-started).
 
 Key difference from the pendulum port: `HoverAviary` episodes are NOT
 fixed-length - `_computeTerminated`/`_computeTruncated` end an episode
@@ -103,7 +114,17 @@ from stable_baselines3.common.callbacks import EvalCallback  # noqa: E402
 from stable_baselines3.common.env_util import make_vec_env  # noqa: E402
 from stable_baselines3.common.vec_env import SubprocVecEnv  # noqa: E402
 
-from rlsim.diag_quadcopter_hover_latency import make_env  # noqa: E402
+from gym_pybullet_drones.envs.HoverAviary import HoverAviary  # noqa: E402
+from rlsim.diag_quadcopter_hover_latency import ACTION_LATENCY_RANGE, NO_OP_RANGE, make_env  # noqa: E402
+from rlsim.domain_randomization import DomainRandomizationWrapper  # noqa: E402
+from rlsim.pybullet_physics_dr import PyBulletPhysicsDRWrapper  # noqa: E402
+
+# Physics-DR ranges for the drone (rlsim/pybullet_physics_dr.py) - same
+# spirit as every other track's MASS_RANGE/GEAR_RANGE (~0.8-1.2x
+# mass, ~0.85-1.15x motor-strength), see that module's docstring for the
+# behavioral verification these ranges were checked against.
+MASS_RANGE = (0.8, 1.2)
+THRUST_COEFF_RANGE = (0.85, 1.15)
 
 BASE_OBS_DIM = 72   # HoverAviary's own observation_space.shape, flattened
 ACTION_DIM = 4      # its action_space.shape, flattened
@@ -447,25 +468,49 @@ def _load_world_model(worldmodel_path):
     return model, ckpt
 
 
-def make_worldmodel_env(worldmodel_path, seed=None, for_eval=False):
-    """Physics stays NO_OP always (no PyBullet physics-DR mechanism yet,
-    see module docstring) - only latency differs between train/eval,
-    same convention as diag_quadcopter_hover_latency.py.
+def _make_base_env(action_latency, physics_dr, seed=None):
+    """Same latency/obs-noise stack as diag_quadcopter_hover_latency.py's
+    make_env, with PyBulletPhysicsDRWrapper optionally spliced in between
+    the raw env and the latency wrapper - can't reuse make_env directly
+    since it doesn't expose that hook.
+    """
+    env = HoverAviary()
+    if physics_dr:
+        env = PyBulletPhysicsDRWrapper(env, mass_range=MASS_RANGE, thrust_coeff_range=THRUST_COEFF_RANGE, seed=seed)
+    return DomainRandomizationWrapper(
+        env,
+        mass_range=NO_OP_RANGE, damping_range=NO_OP_RANGE,
+        friction_range=NO_OP_RANGE, gear_range=NO_OP_RANGE,
+        obs_noise_std=0.0,
+        action_latency_range=ACTION_LATENCY_RANGE if action_latency else None,
+        seed=seed,
+    )
+
+
+def make_worldmodel_env(worldmodel_path, seed=None, for_eval=False, physics_dr=False):
+    """physics_dr only affects the TRAINING env (for_eval=False) - the
+    eval env stays at NO_OP physics regardless, same convention as the
+    pendulum's own make_worldmodel_env (measuring whether training under
+    randomized physics produces a policy that generalizes to the nominal
+    case, not evaluating under randomized physics itself).
     """
     def _make():
         model, ckpt = _load_world_model(worldmodel_path)
-        env = make_env(action_latency=not for_eval, seed=seed)()
+        use_dr = physics_dr and not for_eval
+        env = _make_base_env(action_latency=not for_eval, physics_dr=use_dr, seed=seed)
         return WorldModelBeliefWrapper(env, model, ckpt["hidden_size"], ckpt["obs_dim"], ckpt["action_dim"])
     return _make
 
 
-def train_rl(worldmodel_path, target_timesteps, n_envs, n_steps, smoke_test, continue_from=None):
-    run_name = f"ppo_hover_worldmodel_belief_{int(time.time())}"
-    print(f"=== Training quadcopter-hover world-model-belief RL -> {run_name} "
-          f"{'(continuing from ' + continue_from + ')' if continue_from else ''} ===", flush=True)
+def train_rl(worldmodel_path, target_timesteps, n_envs, n_steps, smoke_test, continue_from=None, physics_dr=False):
+    suffix = "_physicsdr" if physics_dr else ""
+    run_name = f"ppo_hover_worldmodel_belief{suffix}_{int(time.time())}"
+    print(f"=== Training quadcopter-hover world-model-belief RL{' + physics DR' if physics_dr else ''} "
+          f"-> {run_name} {'(continuing from ' + continue_from + ')' if continue_from else ''} ===", flush=True)
 
     train_env = make_vec_env(
-        make_worldmodel_env(worldmodel_path, seed=0, for_eval=False), n_envs=n_envs, vec_env_cls=SubprocVecEnv)
+        make_worldmodel_env(worldmodel_path, seed=0, for_eval=False, physics_dr=physics_dr),
+        n_envs=n_envs, vec_env_cls=SubprocVecEnv)
     eval_env = make_vec_env(make_worldmodel_env(worldmodel_path, seed=1000, for_eval=True), n_envs=1)
 
     if continue_from:
@@ -542,7 +587,7 @@ def run_stage_rl(args):
 
     run_name, model_path = train_rl(
         args.worldmodel_path, args.target_timesteps, args.n_envs, args.n_steps, args.smoke_test,
-        continue_from=args.continue_from)
+        continue_from=args.continue_from, physics_dr=args.physics_dr)
 
     n_eval_episodes = 2 if args.smoke_test else args.n_eval_episodes
     print(f"Evaluating latency-OFF vs latency-ON with belief wrapper ({n_eval_episodes} episodes each)...",
@@ -551,18 +596,23 @@ def run_stage_rl(args):
 
     record = {
         "run_name": run_name, "model_path": model_path, "worldmodel_path": args.worldmodel_path,
+        "physics_dr": args.physics_dr,
         "reward_off": r["off"]["reward_mean"], "reward_on": r["on"]["reward_mean"],
         "crash_rate_off": r["off"]["crash_rate"], "crash_rate_on": r["on"]["crash_rate"],
         "welch_t": r["welch_t"], "welch_p": r["welch_p"], "fisher_p": r["fisher_p"],
-        "baseline_reward_off": 444.0, "baseline_reward_on": 368.1,
-        "baseline_crash_rate_off": 0.10, "baseline_crash_rate_on": 0.36,
+        # Reference points: the raw latency-only baseline (no belief fix at all) and the
+        # belief-fix-alone 2M checkpoint (no physics DR) this run's --continue-from warm-starts from.
+        "baseline_raw_latency_reward_off": 444.0, "baseline_raw_latency_reward_on": 368.1,
+        "baseline_raw_latency_crash_off": 0.10, "baseline_raw_latency_crash_on": 0.36,
+        "baseline_belief_fix_2M_reward_off": 473.1, "baseline_belief_fix_2M_reward_on": 463.9,
+        "baseline_belief_fix_2M_crash_off": 0.0, "baseline_belief_fix_2M_crash_on": 0.02,
     }
-    print(f"  belief-fix reward OFF={record['reward_off']:.1f} ON={record['reward_on']:.1f}  "
-          f"Welch p={record['welch_p']:.2e}", flush=True)
-    print(f"  belief-fix crash rate OFF={record['crash_rate_off']:.2f} ON={record['crash_rate_on']:.2f}  "
-          f"Fisher p={record['fisher_p']:.2e}", flush=True)
-    print(f"  (raw latency-only baseline: reward OFF=444.0 ON=368.1, crash rate OFF=0.10 ON=0.36)",
-          flush=True)
+    print(f"  belief-fix{'+physicsDR' if args.physics_dr else ''} reward OFF={record['reward_off']:.1f} "
+          f"ON={record['reward_on']:.1f}  Welch p={record['welch_p']:.2e}", flush=True)
+    print(f"  belief-fix{'+physicsDR' if args.physics_dr else ''} crash rate OFF={record['crash_rate_off']:.2f} "
+          f"ON={record['crash_rate_on']:.2f}  Fisher p={record['fisher_p']:.2e}", flush=True)
+    print(f"  (raw latency-only baseline: reward OFF=444.0 ON=368.1, crash OFF=0.10 ON=0.36; "
+          f"belief-fix-alone 2M: reward OFF=473.1 ON=463.9, crash OFF=0.0 ON=0.02)", flush=True)
 
     import json
     with open(args.output, "w") as f:
@@ -582,6 +632,11 @@ def main():
     parser.add_argument("--n-epochs", type=int, default=30)
     # Stage 3 args
     parser.add_argument("--worldmodel-path", type=str, default=None)
+    parser.add_argument("--physics-dr", action="store_true",
+        help="Turn on mass/thrust-coefficient domain randomization "
+             "(rlsim/pybullet_physics_dr.py) alongside the existing "
+             "action latency, on the TRAINING env only (eval stays "
+             "NO_OP physics, same convention as the pendulum arc).")
     parser.add_argument("--target-timesteps", type=int, default=1_000_000)
     parser.add_argument("--n-envs", type=int, default=8)
     parser.add_argument("--n-steps", type=int, default=1024)

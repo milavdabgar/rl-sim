@@ -41,38 +41,31 @@ robots solved."
   gap by more than half at 1M steps, then a 1M->2M curriculum extension
   closed it to statistical non-significance (reward Welch p=0.122, crash-
   rate Fisher p=0.497 - see the dedicated section below for the full
-  numbers). Not extending the budget further - no clear question left
-  and this project's own regression pattern makes it not worth the risk
-  for no upside. Physics DR (open thread #1) is the next real piece of
-  work, now actively being built.
+  numbers). Not extending the latency-only budget further - no clear
+  question left. Physics DR mechanism now built and verified
+  (`rlsim/pybullet_physics_dr.py`) and a physics-DR + belief-fix run,
+  warm-started from the 2M checkpoint (2M->3M), is running now - see the
+  dedicated section below for its outcome.
 
 **Open threads:**
-1. **Actively being built now**: PyBullet-specific physics-DR mechanism
-   for the drone. `DomainRandomizationWrapper`'s physics-randomization
-   half is MuJoCo-only; needed before combining physics DR with the
-   belief fix (the pendulum arc's own history says that combination
-   collapses from scratch and needs a working warm-start checkpoint
-   first - which now exists, the 2M belief-fix policy above) and before
-   this result is a genuine sim-to-real candidate rather than
-   fixed-nominal-physics.
-2. Tiers 1-3 broad-curriculum backfill (Mountain Car, Acrobot, Hopper,
+1. Tiers 1-3 broad-curriculum backfill (Mountain Car, Acrobot, Hopper,
    Walker2d, Humanoid, Reacher, Pusher, Metaworld pick-place/door-open/
    button-press) - incomplete per the Roadmap below, deprioritized in
    favor of the action-latency thread since 2026-07-27ish.
-3. Waypoint-drone precision ceiling (~0.2-0.25m, see Tier 4 section) -
+2. Waypoint-drone precision ceiling (~0.2-0.25m, see Tier 4 section) -
    flagged as an unresolved follow-up, never revisited.
-4. HandManipulateBlock (sparse-reward in-hand manipulation) - flat
+3. HandManipulateBlock (sparse-reward in-hand manipulation) - flat
    failure, HER or a dense-reward variant flagged as the follow-up,
    never attempted (Tier 3's explicit "if time allows" item).
 
-**What's next**: build the PyBullet physics-DR mechanism (open thread
-#1), validate it in isolation first (does it actually perturb the
-dynamics - a sanity check before trusting anything trained against it),
-then combine it with the 2M belief-fix checkpoint via `--continue-from`
-warm-start, mirroring exactly how the pendulum arc combined physics DR
-with its own belief fix (which collapsed from scratch but worked
-warm-started). `Milavs-Mac-mini.local` is available for any CPU-heavy
-parallel work this needs (see [[rlsim_macmini_ssh]] memory) but doesn't
+**What's next**: check the 2M->3M physics-DR + belief-fix run when it
+finishes (`runs/quadcopter_hover_worldmodel_rl_physicsdr_3M.log` /
+`runs/quadcopter_hover_worldmodel_results_physicsdr_3M.json`) against
+both the raw latency-only baseline AND the belief-fix-alone 2M
+checkpoint - does adding physics DR hold up warm-started (the pendulum
+arc's own pattern), or need a further curriculum step itself.
+`Milavs-Mac-mini.local` is available for any CPU-heavy parallel work
+this needs (see [[rlsim_macmini_ssh]] memory) but doesn't
 have `gym_pybullet_drones` installed yet.
 
 ## Long-term vision & mission (agreed with Milav, 2026-07-28)
@@ -3424,3 +3417,56 @@ mechanism (the one item left before this is a genuine sim-to-real
 candidate), then combining it with this belief-fix checkpoint via
 warm-start, mirroring exactly how the pendulum arc combined physics DR
 with its own belief fix.
+
+### PyBullet physics-DR mechanism, built and verified (2026-08-02)
+
+`rlsim/pybullet_physics_dr.py`, `PyBulletPhysicsDRWrapper`. Two axes,
+matching the spirit of the MuJoCo wrapper's mass_range/gear_range
+without inventing friction/damping analogues that don't map cleanly onto
+rotor aerodynamics:
+- **Mass** (~0.8-1.2x): via `pybullet.changeDynamics(drone_id, -1,
+  mass=...)` - NOT `env.M` (a Python attribute cached at `__init__` only
+  to compute derived constants like HOVER_RPM/MAX_RPM once; mutating it
+  afterward would not touch the actual PyBullet rigid-body dynamics at
+  all in `Physics.PYB` mode, which is what `HoverAviary` uses).
+- **Thrust/torque coefficient** (~0.85-1.15x, one motor-strength knob -
+  KM scaled by the same factor as KF): via direct `env.KF`/`env.KM`
+  attribute assignment - unlike mass, `BaseAviary._physics` reads these
+  fresh from the Python attribute every step, so no PyBullet-engine call
+  is needed here.
+
+Both must be re-applied in `reset()`, not `__init__` - confirmed by
+reading `BaseAviary.reset()`'s source: it calls `p.resetSimulation()`
+and reloads the drone's URDF from scratch every episode, wiping any
+prior `changeDynamics` call and resetting `KF`/`KM` to true nominal.
+
+**Verified both axes actually perturb the simulated dynamics in the
+expected direction**, not just that the API calls succeed (this
+project's standing discipline) - at identical nominal-hover-RPM thrust,
+a 1.3x-mass drone consistently rises less over 20 steps than nominal
+(heavier needs more thrust for the same acceleration), and a
+0.8x-thrust-coefficient drone also rises less (weaker motors produce
+less thrust at the same RPM). Reproducible via the module's own
+`_self_test()` (`./scripts/run.sh python -m rlsim.pybullet_physics_dr`).
+
+Stacking order matters and was checked directly: `PyBulletPhysicsDRWrapper`
+must sit BETWEEN the raw env and `DomainRandomizationWrapper` (which
+handles latency/obs-noise) - `DomainRandomizationWrapper.reset()` calls
+its own `_randomize()` before `self.env.reset()` (correct for MuJoCo,
+where mutating the model then resetting state is the right order), but
+`PyBulletPhysicsDRWrapper.reset()` does the opposite (calls
+`self.env.reset()` FIRST, then randomizes) since the physics engine
+itself gets rebuilt from nominal on every reset - randomizing before
+that reset would just get overwritten. Both wrappers nest correctly as
+written; a 3-episode integration test confirmed independent per-episode
+resampling of both physics params and latency with the belief wrapper
+stacked on top.
+
+Wired into `diag_quadcopter_hover_worldmodel.py --stage rl --physics-dr`
+(training env only, eval stays NO_OP - same convention as every other
+eval/sweep in this project). Smoke-tested successfully resuming from the
+2M belief-fix checkpoint. Launched for real: 2M->3M, physics DR + belief
+fix + latency all on, warm-started from the belief-fix-alone 2M
+checkpoint - mirrors exactly how the pendulum arc combined physics DR
+with its own belief fix (collapsed trained from scratch, worked
+warm-started). Result pending.
