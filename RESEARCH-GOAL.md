@@ -34,24 +34,27 @@ robots solved."
   real gap on this embodiment at any literature-grounded magnitude
   tested, so the recipe's transfer was never actually stress-tested
   (precondition not established, not falsified).
-- Quadcopter (`HoverAviary`): IN PROGRESS, promising. Latency confirmed
-  to produce a real, robust effect (unlike SO-101). World-model belief
-  fix ported successfully - Stage 1+2 (dynamics predictability) passed
-  decisively, Stage 3 (RL with the belief wrapper) cut the latency gap
-  by more than half at the first budget (1M steps, no physics DR yet).
-  A 1M->2M curriculum extension is running now (matching the pendulum's
-  own curriculum pattern) - see the dedicated section below for the
-  full story and check `runs/quadcopter_hover_worldmodel_rl_2M.log` /
-  `runs/quadcopter_hover_worldmodel_results_2M.json` for its outcome.
+- Quadcopter (`HoverAviary`): IN PROGRESS, strong result so far. Latency
+  confirmed to produce a real, robust effect (unlike SO-101). World-model
+  belief fix ported successfully - Stage 1+2 (dynamics predictability)
+  passed decisively, Stage 3 (RL with the belief wrapper) cut the latency
+  gap by more than half at 1M steps, then a 1M->2M curriculum extension
+  closed it to statistical non-significance (reward Welch p=0.122, crash-
+  rate Fisher p=0.497 - see the dedicated section below for the full
+  numbers). Not extending the budget further - no clear question left
+  and this project's own regression pattern makes it not worth the risk
+  for no upside. Physics DR (open thread #1) is the next real piece of
+  work, now actively being built.
 
-**Open threads (not currently being worked, flagged so they aren't lost):**
-1. PyBullet-specific physics-DR mechanism for the drone - not built yet.
-   `DomainRandomizationWrapper`'s physics-randomization half is
-   MuJoCo-only; needed before combining physics DR with the belief fix
-   (the pendulum arc's own history says that combination collapses from
-   scratch and needs a working warm-start checkpoint first - exactly
-   what's being built up now) and before this result is a genuine
-   sim-to-real candidate rather than fixed-nominal-physics.
+**Open threads:**
+1. **Actively being built now**: PyBullet-specific physics-DR mechanism
+   for the drone. `DomainRandomizationWrapper`'s physics-randomization
+   half is MuJoCo-only; needed before combining physics DR with the
+   belief fix (the pendulum arc's own history says that combination
+   collapses from scratch and needs a working warm-start checkpoint
+   first - which now exists, the 2M belief-fix policy above) and before
+   this result is a genuine sim-to-real candidate rather than
+   fixed-nominal-physics.
 2. Tiers 1-3 broad-curriculum backfill (Mountain Car, Acrobot, Hopper,
    Walker2d, Humanoid, Reacher, Pusher, Metaworld pick-place/door-open/
    button-press) - incomplete per the Roadmap below, deprioritized in
@@ -62,15 +65,15 @@ robots solved."
    failure, HER or a dense-reward variant flagged as the follow-up,
    never attempted (Tier 3's explicit "if time allows" item).
 
-**What's next**, once the current 2M-step run reports back: if the gap
-keeps shrinking (or at least doesn't regress), the next rung is either
-another curriculum extension (4M, matching the pendulum's own pattern)
-or building the physics-DR mechanism (open thread #1) and warm-starting
-physics DR from this checkpoint, mirroring exactly how the pendulum arc
-combined the two. If it regresses (this project's own track record says
-continuations reliably help for 1-2 increments then regress), stop
-extending naively and treat whichever checkpoint was best as the
-reference, same as the pendulum did at its own plateau.
+**What's next**: build the PyBullet physics-DR mechanism (open thread
+#1), validate it in isolation first (does it actually perturb the
+dynamics - a sanity check before trusting anything trained against it),
+then combine it with the 2M belief-fix checkpoint via `--continue-from`
+warm-start, mirroring exactly how the pendulum arc combined physics DR
+with its own belief fix (which collapsed from scratch but worked
+warm-started). `Milavs-Mac-mini.local` is available for any CPU-heavy
+parallel work this needs (see [[rlsim_macmini_ssh]] memory) but doesn't
+have `gym_pybullet_drones` installed yet.
 
 ## Long-term vision & mission (agreed with Milav, 2026-07-28)
 
@@ -3391,5 +3394,33 @@ trusting the nominal-eval number, per this project's own repeated
 finding that continuations reliably pay off for 1-2 increments then
 regress. Physics DR (needs a new PyBullet-specific mechanism, not built
 yet) remains the piece that would make this a genuine sim-to-real
-candidate rather than a fixed-nominal-physics result. Not yet decided
-whether to pursue either - flagged as the concrete open options.
+candidate rather than a fixed-nominal-physics result.
+
+**1M->2M continuation result: the gap closed to statistical
+non-significance**, not just "shrunk further."
+
+| | reward OFF | reward ON | gap | Welch p | crash OFF | crash ON | Fisher p |
+|---|---|---|---|---|---|---|---|
+| 1M belief-fix | 472.6 | 438.4 | 34.2 | 2.8e-3 | 0% | 9% | 3.2e-3 |
+| 2M belief-fix | 473.1 | 463.9 | 9.2 | 0.122 | 0% | 2% | 0.497 |
+
+OFF performance is essentially flat/converged between 1M and 2M (472.6->
+473.1) while ON kept improving substantially (438.4->463.9) - unlike this
+project's usual continuation pattern (helps for 1-2 increments then
+regresses on the robustness angle), this is a clean, continued closure
+with OFF already stable, not a case of OFF also drifting that would
+signal overfitting. At n=100 with an effect size this small (9.2 reward
+points, 2pp crash rate), read as genuine convergence rather than another
+underpowering artifact (unlike the earlier n=30 pass, where the effect
+size itself was large and only the significance was in doubt - here the
+effect size itself has shrunk to near-parity).
+
+**Decision: not extending the latency-only budget further.** With the
+gap already closed and OFF performance flat, a further extension (4M)
+has no clear question left to answer and risks exactly the overfitting
+regression this project has seen before, for no obvious upside. Moving
+to the next real piece of work instead: building the PyBullet physics-DR
+mechanism (the one item left before this is a genuine sim-to-real
+candidate), then combining it with this belief-fix checkpoint via
+warm-start, mirroring exactly how the pendulum arc combined physics DR
+with its own belief fix.
