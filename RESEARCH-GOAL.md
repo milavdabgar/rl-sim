@@ -65,30 +65,33 @@ robots solved."
 1. The oracle-baseline-first design for the quadcopter physics-DR
    question (see above) - a genuinely new experimental design requiring
    a prerequisite training run, not a parameter tweak of what's been
-   tried six times already.
-2. Tiers 1-3 broad-curriculum backfill (Mountain Car, Acrobot, Hopper,
-   Walker2d, Humanoid, Reacher, Pusher, Metaworld pick-place/door-open/
-   button-press) - incomplete per the Roadmap below, deprioritized in
-   favor of the action-latency thread since 2026-07-27ish.
+   tried six times already. Deliberately NOT picked up next (see below).
+2. **Correction (2026-08-02)**: "Tiers 1-3 broad-curriculum backfill" was
+   listed here as an open thread, citing the Roadmap section below as
+   the source - checked it properly before picking it up (same drift
+   this file's own Tier 4 roadmap line already turned out to have) and
+   it's stale too. Mountain Car, Acrobot, Walker2d, Hopper,
+   HumanoidStandup, Reacher, Pusher, and all three Metaworld tasks
+   (`pick-place-v3`/`door-open-v3`/`button-press-v3`) are all DONE per
+   their own detailed sections in this file - the Roadmap bullet listing
+   them was just never reconciled after each landed. Not a real open
+   thread; removed.
 3. Waypoint-drone precision ceiling (~0.2-0.25m, see Tier 4 section) -
    flagged as an unresolved follow-up, never revisited.
 4. HandManipulateBlock (sparse-reward in-hand manipulation) - flat
-   failure, HER or a dense-reward variant flagged as the follow-up,
-   never attempted (Tier 3's explicit "if time allows" item).
+   failure (vanilla PPO, `runs/ppo_handblock_run1/`, exactly 0.0 success
+   rate the entire 2M-step run), HER flagged as the follow-up at the
+   time, never attempted until now - see the dedicated section below.
 
-**What's next**: this is a genuine decision point, not a mechanical
-continuation - the quadcopter's physics-DR chase has now tried six
-variants (4 warm-started + 1 from-scratch oracle, discounting the
-already-successful latency-only checkpoint) without a resolution, and
-the sub-thread has earned a pause. Options: (a) design and run the
-oracle-baseline-first experiment (open thread #1) as a genuinely new
-piece of work, (b) treat the latency-robustness result alone as
-sufficient for the Phase-2 claim and move to a different open thread
-(Tiers 1-3 backfill, or the waypoint-drone precision follow-up), (c)
-something else Milav prioritizes. Not decided autonomously - flagged for
-explicit direction. `Milavs-Mac-mini.local` is available for any
-CPU-heavy parallel work (see [[rlsim_macmini_ssh]] memory) but doesn't
-have `gym_pybullet_drones` installed yet.
+**Decision (2026-08-02)**: picked up HandManipulateBlock + HER rather
+than the oracle-baseline-first quadcopter experiment - a real, previously
+-identified, never-attempted gap, not another escalation on a question
+that's already consumed six variants without resolving. The
+quadcopter physics-DR question (open thread #1) stays paused, flagged
+for Milav's direction whenever he wants to pick it back up.
+`Milavs-Mac-mini.local` is available for any CPU-heavy parallel work
+(see [[rlsim_macmini_ssh]] memory) but doesn't have `gym_pybullet_drones`
+installed yet.
 
 ## Long-term vision & mission (agreed with Milav, 2026-07-28)
 
@@ -192,16 +195,20 @@ real-time control-loop harness are written once, generically
 (`rlsim/domain_randomization.py`, `rlsim/control_bridge.py`), and reused
 across every hardware-facing target rather than rebuilt per robot.
 
-- **Tier 1 — classic control**: Pendulum (done, Milestone 1). Mountain Car,
-  Acrobot — in progress.
-- **Tier 2 — locomotion, increasing DOF**: Hopper, Walker2d, standalone
-  HalfCheetah (plain PPO/SAC, not the MAML meta-learning wrapper used in
-  Milestone 3), Ant (done via Milestone 6's baseline run), Humanoid,
-  HumanoidStandup (the hard tier-2 item).
-- **Tier 3 — manipulation, increasing dexterity**: Reacher, Pusher, then
-  Metaworld beyond `reach-v3` (Milestone 4) — `pick-place-v3`,
-  `door-open-v3`, `button-press-v3` — then dexterous in-hand manipulation
-  if time allows.
+- **Tier 1 — classic control**: Pendulum (done, Milestone 1). Mountain Car
+  (done - vanilla PPO failed the exploration problem, `--use-sde` fixed it,
+  see Tier 1 section), Acrobot (done, see Tier 1 section).
+- **Tier 2 — locomotion, increasing DOF**: Hopper (done), Walker2d (done),
+  standalone HalfCheetah (plain PPO/SAC, not the MAML meta-learning
+  wrapper used in Milestone 3), Ant (done via Milestone 6's baseline run),
+  Humanoid, HumanoidStandup (done, the hard tier-2 item) - see Tier 2
+  section for all of these.
+- **Tier 3 — manipulation, increasing dexterity**: Reacher (done), Pusher
+  (done), Metaworld beyond `reach-v3` (Milestone 4) — `pick-place-v3`,
+  `door-open-v3`, `button-press-v3` (all done) — see Tier 3 section.
+  Dexterous in-hand manipulation (`HandManipulateBlock-v1`) is the one
+  genuinely open item: vanilla PPO flat failure, HER attempt in progress
+  (2026-08-02) - see the dedicated section below.
 - **Tier 4 — flight**: quadcopter attitude/hover control, a genuinely
   different control paradigm (continuous thrust/torque, unstable dynamics).
   Hover and waypoint-tracking both DONE (2026-07-25/26, see Tier 4 section
@@ -941,6 +948,46 @@ Humanoid's dynamics.
   tier, exactly as flagged going in; follow-up (HER, or switching to one
   of this same package's dense-reward variants) is future work, not
   attempted here given this tier's explicit "if time allows" priority.
+
+### Dexterous manipulation follow-up: HER (2026-08-02)
+
+Picked up the flagged follow-up rather than a 7th variant of the
+quadcopter physics-DR question (see the action-latency section above) -
+a real, previously-identified, never-attempted gap rather than another
+escalation on an already-expensive question. Added `--use-her` to
+`rlsim/train_gym_env.py` (SB3's `HerReplayBuffer`, `n_sampled_goal=4`,
+`goal_selection_strategy="future"` - the standard configuration).
+
+**Two real bugs found and fixed before trusting any result** (this
+project's standing discipline for new trainer code, same pattern as the
+SO-101 pick-place bugs):
+1. `train_gym_env.py` had no `--continue-from` support at all, unlike
+   every other trainer in this project - added it (same pattern:
+   `algo_cls.load()`, remaining-steps computation, `reset_num_timesteps=
+   False`).
+2. Combining that with `--use-her` crashed immediately on resuming:
+   `RuntimeError: Unable to sample before the end of the first episode`.
+   Root-caused, not just special-cased away: SB3 doesn't save/restore
+   replay buffer contents on `.load()`, so a resumed off-policy run
+   starts with an EMPTY buffer, but `learning_starts` is compared against
+   the model's *absolute*, persisted `num_timesteps` - already past that
+   threshold on resume - so training tries to sample on literally the
+   first step of the continuation, before any episode has been
+   re-collected. Plain SAC would silently degrade on this (sampling
+   whatever's in the buffer, even if sparse); `HerReplayBuffer` correctly
+   hard-errors instead, since it specifically requires >=1 complete
+   episode to sample at all. Fixed generally, not just for HER: on
+   resume, `model.learning_starts` is bumped to `model.num_timesteps +
+   args.learning_starts`, re-establishing a real warmup window relative
+   to the resumption point rather than the checkpoint's original step
+   count. Verified directly: crashed before the fix, resumed cleanly
+   after it, at multiple `learning_starts` values.
+
+Smoke-tested end to end (fresh start, continuation, and the crash
+reproduced-then-fixed) before any real run. Launched
+`HandManipulateBlock-v1`, SAC + HER, `MultiInputPolicy`, matching the
+original failed run's 2M-step budget for a direct comparison. Result
+pending.
 
 ### Tier 4: flight
 
