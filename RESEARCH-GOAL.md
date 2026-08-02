@@ -34,45 +34,50 @@ robots solved."
   real gap on this embodiment at any literature-grounded magnitude
   tested, so the recipe's transfer was never actually stress-tested
   (precondition not established, not falsified).
-- Quadcopter (`HoverAviary`): IN PROGRESS. Latency confirmed to produce a
-  real, robust effect (unlike SO-101). World-model belief fix closed the
-  latency gap to statistical non-significance by 2M steps (reward Welch
-  p=0.122, crash-rate Fisher p=0.497). Physics DR mechanism built and
-  verified (`rlsim/pybullet_physics_dr.py`); combining it with the belief
-  fix via warm-start has been harder than expected - wide ranges (0.8-
-  1.2x mass/0.85-1.15x thrust) regressed for two increments running
-  (crash rate ON 2%->26%->30%, NOT the pendulum's "collapses then
-  recovers" pattern); narrow ranges (0.9-1.1x/0.95-1.05x) helped but
-  didn't close the gap (crash rate 21%, still ~10x the 2% reference).
-  Pre-committed to one more check (narrow-range 3M->4M, symmetric with
-  the wide-range test) before drawing a final conclusion on this specific
-  approach - see the dedicated section below for the outcome.
+- Quadcopter (`HoverAviary`): SPLIT RESULT, physics-DR chase paused
+  (2026-08-02) - see the dedicated section below for full numbers.
+  **Latency-robustness half: clean success.** World-model belief fix
+  closed the latency gap to statistical non-significance by 2M steps
+  (reward Welch p=0.122, crash-rate Fisher p=0.497) - this alone is the
+  Phase-2 cross-embodiment-transfer result SO-101 couldn't produce, and
+  stands regardless of what follows. **Physics-DR combination half:
+  unresolved, not negative.** Four warm-started attempts (wide/narrow
+  ranges x two budget increments each) all left crash rate under latency
+  at ~21-30%, never closer than ~10x the no-DR reference (2%) - a real,
+  checked result for THIS specific approach (layering physics DR via
+  `--continue-from` onto an already-fully-converged, zero-physics-
+  variation policy), pre-committed stopping rule now reached. The
+  untried, genuinely different lever: train physics DR + belief fix
+  jointly from an earlier, less-specialized checkpoint (closer to how
+  the pendulum's own successful combination was actually structured)
+  rather than layering DR onto a policy already narrowly tuned to fixed
+  physics. Not started - a real design decision, not a quick variant,
+  flagged for Milav rather than launched autonomously.
 
 **Open threads:**
-1. Tiers 1-3 broad-curriculum backfill (Mountain Car, Acrobot, Hopper,
+1. Whether to pursue the joint-training-from-an-earlier-checkpoint idea
+   for the quadcopter physics-DR combination (see above) - a genuinely
+   new experimental design, not a parameter tweak of what's been tried.
+2. Tiers 1-3 broad-curriculum backfill (Mountain Car, Acrobot, Hopper,
    Walker2d, Humanoid, Reacher, Pusher, Metaworld pick-place/door-open/
    button-press) - incomplete per the Roadmap below, deprioritized in
    favor of the action-latency thread since 2026-07-27ish.
-2. Waypoint-drone precision ceiling (~0.2-0.25m, see Tier 4 section) -
+3. Waypoint-drone precision ceiling (~0.2-0.25m, see Tier 4 section) -
    flagged as an unresolved follow-up, never revisited.
-3. HandManipulateBlock (sparse-reward in-hand manipulation) - flat
+4. HandManipulateBlock (sparse-reward in-hand manipulation) - flat
    failure, HER or a dense-reward variant flagged as the follow-up,
    never attempted (Tier 3's explicit "if time allows" item).
 
-**What's next**: check the narrow-range 3M->4M extension
-(`runs/quadcopter_hover_worldmodel_rl_physicsdr_narrow_4M.log` /
-`runs/quadcopter_hover_worldmodel_results_physicsdr_narrow_4M.json`).
-This is the last pre-committed check for the "warm-start physics DR onto
-an already-converged latency-belief policy" approach - if it improves,
-that approach works and just needed the right range + normal curriculum
-time; if it doesn't, the honest conclusion is that this specific
-combination approach doesn't work well for hover precision, and the
-different idea worth trying next (not started) is training physics DR +
-belief fix jointly from an earlier, less-specialized checkpoint rather
-than layering DR onto a fully-converged single-mechanism policy.
-`Milavs-Mac-mini.local` is available for any CPU-heavy parallel work
-this needs (see [[rlsim_macmini_ssh]] memory) but doesn't have
-`gym_pybullet_drones` installed yet.
+**What's next**: this is a genuine decision point, not a mechanical
+continuation - the quadcopter's physics-DR chase hit its pre-committed
+stopping rule with a real but incomplete result. Options: (a) pursue the
+joint-training-from-an-earlier-checkpoint idea as a new experiment, (b)
+treat the latency-robustness result alone as sufficient for now and move
+to a different open thread (Tiers 1-3 backfill, or the waypoint-drone
+precision follow-up), (c) something else Milav prioritizes. Not decided
+autonomously - flagged for explicit direction. `Milavs-Mac-mini.local` is
+available for any CPU-heavy parallel work (see [[rlsim_macmini_ssh]]
+memory) but doesn't have `gym_pybullet_drones` installed yet.
 
 ## Long-term vision & mission (agreed with Milav, 2026-07-28)
 
@@ -3569,3 +3574,61 @@ different idea to try (not started here) would be training physics DR
 than layering DR onto a policy already highly tuned to zero physics
 variation. Not testing further variants beyond this one already-committed
 check.
+
+**Narrow-range 3M->4M result: plateaued, not improving - the pre-
+committed check is decisive.**
+
+| | reward OFF | reward ON | gap | Welch p | crash OFF | crash ON | Fisher p |
+|---|---|---|---|---|---|---|---|
+| raw latency-only | 444.0 | 368.1 | 75.9 | - | 10% | 36% | - |
+| belief-fix 2M (no DR) | 473.1 | 463.9 | 9.2 | 0.122 | 0% | 2% | 0.497 |
+| +physicsDR wide 3M | 470.3 | 380.2 | 90.1 | 8.6e-08 | 0% | 26% | 4.6e-09 |
+| +physicsDR wide 4M | 470.7 | 361.7 | 109.0 | 5.9e-09 | 0% | 30% | 1.4e-10 |
+| +physicsDR narrow 3M | 472.0 | 394.4 | 77.6 | 1.2e-06 | 0% | 21% | 3.0e-07 |
+| +physicsDR narrow 4M | 471.6 | 387.1 | 84.5 | 3.8e-07 | 0% | 24% | 2.5e-08 |
+
+Narrow-range crash rate held roughly flat across the second increment
+(21%->24%, arguably a slight uptick, not an improvement) - unlike
+wide-range's continued worsening, this is a genuine plateau rather than
+an accelerating collapse, but it's a plateau well short of the 2%
+reference, not a convergence toward it. Per the pre-committed rule, this
+is the answer: extending training budget further at this range isn't
+going to close the gap on its own.
+
+### Honest conclusion on the physics-DR combination sub-thread (2026-08-02)
+
+**Split result.** The core cross-embodiment-transfer claim - does the
+pendulum's *latency*-robustness mechanism (world-model belief fix)
+transfer to a second, genuinely different embodiment - is a clean,
+unambiguous YES: closed the quadcopter's latency gap to statistical
+non-significance (reward p=0.122, crash-rate p=0.497) at 2M steps, no
+physics DR needed for that part at all. This alone is the Phase-2
+thesis-relevant result the SO-101 test couldn't produce, and stands on
+its own regardless of what follows.
+
+**Combining that belief fix with physics DR (the second half of the
+pendulum's full recipe) has NOT been resolved positively here**, despite
+four separate warm-started attempts (wide/narrow ranges x two increments
+each) - crash rate under latency never got closer than ~10x the
+no-DR reference, and more training made wide ranges worse, not better.
+This is a real, checked negative result for the specific approach tried
+(layering physics DR via `--continue-from` warm-start onto an
+already-fully-converged, zero-physics-variation latency belief policy) -
+not a claim that physics DR can never combine with this mechanism on
+this embodiment, since a different approach was never tried: training
+physics DR + belief fix jointly from an earlier, less-specialized
+checkpoint (or from scratch alongside the belief fix, the way the
+pendulum's OWN successful combination was actually structured, rather
+than added after the fact to an already-narrow policy). That's a
+meaningfully different next experiment, not a variant of what's already
+been tried four times - flagged as the open next step, not attempted
+here.
+
+**Where this leaves the standing objective**: the quadcopter proves the
+latency-robustness mechanism transfers across embodiments. Whether the
+FULL recipe (latency belief + physics DR + curriculum) transfers is
+still open - genuinely unresolved, not negative, since the untried joint-
+training approach is a real, different lever, not just "try again."
+Stopping the physics-DR chase here per the pre-committed rule; this is a
+natural point to report back rather than open-endedly designing new
+experiments.
