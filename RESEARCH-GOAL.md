@@ -38,17 +38,15 @@ robots solved."
   real, robust effect (unlike SO-101). World-model belief fix closed the
   latency gap to statistical non-significance by 2M steps (reward Welch
   p=0.122, crash-rate Fisher p=0.497). Physics DR mechanism built and
-  verified (`rlsim/pybullet_physics_dr.py`); the first two warm-started
-  combination extensions (2M->3M->4M) both regressed further, not
-  recovered (crash rate ON: 2%->26%->30%, gap widening both times) - NOT
-  the pendulum's "collapses then recovers with more budget" pattern, two
-  increments trending the same bad direction. Working hypothesis: the
-  physics-DR ranges (0.8-1.2x mass, 0.85-1.15x thrust) are too aggressive
-  for hover precision specifically (which directly depends on knowing
-  mass/thrust accurately, unlike the pendulum's more tolerant balance
-  task). Testing narrower ranges (0.9-1.1x / 0.95-1.05x) now, restarted
-  from the last known-good 2M checkpoint rather than continuing the
-  degraded trajectory - see the dedicated section below for the outcome.
+  verified (`rlsim/pybullet_physics_dr.py`); combining it with the belief
+  fix via warm-start has been harder than expected - wide ranges (0.8-
+  1.2x mass/0.85-1.15x thrust) regressed for two increments running
+  (crash rate ON 2%->26%->30%, NOT the pendulum's "collapses then
+  recovers" pattern); narrow ranges (0.9-1.1x/0.95-1.05x) helped but
+  didn't close the gap (crash rate 21%, still ~10x the 2% reference).
+  Pre-committed to one more check (narrow-range 3M->4M, symmetric with
+  the wide-range test) before drawing a final conclusion on this specific
+  approach - see the dedicated section below for the outcome.
 
 **Open threads:**
 1. Tiers 1-3 broad-curriculum backfill (Mountain Car, Acrobot, Hopper,
@@ -61,20 +59,20 @@ robots solved."
    failure, HER or a dense-reward variant flagged as the follow-up,
    never attempted (Tier 3's explicit "if time allows" item).
 
-**What's next**: check the narrow-range physics-DR run
-(`runs/quadcopter_hover_worldmodel_rl_physicsdr_narrow_3M.log` /
-`runs/quadcopter_hover_worldmodel_results_physicsdr_narrow_3M.json`)
-against the belief-fix-alone 2M checkpoint and the wide-range 3M/4M
-results - if narrower ranges combine successfully, that confirms the
-mechanism works but the original ranges were too aggressive (a real,
-useful finding); if narrow ranges ALSO regress, that's stronger evidence
-this specific combination (physics DR layered onto an already-converged
-latency-belief policy via warm-start) doesn't work well for hover
-precision at all, which would itself be a genuine, informative negative
-result worth writing up as such rather than continuing to chase it
-indefinitely. `Milavs-Mac-mini.local` is available for any CPU-heavy
-parallel work this needs (see [[rlsim_macmini_ssh]] memory) but doesn't
-have `gym_pybullet_drones` installed yet.
+**What's next**: check the narrow-range 3M->4M extension
+(`runs/quadcopter_hover_worldmodel_rl_physicsdr_narrow_4M.log` /
+`runs/quadcopter_hover_worldmodel_results_physicsdr_narrow_4M.json`).
+This is the last pre-committed check for the "warm-start physics DR onto
+an already-converged latency-belief policy" approach - if it improves,
+that approach works and just needed the right range + normal curriculum
+time; if it doesn't, the honest conclusion is that this specific
+combination approach doesn't work well for hover precision, and the
+different idea worth trying next (not started) is training physics DR +
+belief fix jointly from an earlier, less-specialized checkpoint rather
+than layering DR onto a fully-converged single-mechanism policy.
+`Milavs-Mac-mini.local` is available for any CPU-heavy parallel work
+this needs (see [[rlsim_macmini_ssh]] memory) but doesn't have
+`gym_pybullet_drones` installed yet.
 
 ## Long-term vision & mission (agreed with Milav, 2026-07-28)
 
@@ -3538,5 +3536,36 @@ combining with it.
 thrust coefficient 0.95-1.05x - half the deviation from nominal on both
 axes), restarting from the last known-good checkpoint (the 2M belief-fix-
 alone policy, not the now-degraded 4M physics-DR checkpoint) rather than
-continuing a trajectory that's already trending the wrong way. Result
-pending.
+continuing a trajectory that's already trending the wrong way.
+
+**Narrow-range 3M result: helps, but doesn't close the gap.**
+
+| | reward OFF | reward ON | gap | Welch p | crash OFF | crash ON | Fisher p |
+|---|---|---|---|---|---|---|---|
+| belief-fix 2M (no DR) | 473.1 | 463.9 | 9.2 | 0.122 | 0% | 2% | 0.497 |
+| +physicsDR wide 3M | 470.3 | 380.2 | 90.1 | 8.6e-08 | 0% | 26% | 4.6e-09 |
+| +physicsDR wide 4M | 470.7 | 361.7 | 109.0 | 5.9e-09 | 0% | 30% | 1.4e-10 |
+| +physicsDR narrow 3M | 472.0 | 394.4 | 77.6 | 1.2e-06 | 0% | 21% | 3.0e-07 |
+
+Crash rate improved from wide-range's 26-30% to 21% - a real, direction-
+consistent improvement from halving the perturbation magnitude - but
+still roughly 10x the belief-fix-alone baseline's 2%, and still highly
+significant on both metrics. Narrower ranges are part of the answer, not
+the whole answer.
+
+**Pre-committing to a stopping rule before running anything else**
+(same discipline as the SO-101 cross-embodiment test's 2-iteration cap):
+one more check, symmetric with what wide-range got (two increments,
+3M->4M) - extend the narrow-range run to 4M. If it improves further
+(unlike wide-range, which got worse at 4M), that's evidence narrow-range
+genuinely works and just needs normal curriculum time. If it also
+regresses or plateaus well above the 2% reference, that's the honest
+answer: this specific approach (physics DR layered via warm-start onto
+an already-fully-converged latency-only belief policy) doesn't cleanly
+combine for quadcopter hover precision the way it did for the pendulum's
+balance task, a real embodiment-specific finding - and the next
+different idea to try (not started here) would be training physics DR
++ belief fix jointly from an earlier, less-specialized checkpoint rather
+than layering DR onto a policy already highly tuned to zero physics
+variation. Not testing further variants beyond this one already-committed
+check.
