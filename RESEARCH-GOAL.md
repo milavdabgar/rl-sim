@@ -78,20 +78,30 @@ robots solved."
    thread; removed.
 3. Waypoint-drone precision ceiling (~0.2-0.25m, see Tier 4 section) -
    flagged as an unresolved follow-up, never revisited.
-4. HandManipulateBlock (sparse-reward in-hand manipulation) - flat
-   failure (vanilla PPO, `runs/ppo_handblock_run1/`, exactly 0.0 success
-   rate the entire 2M-step run), HER flagged as the follow-up at the
-   time, never attempted until now - see the dedicated section below.
+4. **HandManipulateBlock, now CLOSED with a genuine negative result
+   (2026-08-02)**: picked up the flagged HER follow-up (see the
+   dedicated section below) - SAC + HER, same 2M-step budget as the
+   original failed PPO run, for a direct comparison. Checked the raw
+   eval data, not just the log: 0 successes across all 4000 evaluation
+   episodes (400 eval points x 10 episodes) for the ENTIRE run,
+   `ep_lengths` never dropped below the 100-step cap (no early-success
+   termination ever). Exactly matches vanilla PPO's 0.0 success rate.
+   HER is the standard, well-motivated fix for this exact failure mode,
+   so trying it was the right call - that it also failed at this budget
+   is itself a real, informative result, not a wasted attempt. Follow-up
+   options (much larger budget - published HER benchmarks on comparable
+   tasks often use tens of millions of steps across many parallel
+   workers; a dense-reward env variant; a different HER configuration)
+   are flagged as future work, not attempted - per the overnight
+   charter's stopping rule, a flatline gets reported honestly rather
+   than triggering an immediate pivot to a new variant unprompted.
 
-**Decision (2026-08-02)**: picked up HandManipulateBlock + HER rather
-than the oracle-baseline-first quadcopter experiment - a real, previously
--identified, never-attempted gap, not another escalation on a question
-that's already consumed six variants without resolving. The
-quadcopter physics-DR question (open thread #1) stays paused, flagged
-for Milav's direction whenever he wants to pick it back up.
-`Milavs-Mac-mini.local` is available for any CPU-heavy parallel work
-(see [[rlsim_macmini_ssh]] memory) but doesn't have `gym_pybullet_drones`
-installed yet.
+**Where things stand now**: two threads closed this session with real
+results (quadcopter latency-robustness = success, HandManipulateBlock +
+HER = genuine negative), one thread paused pending a design decision
+(quadcopter physics-DR combination, open thread #1). `Milavs-Mac-mini.local`
+is available for any CPU-heavy parallel work (see [[rlsim_macmini_ssh]]
+memory) but doesn't have `gym_pybullet_drones` installed yet.
 
 ## Long-term vision & mission (agreed with Milav, 2026-07-28)
 
@@ -986,8 +996,41 @@ SO-101 pick-place bugs):
 Smoke-tested end to end (fresh start, continuation, and the crash
 reproduced-then-fixed) before any real run. Launched
 `HandManipulateBlock-v1`, SAC + HER, `MultiInputPolicy`, matching the
-original failed run's 2M-step budget for a direct comparison. Result
-pending.
+original failed run's 2M-step budget for a direct comparison.
+
+**Result: HER did not fix it either - a clean, definitive negative
+result.** Checked the raw eval data, not just the log's tail (this
+project's standing discipline) - `runs/sac_handblock_her_run1/eval/
+evaluations.npz` has 400 eval points x 10 episodes = 4000 evaluation
+episodes across the full 2M-step run, and the `successes` array is
+**zero everywhere** (`.any() == False`). `ep_lengths` never dropped
+below the 100-step cap either (no episode ever early-terminated via
+success). Reward showed trace-level variation (max -69 vs. the -100
+floor in a handful of episodes, vs. vanilla PPO's exactly-flat -100
+result) but the actual success indicator - the ground truth, not a
+reward proxy - never fired once, across 20,000 training episodes and
+4,000 held-out eval episodes. This exactly matches the original vanilla-
+PPO run's 0.0 success rate for its entire 2M-step budget.
+
+**Honest bottom line**: HER is the standard, textbook fix for exactly
+this failure mode (sparse -1-per-step reward, no dense shaping, a
+high-DOF goal-conditioned task) - trying it was the right, well-
+motivated next step, not a wasted one. That it also failed at this
+budget is itself a real, informative result: either this specific task
+(20-DOF in-hand block reorientation) needs a budget well beyond 2M steps
+even with HER (published HER benchmarks on comparable tasks often use
+tens of millions of steps across many parallel workers - this ran
+single-env, ~64fps, so 2M steps took ~8.6 hours), or something about the
+`n_sampled_goal=4`/`goal_selection_strategy="future"` configuration
+isn't well-matched to this specific env's goal structure. Not chasing
+either explanation further right now - per the overnight operating
+charter's stopping rule, a flatline-either-way result gets reported
+honestly rather than triggering an immediate pivot to a different
+variant (dense-reward env swap, hyperparameter search) without checking
+in first. Both the original PPO and this HER attempt are now on record
+as genuine, checked negative results for this task at a 2M-step budget -
+the follow-up (larger budget, dense-reward variant, or a different HER
+configuration) is future work, flagged rather than attempted here.
 
 ### Tier 4: flight
 
