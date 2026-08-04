@@ -12,7 +12,7 @@ This file only records results I've independently checked against the raw
 logged data (tensorboard event files / eval `.npz`), not just a script's
 final printed line. Dates below use IST (system clock).
 
-## Current status snapshot (maintained in place - last updated 2026-08-02)
+## Current status snapshot (maintained in place - last updated 2026-08-04)
 
 Everything below this section is a chronological log; this section is
 the exception - kept current rather than dated, so a quick read here is
@@ -25,7 +25,11 @@ section's Tier 4 entry for that correction).
 the pendulum's action-latency-robustness recipe (world-model belief +
 physics DR + curriculum warm-start) transfers to a second, genuinely
 different embodiment - the actual thesis/patent-relevant claim, not "N
-robots solved."
+robots solved." **Consolidated across all three embodiments tested
+(pendulum/SO-101/quadcopter) in one place: see the "Phase 2
+cross-embodiment-transfer: consolidated conclusion (2026-08-04)" section
+near the end of this file** - the per-embodiment detail below is kept as
+the historical record, not duplicated here.
 
 **Where the cross-embodiment-transfer thread stands:**
 - Pendulum (source recipe): DONE, closed 2026-07-30. Reference checkpoint
@@ -3821,3 +3825,69 @@ the autonomous chase here - the next well-motivated step (the oracle-
 baseline-first design above) is a new experiment to design and launch,
 not a quick check, and this sub-thread has now consumed substantial
 compute across many variants without a resolution either way.
+
+## Phase 2 cross-embodiment-transfer: consolidated conclusion (2026-08-04)
+
+The standing objective (see Long-term vision above) was to prove the
+pendulum's action-latency-robustness recipe - world-model belief state +
+physics domain randomization + curriculum warm-start, built on
+`RotaryPendulum` - transfers to a second, genuinely different
+embodiment, as the actual thesis/patent-relevant claim rather than "N
+robots solved." Two embodiments were tested against it. Pulling the
+three results together in one place, since each currently lives in its
+own multi-hundred-line section:
+
+**1. Pendulum (source, `RotaryPendulum`) - DONE, 2026-07-30.** The full
+recipe works: `worldmodel_fix` alone got latency-ON performance from a
+near-zero floor to 0.22-0.51 at 4M steps; combining physics DR in from
+scratch collapsed (the "learn everything at once" failure mode this
+project hit again later on the quadcopter's oracle ablation); warm-
+starting physics DR from the 4M `worldmodel_fix` checkpoint instead and
+continuing on a curriculum fixed it, peaking at the 8M checkpoint
+(latency-OFF mean 0.818 / latency-ON mean 0.663 / latency-ON worst-
+corner 0.592), with a real regression by 10M. Reference artifact:
+`runs/sac_rotarypendulum_noiseonly_latency_only_worldmodel_fix_physicsdr_1785391298/final_model.zip`.
+This is the recipe being tested for transfer below.
+
+**2. SO-101 (`reach` / `pick-place`) - CLOSED, genuine negative,
+2026-07-31.** Action latency at 0-2 control steps (0-20ms @ 100Hz)
+produced no measurable effect on either task design, at either of two
+difficulty levels, across two pre-committed iterations (loose, then a
+`Tight` variant explicitly redesigned to remove recovery slack - still
+null, sign reversed). The recipe's transfer was never actually stress-
+tested here, because its precondition - a real, reproducible latency-
+induced gap for the recipe to close - was never established. This
+scopes the pendulum's finding (fast, unstable balance dynamics vs.
+SO-101's quasi-static manipulation at this control rate) rather than
+contradicting it.
+
+**3. Quadcopter (`HoverAviary`) - SPLIT RESULT, 2026-08-02.** Unlike
+SO-101, latency's precondition holds here and holds robustly: at n=100,
+reward OFF=444.0±64.2 vs. ON=368.1±128.3 (Welch p=4.97e-7), crash rate
+OFF=10% vs. ON=36% (Fisher p=1.81e-5). Porting just the *latency-belief*
+half of the pendulum's recipe (world-model belief state, no physics DR)
+closed that gap to statistical non-significance by 2M steps (reward
+Welch p=0.122, crash-rate Fisher p=0.497) - a clean, unambiguous
+positive transfer result, and the one SO-101 could not produce because
+its precondition never held. The *physics-DR* half of the full recipe
+does not yet transfer: four warm-started attempts plateaued at 21-30%
+crash rate under latency (~10x the no-DR reference), and a follow-up
+oracle-physics-exposure ablation meant to isolate the missing ingredient
+instead hit a from-scratch non-convergence confound before it could test
+anything. Unresolved, not negative - the well-motivated next step (an
+oracle-baseline-trained-under-latency-first design) is flagged, not
+attempted, per the standing "don't invent new experiment designs
+without a nod" discipline (see `OVERNIGHT-GOAL.md`'s hard stops for the
+most recent instance of this rule).
+
+**Consolidated answer to the standing objective**: the pendulum's
+*latency-robustness* mechanism (world-model belief state closing a real
+latency-induced gap) transfers to a second, structurally different
+embodiment - confirmed on the quadcopter, where SO-101 couldn't even
+pose the question. The *full* recipe, including physics DR, is
+confirmed on its embodiment of origin but not yet shown to transfer;
+that half of the claim stays open pending a new experimental design,
+not a re-run of what's already been tried six times. This is treated as
+the Phase-2 thesis result as it stands today - a genuine partial
+transfer, honestly scoped, not a full "recipe transfers everywhere"
+claim and not a null result either.
