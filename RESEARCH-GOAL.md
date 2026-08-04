@@ -12,7 +12,7 @@ This file only records results I've independently checked against the raw
 logged data (tensorboard event files / eval `.npz`), not just a script's
 final printed line. Dates below use IST (system clock).
 
-## Current status snapshot (maintained in place - last updated 2026-08-04)
+## Current status snapshot (maintained in place - last updated 2026-08-05)
 
 Everything below this section is a chronological log; this section is
 the exception - kept current rather than dated, so a quick read here is
@@ -77,6 +77,17 @@ the historical record, not duplicated here.
    further, not resolve it. Third distinct failure mode on this
    sub-thread now (plateau; from-scratch non-convergence; this
    continuation regression). Paused again, flagged for direction.
+   **Update (2026-08-05)**: checked whether that regression was single-
+   seed noise (Milav's direction: "plan overnight experiments for this")
+   - it wasn't. All 3 seeds (0/1/2) regressed on the 1M->2M continuation,
+   three different failure signatures, same bottom line - see "Seed-
+   reproducibility check on the oracle-baseline continuation regression
+   (2026-08-05)" near the end of this file. Closes the oracle-observation
+   ablation as a viable tool for this question on this embodiment; the
+   underlying physics-DR-combination question stays open, now four
+   angles tried without resolution. Stopped per the pre-committed cap
+   (seeds 0/1/2, no more) - a different mechanism, not another oracle
+   variant, is the next well-motivated move if picked up again.
 2. **Correction (2026-08-02)**: "Tiers 1-3 broad-curriculum backfill" was
    listed here as an open thread, citing the Roadmap section below as
    the source - checked it properly before picking it up (same drift
@@ -3958,3 +3969,74 @@ now an oracle-baseline continuation regression) rather than a
 resolution in either direction. Pausing here again, consistent with the
 same discipline applied throughout this sub-thread - flagging for
 Milav's direction rather than trying a fourth angle autonomously.
+
+### Seed-reproducibility check on the oracle-baseline continuation regression (2026-08-05) - CLOSED, real and reproducible, not noise
+
+Milav's direction ("plan overnight experiments for this," 2026-08-04):
+apply this project's own established seed-reproducibility methodology
+(same one used for the pendulum's recurrent-policy result) to the
+question the oracle-baseline attempt above left open - was seed 0's
+1M->2M regression real or single-seed noise? Pre-committed plan (full
+text in `OVERNIGHT-GOAL.md` at the time): run seeds 1 and 2 through the
+same Stage A1(1M)->A2(2M) pipeline; if >=2 of 3 seeds converge like the
+non-oracle reference, treat seed 0 as noise and proceed to the physics-DR
+warm-start (Stage B); if >=2 of 3 regress like seed 0, treat it as real
+and stop - no 4th seed, no Stage B, no new mechanism. Required one real
+infrastructure fix first: `--seed` wasn't threaded through this script's
+RL stage at all (PPO and both env seeds were hardcoded to 0) - fixed,
+verified `--seed 0` reproduces the old hardcoded-0 smoke-test numbers
+exactly before trusting seed 1/2 results built on the same code path.
+
+**All three seeds, 1M then 2M (continued), against the non-oracle
+reference's converged 2M point (reward OFF=473.1/ON=463.9, crash
+OFF=0%/ON=2%, Welch p=0.122, Fisher p=0.497):**
+
+| seed | 1M reward OFF/ON | 1M crash OFF/ON | 1M Welch p | 2M reward OFF/ON | 2M crash OFF/ON | 2M Welch p | 2M Fisher p |
+|---|---|---|---|---|---|---|---|
+| 0 | 473.1/458.6 | 0%/4% | 0.046 | 473.4/442.1 | 0%/8% | 0.0045 | 0.0068 |
+| 1 | 220.9/213.6 | 98%/99% | 0.365 | 402.3/312.4 | 23%/52% | 5.4e-6 | 3.7e-5 |
+| 2 | 473.2/465.2 | 0%/2% | 0.135 | 473.4/418.6 | 0%/14% | 8.2e-5 | 7.5e-5 |
+
+**3 of 3 seeds regressed on the 1M->2M continuation - not noise.** Three
+different failure signatures (seed 0: modest regression from a near-
+converged 1M point; seed 1: near-total non-convergence at 1M, matching
+the earlier from-scratch oracle-ablation collapse signature, then a
+partial but incomplete recovery by 2M; seed 2: the closest match to the
+reference of any seed at 1M, 473.2/465.2 almost identical to the
+reference's own converged numbers, then regressing anyway by 2M, crash
+rate ON 2%->14%), but the same bottom line every time: none of the three
+reproduced the non-oracle reference's behavior of the gap staying closed
+or closing further under continuation. The reference improved from an
+analogous point to full convergence by 2M; every oracle-augmented seed
+moved the other way.
+
+**Conclusion: this specific design flaw is real, not a fluke of seed 0.**
+Adding two observation dimensions that are information-theoretically
+inert in this configuration (held at the constant neutral value (1.0,
+1.0) throughout, since physics DR is off) is NOT a no-op for this
+training pipeline - it introduces a genuine, reproducible instability
+under continued PPO training on this task, specifically manifesting as
+degraded latency-robustness that doesn't show up in the otherwise-
+identical non-oracle setup. Per the pre-committed decision rule: **no
+Stage B** (the physics-DR warm-start) was run - there is no fair,
+converged oracle-baseline checkpoint to warm-start it from, on any of
+the three seeds tried, so running it now would confound the physics-DR
+question with this unresolved instability rather than isolate it.
+
+**What this closes and what it leaves open**: the oracle-observation-
+space ablation - exposing the true mass/thrust-coefficient to test
+whether physics-parameter inference is the missing ingredient for
+combining physics DR with the belief fix - is not a valid tool for
+answering that question on this embodiment with this architecture; it
+doesn't survive contact with its own prerequisite baseline, reproducibly,
+across three seeds. This closes the oracle-ablation avenue specifically.
+It does NOT resolve the underlying question (does physics DR combine
+with the quadcopter's latency-belief fix at all) - that remains open,
+now having been approached four separate ways (plateaued warm-started
+combination; from-scratch non-convergence; single-seed continuation
+regression; now a confirmed-reproducible continuation regression) without
+a resolution in either direction. Per the pre-committed cap (exactly
+seeds 0/1/2, no more), stopping the autonomous chase on this sub-thread
+here and flagging it for Milav's direction - a different mechanism
+entirely (not another oracle-observation variant) is the well-motivated
+next move if this gets picked up again.
