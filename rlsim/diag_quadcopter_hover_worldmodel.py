@@ -548,21 +548,28 @@ def make_worldmodel_env(worldmodel_path, seed=None, for_eval=False, physics_dr=F
 
 
 def train_rl(worldmodel_path, target_timesteps, n_envs, n_steps, smoke_test, continue_from=None,
-             physics_dr=False, physics_dr_narrow=False, physics_dr_oracle=False):
+             physics_dr=False, physics_dr_narrow=False, physics_dr_oracle=False, seed=0):
     suffix = "_physicsdr" + ("_narrow" if physics_dr_narrow else "") + ("_oracle" if physics_dr_oracle else "") \
         if physics_dr else ""
-    run_name = f"ppo_hover_worldmodel_belief{suffix}_{int(time.time())}"
+    seed_suffix = f"_seed{seed}" if seed != 0 else ""
+    run_name = f"ppo_hover_worldmodel_belief{suffix}{seed_suffix}_{int(time.time())}"
     print(f"=== Training quadcopter-hover world-model-belief RL{' + physics DR' if physics_dr else ''}"
           f"{' (narrow range)' if physics_dr and physics_dr_narrow else ''}"
-          f"{' (oracle physics params)' if physics_dr and physics_dr_oracle else ''} "
+          f"{' (oracle physics params)' if physics_dr and physics_dr_oracle else ''}"
+          f"{' (seed=' + str(seed) + ')' if seed != 0 else ''} "
           f"-> {run_name} {'(continuing from ' + continue_from + ')' if continue_from else ''} ===", flush=True)
 
+    # seed offsets train/eval env seeds too (not just the PPO constructor's
+    # seed=) so a reseed run doesn't collect data along the exact same
+    # env-reset trajectory as seed 0 - same convention as this project's
+    # other seed-reproducibility checks (e.g. the pendulum recurrent-policy
+    # one), which vary env seeding alongside the algorithm's own seed.
     train_env = make_vec_env(
-        make_worldmodel_env(worldmodel_path, seed=0, for_eval=False, physics_dr=physics_dr,
+        make_worldmodel_env(worldmodel_path, seed=seed, for_eval=False, physics_dr=physics_dr,
                              physics_dr_narrow=physics_dr_narrow, physics_dr_oracle=physics_dr_oracle),
         n_envs=n_envs, vec_env_cls=SubprocVecEnv)
     eval_env = make_vec_env(
-        make_worldmodel_env(worldmodel_path, seed=1000, for_eval=True, physics_dr_oracle=physics_dr_oracle),
+        make_worldmodel_env(worldmodel_path, seed=1000 + seed, for_eval=True, physics_dr_oracle=physics_dr_oracle),
         n_envs=1)
 
     if continue_from:
@@ -570,7 +577,7 @@ def train_rl(worldmodel_path, target_timesteps, n_envs, n_steps, smoke_test, con
         print(f"Resumed at num_timesteps={model.num_timesteps}", flush=True)
     else:
         model = PPO(
-            "MlpPolicy", train_env, device="cuda", seed=0, verbose=1,
+            "MlpPolicy", train_env, device="cuda", seed=seed, verbose=1,
             tensorboard_log="runs/",
             n_steps=n_steps if not smoke_test else 128,
             batch_size=64,
@@ -641,7 +648,7 @@ def run_stage_rl(args):
     run_name, model_path = train_rl(
         args.worldmodel_path, args.target_timesteps, args.n_envs, args.n_steps, args.smoke_test,
         continue_from=args.continue_from, physics_dr=args.physics_dr, physics_dr_narrow=args.physics_dr_narrow,
-        physics_dr_oracle=args.physics_dr_oracle)
+        physics_dr_oracle=args.physics_dr_oracle, seed=args.seed)
 
     n_eval_episodes = 2 if args.smoke_test else args.n_eval_episodes
     print(f"Evaluating latency-OFF vs latency-ON with belief wrapper ({n_eval_episodes} episodes each)...",
@@ -713,6 +720,13 @@ def main():
     parser.add_argument("--n-steps", type=int, default=1024)
     parser.add_argument("--n-eval-episodes", type=int, default=100)
     parser.add_argument("--continue-from", type=str, default=None)
+    parser.add_argument("--seed", type=int, default=0,
+        help="Stage rl only: PPO + train/eval-env seed. Default 0 matches "
+             "every existing checkpoint in this arc exactly (verified: "
+             "passing --seed 0 explicitly reproduces the seed-0 behavior "
+             "that used to be hardcoded). Non-zero values are for "
+             "reproducibility checks (2026-08-04/05) - see "
+             "RESEARCH-GOAL.md's oracle-baseline-first section.")
     parser.add_argument("--output", type=str, default="runs/quadcopter_hover_worldmodel_results.json")
     args = parser.parse_args()
 
