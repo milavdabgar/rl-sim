@@ -66,10 +66,17 @@ the historical record, not duplicated here.
   substantial compute across six variants without resolving either way.
 
 **Open threads:**
-1. The oracle-baseline-first design for the quadcopter physics-DR
-   question (see above) - a genuinely new experimental design requiring
-   a prerequisite training run, not a parameter tweak of what's been
-   tried six times already. Deliberately NOT picked up next (see below).
+1. **Update (2026-08-04)**: the oracle-baseline-first design (see above)
+   was picked up - see "Oracle-baseline-first attempt (2026-08-04)" near
+   the end of this file. Did not deliver the clean test it was meant to:
+   the prerequisite baseline checkpoint itself regressed on its first
+   continuation (2M reward ON dropped from 458.6 to 442.1, gap went from
+   non-significant to Fisher p=0.0068), so Stage B (the physics-DR
+   warm-start) was never run - warm-starting onto a checkpoint that had
+   already diverged from the reference would confound the question
+   further, not resolve it. Third distinct failure mode on this
+   sub-thread now (plateau; from-scratch non-convergence; this
+   continuation regression). Paused again, flagged for direction.
 2. **Correction (2026-08-02)**: "Tiers 1-3 broad-curriculum backfill" was
    listed here as an open thread, citing the Roadmap section below as
    the source - checked it properly before picking it up (same drift
@@ -3891,3 +3898,63 @@ not a re-run of what's already been tried six times. This is treated as
 the Phase-2 thesis result as it stands today - a genuine partial
 transfer, honestly scoped, not a full "recipe transfers everywhere"
 claim and not a null result either.
+
+### Oracle-baseline-first attempt (2026-08-04): a new confound, not the clean test intended
+
+Picked up the flagged next step from the section above: train the
+oracle-augmented observation space (106-dim, the 2 extra mass_scale/
+thrust_coeff_scale dims always held at the neutral (1.0, 1.0) value
+since physics DR is off) under latency + belief alone FIRST, mirroring
+exactly how every other successful checkpoint in this arc was built -
+intended as a fair, converged prerequisite baseline before warm-starting
+physics DR on top of it (the earlier oracle ablation couldn't do this
+because it trained the oracle observation space and physics DR
+simultaneously from scratch, and confounded on non-convergence instead
+of testing the actual hypothesis).
+
+**Stage A1 (1M steps, fresh)**: reward OFF=473.1 ON=458.6 (Welch
+p=0.046), crash rate OFF=0% ON=4% (Fisher p=0.121) - not yet closed, but
+in the same ballpark as expected at this budget (the non-oracle
+belief-fix-alone reference "cut the gap by more than half at 1M steps,
+then closed it... by 2M").
+
+**Stage A2 (continued to 2M steps)**: this is where it broke from the
+reference trajectory. Instead of closing further, the gap **opened and
+became statistically significant**: reward OFF=473.4 ON=442.1 (Welch
+**p=0.0045**), crash rate OFF=0% ON=8% (Fisher **p=0.0068**) - worse on
+every number than both its own 1M checkpoint and the non-oracle
+reference's 2M checkpoint (reward OFF=473.1/ON=463.9, crash OFF=0%/ON=2%,
+p=0.122/p=0.497).
+
+**Did not proceed to Stage B (the physics-DR warm-start).** The whole
+point of training this checkpoint first was to get a fair, converged
+stand-in for the belief-fix-alone baseline to warm-start physics DR
+from - a control that was supposed to behave like the reference, not
+diverge from it. It didn't converge to that reference; it regressed on
+its very first continuation, in the direction of a *significant* latency
+gap where the reference had none. Warm-starting physics DR onto this
+checkpoint would confound the physics-DR question with this new,
+unexplained regression - not a clean test, the same failure mode this
+whole attempt was designed to avoid.
+
+**Honest read**: merely adding two observation dimensions that are
+information-theoretically inert (constant (1.0, 1.0) in both the
+latency-OFF and latency-ON eval conditions here, since physics DR was
+off throughout) was not actually a no-op for training dynamics - the
+larger observation space changed how the policy generalizes under
+latency well enough to flip a null result into a significant regression,
+on a single continuation. Whether this is single-seed noise (this
+project's standing caveat: every RL result in this arc is one seed) or
+a real, reproducible sensitivity to nuisance observation dimensions
+isn't resolved by this run alone, and isn't worth resolving with a
+same-config reseed before checking in - that's exactly the "invent a
+4th variant" move the stopping rule for this sub-thread was meant to
+prevent.
+
+**Where this leaves the quadcopter physics-DR question**: still
+unresolved, now with a third distinct failure mode on record (plateaued
+warm-started combination; from-scratch non-convergence confound;
+now an oracle-baseline continuation regression) rather than a
+resolution in either direction. Pausing here again, consistent with the
+same discipline applied throughout this sub-thread - flagging for
+Milav's direction rather than trying a fourth angle autonomously.
