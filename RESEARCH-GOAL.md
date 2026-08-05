@@ -117,13 +117,29 @@ the historical record, not duplicated here.
    are flagged as future work, not attempted - per the overnight
    charter's stopping rule, a flatline gets reported honestly rather
    than triggering an immediate pivot to a new variant unprompted.
+5. **New (2026-08-05): Tier 6 multi-agent (`MultiHoverAviary`) - DONE,
+   clean success.** First-ever multi-agent attempt in this project,
+   picked instead of extending the paused quadcopter physics-DR thread.
+   Converged in 4M total steps to a zero-variance reward plateau
+   (~948-950) landing within a fraction of a percent of exactly 2x
+   single-agent `HoverAviary`'s own converged ceiling (474.2) - both
+   drones solving their individual hover targets about as well as the
+   single-agent case does independently. See the dedicated Tier 6
+   section near the end of this file for the full three-run arc
+   (1M -> 2M -> 4M) and the honest caveats along the way (a real tail
+   dip on the first run that turned out to be noise, not regression).
+   Scaling to more drones or a decentralized (non-joint-policy)
+   formulation are flagged as open follow-ups, not attempted.
 
-**Where things stand now**: two threads closed this session with real
+**Where things stand now**: three threads closed this session with real
 results (quadcopter latency-robustness = success, HandManipulateBlock +
-HER = genuine negative), one thread paused pending a design decision
-(quadcopter physics-DR combination, open thread #1). `Milavs-Mac-mini.local`
-is available for any CPU-heavy parallel work (see [[rlsim_macmini_ssh]]
-memory) but doesn't have `gym_pybullet_drones` installed yet.
+HER = genuine negative, Tier 6 multi-agent MultiHoverAviary = clean
+success), one thread paused pending a design decision (quadcopter
+physics-DR combination, open thread #1, now checked four separate ways
+without resolution - see the seed-reproducibility section near the end
+of this file). `Milavs-Mac-mini.local` is available for any CPU-heavy
+parallel work (see [[rlsim_macmini_ssh]] memory) but doesn't have
+`gym_pybullet_drones` installed yet.
 
 ## Long-term vision & mission (agreed with Milav, 2026-07-28)
 
@@ -4112,3 +4128,41 @@ standard this project applies everywhere (extend while still climbing,
 stop checking in once it plateaus or regresses). Continuing to 4M steps;
 will check the same two metrics (reward, episode length) again before
 deciding on a third.
+
+**Continuation, 2M->4M: converged - DONE.** By quartile, reward is
+already flat from Q1 (938.7) through Q4 (946.7) and episode length is
+pinned at 240.25 -> 241.59 - this run spent almost its entire budget
+consolidating a plateau already reached early in the window, not still
+climbing. Last 10 eval points: reward 948.4-948.9 (essentially
+zero-variance), episode length **exactly 242 for all 10** - both drones
+complete the full 8-second episode with no early truncation. Across the
+last 20 eval points, 99% hit the exact 242-step ceiling. This is this
+project's own standard "zero-variance plateau" signature for a solved
+task (same phrase used for single-agent `HoverAviary`'s own convergence)
+- stopping here, no further continuation warranted.
+
+**A clean, quantitative check this actually solved the two-drone
+problem, not just found a way to rack up reward**: single-agent
+`HoverAviary`'s own converged ceiling (Tier 4 section above) is
+Q4 474.18-474.20, also a zero-variance plateau. This 2-drone joint
+policy converged to reward ~948-950 - **within a fraction of a percent
+of exactly 2x** the single-agent ceiling (474.2 x 2 = 948.4). Both
+drones reaching their own individual target altitude about as well as
+the single-agent case does independently is exactly what "solving" this
+centralized joint-policy formulation should look like, and the numbers
+land on that prediction almost exactly, not just "high reward" that
+could in principle come from gaming one drone's term at the other's
+expense.
+
+**Honest bottom line for this first Tier 6 multi-agent attempt**: a real
+success, not just a first attempt with promise - 2-drone leader-follower
+hover converges cleanly with the existing single-agent infrastructure and
+PPO hyperparameters, unmodified, in 4M total steps (1M+1M+2M across three
+runs). This is the simplest possible MARL formulation (centralized joint
+policy, not decentralized/independent learners, no PettingZoo needed) -
+a genuinely open next step, if this thread is picked up again, is either
+scaling `num_drones` beyond 2 (untested how joint-policy training scales
+with swarm size) or moving to a decentralized formulation (independent
+per-drone policies, which is what "swarm coordination" usually implies
+and this centralized approach sidesteps entirely) - flagged as a real
+option, not attempted here.
