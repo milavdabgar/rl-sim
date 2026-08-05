@@ -4040,3 +4040,60 @@ seeds 0/1/2, no more), stopping the autonomous chase on this sub-thread
 here and flagging it for Milav's direction - a different mechanism
 entirely (not another oracle-observation variant) is the well-motivated
 next move if this gets picked up again.
+
+## Tier 6 (2026-08-05, first attempt): multi-agent/swarm coordination - MultiHoverAviary
+
+The one Tier 6 item never touched at all (the other, G1/H1 humanoid
+locomotion, has its own section above, plateaued at 6M steps). Picked
+over extending the paused quadcopter physics-DR chase or a larger
+HandManipulateBlock budget - genuinely fresh ground, no money required
+(unlike Tier 5 hardware), and directly reuses this session's now-deep
+familiarity with `gym-pybullet-drones`' quadcopter stack rather than
+starting a new toolkit from zero.
+
+**Environment**: `multihover-aviary-v0` (`gym_pybullet_drones.envs.
+MultiHoverAviary`, already installed and registered - checked directly
+rather than assumed). A leader-follower hover task: `num_drones=2` by
+default, each with its own staggered target altitude
+(`TARGET_POS = INIT_XYZS + [0,0,1/(i+1)]`, so drone 0 targets 1m, drone 1
+targets 0.5m), reward is the same `max(0, 2-dist^4)` term as single-agent
+`HoverAviary`, summed across both drones. Critically: this is a single
+Gymnasium env with a joint (num_drones, 72) observation / (num_drones, 4)
+action Box space (verified directly: `obs.shape == (2, 72)`,
+`action_space.shape == (2, 4)`), not a PettingZoo multi-env API - so it's
+a **centralized, joint-policy** MARL formulation (one PPO `MlpPolicy`
+flattens both drones' obs/actions and controls both), the simplest
+possible starting point, not decentralized/independent-learner MARL.
+Works with the existing generic trainer (`rlsim/train_gym_env.py`)
+completely unmodified - smoke-tested (4096 steps) before committing to a
+real run, no new wrapper code needed at all.
+
+**First attempt** (`ppo_multihover_dr0_run1`, PPO, 1M steps, 8 parallel
+envs, 201 eval points): real, substantial learning signal by quartile -
+mean reward Q1 113.8 -> Q2 183.6 -> Q3 247.8 -> Q4 348.7 (+206% Q1->Q4),
+mean episode length Q1 57.9 -> Q4 96.7 steps. **Honest caveat, checked
+directly rather than trusting the quartile trend alone** (this project's
+own standing discipline): the last ~35k steps of this budget show a
+real, coupled decline in BOTH reward and episode length together (reward
+335.2 -> 273.8, ep length 90.3 -> 74.1 steps, mostly monotonic across the
+last 8 eval points) - a possible early instability, not just eval noise
+on one metric. **Neither drone ever completed a full 240-step (8s)
+episode even once** - max episode length observed across the whole run
+was 125 steps (~52% of full duration), so "progress" here means getting
+closer to both targets before an early truncation (a drone drifting
+>2m off target or tilting >0.4rad), not stable sustained multi-agent
+hover - the same "real progress, not a solved policy" honest framing
+already used for the G1 humanoid attempt, not a claim of a working
+swarm-hover policy yet.
+
+**Decision**: the whole-budget quartile trend is an unambiguous, large
+climb (matching this project's own precedent for when continuing has
+paid off - rotary pendulum 2M->4M, G1 humanoid 2M->4M), so a first
+continuation is standing practice, not a new design decision. The recent
+35k-step dip is flagged explicitly as a caveat to watch on the
+continuation's own eval trace, not treated as disqualifying on its own -
+3.5% of the total budget isn't enough on its own to call a reversal
+after such a strong net climb. Continuing to 2M steps now; will check the
+raw eval data (both reward AND episode length, given they moved together
+here) before deciding on a second continuation, same 1-2-increment cap
+this project applies everywhere else.
