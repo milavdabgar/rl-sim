@@ -4097,3 +4097,18 @@ after such a strong net climb. Continuing to 2M steps now; will check the
 raw eval data (both reward AND episode length, given they moved together
 here) before deciding on a second continuation, same 1-2-increment cap
 this project applies everywhere else.
+
+**Continuation, 1M->2M**: the tail dip was noise, not the start of a
+regression - it kept climbing hard, by quartile: reward Q1 332.3 -> Q4
+767.5, episode length Q1 88.8 -> Q4 198.7. Last 10 eval points average
+reward ~875 and episode length ~223 (max observed 242, essentially the
+episode's own hard ceiling) - a qualitative jump from the first run's
+125-step max: **most recent evaluation episodes now complete, or nearly
+complete, the full 8-second flight for both drones without an early
+crash**, not just "closer before crashing" anymore. Still climbing at
+the very end of this budget too (last 10 points don't show a comparable
+dip to before) - a second continuation is well-motivated by the same
+standard this project applies everywhere (extend while still climbing,
+stop checking in once it plateaus or regresses). Continuing to 4M steps;
+will check the same two metrics (reward, episode length) again before
+deciding on a third.
