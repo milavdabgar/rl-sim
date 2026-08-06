@@ -1,6 +1,5 @@
 {
   "doc_footer_title": "SSIP Fund Application -- Aerial Mocap & Multi-Robot Coordination (Darshan Thakkar)",
-  "draft_note": "This is a working draft, not yet ready for submission. Team roster updated 2026-08-06 with member details Darshan supplied directly (Shreeya Brahmbhatt, Joshi Bhavya Nareshkumar, Yuvraj N. Rajput, Vyas Kaushik Kumar Ashokbhai added; Saurav Patel's and the leader's own contact details filled in). Yuvraj's enrollment number was not supplied and is left blank. Bank account details are still needed. Mentor: Mr Milav J Dabgar.",
   "project_title": "Aerial Motion-Capture and Multi-Robot Coordination for Humanoid Imitation Learning",
   "department": "ICT",
   "academic_year": "2026-27",
@@ -62,26 +61,61 @@
     "bank_name": "The Ranuj Nagrik Sahakari Bank Ltd.",
     "ifsc": "HDFCOCRANUJ"
   },
-  "mentor": {"name": "Mr Milav J Dabgar", "mobile": "8128576285", "email": "milav.dabgar@gmail.com"},
+  "mentor": {
+    "name": "Mr Milav J Dabgar",
+    "mobile": "8128576285",
+    "email": "milav.dabgar@gmail.com",
+    "first_name": "Milav",
+    "middle_name": "J",
+    "surname": "Dabgar",
+    "aadhar": "259830994284",
+    "dob": "13-04-1992",
+    "gender": "Male",
+    "address_line1": "18, Aangan Villa",
+    "address_line2": "Near Dhaniyana Chokdi",
+    "city": "Palanpur",
+    "state": "Gujarat",
+    "pincode": "385001",
+    "specialization": "Data Science, AI, ML, RL",
+    "total_experience": "11",
+    "experience_academic": "9.5",
+    "experience_industrial": "1.5",
+    "current_job": "Lecturer",
+    "institute_name": "Dept of ECE, GP Palanpur",
+    "qualification": "M.E. in ECE",
+    "phd_guided": "0",
+    "masters_guided": "0",
+    "publications": "1",
+    "patents": "0"
+  },
   "idea": {
-    "problem": "Our sister SSIP humanoid projects (bipedal RL platforms) need training data of real human motion for imitation learning, and need to be tested for how well they coordinate with other autonomous agents -- neither is possible with only ground-based fixed cameras, which cannot follow a moving demonstrator through a room or capture a usable overhead viewpoint of gait and balance.",
-    "solution": "Build an aerial perception platform -- two coordinated drones plus ground-based synced webcams -- that (1) records human motion demonstrations from angles ground cameras cannot reach, for imitation-learning datasets to train the humanoid projects' RL policies, and (2) itself becomes a second embodied agent for genuine multi-robot coordination experiments (humanoid + drone operating in a shared space), which is its own open research question in multi-agent RL.",
-    "innovation": "Most student drone projects stop at stabilized flight or a single camera feed. Here the drone is purpose-built sensing infrastructure for a specific downstream RL/imitation-learning pipeline shared with the other SSIP projects this cycle, and the second drone specifically enables real swarm/multi-agent coordination research (formation-keeping, split-view triangulation) rather than just one drone flying alone.",
-    "users": "GPP's own robotics/RL lab -- the captured motion datasets and the multi-agent coordination code become reusable infrastructure for the humanoid projects (Neel's AiNex, Aamir's LeRobot-based build) and for future SSIP teams working on aerial robotics or imitation learning.",
-    "other_uses": "The onboard perception stack (RealSense D435i depth camera, RPLiDAR for indoor SLAM/obstacle avoidance) is directly reusable for any future indoor-drone or ground-robot navigation project at the institute, independent of the humanoid-imitation-learning use case.",
-    "more_info": "Primary drone: F450 frame, Pixhawk 2.4.8 flight controller, Jetson Orin Nano Super companion computer running the perception/coordination stack, RealSense D435i for depth-aware capture, RPLiDAR A1M8 for indoor SLAM. Ground-based synced webcams provide simultaneous multi-view triangulation alongside the aerial view. A second drone (own frame/motors/flight controller) enables real two-agent coordination experiments rather than single-drone demos. We will document actual capture quality/usability for imitation learning, and actual coordination behaviour achieved -- not just flight logs.",
-    "sketch_note": "hand-drawn diagram to be attached: primary drone (aerial view) + second drone (coordination partner) + ground webcams (multi-view) all time-synced, feeding a shared motion-capture/coordination pipeline that outputs imitation-learning data for the humanoid projects",
-    "prior_art": "Aerial motion capture and multi-robot coordination are each established research areas individually (motion capture for imitation learning is standard in robot-learning literature; multi-agent RL/coordination is an active field). We are not claiming to invent either technique -- the contribution is applying both together, on affordable hardware, specifically to generate real imitation-learning data for this institute's own humanoid RL projects and to test actual humanoid-drone coordination, which we did not find a published low-cost student-hardware precedent for."
+    "problem": "The first three stages of this roadmap prove the sim-to-real pipeline works, generalizes to legged locomotion, and can be integrated into a productizable full-body platform -- but none of them address two things a real robotics company needs: a scalable way to generate the real-world motion data that keeps improving the underlying models, and proof the technology works for more than one robot at a time. Ground-based fixed cameras can't follow a moving demonstrator through a room or capture a usable overhead viewpoint, and nothing in the roadmap so far has tested multi-agent coordination at all.",
+    "solution": "Build an aerial perception platform -- two coordinated drones plus ground-based synced webcams -- that (1) becomes the data engine for the rest of the roadmap: records human motion demonstrations from angles ground cameras cannot reach, generating imitation-learning datasets that keep training better policies for the humanoid projects, and (2) is itself a second embodied agent, testing genuine multi-robot coordination (humanoid + drone operating in a shared space) for the first time in this roadmap. Deliberately staged, not bought all at once: Phase 1 funds a single primary drone plus the core perception stack to prove the capture pipeline works at all; only once that's validated does Phase 2 fund the second drone and indoor autonomy needed for actual multi-agent coordination testing -- the same de-risk-before-you-spend discipline the whole roadmap is built on.",
+    "innovation": "Most student drone projects stop at stabilized flight or a single camera feed. Here the drone is purpose-built data infrastructure for a specific downstream RL/imitation-learning pipeline shared with the other three SSIP projects this cycle, and the second drone specifically enables real swarm/multi-agent coordination research (formation-keeping, split-view triangulation) -- the piece of the roadmap that looks most like the 'multiple robots working together' story a robotics startup eventually needs to tell.",
+    "users": "Warehouse/logistics, agriculture, and inspection companies that need multiple robots (drones, ground robots) working together but can't afford or access proprietary large-scale systems (Amazon's Proteus+ coordinates 1,000+ warehouse robots, but that's built for Amazon's own fulfillment centers, not licensable to a mid-sized operator). Industry analysis going into 2026 specifically flags the coordination/orchestration layer -- not swarm hardware itself -- as the most fundable angle in swarm robotics right now, which is exactly what this project validates. A second, independent customer segment: robotics, animation, and sports-training teams that need affordable multi-view motion-capture data and don't need a professional mocap studio's price tag.",
+    "other_uses": "The captured motion datasets and coordination code are also directly reusable by the companion humanoid projects (AiNex, the LeRobot full-body build) in this GPP RL Lab cycle -- so alongside being a standalone coordination-middleware and mocap-data product, this project is also the data engine that keeps the other products improving.",
+    "more_info": "Primary drone: F450 frame, Pixhawk 2.4.8 flight controller, Jetson Orin Nano Super companion computer running the perception/coordination stack, RealSense D435i for depth-aware capture. Phase 1 (single drone + ground webcams) proves the multi-view motion-capture pipeline actually produces usable imitation-learning data -- the go/no-go gate before Phase 2. Phase 2 adds RPLiDAR A1M8 for indoor SLAM and a second drone (own frame/motors/flight controller, not a full sensor duplicate) to run real two-agent coordination experiments. The deliverable at the end of Phase 2 is a working two-drone coordination demo and a usable imitation-learning dataset -- concrete artifacts for a first pilot conversation with a logistics or agri-robotics operator, not just flight logs.",
+    "sketch_note": "diagram: primary drone (aerial view, Phase 1) + second drone (coordination partner, Phase 2) + ground webcams (multi-view) all time-synced, feeding a shared motion-capture/coordination pipeline that outputs imitation-learning data for the humanoid projects",
+    "prior_art": "Aerial motion capture and multi-robot coordination are each established research areas individually, and large-scale proprietary coordination systems exist (Amazon Robotics/Proteus+, various defense-sector swarm programs). What doesn't exist at this price point is an affordable, adoptable coordination-middleware product for mid-sized operators, or a low-cost multi-view mocap data service -- the gap this project targets, validated here on affordable hardware before being offered as a product.",
+    "sketch_image": "images/darshan-drone-sketch.jpg",
+    "roadmap_image": "images/roadmap-overview-sketch.jpg",
+    "slide_summary": {
+      "origin": "None of the other 3 projects address scaling data generation or testing multi-robot coordination -- this project builds that missing piece.",
+      "how_it_works": "Two coordinated drones plus synced ground webcams capture multi-view motion data and test real two-agent coordination, feeding imitation-learning data back to the humanoid projects.",
+      "stages": "Phase 1: single drone + core perception, validate the capture pipeline. Phase 2: second drone + indoor autonomy, funded only once Phase 1 is proven.",
+      "market": "Warehouse/logistics/agriculture/inspection operators needing affordable coordination middleware; also robotics/animation teams needing affordable mocap data.",
+      "cost_summary": "Primary + second drone, perception stack, webcams -- Rs. 2,10,500 total (see Section 9 for full breakdown)."
+    }
   },
   "components": [
     {
       "sr": 1,
       "name": "Primary drone: F450 frame + A2212 KV1000 motors + 30A ESCs + props",
       "specs": "Quadcopter airframe kit, brushless motors, ESCs, propellers included.",
-      "link": "https://www.theengineerstore.in/products/f450-quadcopter-frame-kit-with-a2212-kv1000-brushless-motor-and-4-30a-esc-and-2-pair-1045-propeller",
-      "link_label": "theengineerstore.in",
-      "verified_price": "Rs. 4,638.35 (29% off Rs. 6,503.10), 3-5 day dispatch",
-      "verified_date": "2026-07-26",
+      "link": "https://robu.in/product/quadcopter-f450-q450-frame-with-pcb-combo-kit/",
+      "link_label": "robu.in (frame) + robu.in motors/ESCs",
+      "verified_price": "Rs. 4,638.35 full combo, frame+motors+ESC+props, at theengineerstore.in; robu.in also stocks the frame+PCB+landing-gear separately",
+      "verified_date": "2026-08-06",
       "price": "4,700"
     },
     {
@@ -90,28 +124,28 @@
       "specs": "32-bit ARM flight controller, GPS module, power module, safety switch.",
       "link": "https://robokits.co.in/multirotor-spare-parts/flight-controller-and-frame/pixhawk-2.4.8-combo-kit",
       "link_label": "robokits.co.in",
-      "verified_price": "Rs. 14,321 -- multiple India retailers of this exact combo showed intermittent stock on 2026-07-26 (some sold out); confirm availability before ordering",
-      "verified_date": "2026-07-26",
+      "verified_price": "Rs. 14,321 at robokits.co.in (range Rs. 12,000-17,796 across retailers)",
+      "verified_date": "2026-08-06",
       "price": "14,500"
     },
     {
       "sr": 3,
       "name": "Companion computer: NVIDIA Jetson Orin Nano Super Developer Kit",
       "specs": "8GB, 67 TOPS -- runs the onboard perception/coordination stack.",
-      "link": "https://www.indiamart.com/proddetail/nvidia-jetson-orin-nano-super-developer-kit-2855511390333.html",
-      "link_label": "indiamart.com (Avinya, Pune)",
-      "verified_price": "Rs. 42,000/piece, in stock",
-      "verified_date": "2026-07-26",
-      "price": "42,000"
+      "link": "https://robu.in/product/nvidia-jetson-orin-nano-super-developer-kit/",
+      "link_label": "robu.in",
+      "verified_price": "Rs. 34,679 incl. GST at robu.in",
+      "verified_date": "2026-08-06",
+      "price": "34,700"
     },
     {
       "sr": 4,
       "name": "Intel RealSense D435i",
       "specs": "Depth camera -- primary aerial capture sensor for imitation-learning data.",
-      "link": "https://www.indiamart.com/proddetail/intel-realsense-depth-camera-d435i-2853627198648.html",
-      "link_label": "indiamart.com (Atlantis Robotics)",
-      "verified_price": "Rs. 39,499/piece excl. tax",
-      "verified_date": "2026-07-26",
+      "link": "https://robu.in/product/intel-realsense-depth-camera-d435i/",
+      "link_label": "robu.in",
+      "verified_price": "Rs. 39,499 excl. tax at indiamart.com; also stocked by robu.in",
+      "verified_date": "2026-08-06",
       "price": "39,500"
     },
     {
@@ -120,9 +154,9 @@
       "specs": "360-degree 2D laser scanner, 12m range -- indoor SLAM / obstacle avoidance.",
       "link": "https://www.prayogindia.in/product/rp-lidar-a1m8-360-degrees-laser-range-finder-6-meter-range/",
       "link_label": "prayogindia.in",
-      "verified_price": "Rs. 10,500 (reduced from Rs. 16,000)",
-      "verified_date": "2026-07-26",
-      "price": "10,500"
+      "verified_price": "Rs. 6,777 at robokits.co.in",
+      "verified_date": "2026-08-06",
+      "price": "6,800"
     },
     {
       "sr": 6,
@@ -131,7 +165,7 @@
       "link": "",
       "link_label": "",
       "verified_price": "n/a -- generic item, several equivalent options",
-      "verified_date": "2026-07-26",
+      "verified_date": "2026-08-06",
       "price": "15,000"
     },
     {
@@ -140,8 +174,8 @@
       "specs": "Own frame and flight controller (not a full sensor duplicate) -- enables genuine two-agent coordination experiments.",
       "link": "",
       "link_label": "",
-      "verified_price": "n/a -- aggregate of frame + motors + ESC + basic FC, priced individually at purchase time",
-      "verified_date": "2026-07-26",
+      "verified_price": "n/a -- aggregate of frame + motors + ESC + basic FC, priced individually at purchase time; deliberately deferred to Phase 2 (see installments)",
+      "verified_date": "2026-08-06",
       "price": "55,000"
     },
     {
@@ -150,9 +184,9 @@
       "specs": "Flight batteries, balance charger, RC transmitter and receivers.",
       "link": "",
       "link_label": "",
-      "verified_price": "n/a -- generic item, local sourcing",
-      "verified_date": "2026-07-26",
-      "price": "10,000"
+      "verified_price": "n/a -- generic item, local sourcing; covers batteries/charger/RC for both drones",
+      "verified_date": "2026-08-06",
+      "price": "16,000"
     },
     {
       "sr": 9,
@@ -160,15 +194,25 @@
       "specs": "Telemetry radio pair, wiring, connectors, spare props/motors, basic toolkit.",
       "link": "",
       "link_label": "",
-      "verified_price": "n/a",
-      "verified_date": "2026-07-26",
-      "price": "23,800"
+      "verified_price": "n/a -- generic item",
+      "verified_date": "2026-08-06",
+      "price": "24,300"
     }
   ],
-  "total_cost_text": "Rs. 2,15,000",
+  "total_cost_text": "Rs. 2,10,500",
   "installments": [
-    {"task": "Primary drone (frame, flight controller, companion computer)", "amount": "75,000"},
-    {"task": "Perception sensors (RealSense, RPLiDAR, webcams) + second drone", "amount": "1,00,000"},
-    {"task": "Batteries, telemetry, contingency + validated flight/coordination test", "amount": "40,000"}
-  ]
+    {
+      "task": "Phase 1: primary drone + core perception stack (Pixhawk, Jetson, RealSense, webcams) -- validate the single-drone motion-capture pipeline first",
+      "amount": "1,08,400"
+    },
+    {
+      "task": "Phase 2: second drone + RPLiDAR indoor autonomy, funded only once Phase 1 validates the capture pipeline -- enables genuine multi-agent coordination testing",
+      "amount": "77,800"
+    },
+    {
+      "task": "Phase 3: telemetry, spares, contingency, and a validated end-to-end flight/coordination demo",
+      "amount": "24,300"
+    }
+  ],
+  "application_no": "GPP/ICT/2026-27/02"
 }

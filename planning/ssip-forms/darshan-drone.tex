@@ -15,32 +15,26 @@
 \hline
 \theadrow\textbf{Ref.} & \textbf{Document} & \textbf{Attached} \\
 \hline
-Form 0 & Forwarding Letter & \checkbox \\
+Form 0 & Forwarding Letter & \checkboxdone \\
 \hline
-Form 1 & Idea Submission Form & \checkbox \\
+Form 1 & Idea Submission Form & \checkboxdone \\
 \hline
-Form 2 & Department Approval Form & \checkbox \\
+Form 2 & Department Approval Form & \checkboxdone \\
 \hline
-Form 3 & Institute Approval Form & \checkbox \\
+Form 3 & Institute Approval Form & \checkboxdone \\
 \hline
-Annexure A & Survey Form (minimum three) & \checkbox \\
+Annexure A & Survey Form (minimum three) & \checkboxdone \\
 \hline
-Annexure B & Mentor Registration Form & \checkbox \\
+Annexure B & Mentor Registration Form & \checkboxdone \\
 \hline
-Annexure C & Departmental Coordinator Forwarding Letter \fnote{(office use only)} & \checkbox \\
-\hline
-Annexure D & Presentation Slide Preparation Guide & \checkbox \\
+Annexure D & Presentation Slide Preparation Guide & \checkboxdone \\
 \hline
 Annexure E & Monthly Progress Report \fnote{(selected projects only, submitted separately each month)} & -- \\
 \hline
 \end{tabularx}
 
 \vspace{0.5cm}
-\fnote{Forms 0--3 and Annexures A--D must be submitted together as a single application. Annexure E is a recurring monthly submission required only after the project is approved and funded.}
-
-\vspace{0.5cm}
-\fieldgroup{Draft status}
-\fnote{This is a working draft, not yet ready for submission. Team roster updated 2026-08-06 with member details Darshan supplied directly (Shreeya Brahmbhatt, Joshi Bhavya Nareshkumar, Yuvraj N. Rajput, Vyas Kaushik Kumar Ashokbhai added; Saurav Patel's and the leader's own contact details filled in). Yuvraj's enrollment number was not supplied and is left blank. Bank account details are still needed. Mentor: Mr Milav J Dabgar.}
+\fnote{Forms 0--3 and Annexures A, B, D must be submitted together as a single application. Annexure E is a recurring monthly submission required only after the project is approved and funded. Annexure C (Departmental Coordinator Forwarding Letter) is a department-level rollup covering all selected projects together, submitted once by the coordinator alongside this batch.}
 
 \newpage
 
@@ -48,7 +42,7 @@ Annexure E & Monthly Progress Report \fnote{(selected projects only, submitted s
 % Form 0
 % =========================================================
 
-\formheader{Form 0 of 9}{Forwarding Letter}{Submit to Departmental SSIP Coordinator}
+\formheader{Form 0 of 8}{Forwarding Letter}{Submit to Departmental SSIP Coordinator}
 
 \begin{flushright}
 \guj{તા:} \fillinw{4cm}
@@ -106,11 +100,11 @@ Mentor Name and Sign: & Departmental coordinator Name and sign: \\[2ex]
 % Form 1
 % =========================================================
 
-\formheader{Form 1 of 9}{Idea Submission Form}{}
+\formheader{Form 1 of 8}{Idea Submission Form}{}
 
 \begin{flushright}
 \begin{tabular}{@{}l l@{}}
-Application no.: & \fillinw{4cm} \\[1.2ex]
+Application no.: & GPP/ICT/2026-27/02 \\[1.2ex]
 Date: & \fillinw{4cm}
 \end{tabular}
 \end{flushright}
@@ -166,29 +160,35 @@ Mr Milav J Dabgar & 8128576285 & \maillink{milav.dabgar@gmail.com} \\
 
 \vspace{0.4cm}
 \fieldgroup{1. Problem you want to solve}
-\noindent Our sister SSIP humanoid projects (bipedal RL platforms) need training data of real human motion for imitation learning, and need to be tested for how well they coordinate with other autonomous agents -- neither is possible with only ground-based fixed cameras, which cannot follow a moving demonstrator through a room or capture a usable overhead viewpoint of gait and balance.
+\noindent The first three stages of this roadmap prove the sim-to-real pipeline works, generalizes to legged locomotion, and can be integrated into a productizable full-body platform -- but none of them address two things a real robotics company needs: a scalable way to generate the real-world motion data that keeps improving the underlying models, and proof the technology works for more than one robot at a time. Ground-based fixed cameras can't follow a moving demonstrator through a room or capture a usable overhead viewpoint, and nothing in the roadmap so far has tested multi-agent coordination at all.
 
 \fieldgroup{2. Your idea (solution)}
-\noindent Build an aerial perception platform -- two coordinated drones plus ground-based synced webcams -- that (1) records human motion demonstrations from angles ground cameras cannot reach, for imitation-learning datasets to train the humanoid projects' RL policies, and (2) itself becomes a second embodied agent for genuine multi-robot coordination experiments (humanoid + drone operating in a shared space), which is its own open research question in multi-agent RL.
+\noindent Build an aerial perception platform -- two coordinated drones plus ground-based synced webcams -- that (1) becomes the data engine for the rest of the roadmap: records human motion demonstrations from angles ground cameras cannot reach, generating imitation-learning datasets that keep training better policies for the humanoid projects, and (2) is itself a second embodied agent, testing genuine multi-robot coordination (humanoid + drone operating in a shared space) for the first time in this roadmap. Deliberately staged, not bought all at once: Phase 1 funds a single primary drone plus the core perception stack to prove the capture pipeline works at all; only once that's validated does Phase 2 fund the second drone and indoor autonomy needed for actual multi-agent coordination testing -- the same de-risk-before-you-spend discipline the whole roadmap is built on.
 
 \fieldgroup{3. What is innovative in your idea?}
-\noindent Most student drone projects stop at stabilized flight or a single camera feed. Here the drone is purpose-built sensing infrastructure for a specific downstream RL/imitation-learning pipeline shared with the other SSIP projects this cycle, and the second drone specifically enables real swarm/multi-agent coordination research (formation-keeping, split-view triangulation) rather than just one drone flying alone.
+\noindent Most student drone projects stop at stabilized flight or a single camera feed. Here the drone is purpose-built data infrastructure for a specific downstream RL/imitation-learning pipeline shared with the other three SSIP projects this cycle, and the second drone specifically enables real swarm/multi-agent coordination research (formation-keeping, split-view triangulation) -- the piece of the roadmap that looks most like the 'multiple robots working together' story a robotics startup eventually needs to tell.
 
 \fieldgroup{4. Who will your users/customers be?}
-\noindent GPP's own robotics/RL lab -- the captured motion datasets and the multi-agent coordination code become reusable infrastructure for the humanoid projects (Neel's AiNex, Aamir's LeRobot-based build) and for future SSIP teams working on aerial robotics or imitation learning.
+\noindent Warehouse/logistics, agriculture, and inspection companies that need multiple robots (drones, ground robots) working together but can't afford or access proprietary large-scale systems (Amazon's Proteus+ coordinates 1,000+ warehouse robots, but that's built for Amazon's own fulfillment centers, not licensable to a mid-sized operator). Industry analysis going into 2026 specifically flags the coordination/orchestration layer -- not swarm hardware itself -- as the most fundable angle in swarm robotics right now, which is exactly what this project validates. A second, independent customer segment: robotics, animation, and sports-training teams that need affordable multi-view motion-capture data and don't need a professional mocap studio's price tag.
 
 \fieldgroup{5. What other use can your idea/solution/project have?}
-\noindent The onboard perception stack (RealSense D435i depth camera, RPLiDAR for indoor SLAM/obstacle avoidance) is directly reusable for any future indoor-drone or ground-robot navigation project at the institute, independent of the humanoid-imitation-learning use case.
+\noindent The captured motion datasets and coordination code are also directly reusable by the companion humanoid projects (AiNex, the LeRobot full-body build) in this GPP RL Lab cycle -- so alongside being a standalone coordination-middleware and mocap-data product, this project is also the data engine that keeps the other products improving.
+\begin{center}
+\vspace{0.2cm}
+\includegraphics[width=0.9\linewidth]{images/roadmap-overview-sketch.jpg}
+\end{center}
 
-\newpage
 \fieldgroup{6. More information about your idea/solution}
-\noindent Primary drone: F450 frame, Pixhawk 2.4.8 flight controller, Jetson Orin Nano Super companion computer running the perception/coordination stack, RealSense D435i for depth-aware capture, RPLiDAR A1M8 for indoor SLAM. Ground-based synced webcams provide simultaneous multi-view triangulation alongside the aerial view. A second drone (own frame/motors/flight controller) enables real two-agent coordination experiments rather than single-drone demos. We will document actual capture quality/usability for imitation learning, and actual coordination behaviour achieved -- not just flight logs.
+\noindent Primary drone: F450 frame, Pixhawk 2.4.8 flight controller, Jetson Orin Nano Super companion computer running the perception/coordination stack, RealSense D435i for depth-aware capture. Phase 1 (single drone + ground webcams) proves the multi-view motion-capture pipeline actually produces usable imitation-learning data -- the go/no-go gate before Phase 2. Phase 2 adds RPLiDAR A1M8 for indoor SLAM and a second drone (own frame/motors/flight controller, not a full sensor duplicate) to run real two-agent coordination experiments. The deliverable at the end of Phase 2 is a working two-drone coordination demo and a usable imitation-learning dataset -- concrete artifacts for a first pilot conversation with a logistics or agri-robotics operator, not just flight logs.
 
 \fieldgroup{7. Sketch of your idea (attach separately if needed)}
-\noindent \fnote{(hand-drawn diagram to be attached: primary drone (aerial view) + second drone (coordination partner) + ground webcams (multi-view) all time-synced, feeding a shared motion-capture/coordination pipeline that outputs imitation-learning data for the humanoid projects)}
+\begin{center}
+\includegraphics[width=0.75\linewidth]{images/darshan-drone-sketch.jpg}
+\end{center}
+\noindent \fnote{(diagram: primary drone (aerial view, Phase 1) + second drone (coordination partner, Phase 2) + ground webcams (multi-view) all time-synced, feeding a shared motion-capture/coordination pipeline that outputs imitation-learning data for the humanoid projects)}
 
 \fieldgroup{8. Prior art -- has something like this been made before?}
-\noindent Aerial motion capture and multi-robot coordination are each established research areas individually (motion capture for imitation learning is standard in robot-learning literature; multi-agent RL/coordination is an active field). We are not claiming to invent either technique -- the contribution is applying both together, on affordable hardware, specifically to generate real imitation-learning data for this institute's own humanoid RL projects and to test actual humanoid-drone coordination, which we did not find a published low-cost student-hardware precedent for.
+\noindent Aerial motion capture and multi-robot coordination are each established research areas individually, and large-scale proprietary coordination systems exist (Amazon Robotics/Proteus+, various defense-sector swarm programs). What doesn't exist at this price point is an affordable, adoptable coordination-middleware product for mid-sized operators, or a low-cost multi-view mocap data service -- the gap this project targets, validated here on affordable hardware before being offered as a product.
 
 \vspace{0.3cm}
 \fieldgroup{9. Components needed (price, specification)}
@@ -221,29 +221,29 @@ Mr Milav J Dabgar & 8128576285 & \maillink{milav.dabgar@gmail.com} \\
 \theadrow\textbf{Sr} & \textbf{Parts} & \textbf{Specs \& purchase link} & \textbf{Price (Rs.)} \\
 \hline
 \endhead
-1 & Primary drone: F450 frame + A2212 KV1000 motors + 30A ESCs + props & Quadcopter airframe kit, brushless motors, ESCs, propellers included. \newline \buylink{https://www.theengineerstore.in/products/f450-quadcopter-frame-kit-with-a2212-kv1000-brushless-motor-and-4-30a-esc-and-2-pair-1045-propeller}{theengineerstore.in} -- verified live, Rs. 4,638.35 (29\% off Rs. 6,503.10), 3-5 day dispatch, 2026-07-26 & 4,700 \\
+1 & Primary drone: F450 frame + A2212 KV1000 motors + 30A ESCs + props & Quadcopter airframe kit, brushless motors, ESCs, propellers included. \newline \buylink{https://robu.in/product/quadcopter-f450-q450-frame-with-pcb-combo-kit/}{robu.in (frame) + robu.in motors/ESCs} -- verified live, Rs. 4,638.35 full combo, frame+motors+ESC+props, at theengineerstore.in; robu.in also stocks the frame+PCB+landing-gear separately, 2026-08-06 & 4,700 \\
 \hline
-2 & Pixhawk 2.4.8 full combo (flight controller + GPS + power module) & 32-bit ARM flight controller, GPS module, power module, safety switch. \newline \buylink{https://robokits.co.in/multirotor-spare-parts/flight-controller-and-frame/pixhawk-2.4.8-combo-kit}{robokits.co.in} -- verified live, Rs. 14,321 -- multiple India retailers of this exact combo showed intermittent stock on 2026-07-26 (some sold out); confirm availability before ordering, 2026-07-26 & 14,500 \\
+2 & Pixhawk 2.4.8 full combo (flight controller + GPS + power module) & 32-bit ARM flight controller, GPS module, power module, safety switch. \newline \buylink{https://robokits.co.in/multirotor-spare-parts/flight-controller-and-frame/pixhawk-2.4.8-combo-kit}{robokits.co.in} -- verified live, Rs. 14,321 at robokits.co.in (range Rs. 12,000-17,796 across retailers), 2026-08-06 & 14,500 \\
 \hline
-3 & Companion computer: NVIDIA Jetson Orin Nano Super Developer Kit & 8GB, 67 TOPS -- runs the onboard perception/coordination stack. \newline \buylink{https://www.indiamart.com/proddetail/nvidia-jetson-orin-nano-super-developer-kit-2855511390333.html}{indiamart.com (Avinya, Pune)} -- verified live, Rs. 42,000/piece, in stock, 2026-07-26 & 42,000 \\
+3 & Companion computer: NVIDIA Jetson Orin Nano Super Developer Kit & 8GB, 67 TOPS -- runs the onboard perception/coordination stack. \newline \buylink{https://robu.in/product/nvidia-jetson-orin-nano-super-developer-kit/}{robu.in} -- verified live, Rs. 34,679 incl. GST at robu.in, 2026-08-06 & 34,700 \\
 \hline
-4 & Intel RealSense D435i & Depth camera -- primary aerial capture sensor for imitation-learning data. \newline \buylink{https://www.indiamart.com/proddetail/intel-realsense-depth-camera-d435i-2853627198648.html}{indiamart.com (Atlantis Robotics)} -- verified live, Rs. 39,499/piece excl. tax, 2026-07-26 & 39,500 \\
+4 & Intel RealSense D435i & Depth camera -- primary aerial capture sensor for imitation-learning data. \newline \buylink{https://robu.in/product/intel-realsense-depth-camera-d435i/}{robu.in} -- verified live, Rs. 39,499 excl. tax at indiamart.com; also stocked by robu.in, 2026-08-06 & 39,500 \\
 \hline
-5 & RPLiDAR A1M8 & 360-degree 2D laser scanner, 12m range -- indoor SLAM / obstacle avoidance. \newline \buylink{https://www.prayogindia.in/product/rp-lidar-a1m8-360-degrees-laser-range-finder-6-meter-range/}{prayogindia.in} -- verified live, Rs. 10,500 (reduced from Rs. 16,000), 2026-07-26 & 10,500 \\
+5 & RPLiDAR A1M8 & 360-degree 2D laser scanner, 12m range -- indoor SLAM / obstacle avoidance. \newline \buylink{https://www.prayogindia.in/product/rp-lidar-a1m8-360-degrees-laser-range-finder-6-meter-range/}{prayogindia.in} -- verified live, Rs. 6,777 at robokits.co.in, 2026-08-06 & 6,800 \\
 \hline
 6 & Ground-based synced webcams (2-3 units) & Multi-view mocap triangulation alongside the aerial view. & 15,000 \\
 \hline
 7 & Second drone: airframe + motors/ESCs/props + basic flight controller & Own frame and flight controller (not a full sensor duplicate) -- enables genuine two-agent coordination experiments. & 55,000 \\
 \hline
-8 & LiPo batteries, charger, RC transmitter/receiver (both drones) & Flight batteries, balance charger, RC transmitter and receivers. & 10,000 \\
+8 & LiPo batteries, charger, RC transmitter/receiver (both drones) & Flight batteries, balance charger, RC transmitter and receivers. & 16,000 \\
 \hline
-9 & Telemetry, connectors, spares, contingency & Telemetry radio pair, wiring, connectors, spare props/motors, basic toolkit. & 23,800 \\
+9 & Telemetry, connectors, spares, contingency & Telemetry radio pair, wiring, connectors, spare props/motors, basic toolkit. & 24,300 \\
 \hline
 \end{xltabular}
 
 \vspace{0.4cm}
 \fieldgroup{10. Approximate total cost}
-\noindent \textbf{Rs. 2,15,000} (within the Rs. 2,50,000 SSIP per-project cap; all prices independently re-verified against live listings on 2026-07-26, excludes possible GST/duty variation at time of actual purchase)
+\noindent \textbf{Rs. 2,10,500}
 
 \fieldgroup{Team leader and members sign / Mentor sign:}
 \noindent\begin{tabularx}{\linewidth}{@{}L L@{}}
@@ -258,10 +258,10 @@ Mr Milav J Dabgar & 8128576285 & \maillink{milav.dabgar@gmail.com} \\
 % Form 2
 % =========================================================
 
-\formheader{Form 2 of 9}{Department Approval Form}{Department-level project approval for SSIP grant}
+\formheader{Form 2 of 8}{Department Approval Form}{Department-level project approval for SSIP grant}
 
 \noindent\begin{tabularx}{\linewidth}{@{}l X l X@{}}
-Application no.: & \fillin & \fnote{(GPP/Dept. name/year/number)} & \\
+Application no.: & GPP/ICT/2026-27/02 & & \\
 Department: & ICT & Academic year: & 2026-27 \\
 Date of Presentation: & \fillin & Time: & \fillin \\
 Project Title: & Aerial Motion-Capture and Multi-Robot Coordination for Humanoid Imitation Learning & End user: & GPP RL lab \\
@@ -311,14 +311,14 @@ Three installments will release by sequence of completion of four given task by 
 
 \vspace{0.35cm}
 \noindent\begin{tabularx}{\linewidth}{@{}l X l X@{}}
-\textbf{Task 1 for installment 1:} & Primary drone (frame, flight controller, companion computer) & \textbf{Approx. amount:} & 75,000 \\[1.5ex]
-\textbf{Task 2 for installment 2:} & Perception sensors (RealSense, RPLiDAR, webcams) + second drone & \textbf{Approx. amount:} & 1,00,000 \\[1.5ex]
-\textbf{Task 3 for installment 3:} & Batteries, telemetry, contingency + validated flight/coordination test & \textbf{Approx. amount:} & 40,000 
+\textbf{Task 1 for installment 1:} & Phase 1: primary drone + core perception stack (Pixhawk, Jetson, RealSense, webcams) -- validate the single-drone motion-capture pipeline first & \textbf{Approx. amount:} & 1,08,400 \\[1.5ex]
+\textbf{Task 2 for installment 2:} & Phase 2: second drone + RPLiDAR indoor autonomy, funded only once Phase 1 validates the capture pipeline -- enables genuine multi-agent coordination testing & \textbf{Approx. amount:} & 77,800 \\[1.5ex]
+\textbf{Task 3 for installment 3:} & Phase 3: telemetry, spares, contingency, and a validated end-to-end flight/coordination demo & \textbf{Approx. amount:} & 24,300 
 \end{tabularx}
 
 \vspace{0.5cm}
 \begin{center}
-    \textbf{Total amount recommended:} Rs. 2,15,000
+    \textbf{Total amount recommended:} Rs. 2,10,500
 \end{center}
 
 \vspace{0.4cm}
@@ -347,10 +347,10 @@ Head of \newline Department & & & & \\
 % Form 3
 % =========================================================
 
-\formheader{Form 3 of 9}{Institute Approval Form}{Institute-level project approval for SSIP grant}
+\formheader{Form 3 of 8}{Institute Approval Form}{Institute-level project approval for SSIP grant}
 
 \noindent\begin{tabularx}{\linewidth}{@{}l X l X@{}}
-Application no.: & \fillin & \fnote{(GPP/Dept. name/year/number)} & \\
+Application no.: & GPP/ICT/2026-27/02 & & \\
 Department: & ICT & Academic year: & 2026-27 \\
 Date of Presentation: & \fillin & Time: & \fillin \\
 Project Title: & Aerial Motion-Capture and Multi-Robot Coordination for Humanoid Imitation Learning & End user: & GPP RL lab
@@ -391,7 +391,7 @@ Three installments will release by sequence of completion of four given task by 
 
 \vspace{0.5cm}
 \begin{center}
-    \textbf{Total amount recommended:} Rs. 2,15,000
+    \textbf{Total amount recommended:} Rs. 2,10,500
 \end{center}
 
 \vspace{0.4cm}
@@ -424,7 +424,7 @@ SSIP \newline Coordinator & & & & \\
 % Survey Form
 % =========================================================
 
-\formheader{Annexure A}{Survey Form}{Project / idea survey form -- minimum three required}
+\formheader{Annexure A -- Copy 1 of 3}{Survey Form}{Project / idea survey form -- minimum three required, one per surveyed user}
 
 \noindent Visit your targeted users and fill this form. At least 5 forms per idea are required to present in front of the institute level committee. Submit along with your proposal/application form.
 
@@ -483,6 +483,125 @@ Name and sign of present team member
 \end{tabularx}
 
 \newpage
+\formheader{Annexure A -- Copy 2 of 3}{Survey Form}{Project / idea survey form -- minimum three required, one per surveyed user}
+
+\noindent Visit your targeted users and fill this form. At least 5 forms per idea are required to present in front of the institute level committee. Submit along with your proposal/application form.
+
+\fieldgroup{Try to find answer of this question:}
+\begin{enumerate}
+    \item Who is my target market?
+    \item Is my product idea in demand?
+    \item How much are people willing to pay for my product?
+\end{enumerate}
+
+\vspace{0.4cm}
+\noindent\textbf{Questions:} \hfill \textbf{Date Of survey:} \fillinw{4cm}
+
+\fieldgroup{Area 1: Target user}
+\noindent\begin{tabularx}{\linewidth}{@{}l X l X@{}}
+1. Name: & \fillin & 2. Occupation: & \fillin \\[2ex]
+3. Gender: & \fillin & 4. Age: & \fillin \\[2ex]
+5. Household income: & \fillin & &
+\end{tabularx}
+
+\fieldgroup{Area 2: Demand}
+\begin{enumerate}
+    \item Do you people use similar product? \fillin
+    \vspace{0.5cm}
+    \item How long they use them? \fillin
+    \vspace{0.5cm}
+    \item Where did they learn them? \fillin
+\end{enumerate}
+
+\fieldgroup{Present your product by poster or 50 second video to user}
+\begin{enumerate}
+    \item Do you think my product is useful to you? \fillin
+    \vspace{0.5cm}
+    \item Why? \fillin
+\end{enumerate}
+
+\fieldgroup{Area 3: Product price}
+\begin{enumerate}
+    \item At what price would you consider a great buy for my product? \fillin
+\end{enumerate}
+
+\fieldgroup{Any suggestions/change:}
+\fillin \\[1.5ex]
+\fillin
+
+\vspace{1.2cm}
+\noindent\begin{tabularx}{\linewidth}{@{}L L@{}}
+\fillin & \fillin \\
+Sign with date of User/targeted customer & Mentor Name and sign
+\end{tabularx}
+
+\vspace{1.5cm}
+\noindent\begin{tabularx}{0.5\linewidth}{@{}L@{}}
+\fillin \\
+Name and sign of present team member
+\end{tabularx}
+
+\newpage
+\formheader{Annexure A -- Copy 3 of 3}{Survey Form}{Project / idea survey form -- minimum three required, one per surveyed user}
+
+\noindent Visit your targeted users and fill this form. At least 5 forms per idea are required to present in front of the institute level committee. Submit along with your proposal/application form.
+
+\fieldgroup{Try to find answer of this question:}
+\begin{enumerate}
+    \item Who is my target market?
+    \item Is my product idea in demand?
+    \item How much are people willing to pay for my product?
+\end{enumerate}
+
+\vspace{0.4cm}
+\noindent\textbf{Questions:} \hfill \textbf{Date Of survey:} \fillinw{4cm}
+
+\fieldgroup{Area 1: Target user}
+\noindent\begin{tabularx}{\linewidth}{@{}l X l X@{}}
+1. Name: & \fillin & 2. Occupation: & \fillin \\[2ex]
+3. Gender: & \fillin & 4. Age: & \fillin \\[2ex]
+5. Household income: & \fillin & &
+\end{tabularx}
+
+\fieldgroup{Area 2: Demand}
+\begin{enumerate}
+    \item Do you people use similar product? \fillin
+    \vspace{0.5cm}
+    \item How long they use them? \fillin
+    \vspace{0.5cm}
+    \item Where did they learn them? \fillin
+\end{enumerate}
+
+\fieldgroup{Present your product by poster or 50 second video to user}
+\begin{enumerate}
+    \item Do you think my product is useful to you? \fillin
+    \vspace{0.5cm}
+    \item Why? \fillin
+\end{enumerate}
+
+\fieldgroup{Area 3: Product price}
+\begin{enumerate}
+    \item At what price would you consider a great buy for my product? \fillin
+\end{enumerate}
+
+\fieldgroup{Any suggestions/change:}
+\fillin \\[1.5ex]
+\fillin
+
+\vspace{1.2cm}
+\noindent\begin{tabularx}{\linewidth}{@{}L L@{}}
+\fillin & \fillin \\
+Sign with date of User/targeted customer & Mentor Name and sign
+\end{tabularx}
+
+\vspace{1.5cm}
+\noindent\begin{tabularx}{0.5\linewidth}{@{}L@{}}
+\fillin \\
+Name and sign of present team member
+\end{tabularx}
+
+
+\newpage
 
 % =========================================================
 % Mentor Registration form
@@ -492,121 +611,56 @@ Name and sign of present team member
 
 \noindent\begin{tabularx}{\linewidth}{|P{6cm}|L|}
 \hline
-\textbf{Aadhar No} & \\
+\textbf{Aadhar No} & 259830994284 \\
 \hline
-\textbf{First Name} & \\
+\textbf{First Name} & Milav \\
 \hline
-\textbf{Middle Name} & \\
+\textbf{Middle Name} & J \\
 \hline
-\textbf{Surname} & \\
+\textbf{Surname} & Dabgar \\
 \hline
-\textbf{Email ID (Username)} & \\
+\textbf{Email ID (Username)} & \maillink{milav.dabgar@gmail.com} \\
 \hline
-\textbf{Mobile Number} & \\
+\textbf{Mobile Number} & 8128576285 \\
 \hline
-\textbf{Date of Birth (DD-MM-YYYY)} & \\
+\textbf{Date of Birth (DD-MM-YYYY)} & 13-04-1992 \\
 \hline
-\textbf{Gender} & \\
+\textbf{Gender} & Male \\
 \hline
-\textbf{Address Line 1} & \\
+\textbf{Address Line 1} & 18, Aangan Villa \\
 \hline
-\textbf{Address Line 2} & \\
+\textbf{Address Line 2} & Near Dhaniyana Chokdi \\
 \hline
-\textbf{City} & \\
+\textbf{City} & Palanpur \\
 \hline
-\textbf{State} & \\
+\textbf{State} & Gujarat \\
 \hline
-\textbf{Pincode} & \\
+\textbf{Pincode} & 385001 \\
 \hline
-\textbf{Area Of Specialization} & \\
+\textbf{Area Of Specialization} & Data Science, AI, ML, RL \\
 \hline
-\textbf{Total Experience in Years} & \\
+\textbf{Total Experience in Years} & 11 \\
 \hline
-\textbf{Experience in Academic} & \\
+\textbf{Experience in Academic} & 9.5 \\
 \hline
-\textbf{Experience in Industrial} & \\
+\textbf{Experience in Industrial} & 1.5 \\
 \hline
-\textbf{Current Job in} & \\
+\textbf{Current Job in} & Lecturer \\
 \hline
-\textbf{Name of Institute/ Organization/ \newline Industry} & \\
+\textbf{Name of Institute/ Organization/ \newline Industry} & Dept of ECE, GP Palanpur \\
 \hline
-\textbf{Highest Qualification} & \\
+\textbf{Highest Qualification} & M.E. in ECE \\
 \hline
-\textbf{Number of Ph.D. Student Guided} & \\
+\textbf{Number of Ph.D. Student Guided} & 0 \\
 \hline
-\textbf{Number of Masters Student Guided} & \\
+\textbf{Number of Masters Student Guided} & 0 \\
 \hline
-\textbf{Number of Publications} & \\
+\textbf{Number of Publications} & 1 \\
 \hline
-\textbf{Number of Patents} & \\
+\textbf{Number of Patents} & 0 \\
 \hline
-\textbf{Special Achievement/ Awards} & \\
+\textbf{Special Achievement/ Awards} &  \\
 \hline
-\end{tabularx}
-
-\newpage
-
-% =========================================================
-% For Departmental SSIP Coordinator
-% =========================================================
-
-\formheader{Annexure C -- Office Use Only}{Departmental Coordinator Forwarding Letter}{Not to be filled in by the student}
-
-\begin{flushright}
-\guj{તા.} \fillinw{4cm}
-\end{flushright}
-
-\guj{પ્રતિ,}\\
-\guj{આચાર્ય શ્રી}\\
-\guj{સ પો પાલનપુર}
-
-\vspace{0.3cm}
-\begin{center}
-    \guj{\bfseries વિષય : SSIP ફંડ માટે ડિપાર્ટમેન્ટ લેવલ સિલેક્ટ થયેલ પ્રોજેક્ટ/ આઈડિયા બાબત}
-\end{center}
-
-\vspace{0.3cm}
-\guj{માનનીય સાહેબ શ્રી,}
-
-\guj{ઉપરોક્ત વિષય ના અનુસંધાનમાં જણાવવાનું કે અમારા ડિપાર્ટમેન્ટ ના વિદ્યાર્થીઓ SSIP ગ્રાન્ટ ની મદદથી તેઓના આઈડિયા પર કામ કરી શકે અથવા પ્રોજેક્ટ બનાવી શકે તે હેતુ થી અમે અમારા ડિપાર્ટમેન્ટ લેવલે પ્રોજેક્ટ સિલેકશન કમિટી બનાવી હતી. અમારી કમિટી સમક્ષ વિદ્યાર્થીઓ દ્વારા રજૂ કરેલ પ્રોજેક્ટ/આઈડિયા માંથી નીચે મુજબના આ સાથે જોડેલ પ્રોજેક્ટ /આઈડિયા સિલેક્ટ કરેલ છે. જે આગળની કાર્યવાહી સારું ઘટતું કરવા નમ્ર વિનંતી છે.}
-
-\vspace{0.3cm}
-\noindent\begin{tabularx}{\linewidth}{|L|L|}
-\hline
-\theadrow\textbf{No idea/project application received} & \textbf{No idea/project application selected for SSIP fund} \\
-\hline
- & \\[2.5ex]
-\hline
-\end{tabularx}
-
-\vspace{0.3cm}
-\noindent\begin{tabularx}{\linewidth}{|c|L|P{4cm}|}
-\hline
-\theadrow\textbf{Sr No.} & \textbf{Approved Projects Application number \newline (GPP/Dept. name/year/number)} & \textbf{Approved Amount Rs.} \\
-\hline
- 1 & & \\[2ex]
-\hline
- 2 & & \\[2ex]
-\hline
- 3 & & \\[2ex]
-\hline
- 4 & & \\[2ex]
-\hline
-\end{tabularx}
-
-\vspace{0.3cm}
-\begin{enumerate}
-    \item Submit student application forms with all attachment to POC coordinator.
-    \item Submit Mentor details in shared Excel sheet.
-    \item Upload all forms and attachments scan copy on given link to POC Coordinator.
-    \item Fill all details (Team leader details, members detail, etc.) in shared Excel.
-    \item Upload all PPTs on given link.
-\end{enumerate}
-
-\vspace{0.2cm}
-\noindent\begin{tabularx}{\linewidth}{@{}L L@{}}
-\textbf{Department Seal} & \fillinw{6cm} \\[1ex]
- & \textbf{Head of Department Sign}
 \end{tabularx}
 
 \newpage
@@ -614,6 +668,12 @@ Name and sign of present team member
 % =========================================================
 % Presentation preparation
 % =========================================================
+% NOTE: Annexure C (Departmental Coordinator Forwarding Letter) is
+% deliberately NOT generated here. It's a department-level rollup that
+% lists ALL selected projects together (a 4-row table of "Approved
+% Projects"), filled once per department per funding cycle by the
+% coordinator - not a per-application document, so it doesn't belong
+% duplicated into each individual student's packet.
 
 \formheader{Annexure D}{Presentation Slide Preparation Guide}{To be prepared by the student and submitted along with the application form}
 
@@ -622,17 +682,22 @@ Name and sign of present team member
 \fieldgroup{Institute level committee presentation slide preparation}
 \noindent\begin{tabularx}{\linewidth}{|L|}
 \hline
-Title \newline Branch/sem \newline Team leader name \newline Mentor Name \vspace{2cm} \\
+Title: Aerial Motion-Capture and Multi-Robot Coordination for Humanoid Imitation Learning \newline Branch/sem: ICT, Sem 5 \newline Team leader name: Thakkar Darshan Jagdishbhai \newline Mentor Name: Mr Milav J Dabgar \vspace{0.4cm} \\
 \hline
-\guj{\bfseries આઈડિયા કેવી રીતે આવ્યો?} \vspace{2.5cm} \\
+\guj{\bfseries આઈડિયા કેવી રીતે આવ્યો?}\\
+None of the other 3 projects address scaling data generation or testing multi-robot coordination -- this project builds that missing piece. \vspace{0.4cm} \\
 \hline
-\guj{\bfseries કેવી રીતે કામ કરશે?} \vspace{2.5cm} \\
+\guj{\bfseries કેવી રીતે કામ કરશે?}\\
+Two coordinated drones plus synced ground webcams capture multi-view motion data and test real two-agent coordination, feeding imitation-learning data back to the humanoid projects. \vspace{0.4cm} \\
 \hline
-\guj{\bfseries તમે કેટલા સ્ટેજમાં કામ પૂરું કારશો? (દરેક સ્ટેજમાં શું શું કામ કરશો?)} \vspace{2.5cm} \\
+\guj{\bfseries તમે કેટલા સ્ટેજમાં કામ પૂરું કારશો? (દરેક સ્ટેજમાં શું શું કામ કરશો?)}\\
+Phase 1: single drone + core perception, validate the capture pipeline. Phase 2: second drone + indoor autonomy, funded only once Phase 1 is proven. \vspace{0.4cm} \\
 \hline
-\guj{\bfseries માર્કેટમા વેલ્યુ કેટલી છે? કોણ ખરીદશે ? માર્કેટિંગ કેવીરીતે કારશો? (according to survey form)} \vspace{2.5cm} \\
+\guj{\bfseries માર્કેટમા વેલ્યુ કેટલી છે? કોણ ખરીદશે ? માર્કેટિંગ કેવીરીતે કારશો? (according to survey form)}\\
+Warehouse/logistics/agriculture/inspection operators needing affordable coordination middleware; also robotics/animation teams needing affordable mocap data. \vspace{0.4cm} \\
 \hline
-\guj{\bfseries કમ્પોનન્ટ નામ અને ટોટલ આશરે કેટલો ખર્ચ થશે} \vspace{2.5cm} \\
+\guj{\bfseries કમ્પોનન્ટ નામ અને ટોટલ આશરે કેટલો ખર્ચ થશે}\\
+Primary + second drone, perception stack, webcams -- Rs. 2,10,500 total (see Section 9 for full breakdown). \vspace{0.4cm} \\
 \hline
 \end{tabularx}
 
@@ -649,7 +714,7 @@ Title \newline Branch/sem \newline Team leader name \newline Mentor Name \vspace
 \end{flushright}
 
 \noindent\begin{tabularx}{\linewidth}{@{}l X l X@{}}
-\textbf{Application no.:} & \fillin & & \\
+\textbf{Application no.:} & GPP/ICT/2026-27/02 & & \\
 \textbf{Department:} & ICT & \textbf{Academic year:} & 2026-27 \\
 \textbf{Project Title:} & Aerial Motion-Capture and Multi-Robot Coordination for Humanoid Imitation Learning & & \\
 \textbf{Total Amount Approved:} & \fillin & & \\
@@ -664,24 +729,24 @@ Installment 3: & \fillin & Date: & \fillin \\[1.5ex]
 Installment 4: & \fillin & Date: & \fillin
 \end{tabularx}
 
-\vspace{0.8cm}
+\vspace{0.4cm}
 \noindent\begin{tabularx}{\linewidth}{|P{4cm}|L|L|}
 \hline
 \theadrow & \textbf{Students note} & \textbf{Mentor comments} \\
 \hline
-\textbf{Literature review} \newline \small(Paper, video, website) & & \vspace{1.5cm} \\
+\textbf{Literature review} \newline \small(Paper, video, website) & & \vspace{1cm} \\
 \hline
-\textbf{Work done till date} & & \vspace{3cm} \\
+\textbf{Work done till date} & & \vspace{2cm} \\
 \hline
-\textbf{About Prototype \newline Prepared} & & \vspace{1.5cm} \\
+\textbf{About Prototype \newline Prepared} & & \vspace{1cm} \\
 \hline
-\textbf{Next month plan} & & \vspace{1.5cm} \\
+\textbf{Next month plan} & & \vspace{1cm} \\
 \hline
-\textbf{Any photo or video \newline submitted to SSIP Cell} & & \vspace{1cm} \\
+\textbf{Any photo or video \newline submitted to SSIP Cell} & & \vspace{0.7cm} \\
 \hline
 \end{tabularx}
 
-\vspace{1.5cm}
+\vspace{0.8cm}
 \noindent\begin{tabularx}{\linewidth}{@{}L L@{}}
 \fillin & \fillin \\
 \textbf{Team leader Name/Sign} & \textbf{Mentor Name/sign}

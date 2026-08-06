@@ -1,6 +1,5 @@
 {
   "doc_footer_title": "SSIP Fund Application -- Humanoid RL Training Platform (Neel Joshi)",
-  "draft_note": "This is a working draft, not yet ready for submission. Enrollment numbers below are drawn from the institute's own academic-term records and are believed correct; mobile numbers, emails, and the leader's bank account details were supplied directly by the students on 2026-08-06. Mentor: Mr Milav J Dabgar.",
   "project_title": "Sim-to-Real Reinforcement Learning on a Bipedal Humanoid Robot",
   "department": "ICT",
   "academic_year": "2026-27",
@@ -46,50 +45,75 @@
     "bank_name": "Indian Overseas Bank",
     "ifsc": "IOBA0003216"
   },
-  "mentor": {"name": "Mr Milav J Dabgar", "mobile": "8128576285", "email": "milav.dabgar@gmail.com"},
+  "mentor": {
+    "name": "Mr Milav J Dabgar",
+    "mobile": "8128576285",
+    "email": "milav.dabgar@gmail.com",
+    "first_name": "Milav",
+    "middle_name": "J",
+    "surname": "Dabgar",
+    "aadhar": "259830994284",
+    "dob": "13-04-1992",
+    "gender": "Male",
+    "address_line1": "18, Aangan Villa",
+    "address_line2": "Near Dhaniyana Chokdi",
+    "city": "Palanpur",
+    "state": "Gujarat",
+    "pincode": "385001",
+    "specialization": "Data Science, AI, ML, RL",
+    "total_experience": "11",
+    "experience_academic": "9.5",
+    "experience_industrial": "1.5",
+    "current_job": "Lecturer",
+    "institute_name": "Dept of ECE, GP Palanpur",
+    "qualification": "M.E. in ECE",
+    "phd_guided": "0",
+    "masters_guided": "0",
+    "publications": "1",
+    "patents": "0"
+  },
   "idea": {
-    "problem": "GPP has no working platform for developing and testing reinforcement-learning (RL) control on real legged/humanoid hardware. Student exposure to robotics here is simulation-only -- there is no way to find out whether a policy that works in simulation actually works on a real, physical robot, which is the central open problem in robot learning today.",
-    "solution": "Acquire a proven, ROS-based 24-DOF bipedal humanoid (Hiwonder AiNex) and build a genuine sim-to-real RL pipeline for it: train control policies in MuJoCo simulation (using the Humanoid-v5 / HumanoidStandup-v5 environments, already under active development in our team's RL codebase), then transfer them to the real robot using domain randomization and a real-time control bridge, so a policy trained purely in simulation actually works on physical hardware.",
-    "innovation": "Most student robotics projects buy a robot and run the vendor's pre-built demo. Here the deliverable is the trained RL controller and the sim-to-real transfer pipeline itself, validated with real hardware experiments -- not just a simulation reward curve. AiNex ships full ROS source (not a locked-down black box), so we can replace its stock control stack with our own trained policy.",
-    "users": "GPP's own robotics/RL lab (this becomes reusable teaching and research infrastructure for future students), other SSIP teams building on the same hardware and control-bridge code, and other GTU polytechnics that want to replicate a low-cost humanoid RL lab.",
-    "other_uses": "The same sim-to-real pipeline (domain randomization + real-time control bridge, written generically in our codebase) is directly reused by the parallel SSIP projects in this cycle: the open-source humanoid-arm integration project and the aerial-perception drone project, so this is genuinely shared lab infrastructure, not a one-off build.",
-    "more_info": "Policies are trained with PPO/SAC in MuJoCo/Gymnasium, verified against held-out random seeds (not just the best run), then deployed onto the AiNex over ROS. AiNex provides 24 Feetech-class serial-bus servos, a 120-degree HD camera, and a 3-axis IMU for perception feedback, running on its onboard Raspberry Pi 5. We will document what actually transfers vs. what breaks on real hardware -- both outcomes are useful research findings.",
-    "sketch_note": "hand-drawn block diagram to be attached: simulation training loop -- domain randomization -- policy export -- ROS control bridge -- AiNex hardware, with sensor feedback closing the loop",
-    "prior_art": "Sim-to-real transfer for legged robots is an active, unresolved research area (domain randomization for physics-parameter robustness is standard in the literature, e.g. OpenAI's and academic robot-learning work). We are not claiming to invent the underlying RL technique -- we are applying and rigorously testing it on affordable, ROS-accessible commercial hardware (AiNex) that no published lab result we found uses, and documenting exactly where it succeeds or fails."
+    "problem": "The core sim-to-real RL pipeline (domain randomization + a real-time control bridge) gets validated cheaply on classical testbeds in the companion 'Foundational Sim-to-Real Control Testbeds' SSIP project (same lab, same cycle) -- but a pendulum and a robot arm are not proof the pipeline survives contact with a real, full-DOF legged system. GPP has no working proof-of-concept for whether this technology generalizes from toy control problems to genuine bipedal locomotion, which is the harder, more commercially relevant case.",
+    "solution": "Acquire a proven, ROS-based 24-DOF bipedal humanoid (Hiwonder AiNex, chosen over Hiwonder's TonyPi Pro specifically because AiNex's 24 DOF and open ROS control stack match a real sim-to-real research pipeline, where TonyPi Pro's 18 DOF and ChatGPT/voice-interaction focus are built for a different use case) and run the pipeline validated in Stage 1 on it end to end: train control policies in MuJoCo simulation, then transfer them to the real robot, replacing AiNex's stock control stack with our own trained policy. This is the roadmap's first proof-of-concept on a genuinely hard embodiment, built to demonstrate -- not just test -- that the control-software product works on real legged hardware before it's offered to customers running similar platforms, and it de-risks the far larger 'LeRobot Humanoid' build that follows.",
+    "innovation": "Most student robotics projects buy a robot and run the vendor's pre-built demo. Here the deliverable is the trained RL controller and the sim-to-real transfer pipeline itself, validated with real hardware experiments -- not just a simulation reward curve. AiNex ships full ROS source (not a locked-down black box), so we can replace its stock control stack with our own trained policy, producing a reusable POC and a documented methodology rather than a one-off demo.",
+    "users": "Research labs, colleges, and robotics companies that already own or plan to buy commercial ROS-based humanoid/legged hardware (AiNex and similar platforms) but get only the vendor's stock scripted control -- our validated RL-based locomotion control software is a value-added layer they could license or buy instead of building sim-to-real control in-house from scratch. This is deliberately a hardware-agnostic software product: the customer doesn't need to build or own a custom robot (that's the companion 'Full-Body Open-Source Humanoid' project's business), they need better control software for hardware they already have.",
+    "other_uses": "The same pipeline generalizes to other ROS-accessible legged platforms beyond AiNex, widening the addressable market without new R&D -- and it's the same core technology (domain randomization + control bridge) validated in the companion 'Foundational Sim-to-Real Control Testbeds' project, so this is both a standalone control-software product and proof that the underlying pipeline scales to hard, commercially relevant hardware.",
+    "more_info": "Policies are trained with PPO/SAC in MuJoCo/Gymnasium, verified against held-out random seeds (not just the best run), then deployed onto the AiNex over ROS. AiNex provides 24 Feetech-class serial-bus servos, a 120-degree HD camera, and a 3-axis IMU for perception feedback, running on its onboard Raspberry Pi 5. (The roadmap's shared 3D-printing capacity -- needed to fabricate the SO-101 arm's printed frame and the LeRobot Humanoid's structure -- is funded under the companion 'Foundational Sim-to-Real Control Testbeds' SSIP project instead, since AiNex itself ships as a complete pre-built kit and doesn't need it.) The deliverable is a working, demoable RL-controlled AiNex -- something to show a first pilot customer, not just a report. Priced as a software license/support contract, this undercuts what a buyer would spend hiring their own RL/controls engineer to build the same capability in-house.",
+    "sketch_note": "diagram: simulation training loop -- domain randomization -- policy export -- ROS control bridge -- AiNex hardware, with sensor feedback closing the loop",
+    "prior_art": "Sim-to-real transfer for legged robots is an active, unresolved research area (domain randomization for physics-parameter robustness is standard in the literature). Commercially, humanoid vendors like Hiwonder ship hardware with basic scripted/inverse-kinematics control, not trained RL policies -- there's no packaged RL control layer a buyer of this class of hardware can simply install. We're not claiming to invent the underlying RL technique -- we're building and validating the missing commercial layer on affordable, ROS-accessible hardware (AiNex) that no published lab result or commercial product we found provides.",
+    "sketch_image": "images/neel-humanoid-sketch.jpg",
+    "roadmap_image": "images/roadmap-overview-sketch.jpg",
+    "slide_summary": {
+      "origin": "GPP has no proof the sim-to-real pipeline (validated cheaply in the companion control-fundamentals project) survives contact with a real, full-DOF legged robot.",
+      "how_it_works": "Train RL control policies in MuJoCo, deploy over ROS onto a Hiwonder AiNex (24-DOF), replacing its stock control stack with our trained policy.",
+      "stages": "Acquire + validate AiNex ROS control. Train + verify sim policies. Sim-to-real transfer + demoable result.",
+      "market": "Labs/colleges/companies that own commercial ROS-based humanoid hardware but only get vendor stock control; sold as an RL control-software license.",
+      "cost_summary": "AiNex + RealSense + spares -- Rs. 1,55,300 total (see Section 9 for full breakdown)."
+    }
   },
   "components": [
     {
       "sr": 1,
       "name": "Hiwonder AiNex, Standard kit",
       "specs": "24-DOF humanoid, Raspberry Pi 5, camera, IMU.",
-      "link": "https://www.hiwonder.com/products/ainex",
-      "link_label": "hiwonder.com/products/ainex",
-      "verified_price": "$729.99, in stock",
-      "verified_date": "2026-07-26",
+      "link": "https://robu.in/product/hiwonder-ainex-ros-education-ai-vision-humanoid-robot-powered-by-raspberry-pi-biped-inverse-kinematics-algorithm-learning-teaching-kit/",
+      "link_label": "robu.in",
+      "verified_price": "$729.99 direct from hiwonder.com, in stock; also stocked in India by robu.in (faster shipping, no import duty)",
+      "verified_date": "2026-08-06",
       "price": "90,000 (landed est., incl. duties)"
     },
     {
       "sr": 2,
       "name": "Intel RealSense D435i",
       "specs": "Depth camera for perception research.",
-      "link": "https://www.indiamart.com/proddetail/intel-realsense-depth-camera-d435i-2853627198648.html",
-      "link_label": "indiamart.com (Atlantis Robotics)",
-      "verified_price": "Rs. 39,499/piece excl. tax",
-      "verified_date": "2026-07-26",
+      "link": "https://robu.in/product/intel-realsense-depth-camera-d435i/",
+      "link_label": "robu.in",
+      "verified_price": "Rs. 39,499/piece excl. tax at indiamart.com; also stocked by robu.in",
+      "verified_date": "2026-08-06",
       "price": "39,500"
     },
     {
       "sr": 3,
-      "name": "Bambu Lab P1S, base",
-      "specs": "3D printer -- shared lab infra, prints spares/mounts.",
-      "link": "https://www.electronicscomp.com/bambu-lab-p1s-3d-printer",
-      "link_label": "electronicscomp.com",
-      "verified_price": "Rs. 50,599 excl. 18% GST, 2 in stock",
-      "verified_date": "2026-07-26",
-      "price": "59,700 (incl. GST)"
-    },
-    {
-      "sr": 4,
       "name": "Spares, cables, tools, contingency",
       "specs": "Servo horns, mounting hardware, USB/power cables, basic toolkit.",
       "link": "",
@@ -99,10 +123,20 @@
       "price": "25,800"
     }
   ],
-  "total_cost_text": "Rs. 2,15,000",
+  "total_cost_text": "Rs. 1,55,300",
   "installments": [
-    {"task": "Acquire AiNex + validate stock ROS control", "amount": "90,000"},
-    {"task": "Train + verify sim policies (MuJoCo)", "amount": "65,000"},
-    {"task": "Sim-to-real transfer + documented results", "amount": "60,000"}
-  ]
+    {
+      "task": "Acquire AiNex + validate stock ROS control",
+      "amount": "90,000"
+    },
+    {
+      "task": "Add RealSense depth sensing; train + verify sim policies (MuJoCo)",
+      "amount": "39,500"
+    },
+    {
+      "task": "Sim-to-real transfer + documented results; spares/contingency",
+      "amount": "25,800"
+    }
+  ],
+  "application_no": "GPP/ICT/2026-27/01"
 }

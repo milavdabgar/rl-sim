@@ -15,32 +15,26 @@
 \hline
 \theadrow\textbf{Ref.} & \textbf{Document} & \textbf{Attached} \\
 \hline
-Form 0 & Forwarding Letter & \checkbox \\
+Form 0 & Forwarding Letter & \checkboxdone \\
 \hline
-Form 1 & Idea Submission Form & \checkbox \\
+Form 1 & Idea Submission Form & \checkboxdone \\
 \hline
-Form 2 & Department Approval Form & \checkbox \\
+Form 2 & Department Approval Form & \checkboxdone \\
 \hline
-Form 3 & Institute Approval Form & \checkbox \\
+Form 3 & Institute Approval Form & \checkboxdone \\
 \hline
-Annexure A & Survey Form (minimum three) & \checkbox \\
+Annexure A & Survey Form (minimum three) & \checkboxdone \\
 \hline
-Annexure B & Mentor Registration Form & \checkbox \\
+Annexure B & Mentor Registration Form & \checkboxdone \\
 \hline
-Annexure C & Departmental Coordinator Forwarding Letter \fnote{(office use only)} & \checkbox \\
-\hline
-Annexure D & Presentation Slide Preparation Guide & \checkbox \\
+Annexure D & Presentation Slide Preparation Guide & \checkboxdone \\
 \hline
 Annexure E & Monthly Progress Report \fnote{(selected projects only, submitted separately each month)} & -- \\
 \hline
 \end{tabularx}
 
 \vspace{0.5cm}
-\fnote{Forms 0--3 and Annexures A--D must be submitted together as a single application. Annexure E is a recurring monthly submission required only after the project is approved and funded.}
-
-\vspace{0.5cm}
-\fieldgroup{Draft status}
-\fnote{This is a working draft, not yet ready for submission. Enrollment numbers below are drawn from the institute's own academic-term records and are believed correct; mobile numbers, emails, and the leader's bank account details were supplied directly by the students on 2026-08-06. Mentor: Mr Milav J Dabgar.}
+\fnote{Forms 0--3 and Annexures A, B, D must be submitted together as a single application. Annexure E is a recurring monthly submission required only after the project is approved and funded. Annexure C (Departmental Coordinator Forwarding Letter) is a department-level rollup covering all selected projects together, submitted once by the coordinator alongside this batch.}
 
 \newpage
 
@@ -48,7 +42,7 @@ Annexure E & Monthly Progress Report \fnote{(selected projects only, submitted s
 % Form 0
 % =========================================================
 
-\formheader{Form 0 of 9}{Forwarding Letter}{Submit to Departmental SSIP Coordinator}
+\formheader{Form 0 of 8}{Forwarding Letter}{Submit to Departmental SSIP Coordinator}
 
 \begin{flushright}
 \guj{તા:} \fillinw{4cm}
@@ -106,11 +100,11 @@ Mentor Name and Sign: & Departmental coordinator Name and sign: \\[2ex]
 % Form 1
 % =========================================================
 
-\formheader{Form 1 of 9}{Idea Submission Form}{}
+\formheader{Form 1 of 8}{Idea Submission Form}{}
 
 \begin{flushright}
 \begin{tabular}{@{}l l@{}}
-Application no.: & \fillinw{4cm} \\[1.2ex]
+Application no.: & GPP/ICT/2026-27/01 \\[1.2ex]
 Date: & \fillinw{4cm}
 \end{tabular}
 \end{flushright}
@@ -162,29 +156,35 @@ Mr Milav J Dabgar & 8128576285 & \maillink{milav.dabgar@gmail.com} \\
 
 \vspace{0.4cm}
 \fieldgroup{1. Problem you want to solve}
-\noindent GPP has no working platform for developing and testing reinforcement-learning (RL) control on real legged/humanoid hardware. Student exposure to robotics here is simulation-only -- there is no way to find out whether a policy that works in simulation actually works on a real, physical robot, which is the central open problem in robot learning today.
+\noindent The core sim-to-real RL pipeline (domain randomization + a real-time control bridge) gets validated cheaply on classical testbeds in the companion 'Foundational Sim-to-Real Control Testbeds' SSIP project (same lab, same cycle) -- but a pendulum and a robot arm are not proof the pipeline survives contact with a real, full-DOF legged system. GPP has no working proof-of-concept for whether this technology generalizes from toy control problems to genuine bipedal locomotion, which is the harder, more commercially relevant case.
 
 \fieldgroup{2. Your idea (solution)}
-\noindent Acquire a proven, ROS-based 24-DOF bipedal humanoid (Hiwonder AiNex) and build a genuine sim-to-real RL pipeline for it: train control policies in MuJoCo simulation (using the Humanoid-v5 / HumanoidStandup-v5 environments, already under active development in our team's RL codebase), then transfer them to the real robot using domain randomization and a real-time control bridge, so a policy trained purely in simulation actually works on physical hardware.
+\noindent Acquire a proven, ROS-based 24-DOF bipedal humanoid (Hiwonder AiNex, chosen over Hiwonder's TonyPi Pro specifically because AiNex's 24 DOF and open ROS control stack match a real sim-to-real research pipeline, where TonyPi Pro's 18 DOF and ChatGPT/voice-interaction focus are built for a different use case) and run the pipeline validated in Stage 1 on it end to end: train control policies in MuJoCo simulation, then transfer them to the real robot, replacing AiNex's stock control stack with our own trained policy. This is the roadmap's first proof-of-concept on a genuinely hard embodiment, built to demonstrate -- not just test -- that the control-software product works on real legged hardware before it's offered to customers running similar platforms, and it de-risks the far larger 'LeRobot Humanoid' build that follows.
 
 \fieldgroup{3. What is innovative in your idea?}
-\noindent Most student robotics projects buy a robot and run the vendor's pre-built demo. Here the deliverable is the trained RL controller and the sim-to-real transfer pipeline itself, validated with real hardware experiments -- not just a simulation reward curve. AiNex ships full ROS source (not a locked-down black box), so we can replace its stock control stack with our own trained policy.
+\noindent Most student robotics projects buy a robot and run the vendor's pre-built demo. Here the deliverable is the trained RL controller and the sim-to-real transfer pipeline itself, validated with real hardware experiments -- not just a simulation reward curve. AiNex ships full ROS source (not a locked-down black box), so we can replace its stock control stack with our own trained policy, producing a reusable POC and a documented methodology rather than a one-off demo.
 
 \fieldgroup{4. Who will your users/customers be?}
-\noindent GPP's own robotics/RL lab (this becomes reusable teaching and research infrastructure for future students), other SSIP teams building on the same hardware and control-bridge code, and other GTU polytechnics that want to replicate a low-cost humanoid RL lab.
+\noindent Research labs, colleges, and robotics companies that already own or plan to buy commercial ROS-based humanoid/legged hardware (AiNex and similar platforms) but get only the vendor's stock scripted control -- our validated RL-based locomotion control software is a value-added layer they could license or buy instead of building sim-to-real control in-house from scratch. This is deliberately a hardware-agnostic software product: the customer doesn't need to build or own a custom robot (that's the companion 'Full-Body Open-Source Humanoid' project's business), they need better control software for hardware they already have.
 
 \fieldgroup{5. What other use can your idea/solution/project have?}
-\noindent The same sim-to-real pipeline (domain randomization + real-time control bridge, written generically in our codebase) is directly reused by the parallel SSIP projects in this cycle: the open-source humanoid-arm integration project and the aerial-perception drone project, so this is genuinely shared lab infrastructure, not a one-off build.
+\noindent The same pipeline generalizes to other ROS-accessible legged platforms beyond AiNex, widening the addressable market without new R\&D -- and it's the same core technology (domain randomization + control bridge) validated in the companion 'Foundational Sim-to-Real Control Testbeds' project, so this is both a standalone control-software product and proof that the underlying pipeline scales to hard, commercially relevant hardware.
+\begin{center}
+\vspace{0.2cm}
+\includegraphics[width=0.9\linewidth]{images/roadmap-overview-sketch.jpg}
+\end{center}
 
-\newpage
 \fieldgroup{6. More information about your idea/solution}
-\noindent Policies are trained with PPO/SAC in MuJoCo/Gymnasium, verified against held-out random seeds (not just the best run), then deployed onto the AiNex over ROS. AiNex provides 24 Feetech-class serial-bus servos, a 120-degree HD camera, and a 3-axis IMU for perception feedback, running on its onboard Raspberry Pi 5. We will document what actually transfers vs. what breaks on real hardware -- both outcomes are useful research findings.
+\noindent Policies are trained with PPO/SAC in MuJoCo/Gymnasium, verified against held-out random seeds (not just the best run), then deployed onto the AiNex over ROS. AiNex provides 24 Feetech-class serial-bus servos, a 120-degree HD camera, and a 3-axis IMU for perception feedback, running on its onboard Raspberry Pi 5. (The roadmap's shared 3D-printing capacity -- needed to fabricate the SO-101 arm's printed frame and the LeRobot Humanoid's structure -- is funded under the companion 'Foundational Sim-to-Real Control Testbeds' SSIP project instead, since AiNex itself ships as a complete pre-built kit and doesn't need it.) The deliverable is a working, demoable RL-controlled AiNex -- something to show a first pilot customer, not just a report. Priced as a software license/support contract, this undercuts what a buyer would spend hiring their own RL/controls engineer to build the same capability in-house.
 
 \fieldgroup{7. Sketch of your idea (attach separately if needed)}
-\noindent \fnote{(hand-drawn block diagram to be attached: simulation training loop -- domain randomization -- policy export -- ROS control bridge -- AiNex hardware, with sensor feedback closing the loop)}
+\begin{center}
+\includegraphics[width=0.75\linewidth]{images/neel-humanoid-sketch.jpg}
+\end{center}
+\noindent \fnote{(diagram: simulation training loop -- domain randomization -- policy export -- ROS control bridge -- AiNex hardware, with sensor feedback closing the loop)}
 
 \fieldgroup{8. Prior art -- has something like this been made before?}
-\noindent Sim-to-real transfer for legged robots is an active, unresolved research area (domain randomization for physics-parameter robustness is standard in the literature, e.g. OpenAI's and academic robot-learning work). We are not claiming to invent the underlying RL technique -- we are applying and rigorously testing it on affordable, ROS-accessible commercial hardware (AiNex) that no published lab result we found uses, and documenting exactly where it succeeds or fails.
+\noindent Sim-to-real transfer for legged robots is an active, unresolved research area (domain randomization for physics-parameter robustness is standard in the literature). Commercially, humanoid vendors like Hiwonder ship hardware with basic scripted/inverse-kinematics control, not trained RL policies -- there's no packaged RL control layer a buyer of this class of hardware can simply install. We're not claiming to invent the underlying RL technique -- we're building and validating the missing commercial layer on affordable, ROS-accessible hardware (AiNex) that no published lab result or commercial product we found provides.
 
 \vspace{0.3cm}
 \fieldgroup{9. Components needed (price, specification)}
@@ -217,19 +217,17 @@ Mr Milav J Dabgar & 8128576285 & \maillink{milav.dabgar@gmail.com} \\
 \theadrow\textbf{Sr} & \textbf{Parts} & \textbf{Specs \& purchase link} & \textbf{Price (Rs.)} \\
 \hline
 \endhead
-1 & Hiwonder AiNex, Standard kit & 24-DOF humanoid, Raspberry Pi 5, camera, IMU. \newline \buylink{https://www.hiwonder.com/products/ainex}{hiwonder.com/products/ainex} -- verified live, \$729.99, in stock, 2026-07-26 & 90,000 (landed est., incl. duties) \\
+1 & Hiwonder AiNex, Standard kit & 24-DOF humanoid, Raspberry Pi 5, camera, IMU. \newline \buylink{https://robu.in/product/hiwonder-ainex-ros-education-ai-vision-humanoid-robot-powered-by-raspberry-pi-biped-inverse-kinematics-algorithm-learning-teaching-kit/}{robu.in} -- verified live, \$729.99 direct from hiwonder.com, in stock; also stocked in India by robu.in (faster shipping, no import duty), 2026-08-06 & 90,000 (landed est., incl. duties) \\
 \hline
-2 & Intel RealSense D435i & Depth camera for perception research. \newline \buylink{https://www.indiamart.com/proddetail/intel-realsense-depth-camera-d435i-2853627198648.html}{indiamart.com (Atlantis Robotics)} -- verified live, Rs. 39,499/piece excl. tax, 2026-07-26 & 39,500 \\
+2 & Intel RealSense D435i & Depth camera for perception research. \newline \buylink{https://robu.in/product/intel-realsense-depth-camera-d435i/}{robu.in} -- verified live, Rs. 39,499/piece excl. tax at indiamart.com; also stocked by robu.in, 2026-08-06 & 39,500 \\
 \hline
-3 & Bambu Lab P1S, base & 3D printer -- shared lab infra, prints spares/mounts. \newline \buylink{https://www.electronicscomp.com/bambu-lab-p1s-3d-printer}{electronicscomp.com} -- verified live, Rs. 50,599 excl. 18\% GST, 2 in stock, 2026-07-26 & 59,700 (incl. GST) \\
-\hline
-4 & Spares, cables, tools, contingency & Servo horns, mounting hardware, USB/power cables, basic toolkit. & 25,800 \\
+3 & Spares, cables, tools, contingency & Servo horns, mounting hardware, USB/power cables, basic toolkit. & 25,800 \\
 \hline
 \end{xltabular}
 
 \vspace{0.4cm}
 \fieldgroup{10. Approximate total cost}
-\noindent \textbf{Rs. 2,15,000} (within the Rs. 2,50,000 SSIP per-project cap; all prices independently re-verified against live listings on 2026-07-26, excludes possible GST/duty variation at time of actual purchase)
+\noindent \textbf{Rs. 1,55,300}
 
 \fieldgroup{Team leader and members sign / Mentor sign:}
 \noindent\begin{tabularx}{\linewidth}{@{}L L@{}}
@@ -244,10 +242,10 @@ Mr Milav J Dabgar & 8128576285 & \maillink{milav.dabgar@gmail.com} \\
 % Form 2
 % =========================================================
 
-\formheader{Form 2 of 9}{Department Approval Form}{Department-level project approval for SSIP grant}
+\formheader{Form 2 of 8}{Department Approval Form}{Department-level project approval for SSIP grant}
 
 \noindent\begin{tabularx}{\linewidth}{@{}l X l X@{}}
-Application no.: & \fillin & \fnote{(GPP/Dept. name/year/number)} & \\
+Application no.: & GPP/ICT/2026-27/01 & & \\
 Department: & ICT & Academic year: & 2026-27 \\
 Date of Presentation: & \fillin & Time: & \fillin \\
 Project Title: & Sim-to-Real Reinforcement Learning on a Bipedal Humanoid Robot & End user: & GPP RL lab \\
@@ -294,13 +292,13 @@ Three installments will release by sequence of completion of four given task by 
 \vspace{0.35cm}
 \noindent\begin{tabularx}{\linewidth}{@{}l X l X@{}}
 \textbf{Task 1 for installment 1:} & Acquire AiNex + validate stock ROS control & \textbf{Approx. amount:} & 90,000 \\[1.5ex]
-\textbf{Task 2 for installment 2:} & Train + verify sim policies (MuJoCo) & \textbf{Approx. amount:} & 65,000 \\[1.5ex]
-\textbf{Task 3 for installment 3:} & Sim-to-real transfer + documented results & \textbf{Approx. amount:} & 60,000 
+\textbf{Task 2 for installment 2:} & Add RealSense depth sensing; train + verify sim policies (MuJoCo) & \textbf{Approx. amount:} & 39,500 \\[1.5ex]
+\textbf{Task 3 for installment 3:} & Sim-to-real transfer + documented results; spares/contingency & \textbf{Approx. amount:} & 25,800 
 \end{tabularx}
 
 \vspace{0.5cm}
 \begin{center}
-    \textbf{Total amount recommended:} Rs. 2,15,000
+    \textbf{Total amount recommended:} Rs. 1,55,300
 \end{center}
 
 \vspace{0.4cm}
@@ -329,10 +327,10 @@ Head of \newline Department & & & & \\
 % Form 3
 % =========================================================
 
-\formheader{Form 3 of 9}{Institute Approval Form}{Institute-level project approval for SSIP grant}
+\formheader{Form 3 of 8}{Institute Approval Form}{Institute-level project approval for SSIP grant}
 
 \noindent\begin{tabularx}{\linewidth}{@{}l X l X@{}}
-Application no.: & \fillin & \fnote{(GPP/Dept. name/year/number)} & \\
+Application no.: & GPP/ICT/2026-27/01 & & \\
 Department: & ICT & Academic year: & 2026-27 \\
 Date of Presentation: & \fillin & Time: & \fillin \\
 Project Title: & Sim-to-Real Reinforcement Learning on a Bipedal Humanoid Robot & End user: & GPP RL lab
@@ -369,7 +367,7 @@ Three installments will release by sequence of completion of four given task by 
 
 \vspace{0.5cm}
 \begin{center}
-    \textbf{Total amount recommended:} Rs. 2,15,000
+    \textbf{Total amount recommended:} Rs. 1,55,300
 \end{center}
 
 \vspace{0.4cm}
@@ -402,7 +400,7 @@ SSIP \newline Coordinator & & & & \\
 % Survey Form
 % =========================================================
 
-\formheader{Annexure A}{Survey Form}{Project / idea survey form -- minimum three required}
+\formheader{Annexure A -- Copy 1 of 3}{Survey Form}{Project / idea survey form -- minimum three required, one per surveyed user}
 
 \noindent Visit your targeted users and fill this form. At least 5 forms per idea are required to present in front of the institute level committee. Submit along with your proposal/application form.
 
@@ -461,6 +459,125 @@ Name and sign of present team member
 \end{tabularx}
 
 \newpage
+\formheader{Annexure A -- Copy 2 of 3}{Survey Form}{Project / idea survey form -- minimum three required, one per surveyed user}
+
+\noindent Visit your targeted users and fill this form. At least 5 forms per idea are required to present in front of the institute level committee. Submit along with your proposal/application form.
+
+\fieldgroup{Try to find answer of this question:}
+\begin{enumerate}
+    \item Who is my target market?
+    \item Is my product idea in demand?
+    \item How much are people willing to pay for my product?
+\end{enumerate}
+
+\vspace{0.4cm}
+\noindent\textbf{Questions:} \hfill \textbf{Date Of survey:} \fillinw{4cm}
+
+\fieldgroup{Area 1: Target user}
+\noindent\begin{tabularx}{\linewidth}{@{}l X l X@{}}
+1. Name: & \fillin & 2. Occupation: & \fillin \\[2ex]
+3. Gender: & \fillin & 4. Age: & \fillin \\[2ex]
+5. Household income: & \fillin & &
+\end{tabularx}
+
+\fieldgroup{Area 2: Demand}
+\begin{enumerate}
+    \item Do you people use similar product? \fillin
+    \vspace{0.5cm}
+    \item How long they use them? \fillin
+    \vspace{0.5cm}
+    \item Where did they learn them? \fillin
+\end{enumerate}
+
+\fieldgroup{Present your product by poster or 50 second video to user}
+\begin{enumerate}
+    \item Do you think my product is useful to you? \fillin
+    \vspace{0.5cm}
+    \item Why? \fillin
+\end{enumerate}
+
+\fieldgroup{Area 3: Product price}
+\begin{enumerate}
+    \item At what price would you consider a great buy for my product? \fillin
+\end{enumerate}
+
+\fieldgroup{Any suggestions/change:}
+\fillin \\[1.5ex]
+\fillin
+
+\vspace{1.2cm}
+\noindent\begin{tabularx}{\linewidth}{@{}L L@{}}
+\fillin & \fillin \\
+Sign with date of User/targeted customer & Mentor Name and sign
+\end{tabularx}
+
+\vspace{1.5cm}
+\noindent\begin{tabularx}{0.5\linewidth}{@{}L@{}}
+\fillin \\
+Name and sign of present team member
+\end{tabularx}
+
+\newpage
+\formheader{Annexure A -- Copy 3 of 3}{Survey Form}{Project / idea survey form -- minimum three required, one per surveyed user}
+
+\noindent Visit your targeted users and fill this form. At least 5 forms per idea are required to present in front of the institute level committee. Submit along with your proposal/application form.
+
+\fieldgroup{Try to find answer of this question:}
+\begin{enumerate}
+    \item Who is my target market?
+    \item Is my product idea in demand?
+    \item How much are people willing to pay for my product?
+\end{enumerate}
+
+\vspace{0.4cm}
+\noindent\textbf{Questions:} \hfill \textbf{Date Of survey:} \fillinw{4cm}
+
+\fieldgroup{Area 1: Target user}
+\noindent\begin{tabularx}{\linewidth}{@{}l X l X@{}}
+1. Name: & \fillin & 2. Occupation: & \fillin \\[2ex]
+3. Gender: & \fillin & 4. Age: & \fillin \\[2ex]
+5. Household income: & \fillin & &
+\end{tabularx}
+
+\fieldgroup{Area 2: Demand}
+\begin{enumerate}
+    \item Do you people use similar product? \fillin
+    \vspace{0.5cm}
+    \item How long they use them? \fillin
+    \vspace{0.5cm}
+    \item Where did they learn them? \fillin
+\end{enumerate}
+
+\fieldgroup{Present your product by poster or 50 second video to user}
+\begin{enumerate}
+    \item Do you think my product is useful to you? \fillin
+    \vspace{0.5cm}
+    \item Why? \fillin
+\end{enumerate}
+
+\fieldgroup{Area 3: Product price}
+\begin{enumerate}
+    \item At what price would you consider a great buy for my product? \fillin
+\end{enumerate}
+
+\fieldgroup{Any suggestions/change:}
+\fillin \\[1.5ex]
+\fillin
+
+\vspace{1.2cm}
+\noindent\begin{tabularx}{\linewidth}{@{}L L@{}}
+\fillin & \fillin \\
+Sign with date of User/targeted customer & Mentor Name and sign
+\end{tabularx}
+
+\vspace{1.5cm}
+\noindent\begin{tabularx}{0.5\linewidth}{@{}L@{}}
+\fillin \\
+Name and sign of present team member
+\end{tabularx}
+
+
+\newpage
 
 % =========================================================
 % Mentor Registration form
@@ -470,121 +587,56 @@ Name and sign of present team member
 
 \noindent\begin{tabularx}{\linewidth}{|P{6cm}|L|}
 \hline
-\textbf{Aadhar No} & \\
+\textbf{Aadhar No} & 259830994284 \\
 \hline
-\textbf{First Name} & \\
+\textbf{First Name} & Milav \\
 \hline
-\textbf{Middle Name} & \\
+\textbf{Middle Name} & J \\
 \hline
-\textbf{Surname} & \\
+\textbf{Surname} & Dabgar \\
 \hline
-\textbf{Email ID (Username)} & \\
+\textbf{Email ID (Username)} & \maillink{milav.dabgar@gmail.com} \\
 \hline
-\textbf{Mobile Number} & \\
+\textbf{Mobile Number} & 8128576285 \\
 \hline
-\textbf{Date of Birth (DD-MM-YYYY)} & \\
+\textbf{Date of Birth (DD-MM-YYYY)} & 13-04-1992 \\
 \hline
-\textbf{Gender} & \\
+\textbf{Gender} & Male \\
 \hline
-\textbf{Address Line 1} & \\
+\textbf{Address Line 1} & 18, Aangan Villa \\
 \hline
-\textbf{Address Line 2} & \\
+\textbf{Address Line 2} & Near Dhaniyana Chokdi \\
 \hline
-\textbf{City} & \\
+\textbf{City} & Palanpur \\
 \hline
-\textbf{State} & \\
+\textbf{State} & Gujarat \\
 \hline
-\textbf{Pincode} & \\
+\textbf{Pincode} & 385001 \\
 \hline
-\textbf{Area Of Specialization} & \\
+\textbf{Area Of Specialization} & Data Science, AI, ML, RL \\
 \hline
-\textbf{Total Experience in Years} & \\
+\textbf{Total Experience in Years} & 11 \\
 \hline
-\textbf{Experience in Academic} & \\
+\textbf{Experience in Academic} & 9.5 \\
 \hline
-\textbf{Experience in Industrial} & \\
+\textbf{Experience in Industrial} & 1.5 \\
 \hline
-\textbf{Current Job in} & \\
+\textbf{Current Job in} & Lecturer \\
 \hline
-\textbf{Name of Institute/ Organization/ \newline Industry} & \\
+\textbf{Name of Institute/ Organization/ \newline Industry} & Dept of ECE, GP Palanpur \\
 \hline
-\textbf{Highest Qualification} & \\
+\textbf{Highest Qualification} & M.E. in ECE \\
 \hline
-\textbf{Number of Ph.D. Student Guided} & \\
+\textbf{Number of Ph.D. Student Guided} & 0 \\
 \hline
-\textbf{Number of Masters Student Guided} & \\
+\textbf{Number of Masters Student Guided} & 0 \\
 \hline
-\textbf{Number of Publications} & \\
+\textbf{Number of Publications} & 1 \\
 \hline
-\textbf{Number of Patents} & \\
+\textbf{Number of Patents} & 0 \\
 \hline
-\textbf{Special Achievement/ Awards} & \\
+\textbf{Special Achievement/ Awards} &  \\
 \hline
-\end{tabularx}
-
-\newpage
-
-% =========================================================
-% For Departmental SSIP Coordinator
-% =========================================================
-
-\formheader{Annexure C -- Office Use Only}{Departmental Coordinator Forwarding Letter}{Not to be filled in by the student}
-
-\begin{flushright}
-\guj{તા.} \fillinw{4cm}
-\end{flushright}
-
-\guj{પ્રતિ,}\\
-\guj{આચાર્ય શ્રી}\\
-\guj{સ પો પાલનપુર}
-
-\vspace{0.3cm}
-\begin{center}
-    \guj{\bfseries વિષય : SSIP ફંડ માટે ડિપાર્ટમેન્ટ લેવલ સિલેક્ટ થયેલ પ્રોજેક્ટ/ આઈડિયા બાબત}
-\end{center}
-
-\vspace{0.3cm}
-\guj{માનનીય સાહેબ શ્રી,}
-
-\guj{ઉપરોક્ત વિષય ના અનુસંધાનમાં જણાવવાનું કે અમારા ડિપાર્ટમેન્ટ ના વિદ્યાર્થીઓ SSIP ગ્રાન્ટ ની મદદથી તેઓના આઈડિયા પર કામ કરી શકે અથવા પ્રોજેક્ટ બનાવી શકે તે હેતુ થી અમે અમારા ડિપાર્ટમેન્ટ લેવલે પ્રોજેક્ટ સિલેકશન કમિટી બનાવી હતી. અમારી કમિટી સમક્ષ વિદ્યાર્થીઓ દ્વારા રજૂ કરેલ પ્રોજેક્ટ/આઈડિયા માંથી નીચે મુજબના આ સાથે જોડેલ પ્રોજેક્ટ /આઈડિયા સિલેક્ટ કરેલ છે. જે આગળની કાર્યવાહી સારું ઘટતું કરવા નમ્ર વિનંતી છે.}
-
-\vspace{0.3cm}
-\noindent\begin{tabularx}{\linewidth}{|L|L|}
-\hline
-\theadrow\textbf{No idea/project application received} & \textbf{No idea/project application selected for SSIP fund} \\
-\hline
- & \\[2.5ex]
-\hline
-\end{tabularx}
-
-\vspace{0.3cm}
-\noindent\begin{tabularx}{\linewidth}{|c|L|P{4cm}|}
-\hline
-\theadrow\textbf{Sr No.} & \textbf{Approved Projects Application number \newline (GPP/Dept. name/year/number)} & \textbf{Approved Amount Rs.} \\
-\hline
- 1 & & \\[2ex]
-\hline
- 2 & & \\[2ex]
-\hline
- 3 & & \\[2ex]
-\hline
- 4 & & \\[2ex]
-\hline
-\end{tabularx}
-
-\vspace{0.3cm}
-\begin{enumerate}
-    \item Submit student application forms with all attachment to POC coordinator.
-    \item Submit Mentor details in shared Excel sheet.
-    \item Upload all forms and attachments scan copy on given link to POC Coordinator.
-    \item Fill all details (Team leader details, members detail, etc.) in shared Excel.
-    \item Upload all PPTs on given link.
-\end{enumerate}
-
-\vspace{0.2cm}
-\noindent\begin{tabularx}{\linewidth}{@{}L L@{}}
-\textbf{Department Seal} & \fillinw{6cm} \\[1ex]
- & \textbf{Head of Department Sign}
 \end{tabularx}
 
 \newpage
@@ -592,6 +644,12 @@ Name and sign of present team member
 % =========================================================
 % Presentation preparation
 % =========================================================
+% NOTE: Annexure C (Departmental Coordinator Forwarding Letter) is
+% deliberately NOT generated here. It's a department-level rollup that
+% lists ALL selected projects together (a 4-row table of "Approved
+% Projects"), filled once per department per funding cycle by the
+% coordinator - not a per-application document, so it doesn't belong
+% duplicated into each individual student's packet.
 
 \formheader{Annexure D}{Presentation Slide Preparation Guide}{To be prepared by the student and submitted along with the application form}
 
@@ -600,17 +658,22 @@ Name and sign of present team member
 \fieldgroup{Institute level committee presentation slide preparation}
 \noindent\begin{tabularx}{\linewidth}{|L|}
 \hline
-Title \newline Branch/sem \newline Team leader name \newline Mentor Name \vspace{2cm} \\
+Title: Sim-to-Real Reinforcement Learning on a Bipedal Humanoid Robot \newline Branch/sem: ICT, Sem 5 \newline Team leader name: Joshi Neel Subhashchandra \newline Mentor Name: Mr Milav J Dabgar \vspace{0.4cm} \\
 \hline
-\guj{\bfseries આઈડિયા કેવી રીતે આવ્યો?} \vspace{2.5cm} \\
+\guj{\bfseries આઈડિયા કેવી રીતે આવ્યો?}\\
+GPP has no proof the sim-to-real pipeline (validated cheaply in the companion control-fundamentals project) survives contact with a real, full-DOF legged robot. \vspace{0.4cm} \\
 \hline
-\guj{\bfseries કેવી રીતે કામ કરશે?} \vspace{2.5cm} \\
+\guj{\bfseries કેવી રીતે કામ કરશે?}\\
+Train RL control policies in MuJoCo, deploy over ROS onto a Hiwonder AiNex (24-DOF), replacing its stock control stack with our trained policy. \vspace{0.4cm} \\
 \hline
-\guj{\bfseries તમે કેટલા સ્ટેજમાં કામ પૂરું કારશો? (દરેક સ્ટેજમાં શું શું કામ કરશો?)} \vspace{2.5cm} \\
+\guj{\bfseries તમે કેટલા સ્ટેજમાં કામ પૂરું કારશો? (દરેક સ્ટેજમાં શું શું કામ કરશો?)}\\
+Acquire + validate AiNex ROS control. Train + verify sim policies. Sim-to-real transfer + demoable result. \vspace{0.4cm} \\
 \hline
-\guj{\bfseries માર્કેટમા વેલ્યુ કેટલી છે? કોણ ખરીદશે ? માર્કેટિંગ કેવીરીતે કારશો? (according to survey form)} \vspace{2.5cm} \\
+\guj{\bfseries માર્કેટમા વેલ્યુ કેટલી છે? કોણ ખરીદશે ? માર્કેટિંગ કેવીરીતે કારશો? (according to survey form)}\\
+Labs/colleges/companies that own commercial ROS-based humanoid hardware but only get vendor stock control; sold as an RL control-software license. \vspace{0.4cm} \\
 \hline
-\guj{\bfseries કમ્પોનન્ટ નામ અને ટોટલ આશરે કેટલો ખર્ચ થશે} \vspace{2.5cm} \\
+\guj{\bfseries કમ્પોનન્ટ નામ અને ટોટલ આશરે કેટલો ખર્ચ થશે}\\
+AiNex + RealSense + spares -- Rs. 1,55,300 total (see Section 9 for full breakdown). \vspace{0.4cm} \\
 \hline
 \end{tabularx}
 
@@ -627,7 +690,7 @@ Title \newline Branch/sem \newline Team leader name \newline Mentor Name \vspace
 \end{flushright}
 
 \noindent\begin{tabularx}{\linewidth}{@{}l X l X@{}}
-\textbf{Application no.:} & \fillin & & \\
+\textbf{Application no.:} & GPP/ICT/2026-27/01 & & \\
 \textbf{Department:} & ICT & \textbf{Academic year:} & 2026-27 \\
 \textbf{Project Title:} & Sim-to-Real Reinforcement Learning on a Bipedal Humanoid Robot & & \\
 \textbf{Total Amount Approved:} & \fillin & & \\
@@ -642,24 +705,24 @@ Installment 3: & \fillin & Date: & \fillin \\[1.5ex]
 Installment 4: & \fillin & Date: & \fillin
 \end{tabularx}
 
-\vspace{0.8cm}
+\vspace{0.4cm}
 \noindent\begin{tabularx}{\linewidth}{|P{4cm}|L|L|}
 \hline
 \theadrow & \textbf{Students note} & \textbf{Mentor comments} \\
 \hline
-\textbf{Literature review} \newline \small(Paper, video, website) & & \vspace{1.5cm} \\
+\textbf{Literature review} \newline \small(Paper, video, website) & & \vspace{1cm} \\
 \hline
-\textbf{Work done till date} & & \vspace{3cm} \\
+\textbf{Work done till date} & & \vspace{2cm} \\
 \hline
-\textbf{About Prototype \newline Prepared} & & \vspace{1.5cm} \\
+\textbf{About Prototype \newline Prepared} & & \vspace{1cm} \\
 \hline
-\textbf{Next month plan} & & \vspace{1.5cm} \\
+\textbf{Next month plan} & & \vspace{1cm} \\
 \hline
-\textbf{Any photo or video \newline submitted to SSIP Cell} & & \vspace{1cm} \\
+\textbf{Any photo or video \newline submitted to SSIP Cell} & & \vspace{0.7cm} \\
 \hline
 \end{tabularx}
 
-\vspace{1.5cm}
+\vspace{0.8cm}
 \noindent\begin{tabularx}{\linewidth}{@{}L L@{}}
 \fillin & \fillin \\
 \textbf{Team leader Name/Sign} & \textbf{Mentor Name/sign}

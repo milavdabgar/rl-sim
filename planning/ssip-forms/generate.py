@@ -47,11 +47,11 @@ def tex_escape(value: str) -> str:
 
 
 # Fields that legitimately contain raw LaTeX (our own \buylink/\fillin markup
-# etc.) and must NOT be escaped - currently none at the top level, but a
-# project's "specs" field may reasonably want to stay plain text. Keep this
-# short; prefer escaping by default and only exempt narrowly if something
-# genuinely needs raw LaTeX.
-_RAW_LATEX_KEYS = set()
+# etc.) and must NOT be escaped - currently just sketch_image, a filesystem
+# path passed straight to \includegraphics (escaping e.g. "_" to "\_" would
+# break the file lookup). Keep this short; prefer escaping by default and
+# only exempt narrowly if something genuinely needs raw LaTeX.
+_RAW_LATEX_KEYS = {"sketch_image", "roadmap_image"}
 
 
 def escape_tree(obj, key=None):
@@ -76,6 +76,15 @@ def load_data(json_path: Path) -> dict:
     for k in ("full_name", "account_no", "bank_name", "ifsc"):
         data["bank"].setdefault(k, "")
     data.setdefault("mentor", {"name": "", "mobile": "", "email": ""})
+    for k in (
+        "first_name", "middle_name", "surname", "aadhar", "dob", "gender",
+        "address_line1", "address_line2", "city", "state", "pincode",
+        "specialization", "total_experience", "experience_academic",
+        "experience_industrial", "current_job", "institute_name",
+        "qualification", "phd_guided", "masters_guided", "publications",
+        "patents", "achievements",
+    ):
+        data["mentor"].setdefault(k, "")
     for m in [data["leader"]] + data.get("members", []):
         m.setdefault("mobile", "")
         m.setdefault("email", "")
@@ -85,6 +94,12 @@ def load_data(json_path: Path) -> dict:
         m.setdefault("sem", "")
         m.setdefault("branch_sem", "")
     data.setdefault("end_user", "GPP RL lab")
+    data.setdefault("application_no", "")
+    data["idea"].setdefault("sketch_image", "")
+    data["idea"].setdefault("roadmap_image", "")
+    data["idea"].setdefault("slide_summary", {})
+    for k in ("origin", "how_it_works", "stages", "market", "cost_summary"):
+        data["idea"]["slide_summary"].setdefault(k, "")
     return data
 
 

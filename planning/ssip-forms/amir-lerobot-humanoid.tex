@@ -15,32 +15,26 @@
 \hline
 \theadrow\textbf{Ref.} & \textbf{Document} & \textbf{Attached} \\
 \hline
-Form 0 & Forwarding Letter & \checkbox \\
+Form 0 & Forwarding Letter & \checkboxdone \\
 \hline
-Form 1 & Idea Submission Form & \checkbox \\
+Form 1 & Idea Submission Form & \checkboxdone \\
 \hline
-Form 2 & Department Approval Form & \checkbox \\
+Form 2 & Department Approval Form & \checkboxdone \\
 \hline
-Form 3 & Institute Approval Form & \checkbox \\
+Form 3 & Institute Approval Form & \checkboxdone \\
 \hline
-Annexure A & Survey Form (minimum three) & \checkbox \\
+Annexure A & Survey Form (minimum three) & \checkboxdone \\
 \hline
-Annexure B & Mentor Registration Form & \checkbox \\
+Annexure B & Mentor Registration Form & \checkboxdone \\
 \hline
-Annexure C & Departmental Coordinator Forwarding Letter \fnote{(office use only)} & \checkbox \\
-\hline
-Annexure D & Presentation Slide Preparation Guide & \checkbox \\
+Annexure D & Presentation Slide Preparation Guide & \checkboxdone \\
 \hline
 Annexure E & Monthly Progress Report \fnote{(selected projects only, submitted separately each month)} & -- \\
 \hline
 \end{tabularx}
 
 \vspace{0.5cm}
-\fnote{Forms 0--3 and Annexures A--D must be submitted together as a single application. Annexure E is a recurring monthly submission required only after the project is approved and funded.}
-
-\vspace{0.5cm}
-\fieldgroup{Draft status}
-\fnote{This is a working draft, not yet ready for submission. Split out 2026-08-06 (per Milav's direction) from a single combined EC project into two: this one (LeRobot Humanoid legs + full-body integration) and the companion 'mali-control-fundamentals' project (pendulum, cart-pole, and the SO-101 arm pair this project's humanoid mounts). Full names and enrollment numbers filled 2026-08-06 from the institute's own EC department student-list workbook (GPP EC Main/cr4/student list\_All year.xlsx, CAY 2024-25 Sem-5 roster) -- this also confirms the leader's passbook name ("Amir Jabirbhai Chhudaliya") matches the roster exactly, so "Amir Suliya" was an informal/nickname reference to the same person. Patel Priyalben Jayprakash's enrollment (236260311004) comes from the 2023-24 admission-year sheet, not the 2024-25 sheet the rest of the team is on -- she may be a semester ahead or a repeater; her branch\_sem/sem here just mirrors the rest of the team's Sem 5 and should be confirmed. Mobile numbers and emails are still needed directly from the students -- not in the roster workbook. Mentor: Mr Nirav J Chauhan (both EC projects this cycle -- the two ICT projects have Mr Milav J Dabgar as mentor).}
+\fnote{Forms 0--3 and Annexures A, B, D must be submitted together as a single application. Annexure E is a recurring monthly submission required only after the project is approved and funded. Annexure C (Departmental Coordinator Forwarding Letter) is a department-level rollup covering all selected projects together, submitted once by the coordinator alongside this batch.}
 
 \newpage
 
@@ -48,7 +42,7 @@ Annexure E & Monthly Progress Report \fnote{(selected projects only, submitted s
 % Form 0
 % =========================================================
 
-\formheader{Form 0 of 9}{Forwarding Letter}{Submit to Departmental SSIP Coordinator}
+\formheader{Form 0 of 8}{Forwarding Letter}{Submit to Departmental SSIP Coordinator}
 
 \begin{flushright}
 \guj{તા:} \fillinw{4cm}
@@ -106,11 +100,11 @@ Mentor Name and Sign: & Departmental coordinator Name and sign: \\[2ex]
 % Form 1
 % =========================================================
 
-\formheader{Form 1 of 9}{Idea Submission Form}{}
+\formheader{Form 1 of 8}{Idea Submission Form}{}
 
 \begin{flushright}
 \begin{tabular}{@{}l l@{}}
-Application no.: & \fillinw{4cm} \\[1.2ex]
+Application no.: & GPP/EC/2026-27/01 \\[1.2ex]
 Date: & \fillinw{4cm}
 \end{tabular}
 \end{flushright}
@@ -162,29 +156,35 @@ Mr Nirav J Chauhan & 9974308107 & \maillink{niravjchauhan.ec@gmail.com} \\
 
 \vspace{0.4cm}
 \fieldgroup{1. Problem you want to solve}
-\noindent No commercial or research product currently sells the open-source LeRobot Humanoid's bipedal legs platform and the SO-101 robot arm together as one integrated full-body system -- each exists separately, built and documented by different open-source communities, with no shared control software or mechanical interface between them. Without this integration, GPP has no fully open-source (not just RL-trainable, but genuinely hackable end-to-end) humanoid platform -- only the proprietary-frame AiNex from the parallel Project 1.
+\noindent Proving the sim-to-real pipeline works on one bipedal humanoid (the companion 'AiNex' SSIP project) shows the technology generalizes to legged locomotion -- but AiNex is a closed commercial kit. It doesn't answer the harder, more startup-relevant question: can this technology, plus the mechanical/software integration know-how, actually be productized into an open, buildable, full-body platform that a company could build, sell, or license -- not just one lab's copy of someone else's robot.
 
 \fieldgroup{2. Your idea (solution)}
-\noindent Build a genuine full-body open-source humanoid by mechanically and electrically integrating the LeRobot Humanoid's open bipedal-legs platform with a pair of SO-101 arms as the humanoid's own arms, and write the unified control software needed to coordinate legs and arms as one robot. The SO-101 arm pair itself is built and validated standalone by the companion 'Foundational Sim-to-Real Control Testbeds' SSIP project (same lab, same cycle) before being handed off here to be mounted and integrated -- this project's scope is specifically the legs platform and the full-body mechanical/software integration, not re-funding hardware the companion project already covers.
+\noindent Build the LeRobot Humanoid's open, 3D-printed bipedal legs platform and mechanically/electrically integrate a pair of SO-101 arms -- built and validated standalone by the companion 'Foundational Sim-to-Real Control Testbeds' SSIP project -- as its own arms, with one unified control stack coordinating both. This project's scope is deliberately narrow: the legs platform and the full-body integration itself, not re-funding hardware the companion project already covers. The deliverable is a working, reproducible full-body humanoid plus the integration software -- the first proof-of-concept in this roadmap of something that looks like an actual product, not a lab exercise.
 
 \fieldgroup{3. What is innovative in your idea?}
-\noindent The LeRobot Humanoid's own creators describe it as an early experimental platform with early standing/locomotion results, not a finished product -- integrating it with a proven arm design (SO-101 already has community MuJoCo sim support and official sim-to-real tutorials) into one coordinated full-body system, with both the mechanical integration and the unified control code released openly, is real systems-integration research contribution that we could not find any published or commercial precedent for.
+\noindent The LeRobot Humanoid's own creators describe it as an early experimental platform with early standing/locomotion results, not a finished product -- integrating it with a proven arm design (SO-101 already has community MuJoCo sim support and official sim-to-real tutorials) into one coordinated, reproducible full-body system, with both the mechanical integration and the unified control code released openly, is real systems-integration work with no published or commercial precedent we could find. That integration recipe -- not just the hardware -- is the reusable, licensable output.
 
 \fieldgroup{4. Who will your users/customers be?}
-\noindent GPP's own robotics/RL lab -- this becomes the fully open-source counterpart to Project 1's proprietary-frame AiNex, letting future students modify the mechanical design itself (not just the control software), and a testbed for the sim-to-real pipeline (domain randomization + control bridge) shared across all four SSIP projects this cycle.
+\noindent Research labs, engineering colleges, and hobbyist/maker robotics teams who want a full-body (legs+arms) humanoid but can't justify commercial pricing (Unitree's cheapest full humanoid line starts around \$6,000 and climbs fast for more capable models) or want a platform they can actually open up, modify, and repair rather than a locked-down commercial unit. The product is the kit, the reference design, and/or the mechanical+software integration service itself -- sold or licensed to teams building their own units, not a one-off build for a single lab.
 
 \fieldgroup{5. What other use can your idea/solution/project have?}
-\noindent The unified legs+arms control stack, once working, is directly reusable teaching infrastructure for future full-body manipulation-and-locomotion coursework, independent of any one student cohort.
+\noindent The integration recipe (mechanical adapters + unified control stack) is reusable for mounting other arm designs on other open leg platforms as the open-hardware ecosystem grows, widening the product beyond this one specific legs+arms combination. It also validates, on real hardware, the same sim-to-real pipeline the companion control-fundamentals and AiNex projects sell as standalone software -- one more proof point for that product line, on top of being its own.
+\begin{center}
+\vspace{0.2cm}
+\includegraphics[width=0.9\linewidth]{images/roadmap-overview-sketch.jpg}
+\end{center}
 
-\newpage
 \fieldgroup{6. More information about your idea/solution}
-\noindent The LeRobot Humanoid's 3D-printed bipedal structure and Feetech actuators are fabricated using Project 1's shared 3D printer, then mechanically adapted with shoulder mounts to carry the SO-101 arm pair supplied by the companion control-fundamentals project, with one unified control stack coordinating both. We will document what mechanical/software integration problems actually arise -- not just a final demo video.
+\noindent The LeRobot Humanoid's 3D-printed bipedal structure and Feetech actuators are fabricated using the shared 3D printer funded under the companion control-fundamentals SSIP project this cycle, then mechanically adapted with shoulder mounts to carry the SO-101 arm pair supplied by the companion control-fundamentals project, with one unified control stack coordinating both. The deliverable is a working, reproducible full-body humanoid demo unit plus a build guide -- the artifact a first pilot customer or partner lab would actually receive, not just a report of what we learned. All-in build cost here is well under Rs. 2.5 lakh, positioning a future kit price materially below Unitree's \$6,000+ closed commercial units.
 
 \fieldgroup{7. Sketch of your idea (attach separately if needed)}
-\noindent \fnote{(hand-drawn diagram to be attached: LeRobot Humanoid bipedal legs platform + SO-101 arm pair (from the companion project) mounted at the shoulders, one unified control stack coordinating legs and arms)}
+\begin{center}
+\includegraphics[width=0.75\linewidth]{images/amir-lerobot-humanoid-sketch.jpg}
+\end{center}
+\noindent \fnote{(diagram: LeRobot Humanoid bipedal legs platform + SO-101 arm pair (from the companion project) mounted at the shoulders, one unified control stack coordinating legs and arms)}
 
 \fieldgroup{8. Prior art -- has something like this been made before?}
-\noindent The SO-101 arm (TheRobotStudio/HuggingFace) and the LeRobot Humanoid bipedal-legs platform each exist as separate, independently documented open-source projects; sim-to-real transfer via domain randomization is standard in the RL literature. We are not claiming to invent any of these individually -- the contribution is the mechanical and software integration of the two into one full-body humanoid, which no published or commercial source we found has done.
+\noindent The SO-101 arm (TheRobotStudio/HuggingFace) and the LeRobot Humanoid bipedal-legs platform each exist as separate, independently documented open-source projects; commercial full humanoids (Unitree and similar) exist at a materially higher price point and as closed, non-modifiable units. We are not claiming to invent either open-source component -- the contribution is the mechanical and software integration of the two into one reproducible, sellable full-body humanoid kit, positioned in the gap between 'DIY parts with no integration guide' and 'a \$6,000+ closed commercial robot,' which no source we found occupies.
 
 \vspace{0.3cm}
 \fieldgroup{9. Components needed (price, specification)}
@@ -225,7 +225,7 @@ Mr Nirav J Chauhan & 9974308107 & \maillink{niravjchauhan.ec@gmail.com} \\
 
 \vspace{0.4cm}
 \fieldgroup{10. Approximate total cost}
-\noindent \textbf{Rs. 2,15,000} (within the Rs. 2,50,000 SSIP per-project cap; all prices independently re-verified against live listings on 2026-07-26, excludes possible GST/duty variation at time of actual purchase)
+\noindent \textbf{Rs. 2,15,000}
 
 \fieldgroup{Team leader and members sign / Mentor sign:}
 \noindent\begin{tabularx}{\linewidth}{@{}L L@{}}
@@ -240,10 +240,10 @@ Mr Nirav J Chauhan & 9974308107 & \maillink{niravjchauhan.ec@gmail.com} \\
 % Form 2
 % =========================================================
 
-\formheader{Form 2 of 9}{Department Approval Form}{Department-level project approval for SSIP grant}
+\formheader{Form 2 of 8}{Department Approval Form}{Department-level project approval for SSIP grant}
 
 \noindent\begin{tabularx}{\linewidth}{@{}l X l X@{}}
-Application no.: & \fillin & \fnote{(GPP/Dept. name/year/number)} & \\
+Application no.: & GPP/EC/2026-27/01 & & \\
 Department: & EC & Academic year: & 2026-27 \\
 Date of Presentation: & \fillin & Time: & \fillin \\
 Project Title: & Full-Body Open-Source Humanoid: LeRobot Bipedal Legs Integrated with SO-101 Arms & End user: & GPP RL lab \\
@@ -324,10 +324,10 @@ Head of \newline Department & & & & \\
 % Form 3
 % =========================================================
 
-\formheader{Form 3 of 9}{Institute Approval Form}{Institute-level project approval for SSIP grant}
+\formheader{Form 3 of 8}{Institute Approval Form}{Institute-level project approval for SSIP grant}
 
 \noindent\begin{tabularx}{\linewidth}{@{}l X l X@{}}
-Application no.: & \fillin & \fnote{(GPP/Dept. name/year/number)} & \\
+Application no.: & GPP/EC/2026-27/01 & & \\
 Department: & EC & Academic year: & 2026-27 \\
 Date of Presentation: & \fillin & Time: & \fillin \\
 Project Title: & Full-Body Open-Source Humanoid: LeRobot Bipedal Legs Integrated with SO-101 Arms & End user: & GPP RL lab
@@ -397,7 +397,7 @@ SSIP \newline Coordinator & & & & \\
 % Survey Form
 % =========================================================
 
-\formheader{Annexure A}{Survey Form}{Project / idea survey form -- minimum three required}
+\formheader{Annexure A -- Copy 1 of 3}{Survey Form}{Project / idea survey form -- minimum three required, one per surveyed user}
 
 \noindent Visit your targeted users and fill this form. At least 5 forms per idea are required to present in front of the institute level committee. Submit along with your proposal/application form.
 
@@ -456,6 +456,125 @@ Name and sign of present team member
 \end{tabularx}
 
 \newpage
+\formheader{Annexure A -- Copy 2 of 3}{Survey Form}{Project / idea survey form -- minimum three required, one per surveyed user}
+
+\noindent Visit your targeted users and fill this form. At least 5 forms per idea are required to present in front of the institute level committee. Submit along with your proposal/application form.
+
+\fieldgroup{Try to find answer of this question:}
+\begin{enumerate}
+    \item Who is my target market?
+    \item Is my product idea in demand?
+    \item How much are people willing to pay for my product?
+\end{enumerate}
+
+\vspace{0.4cm}
+\noindent\textbf{Questions:} \hfill \textbf{Date Of survey:} \fillinw{4cm}
+
+\fieldgroup{Area 1: Target user}
+\noindent\begin{tabularx}{\linewidth}{@{}l X l X@{}}
+1. Name: & \fillin & 2. Occupation: & \fillin \\[2ex]
+3. Gender: & \fillin & 4. Age: & \fillin \\[2ex]
+5. Household income: & \fillin & &
+\end{tabularx}
+
+\fieldgroup{Area 2: Demand}
+\begin{enumerate}
+    \item Do you people use similar product? \fillin
+    \vspace{0.5cm}
+    \item How long they use them? \fillin
+    \vspace{0.5cm}
+    \item Where did they learn them? \fillin
+\end{enumerate}
+
+\fieldgroup{Present your product by poster or 50 second video to user}
+\begin{enumerate}
+    \item Do you think my product is useful to you? \fillin
+    \vspace{0.5cm}
+    \item Why? \fillin
+\end{enumerate}
+
+\fieldgroup{Area 3: Product price}
+\begin{enumerate}
+    \item At what price would you consider a great buy for my product? \fillin
+\end{enumerate}
+
+\fieldgroup{Any suggestions/change:}
+\fillin \\[1.5ex]
+\fillin
+
+\vspace{1.2cm}
+\noindent\begin{tabularx}{\linewidth}{@{}L L@{}}
+\fillin & \fillin \\
+Sign with date of User/targeted customer & Mentor Name and sign
+\end{tabularx}
+
+\vspace{1.5cm}
+\noindent\begin{tabularx}{0.5\linewidth}{@{}L@{}}
+\fillin \\
+Name and sign of present team member
+\end{tabularx}
+
+\newpage
+\formheader{Annexure A -- Copy 3 of 3}{Survey Form}{Project / idea survey form -- minimum three required, one per surveyed user}
+
+\noindent Visit your targeted users and fill this form. At least 5 forms per idea are required to present in front of the institute level committee. Submit along with your proposal/application form.
+
+\fieldgroup{Try to find answer of this question:}
+\begin{enumerate}
+    \item Who is my target market?
+    \item Is my product idea in demand?
+    \item How much are people willing to pay for my product?
+\end{enumerate}
+
+\vspace{0.4cm}
+\noindent\textbf{Questions:} \hfill \textbf{Date Of survey:} \fillinw{4cm}
+
+\fieldgroup{Area 1: Target user}
+\noindent\begin{tabularx}{\linewidth}{@{}l X l X@{}}
+1. Name: & \fillin & 2. Occupation: & \fillin \\[2ex]
+3. Gender: & \fillin & 4. Age: & \fillin \\[2ex]
+5. Household income: & \fillin & &
+\end{tabularx}
+
+\fieldgroup{Area 2: Demand}
+\begin{enumerate}
+    \item Do you people use similar product? \fillin
+    \vspace{0.5cm}
+    \item How long they use them? \fillin
+    \vspace{0.5cm}
+    \item Where did they learn them? \fillin
+\end{enumerate}
+
+\fieldgroup{Present your product by poster or 50 second video to user}
+\begin{enumerate}
+    \item Do you think my product is useful to you? \fillin
+    \vspace{0.5cm}
+    \item Why? \fillin
+\end{enumerate}
+
+\fieldgroup{Area 3: Product price}
+\begin{enumerate}
+    \item At what price would you consider a great buy for my product? \fillin
+\end{enumerate}
+
+\fieldgroup{Any suggestions/change:}
+\fillin \\[1.5ex]
+\fillin
+
+\vspace{1.2cm}
+\noindent\begin{tabularx}{\linewidth}{@{}L L@{}}
+\fillin & \fillin \\
+Sign with date of User/targeted customer & Mentor Name and sign
+\end{tabularx}
+
+\vspace{1.5cm}
+\noindent\begin{tabularx}{0.5\linewidth}{@{}L@{}}
+\fillin \\
+Name and sign of present team member
+\end{tabularx}
+
+
+\newpage
 
 % =========================================================
 % Mentor Registration form
@@ -465,121 +584,56 @@ Name and sign of present team member
 
 \noindent\begin{tabularx}{\linewidth}{|P{6cm}|L|}
 \hline
-\textbf{Aadhar No} & \\
+\textbf{Aadhar No} & 656401329465 \\
 \hline
-\textbf{First Name} & \\
+\textbf{First Name} & Nirav \\
 \hline
-\textbf{Middle Name} & \\
+\textbf{Middle Name} & J \\
 \hline
-\textbf{Surname} & \\
+\textbf{Surname} & Chauhan \\
 \hline
-\textbf{Email ID (Username)} & \\
+\textbf{Email ID (Username)} & \maillink{niravjchauhan.ec@gmail.com} \\
 \hline
-\textbf{Mobile Number} & \\
+\textbf{Mobile Number} & 9974308107 \\
 \hline
-\textbf{Date of Birth (DD-MM-YYYY)} & \\
+\textbf{Date of Birth (DD-MM-YYYY)} & 07-08-1989 \\
 \hline
-\textbf{Gender} & \\
+\textbf{Gender} & Male \\
 \hline
-\textbf{Address Line 1} & \\
+\textbf{Address Line 1} & A52, Gokuldham Greens \\
 \hline
-\textbf{Address Line 2} & \\
+\textbf{Address Line 2} & Near RTO \\
 \hline
-\textbf{City} & \\
+\textbf{City} & Palanpur \\
 \hline
-\textbf{State} & \\
+\textbf{State} & Gujarat \\
 \hline
-\textbf{Pincode} & \\
+\textbf{Pincode} & 385001 \\
 \hline
-\textbf{Area Of Specialization} & \\
+\textbf{Area Of Specialization} & Antenna and Wireless Communication \\
 \hline
-\textbf{Total Experience in Years} & \\
+\textbf{Total Experience in Years} & 14 \\
 \hline
-\textbf{Experience in Academic} & \\
+\textbf{Experience in Academic} & 14 \\
 \hline
-\textbf{Experience in Industrial} & \\
+\textbf{Experience in Industrial} & 0 \\
 \hline
-\textbf{Current Job in} & \\
+\textbf{Current Job in} & Lecturer \\
 \hline
-\textbf{Name of Institute/ Organization/ \newline Industry} & \\
+\textbf{Name of Institute/ Organization/ \newline Industry} & Dept of ECE, GP Palanpur \\
 \hline
-\textbf{Highest Qualification} & \\
+\textbf{Highest Qualification} & M.E. in ECE \\
 \hline
-\textbf{Number of Ph.D. Student Guided} & \\
+\textbf{Number of Ph.D. Student Guided} &  \\
 \hline
-\textbf{Number of Masters Student Guided} & \\
+\textbf{Number of Masters Student Guided} & 4 \\
 \hline
-\textbf{Number of Publications} & \\
+\textbf{Number of Publications} & 6 \\
 \hline
-\textbf{Number of Patents} & \\
+\textbf{Number of Patents} & 2 (applied) \\
 \hline
-\textbf{Special Achievement/ Awards} & \\
+\textbf{Special Achievement/ Awards} &  \\
 \hline
-\end{tabularx}
-
-\newpage
-
-% =========================================================
-% For Departmental SSIP Coordinator
-% =========================================================
-
-\formheader{Annexure C -- Office Use Only}{Departmental Coordinator Forwarding Letter}{Not to be filled in by the student}
-
-\begin{flushright}
-\guj{તા.} \fillinw{4cm}
-\end{flushright}
-
-\guj{પ્રતિ,}\\
-\guj{આચાર્ય શ્રી}\\
-\guj{સ પો પાલનપુર}
-
-\vspace{0.3cm}
-\begin{center}
-    \guj{\bfseries વિષય : SSIP ફંડ માટે ડિપાર્ટમેન્ટ લેવલ સિલેક્ટ થયેલ પ્રોજેક્ટ/ આઈડિયા બાબત}
-\end{center}
-
-\vspace{0.3cm}
-\guj{માનનીય સાહેબ શ્રી,}
-
-\guj{ઉપરોક્ત વિષય ના અનુસંધાનમાં જણાવવાનું કે અમારા ડિપાર્ટમેન્ટ ના વિદ્યાર્થીઓ SSIP ગ્રાન્ટ ની મદદથી તેઓના આઈડિયા પર કામ કરી શકે અથવા પ્રોજેક્ટ બનાવી શકે તે હેતુ થી અમે અમારા ડિપાર્ટમેન્ટ લેવલે પ્રોજેક્ટ સિલેકશન કમિટી બનાવી હતી. અમારી કમિટી સમક્ષ વિદ્યાર્થીઓ દ્વારા રજૂ કરેલ પ્રોજેક્ટ/આઈડિયા માંથી નીચે મુજબના આ સાથે જોડેલ પ્રોજેક્ટ /આઈડિયા સિલેક્ટ કરેલ છે. જે આગળની કાર્યવાહી સારું ઘટતું કરવા નમ્ર વિનંતી છે.}
-
-\vspace{0.3cm}
-\noindent\begin{tabularx}{\linewidth}{|L|L|}
-\hline
-\theadrow\textbf{No idea/project application received} & \textbf{No idea/project application selected for SSIP fund} \\
-\hline
- & \\[2.5ex]
-\hline
-\end{tabularx}
-
-\vspace{0.3cm}
-\noindent\begin{tabularx}{\linewidth}{|c|L|P{4cm}|}
-\hline
-\theadrow\textbf{Sr No.} & \textbf{Approved Projects Application number \newline (GPP/Dept. name/year/number)} & \textbf{Approved Amount Rs.} \\
-\hline
- 1 & & \\[2ex]
-\hline
- 2 & & \\[2ex]
-\hline
- 3 & & \\[2ex]
-\hline
- 4 & & \\[2ex]
-\hline
-\end{tabularx}
-
-\vspace{0.3cm}
-\begin{enumerate}
-    \item Submit student application forms with all attachment to POC coordinator.
-    \item Submit Mentor details in shared Excel sheet.
-    \item Upload all forms and attachments scan copy on given link to POC Coordinator.
-    \item Fill all details (Team leader details, members detail, etc.) in shared Excel.
-    \item Upload all PPTs on given link.
-\end{enumerate}
-
-\vspace{0.2cm}
-\noindent\begin{tabularx}{\linewidth}{@{}L L@{}}
-\textbf{Department Seal} & \fillinw{6cm} \\[1ex]
- & \textbf{Head of Department Sign}
 \end{tabularx}
 
 \newpage
@@ -587,6 +641,12 @@ Name and sign of present team member
 % =========================================================
 % Presentation preparation
 % =========================================================
+% NOTE: Annexure C (Departmental Coordinator Forwarding Letter) is
+% deliberately NOT generated here. It's a department-level rollup that
+% lists ALL selected projects together (a 4-row table of "Approved
+% Projects"), filled once per department per funding cycle by the
+% coordinator - not a per-application document, so it doesn't belong
+% duplicated into each individual student's packet.
 
 \formheader{Annexure D}{Presentation Slide Preparation Guide}{To be prepared by the student and submitted along with the application form}
 
@@ -595,17 +655,22 @@ Name and sign of present team member
 \fieldgroup{Institute level committee presentation slide preparation}
 \noindent\begin{tabularx}{\linewidth}{|L|}
 \hline
-Title \newline Branch/sem \newline Team leader name \newline Mentor Name \vspace{2cm} \\
+Title: Full-Body Open-Source Humanoid: LeRobot Bipedal Legs Integrated with SO-101 Arms \newline Branch/sem: EC, Sem 5 \newline Team leader name: Chhudaliya Amirbhai Jabirbhai \newline Mentor Name: Mr Nirav J Chauhan \vspace{0.4cm} \\
 \hline
-\guj{\bfseries આઈડિયા કેવી રીતે આવ્યો?} \vspace{2.5cm} \\
+\guj{\bfseries આઈડિયા કેવી રીતે આવ્યો?}\\
+Proving the pipeline on one closed commercial humanoid (AiNex) doesn't show it can be productized into an open, buildable full-body platform. \vspace{0.4cm} \\
 \hline
-\guj{\bfseries કેવી રીતે કામ કરશે?} \vspace{2.5cm} \\
+\guj{\bfseries કેવી રીતે કામ કરશે?}\\
+Build the LeRobot Humanoid's open 3D-printed legs, mount the companion project's SO-101 arm pair at the shoulders, and write one unified control stack for legs+arms. \vspace{0.4cm} \\
 \hline
-\guj{\bfseries તમે કેટલા સ્ટેજમાં કામ પૂરું કારશો? (દરેક સ્ટેજમાં શું શું કામ કરશો?)} \vspace{2.5cm} \\
+\guj{\bfseries તમે કેટલા સ્ટેજમાં કામ પૂરું કારશો? (દરેક સ્ટેજમાં શું શું કામ કરશો?)}\\
+Acquire/fabricate the legs platform. Integrate arms + unified control software + a validated full-body demo. \vspace{0.4cm} \\
 \hline
-\guj{\bfseries માર્કેટમા વેલ્યુ કેટલી છે? કોણ ખરીદશે ? માર્કેટિંગ કેવીરીતે કારશો? (according to survey form)} \vspace{2.5cm} \\
+\guj{\bfseries માર્કેટમા વેલ્યુ કેટલી છે? કોણ ખરીદશે ? માર્કેટિંગ કેવીરીતે કારશો? (according to survey form)}\\
+Research labs, colleges, and maker teams wanting a full-body humanoid without Unitree-class pricing (\$6,000+); sold as kits, reference designs, or an integration service. \vspace{0.4cm} \\
 \hline
-\guj{\bfseries કમ્પોનન્ટ નામ અને ટોટલ આશરે કેટલો ખર્ચ થશે} \vspace{2.5cm} \\
+\guj{\bfseries કમ્પોનન્ટ નામ અને ટોટલ આશરે કેટલો ખર્ચ થશે}\\
+LeRobot Humanoid legs platform + integration hardware -- Rs. 2,15,000 total (see Section 9 for full breakdown). \vspace{0.4cm} \\
 \hline
 \end{tabularx}
 
@@ -622,7 +687,7 @@ Title \newline Branch/sem \newline Team leader name \newline Mentor Name \vspace
 \end{flushright}
 
 \noindent\begin{tabularx}{\linewidth}{@{}l X l X@{}}
-\textbf{Application no.:} & \fillin & & \\
+\textbf{Application no.:} & GPP/EC/2026-27/01 & & \\
 \textbf{Department:} & EC & \textbf{Academic year:} & 2026-27 \\
 \textbf{Project Title:} & Full-Body Open-Source Humanoid: LeRobot Bipedal Legs Integrated with SO-101 Arms & & \\
 \textbf{Total Amount Approved:} & \fillin & & \\
@@ -637,24 +702,24 @@ Installment 3: & \fillin & Date: & \fillin \\[1.5ex]
 Installment 4: & \fillin & Date: & \fillin
 \end{tabularx}
 
-\vspace{0.8cm}
+\vspace{0.4cm}
 \noindent\begin{tabularx}{\linewidth}{|P{4cm}|L|L|}
 \hline
 \theadrow & \textbf{Students note} & \textbf{Mentor comments} \\
 \hline
-\textbf{Literature review} \newline \small(Paper, video, website) & & \vspace{1.5cm} \\
+\textbf{Literature review} \newline \small(Paper, video, website) & & \vspace{1cm} \\
 \hline
-\textbf{Work done till date} & & \vspace{3cm} \\
+\textbf{Work done till date} & & \vspace{2cm} \\
 \hline
-\textbf{About Prototype \newline Prepared} & & \vspace{1.5cm} \\
+\textbf{About Prototype \newline Prepared} & & \vspace{1cm} \\
 \hline
-\textbf{Next month plan} & & \vspace{1.5cm} \\
+\textbf{Next month plan} & & \vspace{1cm} \\
 \hline
-\textbf{Any photo or video \newline submitted to SSIP Cell} & & \vspace{1cm} \\
+\textbf{Any photo or video \newline submitted to SSIP Cell} & & \vspace{0.7cm} \\
 \hline
 \end{tabularx}
 
-\vspace{1.5cm}
+\vspace{0.8cm}
 \noindent\begin{tabularx}{\linewidth}{@{}L L@{}}
 \fillin & \fillin \\
 \textbf{Team leader Name/Sign} & \textbf{Mentor Name/sign}

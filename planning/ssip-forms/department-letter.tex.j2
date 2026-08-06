@@ -1,0 +1,62 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{ssipform}
+\ssipdoctitle{SSIP Departmental Coordinator Forwarding Letter -- \VAR{academic_year}}
+
+\begin{document}
+
+\formheader{Annexure C -- Office Use Only}{Departmental Coordinator Forwarding Letter}{Not to be filled in by the student}
+
+\begin{flushright}
+\guj{તા.} \fillinw{4cm}
+\end{flushright}
+
+\guj{પ્રતિ,}\\
+\guj{આચાર્ય શ્રી}\\
+\guj{સ પો પાલનપુર}
+
+\vspace{0.3cm}
+\begin{center}
+    \guj{\bfseries વિષય : SSIP ફંડ માટે ડિપાર્ટમેન્ટ લેવલ સિલેક્ટ થયેલ પ્રોજેક્ટ/ આઈડિયા બાબત}
+\end{center}
+
+\vspace{0.3cm}
+\guj{માનનીય સાહેબ શ્રી,}
+
+\guj{ઉપરોક્ત વિષય ના અનુસંધાનમાં જણાવવાનું કે અમારા ડિપાર્ટમેન્ટ ના વિદ્યાર્થીઓ SSIP ગ્રાન્ટ ની મદદથી તેઓના આઈડિયા પર કામ કરી શકે અથવા પ્રોજેક્ટ બનાવી શકે તે હેતુ થી અમે અમારા ડિપાર્ટમેન્ટ લેવલે પ્રોજેક્ટ સિલેકશન કમિટી બનાવી હતી. અમારી કમિટી સમક્ષ વિદ્યાર્થીઓ દ્વારા રજૂ કરેલ પ્રોજેક્ટ/આઈડિયા માંથી નીચે મુજબના આ સાથે જોડેલ પ્રોજેક્ટ /આઈડિયા સિલેક્ટ કરેલ છે. જે આગળની કાર્યવાહી સારું ઘટતું કરવા નમ્ર વિનંતી છે.}
+
+\vspace{0.3cm}
+\noindent\begin{tabularx}{\linewidth}{|L|L|}
+\hline
+\theadrow\textbf{No idea/project application received} & \textbf{No idea/project application selected for SSIP fund} \\
+\hline
+ \VAR{projects|length} & \VAR{projects|length} \\[2.5ex]
+\hline
+\end{tabularx}
+
+\vspace{0.3cm}
+\noindent\begin{tabularx}{\linewidth}{|c|L|L|L|P{2.6cm}|}
+\hline
+\theadrow\textbf{Sr No.} & \textbf{Branch} & \textbf{Project Title / Team Leader} & \textbf{Approved Projects Application number} & \textbf{Approved Amount Rs.} \\
+\hline
+\BLOCK{for p in projects}
+ \VAR{loop.index} & \VAR{p.branch} & \VAR{p.title} \newline \fnote{(\VAR{p.leader})} & \VAR{p.application_no} & \VAR{p.total} \\[3ex]
+\hline
+\BLOCK{endfor}
+\end{tabularx}
+
+\vspace{0.3cm}
+\begin{enumerate}
+    \item Submit student application forms with all attachment to POC coordinator.
+    \item Submit Mentor details in shared Excel sheet.
+    \item Upload all forms and attachments scan copy on given link to POC Coordinator.
+    \item Fill all details (Team leader details, members detail, etc.) in shared Excel.
+    \item Upload all PPTs on given link.
+\end{enumerate}
+
+\vspace{0.2cm}
+\noindent\begin{tabularx}{\linewidth}{@{}L L@{}}
+\textbf{Department Seal} & \fillinw{6cm} \\[1ex]
+ & \textbf{Head of Department Sign}
+\end{tabularx}
+
+\end{document}

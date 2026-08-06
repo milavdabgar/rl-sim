@@ -44,6 +44,7 @@
 \RequirePackage{enumitem}
 \RequirePackage{xcolor}
 \RequirePackage{colortbl}
+\RequirePackage{graphicx}
 \RequirePackage{ragged2e}
 \RequirePackage[hidelinks]{hyperref}
 % Long purchase-link labels (e.g. "hiwonder.com/products/ainex") have no
@@ -61,6 +62,12 @@
 % break opportunity after every character, which is what genuinely long
 % unbroken tokens in a narrow table cell need.
 \RequirePackage{seqsplit}
+% Keeps a \fieldgroup heading from being stranded alone at the bottom of a
+% page with its table/content orphaned onto the next (found happening to
+% "Mentor Detail:" in Form 1 - the heading landed on one page, its table on
+% the next). needspace forces a break *before* the heading instead, if
+% there isn't room left for the heading plus a first line of content.
+\RequirePackage{needspace}
 
 % ---- Colour palette -------------------------------------------------------
 \definecolor{ssipblue}{RGB}{21,58,99}      % headers, rules, accents
@@ -205,6 +212,7 @@
 % short accent rule underneath, so the page has real visual hierarchy
 % instead of every heading being an ordinary bold paragraph.
 \newcommand{\fieldgroup}[1]{%
+  \needspace{3.5cm}%
   \vspace{0.28cm}\noindent%
   {\color{ssipblue}\bfseries #1}\par\vspace{0.5pt}%
   {\color{ssipblue}\rule{2.4cm}{1.4pt}}%
@@ -236,9 +244,13 @@
 % shouldn't get \buylink's blue/underline clickable styling.
 \newcommand{\breaktext}[1]{\seqsplit{#1}}
 
-% Empty checkbox (checklist "Attached" column) - drawn directly with \fbox
-% rather than pulling in amssymb for a single glyph.
+% Empty / checked checkbox (checklist "Attached" column) - drawn directly
+% with \fbox rather than pulling in amssymb for a single glyph.
 \newcommand{\checkbox}{\fbox{\rule{0pt}{6.5pt}\hspace{6.5pt}}}
+% Unicode checkmark (U+2713) isn't in Noto Sans (Dingbats block missing) -
+% confirmed by a "Missing character" warning in the log, so use a plain X,
+% the standard paper-form box-marking convention anyway.
+\newcommand{\checkboxdone}{\fbox{\rule{0pt}{6.5pt}\hspace{1.5pt}X\hspace{1.5pt}}}
 
 % ---- Running letterhead header + footer ------------------------------------
 \RequirePackage{fancyhdr}

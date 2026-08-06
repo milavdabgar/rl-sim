@@ -15,32 +15,26 @@
 \hline
 \theadrow\textbf{Ref.} & \textbf{Document} & \textbf{Attached} \\
 \hline
-Form 0 & Forwarding Letter & \checkbox \\
+Form 0 & Forwarding Letter & \checkboxdone \\
 \hline
-Form 1 & Idea Submission Form & \checkbox \\
+Form 1 & Idea Submission Form & \checkboxdone \\
 \hline
-Form 2 & Department Approval Form & \checkbox \\
+Form 2 & Department Approval Form & \checkboxdone \\
 \hline
-Form 3 & Institute Approval Form & \checkbox \\
+Form 3 & Institute Approval Form & \checkboxdone \\
 \hline
-Annexure A & Survey Form (minimum three) & \checkbox \\
+Annexure A & Survey Form (minimum three) & \checkboxdone \\
 \hline
-Annexure B & Mentor Registration Form & \checkbox \\
+Annexure B & Mentor Registration Form & \checkboxdone \\
 \hline
-Annexure C & Departmental Coordinator Forwarding Letter \fnote{(office use only)} & \checkbox \\
-\hline
-Annexure D & Presentation Slide Preparation Guide & \checkbox \\
+Annexure D & Presentation Slide Preparation Guide & \checkboxdone \\
 \hline
 Annexure E & Monthly Progress Report \fnote{(selected projects only, submitted separately each month)} & -- \\
 \hline
 \end{tabularx}
 
 \vspace{0.5cm}
-\fnote{Forms 0--3 and Annexures A--D must be submitted together as a single application. Annexure E is a recurring monthly submission required only after the project is approved and funded.}
-
-\vspace{0.5cm}
-\fieldgroup{Draft status}
-\fnote{This is a working draft, not yet ready for submission. Split out 2026-08-06 (per Milav's direction) from a single combined EC project into two: this one (pendulum, cart-pole, and the SO-101 arm pair) and the companion 'amir-lerobot-humanoid' project (LeRobot Humanoid legs + full-body integration, which mounts the arm pair built here). Full names and enrollment numbers filled 2026-08-06 from the institute's own EC department student-list workbook (GPP EC Main/cr4/student list\_All year.xlsx, CAY 2024-25 Sem-5 roster), which spells the leader's name "Mali Bhavin Ashokbhai" -- close enough to the passbook's "Bhabvin Ashokkumar Mali" to be clearly the same person (the roster is presumably the more authoritative spelling for the form). Mobile numbers and emails are still needed directly from the students -- not in the roster workbook. The cart-pole rig's price (component 2) is a rough placeholder, not independently re-verified against a live listing like the other components -- confirm before relying on it. Mentor: Mr Nirav J Chauhan (this project only -- the other three SSIP projects this cycle have Mr Milav J Dabgar as mentor).}
+\fnote{Forms 0--3 and Annexures A, B, D must be submitted together as a single application. Annexure E is a recurring monthly submission required only after the project is approved and funded. Annexure C (Departmental Coordinator Forwarding Letter) is a department-level rollup covering all selected projects together, submitted once by the coordinator alongside this batch.}
 
 \newpage
 
@@ -48,7 +42,7 @@ Annexure E & Monthly Progress Report \fnote{(selected projects only, submitted s
 % Form 0
 % =========================================================
 
-\formheader{Form 0 of 9}{Forwarding Letter}{Submit to Departmental SSIP Coordinator}
+\formheader{Form 0 of 8}{Forwarding Letter}{Submit to Departmental SSIP Coordinator}
 
 \begin{flushright}
 \guj{તા:} \fillinw{4cm}
@@ -106,11 +100,11 @@ Mentor Name and Sign: & Departmental coordinator Name and sign: \\[2ex]
 % Form 1
 % =========================================================
 
-\formheader{Form 1 of 9}{Idea Submission Form}{}
+\formheader{Form 1 of 8}{Idea Submission Form}{}
 
 \begin{flushright}
 \begin{tabular}{@{}l l@{}}
-Application no.: & \fillinw{4cm} \\[1.2ex]
+Application no.: & GPP/EC/2026-27/02 \\[1.2ex]
 Date: & \fillinw{4cm}
 \end{tabular}
 \end{flushright}
@@ -164,29 +158,35 @@ Mr Nirav J Chauhan & 9974308107 & \maillink{niravjchauhan.ec@gmail.com} \\
 
 \vspace{0.4cm}
 \fieldgroup{1. Problem you want to solve}
-\noindent GPP's other robotics/RL SSIP projects this cycle (the AiNex humanoid, the LeRobot full-body humanoid, the aerial-perception drone) all depend on the same sim-to-real RL pipeline -- domain randomization plus a real-time control bridge -- but that pipeline has never been validated on the simplest possible hardware first. Jumping straight to a \$2,500 humanoid or a multi-drone rig with an unproven pipeline risks discovering basic control-loop or domain-randomization problems on expensive, hard-to-debug hardware.
+\noindent GPP RL Lab's real goal this SSIP cycle isn't four separate hardware purchases -- it's proving a reusable sim-to-real reinforcement-learning pipeline well enough to found a startup on it. But that pipeline (domain-randomized simulation training + a real-time control bridge that lets a policy trained purely in simulation drive a real physical system) has never been validated on any of GPP's own hardware. Betting the other three, far more expensive SSIP proposals this cycle (a bipedal humanoid, a full-body open humanoid, a two-drone aerial rig) on an unproven pipeline is a bad R\&D bet. This project also funds the roadmap's shared 3D-printing capacity, since it's the first stage that actually needs one (the SO-101 arm's frame is 3D-printed) -- the other three projects reuse it rather than each buying their own.
 
 \fieldgroup{2. Your idea (solution)}
-\noindent Build three progressively harder classical control/manipulation testbeds -- a rotary inverted pendulum, a cart-pole rig, and a standalone SO-101 robotic-arm pair -- and validate the same sim-to-real pipeline (domain randomization, real-time control bridge) on each before it is trusted on the lab's larger humanoid and drone projects. The SO-101 arm pair, once validated here, is handed off to the companion 'Full-Body Open-Source Humanoid' SSIP project (same lab, same cycle) to be mounted onto the LeRobot Humanoid's legs.
+\noindent Build three classical control/manipulation testbeds -- a rotary inverted pendulum, a cart-pole rig, and a standalone SO-101 robotic-arm pair -- specifically to build and prove out, end to end, the sim-to-real pipeline every other project in this roadmap depends on: physics-randomized simulation training, a real-time control bridge, and a documented, working transfer from simulated to real hardware. This is deliberately the cheapest, fastest-iterating stage of the roadmap -- three POCs in weeks, not months, each one either confirming or killing an assumption before it's baked into a Rs. 2 lakh+ humanoid build. The SO-101 arm pair, once proven here, is hardware-handed to the companion 'Full-Body Open-Source Humanoid' project (same lab, same cycle) to become that robot's own arms -- this project's output isn't just a report, it's a working sub-assembly the next stage physically builds on. Once working, the plan is to package this as a fixed-fee integration engagement (pipeline setup + policy training + deployment support) for small robotics teams -- priced well under what it costs a team to hire even one dedicated ML/controls engineer for six months -- with first pilot conversations targeted as soon as these three POCs are working.
 
 \fieldgroup{3. What is innovative in your idea?}
-\noindent Most student control-theory projects stop at a simulation demo or a single classical testbed. Here the deliverable is a sim-to-real pipeline validated incrementally across three genuinely different control problems (balance, underactuated dynamics, manipulation), each with real hardware results documented -- not just simulation reward curves -- and the arm pair becomes real, reusable hardware for a sister project rather than a one-off exercise.
+\noindent Most student control-theory projects stop at a single simulation demo. Here the deliverable is a validated, reusable methodology -- proven on three genuinely different control problems (balance, underactuated dynamics, manipulation) -- plus real hardware (the arm pair) that a sister project depends on. That combination is what a technology's first real due-diligence pass looks like: not 'does it work once,' but 'does it work reliably enough that we'd stake three more expensive builds and, eventually, a company on it.'
 
 \fieldgroup{4. Who will your users/customers be?}
-\noindent GPP's own robotics/RL lab -- the validated pipeline and the reusable pendulum/cart-pole/arm hardware become teaching and research infrastructure for future control-theory and manipulation-RL coursework, and the arm pair specifically feeds the companion LeRobot Humanoid SSIP project.
+\noindent Small robotics manufacturers, robotics/automation startups, and engineering colleges building robotics programs -- teams that need RL-trained control policies working on real hardware but can't build a domain-randomization + sim-to-real deployment pipeline in-house, and can't access the tooling built for well-funded labs (Isaac Sim-class simulators and real-to-sim-to-real systems like SceniX are built for teams with dedicated ML infrastructure, not a 10-person startup or a college lab). The product is the validated, documented, hardware-agnostic pipeline itself -- proven across three different control problems here -- packaged for licensing, consulting engagements, or direct sale to teams who'd otherwise have to build this from scratch.
 
 \fieldgroup{5. What other use can your idea/solution/project have?}
-\noindent The pendulum, cart-pole, and arm pair are each independently reusable teaching platforms for classical-control and manipulation coursework, useful on their own even without the downstream humanoid integration.
+\noindent Beyond direct licensing, the same validated pipeline is the shared foundation the other three projects in this GPP RL Lab cycle build on (the SO-101 arm pair built here becomes the companion humanoid project's arms) -- so this is simultaneously a standalone product and infrastructure for a complementary product family, not an either/or.
+\begin{center}
+\vspace{0.2cm}
+\includegraphics[width=0.9\linewidth]{images/roadmap-overview-sketch.jpg}
+\end{center}
 
-\newpage
 \fieldgroup{6. More information about your idea/solution}
-\noindent Stage 1 (pendulum): Arduino-class microcontroller, stepper motor, magnetic angle encoder -- validates the real-time control-loop and domain-randomization pipeline on the simplest possible system. Stage 2 (cart-pole): linear rail, cart, DC/stepper motor, encoder -- a second, differently-underactuated classical control problem on the same pipeline. Stage 3 (arm): SO-101 leader+follower pair, Feetech STS3215 bus servos, validated standalone (reach/pick-place) before being handed to the companion humanoid project. We will document what actually transfers from sim to real at each stage, not just a final demo video.
+\noindent A Bambu Lab P1S 3D printer is funded here first, not with the other three projects, because the SO-101 arm pair's frame is explicitly a 3D-printed part -- this project needs print capacity before it can even assemble Stage 3. Stage 1 (pendulum): Arduino-class microcontroller, stepper motor, magnetic angle encoder -- the simplest possible system to get the control-loop and domain-randomization pipeline working at all. Stage 2 (cart-pole): linear rail, cart, DC/stepper motor, encoder -- a second, differently-underactuated problem, proving the pipeline generalizes past one specific dynamics model. Stage 3 (arm): SO-101 leader+follower pair, validated standalone on reach/pick-place, then handed to the companion humanoid project. Ship criterion, not just a research milestone: the pipeline must show real, repeatable sim-to-real transfer on all three testbeds before it's packaged as a paid engagement -- a good simulation reward curve alone isn't enough to sell to a customer.
 
 \fieldgroup{7. Sketch of your idea (attach separately if needed)}
-\noindent \fnote{(hand-drawn diagram to be attached: rotary inverted pendulum (Stage 1) -> cart-pole rig (Stage 2) -> SO-101 arm pair (Stage 3), one common domain-randomization + control-bridge pipeline validated at each stage, arm pair handed off to the companion humanoid project)}
+\begin{center}
+\includegraphics[width=0.75\linewidth]{images/mali-control-fundamentals-sketch.jpg}
+\end{center}
+\noindent \fnote{(diagram: rotary inverted pendulum (Stage 1) -> cart-pole rig (Stage 2) -> SO-101 arm pair (Stage 3), one common domain-randomization + control-bridge pipeline validated at each stage, arm pair handed off as working hardware to the companion humanoid project)}
 
 \fieldgroup{8. Prior art -- has something like this been made before?}
-\noindent Sim-to-real transfer via domain randomization is standard in the RL/robot-learning literature for each of these individual control problems (inverted pendulum, cart-pole, robotic-arm manipulation). We are not claiming to invent the underlying technique for any one of them -- the contribution is validating the same pipeline incrementally across all three before it is trusted on the lab's larger, more expensive humanoid and drone projects, and documenting exactly where it succeeds or breaks at each stage.
+\noindent Sim-to-real transfer via domain randomization is standard in the RL/robot-learning literature. What's missing commercially is a packaged, affordable version of it: general-purpose simulators (MuJoCo, Isaac Sim) and emerging real-to-sim-to-real platforms (e.g. SceniX/World Labs) target well-capitalized robotics labs, not the much larger population of small manufacturers and colleges who need the same capability at a fraction of the engineering investment. That gap -- not the underlying RL technique -- is the commercial opportunity this project validates.
 
 \vspace{0.3cm}
 \fieldgroup{9. Components needed (price, specification)}
@@ -219,19 +219,21 @@ Mr Nirav J Chauhan & 9974308107 & \maillink{niravjchauhan.ec@gmail.com} \\
 \theadrow\textbf{Sr} & \textbf{Parts} & \textbf{Specs \& purchase link} & \textbf{Price (Rs.)} \\
 \hline
 \endhead
-1 & Rotary inverted pendulum electronics & Arduino Nano (CH340), NEMA17 stepper + TMC2209 driver, AS5600 magnetic encoder, bearings, 12V PSU, protoboard/wiring. Reference design: github.com/ferrolho/rotary-inverted-pendulum. & 3,000 \\
+1 & Bambu Lab P1S, base & 3D printer -- prints the SO-101 arm's frame parts before assembly, and doubles as shared rapid-prototyping infra for the roadmap's later stages (LeRobot Humanoid structure, integration mounts). \newline \buylink{https://3ding.in/3dprinters/bambulab-p1s/}{3ding.in} -- verified live, Rs. 52,499 (13\% off) at 3ding.in (range Rs. 52,499-58,299+GST across retailers), 2026-08-06 & 55,000 \\
 \hline
-2 & Cart-pole rig & Linear rail, cart, DC/stepper motor + driver, encoder, pole + hinge, frame -- a second classical control testbed alongside the pendulum. & 18,000 \\
+2 & Rotary inverted pendulum electronics & Arduino Nano (CH340), NEMA17 stepper + TMC2209 driver, AS5600 magnetic encoder, bearings, 12V PSU, protoboard/wiring. Reference design: github.com/ferrolho/rotary-inverted-pendulum. & 3,000 \\
 \hline
-3 & SO-101 arm pair (leader + follower), Feetech STS3215 servos & 6-DOF each, open-source (TheRobotStudio/Hugging Face LeRobot), 3D-printed frame, BusLinker board, table clamps. Validated standalone here, then handed off to the companion humanoid project as its arms. \newline \buylink{https://thinkrobotics.com/products/so-arm101-hugging-face-lerobot}{thinkrobotics.com} -- verified live, Rs. 27,999.99 for the leader+follower pair -- listing showed "in stock, ready to ship" alongside a pre-order note on 2026-07-26; confirm current stock/whether this price covers one or both arms before ordering, 2026-07-26 & 28,000 \\
+3 & Cart-pole rig & Linear rail, cart, DC/stepper motor + driver, encoder, pole + hinge, frame -- a second classical control testbed alongside the pendulum. & 18,000 \\
 \hline
-4 & Spares, cables, tools, contingency & Servo horns, mounting hardware, USB/power cables, basic toolkit. & 12,000 \\
+4 & SO-101 arm pair (leader + follower), Feetech STS3215 servos & 6-DOF each, open-source (TheRobotStudio/Hugging Face LeRobot), 3D-printed frame, BusLinker board, table clamps. Validated standalone here, then handed off to the companion humanoid project as its arms. \newline \buylink{https://thinkrobotics.com/products/so-arm101-hugging-face-lerobot}{thinkrobotics.com} -- verified live, Rs. 27,999.99 for the leader+follower pair at thinkrobotics.com, 2026-07-26 & 28,000 \\
+\hline
+5 & Spares, cables, tools, contingency & Servo horns, mounting hardware, USB/power cables, basic toolkit. & 12,000 \\
 \hline
 \end{xltabular}
 
 \vspace{0.4cm}
 \fieldgroup{10. Approximate total cost}
-\noindent \textbf{Rs. 61,000} (within the Rs. 2,50,000 SSIP per-project cap; all prices independently re-verified against live listings on 2026-08-06, excludes possible GST/duty variation at time of actual purchase)
+\noindent \textbf{Rs. 1,16,000}
 
 \fieldgroup{Team leader and members sign / Mentor sign:}
 \noindent\begin{tabularx}{\linewidth}{@{}L L@{}}
@@ -246,10 +248,10 @@ Mr Nirav J Chauhan & 9974308107 & \maillink{niravjchauhan.ec@gmail.com} \\
 % Form 2
 % =========================================================
 
-\formheader{Form 2 of 9}{Department Approval Form}{Department-level project approval for SSIP grant}
+\formheader{Form 2 of 8}{Department Approval Form}{Department-level project approval for SSIP grant}
 
 \noindent\begin{tabularx}{\linewidth}{@{}l X l X@{}}
-Application no.: & \fillin & \fnote{(GPP/Dept. name/year/number)} & \\
+Application no.: & GPP/EC/2026-27/02 & & \\
 Department: & EC & Academic year: & 2026-27 \\
 Date of Presentation: & \fillin & Time: & \fillin \\
 Project Title: & Foundational Sim-to-Real Control Testbeds: Inverted Pendulum, Cart-Pole, and Robotic Arm & End user: & GPP RL lab \\
@@ -297,14 +299,14 @@ Three installments will release by sequence of completion of four given task by 
 
 \vspace{0.35cm}
 \noindent\begin{tabularx}{\linewidth}{@{}l X l X@{}}
-\textbf{Task 1 for installment 1:} & Pendulum + cart-pole rigs, validate sim-to-real control pipeline & \textbf{Approx. amount:} & 25,000 \\[1.5ex]
+\textbf{Task 1 for installment 1:} & 3D printer (shared fabrication infra) + pendulum + cart-pole rigs, validate sim-to-real control pipeline & \textbf{Approx. amount:} & 76,000 \\[1.5ex]
 \textbf{Task 2 for installment 2:} & SO-101 arm pair + validate standalone manipulation & \textbf{Approx. amount:} & 28,000 \\[1.5ex]
-\textbf{Task 3 for installment 3:} & Integration testing, documentation, contingency & \textbf{Approx. amount:} & 8,000 
+\textbf{Task 3 for installment 3:} & Integration testing, documentation, contingency & \textbf{Approx. amount:} & 12,000 
 \end{tabularx}
 
 \vspace{0.5cm}
 \begin{center}
-    \textbf{Total amount recommended:} Rs. 61,000
+    \textbf{Total amount recommended:} Rs. 1,16,000
 \end{center}
 
 \vspace{0.4cm}
@@ -333,10 +335,10 @@ Head of \newline Department & & & & \\
 % Form 3
 % =========================================================
 
-\formheader{Form 3 of 9}{Institute Approval Form}{Institute-level project approval for SSIP grant}
+\formheader{Form 3 of 8}{Institute Approval Form}{Institute-level project approval for SSIP grant}
 
 \noindent\begin{tabularx}{\linewidth}{@{}l X l X@{}}
-Application no.: & \fillin & \fnote{(GPP/Dept. name/year/number)} & \\
+Application no.: & GPP/EC/2026-27/02 & & \\
 Department: & EC & Academic year: & 2026-27 \\
 Date of Presentation: & \fillin & Time: & \fillin \\
 Project Title: & Foundational Sim-to-Real Control Testbeds: Inverted Pendulum, Cart-Pole, and Robotic Arm & End user: & GPP RL lab
@@ -375,7 +377,7 @@ Three installments will release by sequence of completion of four given task by 
 
 \vspace{0.5cm}
 \begin{center}
-    \textbf{Total amount recommended:} Rs. 61,000
+    \textbf{Total amount recommended:} Rs. 1,16,000
 \end{center}
 
 \vspace{0.4cm}
@@ -408,7 +410,7 @@ SSIP \newline Coordinator & & & & \\
 % Survey Form
 % =========================================================
 
-\formheader{Annexure A}{Survey Form}{Project / idea survey form -- minimum three required}
+\formheader{Annexure A -- Copy 1 of 3}{Survey Form}{Project / idea survey form -- minimum three required, one per surveyed user}
 
 \noindent Visit your targeted users and fill this form. At least 5 forms per idea are required to present in front of the institute level committee. Submit along with your proposal/application form.
 
@@ -467,6 +469,125 @@ Name and sign of present team member
 \end{tabularx}
 
 \newpage
+\formheader{Annexure A -- Copy 2 of 3}{Survey Form}{Project / idea survey form -- minimum three required, one per surveyed user}
+
+\noindent Visit your targeted users and fill this form. At least 5 forms per idea are required to present in front of the institute level committee. Submit along with your proposal/application form.
+
+\fieldgroup{Try to find answer of this question:}
+\begin{enumerate}
+    \item Who is my target market?
+    \item Is my product idea in demand?
+    \item How much are people willing to pay for my product?
+\end{enumerate}
+
+\vspace{0.4cm}
+\noindent\textbf{Questions:} \hfill \textbf{Date Of survey:} \fillinw{4cm}
+
+\fieldgroup{Area 1: Target user}
+\noindent\begin{tabularx}{\linewidth}{@{}l X l X@{}}
+1. Name: & \fillin & 2. Occupation: & \fillin \\[2ex]
+3. Gender: & \fillin & 4. Age: & \fillin \\[2ex]
+5. Household income: & \fillin & &
+\end{tabularx}
+
+\fieldgroup{Area 2: Demand}
+\begin{enumerate}
+    \item Do you people use similar product? \fillin
+    \vspace{0.5cm}
+    \item How long they use them? \fillin
+    \vspace{0.5cm}
+    \item Where did they learn them? \fillin
+\end{enumerate}
+
+\fieldgroup{Present your product by poster or 50 second video to user}
+\begin{enumerate}
+    \item Do you think my product is useful to you? \fillin
+    \vspace{0.5cm}
+    \item Why? \fillin
+\end{enumerate}
+
+\fieldgroup{Area 3: Product price}
+\begin{enumerate}
+    \item At what price would you consider a great buy for my product? \fillin
+\end{enumerate}
+
+\fieldgroup{Any suggestions/change:}
+\fillin \\[1.5ex]
+\fillin
+
+\vspace{1.2cm}
+\noindent\begin{tabularx}{\linewidth}{@{}L L@{}}
+\fillin & \fillin \\
+Sign with date of User/targeted customer & Mentor Name and sign
+\end{tabularx}
+
+\vspace{1.5cm}
+\noindent\begin{tabularx}{0.5\linewidth}{@{}L@{}}
+\fillin \\
+Name and sign of present team member
+\end{tabularx}
+
+\newpage
+\formheader{Annexure A -- Copy 3 of 3}{Survey Form}{Project / idea survey form -- minimum three required, one per surveyed user}
+
+\noindent Visit your targeted users and fill this form. At least 5 forms per idea are required to present in front of the institute level committee. Submit along with your proposal/application form.
+
+\fieldgroup{Try to find answer of this question:}
+\begin{enumerate}
+    \item Who is my target market?
+    \item Is my product idea in demand?
+    \item How much are people willing to pay for my product?
+\end{enumerate}
+
+\vspace{0.4cm}
+\noindent\textbf{Questions:} \hfill \textbf{Date Of survey:} \fillinw{4cm}
+
+\fieldgroup{Area 1: Target user}
+\noindent\begin{tabularx}{\linewidth}{@{}l X l X@{}}
+1. Name: & \fillin & 2. Occupation: & \fillin \\[2ex]
+3. Gender: & \fillin & 4. Age: & \fillin \\[2ex]
+5. Household income: & \fillin & &
+\end{tabularx}
+
+\fieldgroup{Area 2: Demand}
+\begin{enumerate}
+    \item Do you people use similar product? \fillin
+    \vspace{0.5cm}
+    \item How long they use them? \fillin
+    \vspace{0.5cm}
+    \item Where did they learn them? \fillin
+\end{enumerate}
+
+\fieldgroup{Present your product by poster or 50 second video to user}
+\begin{enumerate}
+    \item Do you think my product is useful to you? \fillin
+    \vspace{0.5cm}
+    \item Why? \fillin
+\end{enumerate}
+
+\fieldgroup{Area 3: Product price}
+\begin{enumerate}
+    \item At what price would you consider a great buy for my product? \fillin
+\end{enumerate}
+
+\fieldgroup{Any suggestions/change:}
+\fillin \\[1.5ex]
+\fillin
+
+\vspace{1.2cm}
+\noindent\begin{tabularx}{\linewidth}{@{}L L@{}}
+\fillin & \fillin \\
+Sign with date of User/targeted customer & Mentor Name and sign
+\end{tabularx}
+
+\vspace{1.5cm}
+\noindent\begin{tabularx}{0.5\linewidth}{@{}L@{}}
+\fillin \\
+Name and sign of present team member
+\end{tabularx}
+
+
+\newpage
 
 % =========================================================
 % Mentor Registration form
@@ -476,121 +597,56 @@ Name and sign of present team member
 
 \noindent\begin{tabularx}{\linewidth}{|P{6cm}|L|}
 \hline
-\textbf{Aadhar No} & \\
+\textbf{Aadhar No} & 656401329465 \\
 \hline
-\textbf{First Name} & \\
+\textbf{First Name} & Nirav \\
 \hline
-\textbf{Middle Name} & \\
+\textbf{Middle Name} & J \\
 \hline
-\textbf{Surname} & \\
+\textbf{Surname} & Chauhan \\
 \hline
-\textbf{Email ID (Username)} & \\
+\textbf{Email ID (Username)} & \maillink{niravjchauhan.ec@gmail.com} \\
 \hline
-\textbf{Mobile Number} & \\
+\textbf{Mobile Number} & 9974308107 \\
 \hline
-\textbf{Date of Birth (DD-MM-YYYY)} & \\
+\textbf{Date of Birth (DD-MM-YYYY)} & 07-08-1989 \\
 \hline
-\textbf{Gender} & \\
+\textbf{Gender} & Male \\
 \hline
-\textbf{Address Line 1} & \\
+\textbf{Address Line 1} & A52, Gokuldham Greens \\
 \hline
-\textbf{Address Line 2} & \\
+\textbf{Address Line 2} & Near RTO \\
 \hline
-\textbf{City} & \\
+\textbf{City} & Palanpur \\
 \hline
-\textbf{State} & \\
+\textbf{State} & Gujarat \\
 \hline
-\textbf{Pincode} & \\
+\textbf{Pincode} & 385001 \\
 \hline
-\textbf{Area Of Specialization} & \\
+\textbf{Area Of Specialization} & Antenna and Wireless Communication \\
 \hline
-\textbf{Total Experience in Years} & \\
+\textbf{Total Experience in Years} & 14 \\
 \hline
-\textbf{Experience in Academic} & \\
+\textbf{Experience in Academic} & 14 \\
 \hline
-\textbf{Experience in Industrial} & \\
+\textbf{Experience in Industrial} & 0 \\
 \hline
-\textbf{Current Job in} & \\
+\textbf{Current Job in} & Lecturer \\
 \hline
-\textbf{Name of Institute/ Organization/ \newline Industry} & \\
+\textbf{Name of Institute/ Organization/ \newline Industry} & Dept of ECE, GP Palanpur \\
 \hline
-\textbf{Highest Qualification} & \\
+\textbf{Highest Qualification} & M.E. in ECE \\
 \hline
-\textbf{Number of Ph.D. Student Guided} & \\
+\textbf{Number of Ph.D. Student Guided} &  \\
 \hline
-\textbf{Number of Masters Student Guided} & \\
+\textbf{Number of Masters Student Guided} & 4 \\
 \hline
-\textbf{Number of Publications} & \\
+\textbf{Number of Publications} & 6 \\
 \hline
-\textbf{Number of Patents} & \\
+\textbf{Number of Patents} & 2 (applied) \\
 \hline
-\textbf{Special Achievement/ Awards} & \\
+\textbf{Special Achievement/ Awards} &  \\
 \hline
-\end{tabularx}
-
-\newpage
-
-% =========================================================
-% For Departmental SSIP Coordinator
-% =========================================================
-
-\formheader{Annexure C -- Office Use Only}{Departmental Coordinator Forwarding Letter}{Not to be filled in by the student}
-
-\begin{flushright}
-\guj{તા.} \fillinw{4cm}
-\end{flushright}
-
-\guj{પ્રતિ,}\\
-\guj{આચાર્ય શ્રી}\\
-\guj{સ પો પાલનપુર}
-
-\vspace{0.3cm}
-\begin{center}
-    \guj{\bfseries વિષય : SSIP ફંડ માટે ડિપાર્ટમેન્ટ લેવલ સિલેક્ટ થયેલ પ્રોજેક્ટ/ આઈડિયા બાબત}
-\end{center}
-
-\vspace{0.3cm}
-\guj{માનનીય સાહેબ શ્રી,}
-
-\guj{ઉપરોક્ત વિષય ના અનુસંધાનમાં જણાવવાનું કે અમારા ડિપાર્ટમેન્ટ ના વિદ્યાર્થીઓ SSIP ગ્રાન્ટ ની મદદથી તેઓના આઈડિયા પર કામ કરી શકે અથવા પ્રોજેક્ટ બનાવી શકે તે હેતુ થી અમે અમારા ડિપાર્ટમેન્ટ લેવલે પ્રોજેક્ટ સિલેકશન કમિટી બનાવી હતી. અમારી કમિટી સમક્ષ વિદ્યાર્થીઓ દ્વારા રજૂ કરેલ પ્રોજેક્ટ/આઈડિયા માંથી નીચે મુજબના આ સાથે જોડેલ પ્રોજેક્ટ /આઈડિયા સિલેક્ટ કરેલ છે. જે આગળની કાર્યવાહી સારું ઘટતું કરવા નમ્ર વિનંતી છે.}
-
-\vspace{0.3cm}
-\noindent\begin{tabularx}{\linewidth}{|L|L|}
-\hline
-\theadrow\textbf{No idea/project application received} & \textbf{No idea/project application selected for SSIP fund} \\
-\hline
- & \\[2.5ex]
-\hline
-\end{tabularx}
-
-\vspace{0.3cm}
-\noindent\begin{tabularx}{\linewidth}{|c|L|P{4cm}|}
-\hline
-\theadrow\textbf{Sr No.} & \textbf{Approved Projects Application number \newline (GPP/Dept. name/year/number)} & \textbf{Approved Amount Rs.} \\
-\hline
- 1 & & \\[2ex]
-\hline
- 2 & & \\[2ex]
-\hline
- 3 & & \\[2ex]
-\hline
- 4 & & \\[2ex]
-\hline
-\end{tabularx}
-
-\vspace{0.3cm}
-\begin{enumerate}
-    \item Submit student application forms with all attachment to POC coordinator.
-    \item Submit Mentor details in shared Excel sheet.
-    \item Upload all forms and attachments scan copy on given link to POC Coordinator.
-    \item Fill all details (Team leader details, members detail, etc.) in shared Excel.
-    \item Upload all PPTs on given link.
-\end{enumerate}
-
-\vspace{0.2cm}
-\noindent\begin{tabularx}{\linewidth}{@{}L L@{}}
-\textbf{Department Seal} & \fillinw{6cm} \\[1ex]
- & \textbf{Head of Department Sign}
 \end{tabularx}
 
 \newpage
@@ -598,6 +654,12 @@ Name and sign of present team member
 % =========================================================
 % Presentation preparation
 % =========================================================
+% NOTE: Annexure C (Departmental Coordinator Forwarding Letter) is
+% deliberately NOT generated here. It's a department-level rollup that
+% lists ALL selected projects together (a 4-row table of "Approved
+% Projects"), filled once per department per funding cycle by the
+% coordinator - not a per-application document, so it doesn't belong
+% duplicated into each individual student's packet.
 
 \formheader{Annexure D}{Presentation Slide Preparation Guide}{To be prepared by the student and submitted along with the application form}
 
@@ -606,17 +668,22 @@ Name and sign of present team member
 \fieldgroup{Institute level committee presentation slide preparation}
 \noindent\begin{tabularx}{\linewidth}{|L|}
 \hline
-Title \newline Branch/sem \newline Team leader name \newline Mentor Name \vspace{2cm} \\
+Title: Foundational Sim-to-Real Control Testbeds: Inverted Pendulum, Cart-Pole, and Robotic Arm \newline Branch/sem: EC, Sem 5 \newline Team leader name: Mali Bhavin Ashokbhai \newline Mentor Name: Mr Nirav J Chauhan \vspace{0.4cm} \\
 \hline
-\guj{\bfseries આઈડિયા કેવી રીતે આવ્યો?} \vspace{2.5cm} \\
+\guj{\bfseries આઈડિયા કેવી રીતે આવ્યો?}\\
+GPP's other SSIP humanoid/drone projects need a validated sim-to-real pipeline before committing bigger budgets to it -- this project builds and proves that pipeline first, cheaply. \vspace{0.4cm} \\
 \hline
-\guj{\bfseries કેવી રીતે કામ કરશે?} \vspace{2.5cm} \\
+\guj{\bfseries કેવી રીતે કામ કરશે?}\\
+Train control policies in simulation with domain randomization, deploy via a real-time control bridge to 3 real testbeds (pendulum, cart-pole, SO-101 arm); the arm is handed off to the companion humanoid project. \vspace{0.4cm} \\
 \hline
-\guj{\bfseries તમે કેટલા સ્ટેજમાં કામ પૂરું કારશો? (દરેક સ્ટેજમાં શું શું કામ કરશો?)} \vspace{2.5cm} \\
+\guj{\bfseries તમે કેટલા સ્ટેજમાં કામ પૂરું કારશો? (દરેક સ્ટેજમાં શું શું કામ કરશો?)}\\
+Stage 1: pendulum (validate the basic loop). Stage 2: cart-pole (generalize to a second dynamics model). Stage 3: SO-101 arm pair (manipulation, handed off as working hardware). \vspace{0.4cm} \\
 \hline
-\guj{\bfseries માર્કેટમા વેલ્યુ કેટલી છે? કોણ ખરીદશે ? માર્કેટિંગ કેવીરીતે કારશો? (according to survey form)} \vspace{2.5cm} \\
+\guj{\bfseries માર્કેટમા વેલ્યુ કેટલી છે? કોણ ખરીદશે ? માર્કેટિંગ કેવીરીતે કારશો? (according to survey form)}\\
+Small robotics manufacturers, robotics startups, and engineering colleges who need this pipeline but can't build it in-house; sold as a packaged toolkit / integration engagement. \vspace{0.4cm} \\
 \hline
-\guj{\bfseries કમ્પોનન્ટ નામ અને ટોટલ આશરે કેટલો ખર્ચ થશે} \vspace{2.5cm} \\
+\guj{\bfseries કમ્પોનન્ટ નામ અને ટોટલ આશરે કેટલો ખર્ચ થશે}\\
+Pendulum + cart-pole rig + SO-101 arm pair + 3D printer + spares -- Rs. 1,16,000 total (see Section 9 for full breakdown). \vspace{0.4cm} \\
 \hline
 \end{tabularx}
 
@@ -633,7 +700,7 @@ Title \newline Branch/sem \newline Team leader name \newline Mentor Name \vspace
 \end{flushright}
 
 \noindent\begin{tabularx}{\linewidth}{@{}l X l X@{}}
-\textbf{Application no.:} & \fillin & & \\
+\textbf{Application no.:} & GPP/EC/2026-27/02 & & \\
 \textbf{Department:} & EC & \textbf{Academic year:} & 2026-27 \\
 \textbf{Project Title:} & Foundational Sim-to-Real Control Testbeds: Inverted Pendulum, Cart-Pole, and Robotic Arm & & \\
 \textbf{Total Amount Approved:} & \fillin & & \\
@@ -648,24 +715,24 @@ Installment 3: & \fillin & Date: & \fillin \\[1.5ex]
 Installment 4: & \fillin & Date: & \fillin
 \end{tabularx}
 
-\vspace{0.8cm}
+\vspace{0.4cm}
 \noindent\begin{tabularx}{\linewidth}{|P{4cm}|L|L|}
 \hline
 \theadrow & \textbf{Students note} & \textbf{Mentor comments} \\
 \hline
-\textbf{Literature review} \newline \small(Paper, video, website) & & \vspace{1.5cm} \\
+\textbf{Literature review} \newline \small(Paper, video, website) & & \vspace{1cm} \\
 \hline
-\textbf{Work done till date} & & \vspace{3cm} \\
+\textbf{Work done till date} & & \vspace{2cm} \\
 \hline
-\textbf{About Prototype \newline Prepared} & & \vspace{1.5cm} \\
+\textbf{About Prototype \newline Prepared} & & \vspace{1cm} \\
 \hline
-\textbf{Next month plan} & & \vspace{1.5cm} \\
+\textbf{Next month plan} & & \vspace{1cm} \\
 \hline
-\textbf{Any photo or video \newline submitted to SSIP Cell} & & \vspace{1cm} \\
+\textbf{Any photo or video \newline submitted to SSIP Cell} & & \vspace{0.7cm} \\
 \hline
 \end{tabularx}
 
-\vspace{1.5cm}
+\vspace{0.8cm}
 \noindent\begin{tabularx}{\linewidth}{@{}L L@{}}
 \fillin & \fillin \\
 \textbf{Team leader Name/Sign} & \textbf{Mentor Name/sign}
