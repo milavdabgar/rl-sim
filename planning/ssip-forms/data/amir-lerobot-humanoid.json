@@ -1,0 +1,66 @@
+{
+  "doc_footer_title": "SSIP Fund Application -- Open-Source Full-Body Humanoid (Amir Suliya)",
+  "draft_note": "This is a working draft, not yet ready for submission. Split out 2026-08-06 (per Milav's direction) from a single combined EC project into two: this one (LeRobot Humanoid legs + full-body integration) and the companion 'mali-control-fundamentals' project (pendulum, cart-pole, and the SO-101 arm pair this project's humanoid mounts). Full names and enrollment numbers filled 2026-08-06 from the institute's own EC department student-list workbook (GPP EC Main/cr4/student list_All year.xlsx, CAY 2024-25 Sem-5 roster) -- this also confirms the leader's passbook name (\"Amir Jabirbhai Chhudaliya\") matches the roster exactly, so \"Amir Suliya\" was an informal/nickname reference to the same person. Patel Priyalben Jayprakash's enrollment (236260311004) comes from the 2023-24 admission-year sheet, not the 2024-25 sheet the rest of the team is on -- she may be a semester ahead or a repeater; her branch_sem/sem here just mirrors the rest of the team's Sem 5 and should be confirmed. Mobile numbers and emails are still needed directly from the students -- not in the roster workbook. Mentor: Mr Nirav J Chauhan (both EC projects this cycle -- the two ICT projects have Mr Milav J Dabgar as mentor).",
+  "project_title": "Full-Body Open-Source Humanoid: LeRobot Bipedal Legs Integrated with SO-101 Arms",
+  "department": "EC",
+  "academic_year": "2026-27",
+  "end_user": "GPP RL lab",
+  "verified_date": "2026-07-26",
+  "leader": {
+    "name": "Chhudaliya Amirbhai Jabirbhai",
+    "enrollment": "246260311003",
+    "branch_sem": "EC, Sem 5",
+    "sem": "5",
+    "mobile": "9274247721",
+    "email": "amirsuliya723@gmail.com"
+  },
+  "members": [
+    {"name": "Modi Jainilkumar Dipakbhai", "enrollment": "246260311011", "branch_sem": "EC, Sem 5", "sem": "5", "mobile": "9328169030", "email": "jainilmodi3112@gmail.com"},
+    {"name": "Gamar Jigneshbhai Kanabhai", "enrollment": "246260311006", "branch_sem": "EC, Sem 5", "sem": "5", "mobile": "8320834856", "email": "jkgamar001@gmail.com"},
+    {"name": "Patel Priyalben Jayprakash", "enrollment": "236260311004", "branch_sem": "EC, Sem 5", "sem": "5", "mobile": "9875032753", "email": "Piyalpatel2008@gmail.com"}
+  ],
+  "bank": {
+    "full_name": "Amir Jabirbhai Chhudaliya",
+    "account_no": "70870100040626",
+    "bank_name": "Bank of Baroda",
+    "ifsc": "BARB0DBPALN"
+  },
+  "mentor": {"name": "Mr Nirav J Chauhan", "mobile": "9974308107", "email": "niravjchauhan.ec@gmail.com"},
+  "idea": {
+    "problem": "No commercial or research product currently sells the open-source LeRobot Humanoid's bipedal legs platform and the SO-101 robot arm together as one integrated full-body system -- each exists separately, built and documented by different open-source communities, with no shared control software or mechanical interface between them. Without this integration, GPP has no fully open-source (not just RL-trainable, but genuinely hackable end-to-end) humanoid platform -- only the proprietary-frame AiNex from the parallel Project 1.",
+    "solution": "Build a genuine full-body open-source humanoid by mechanically and electrically integrating the LeRobot Humanoid's open bipedal-legs platform with a pair of SO-101 arms as the humanoid's own arms, and write the unified control software needed to coordinate legs and arms as one robot. The SO-101 arm pair itself is built and validated standalone by the companion 'Foundational Sim-to-Real Control Testbeds' SSIP project (same lab, same cycle) before being handed off here to be mounted and integrated -- this project's scope is specifically the legs platform and the full-body mechanical/software integration, not re-funding hardware the companion project already covers.",
+    "innovation": "The LeRobot Humanoid's own creators describe it as an early experimental platform with early standing/locomotion results, not a finished product -- integrating it with a proven arm design (SO-101 already has community MuJoCo sim support and official sim-to-real tutorials) into one coordinated full-body system, with both the mechanical integration and the unified control code released openly, is real systems-integration research contribution that we could not find any published or commercial precedent for.",
+    "users": "GPP's own robotics/RL lab -- this becomes the fully open-source counterpart to Project 1's proprietary-frame AiNex, letting future students modify the mechanical design itself (not just the control software), and a testbed for the sim-to-real pipeline (domain randomization + control bridge) shared across all four SSIP projects this cycle.",
+    "other_uses": "The unified legs+arms control stack, once working, is directly reusable teaching infrastructure for future full-body manipulation-and-locomotion coursework, independent of any one student cohort.",
+    "more_info": "The LeRobot Humanoid's 3D-printed bipedal structure and Feetech actuators are fabricated using Project 1's shared 3D printer, then mechanically adapted with shoulder mounts to carry the SO-101 arm pair supplied by the companion control-fundamentals project, with one unified control stack coordinating both. We will document what mechanical/software integration problems actually arise -- not just a final demo video.",
+    "sketch_note": "hand-drawn diagram to be attached: LeRobot Humanoid bipedal legs platform + SO-101 arm pair (from the companion project) mounted at the shoulders, one unified control stack coordinating legs and arms",
+    "prior_art": "The SO-101 arm (TheRobotStudio/HuggingFace) and the LeRobot Humanoid bipedal-legs platform each exist as separate, independently documented open-source projects; sim-to-real transfer via domain randomization is standard in the RL literature. We are not claiming to invent any of these individually -- the contribution is the mechanical and software integration of the two into one full-body humanoid, which no published or commercial source we found has done."
+  },
+  "components": [
+    {
+      "sr": 1,
+      "name": "LeRobot Humanoid open bipedal-legs platform (3D-printed structure + Feetech actuators + electronics)",
+      "specs": "Per Hugging Face's own project writeup (\"~$2,500 in parts\"); no single purchasable BOM exists, sourced as individual parts. Structure printed on Project 1's shared 3D printer.",
+      "link": "https://huggingface.co/blog/VirgileBatto/lerobot-humanoid",
+      "link_label": "huggingface.co",
+      "verified_price": "n/a (project writeup, not a purchase link) -- reference figure only, real cost depends on individual part sourcing at purchase time",
+      "verified_date": "2026-07-26",
+      "price": "1,90,000"
+    },
+    {
+      "sr": 2,
+      "name": "Integration hardware, spares, contingency",
+      "specs": "Shoulder-mount adapters (3D-printed), fasteners, wiring, connectors, servo spares, basic toolkit.",
+      "link": "",
+      "link_label": "",
+      "verified_price": "n/a",
+      "verified_date": "2026-07-26",
+      "price": "25,000"
+    }
+  ],
+  "total_cost_text": "Rs. 2,15,000",
+  "installments": [
+    {"task": "Acquire/fabricate LeRobot Humanoid legs platform", "amount": "1,20,000"},
+    {"task": "Integration: mount SO-101 arms, unified control software, validated full-body demo", "amount": "95,000"}
+  ]
+}

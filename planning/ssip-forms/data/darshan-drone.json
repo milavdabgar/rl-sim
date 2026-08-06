@@ -1,6 +1,6 @@
 {
   "doc_footer_title": "SSIP Fund Application -- Aerial Mocap & Multi-Robot Coordination (Darshan Thakkar)",
-  "draft_note": "This is a working draft, not yet ready for submission. Enrollment numbers below are drawn from the institute's own academic-term records and are believed correct; mobile numbers, emails, and bank account details are still needed from each student directly and are left blank rather than invented. Mentor name is also still to be assigned.",
+  "draft_note": "This is a working draft, not yet ready for submission. Team roster updated 2026-08-06 with member details Darshan supplied directly (Shreeya Brahmbhatt, Joshi Bhavya Nareshkumar, Yuvraj N. Rajput, Vyas Kaushik Kumar Ashokbhai added; Saurav Patel's and the leader's own contact details filled in). Yuvraj's enrollment number was not supplied and is left blank. Bank account details are still needed. Mentor: Mr Milav J Dabgar.",
   "project_title": "Aerial Motion-Capture and Multi-Robot Coordination for Humanoid Imitation Learning",
   "department": "ICT",
   "academic_year": "2026-27",
@@ -10,18 +10,59 @@
     "name": "Thakkar Darshan Jagdishbhai",
     "enrollment": "236260332060",
     "branch_sem": "ICT, Sem 5",
-    "sem": "5"
+    "sem": "5",
+    "mobile": "9328635926",
+    "email": "darshanthakkar1102@gmail.com"
   },
   "members": [
     {
-      "name": "Patel Saurav Rajeshbhai",
+      "name": "Patel Saurav Neetaben Rajeshbhai",
       "enrollment": "236260332047",
       "branch_sem": "ICT, Sem 5",
-      "sem": "5"
+      "sem": "5",
+      "mobile": "7359791090",
+      "email": "psaurav834@gmail.com"
+    },
+    {
+      "name": "Shreeya Brahmbhatt",
+      "enrollment": "246260332001",
+      "branch_sem": "ICT, Sem 5",
+      "sem": "5",
+      "mobile": "8799133851",
+      "email": "shreeyabrahmbhatt08@gmail.com"
+    },
+    {
+      "name": "Joshi Bhavya Nareshkumar",
+      "enrollment": "246260332011",
+      "branch_sem": "ICT, Sem 5",
+      "sem": "5",
+      "mobile": "7567380984",
+      "email": "joshibhavya873@gmail.com"
+    },
+    {
+      "name": "Yuvraj N. Rajput",
+      "enrollment": "196260311015",
+      "branch_sem": "ICT, Sem 5",
+      "sem": "5",
+      "mobile": "8160664564",
+      "email": "rajputyuvraj224@gmail.com"
+    },
+    {
+      "name": "Vyas Kaushik Kumar Ashokbhai",
+      "enrollment": "226260332029",
+      "branch_sem": "ICT, Sem 5",
+      "sem": "5",
+      "mobile": "9510073393",
+      "email": "kvyas0854@gmail.com"
     }
   ],
-  "bank": {},
-  "mentor": {"name": "", "mobile": "", "email": ""},
+  "bank": {
+    "full_name": "Thakkar Darshan Jagdishbhai",
+    "account_no": "001003001010570",
+    "bank_name": "The Ranuj Nagrik Sahakari Bank Ltd.",
+    "ifsc": "HDFCOCRANUJ"
+  },
+  "mentor": {"name": "Mr Milav J Dabgar", "mobile": "8128576285", "email": "milav.dabgar@gmail.com"},
   "idea": {
     "problem": "Our sister SSIP humanoid projects (bipedal RL platforms) need training data of real human motion for imitation learning, and need to be tested for how well they coordinate with other autonomous agents -- neither is possible with only ground-based fixed cameras, which cannot follow a moving demonstrator through a room or capture a usable overhead viewpoint of gait and balance.",
     "solution": "Build an aerial perception platform -- two coordinated drones plus ground-based synced webcams -- that (1) records human motion demonstrations from angles ground cameras cannot reach, for imitation-learning datasets to train the humanoid projects' RL policies, and (2) itself becomes a second embodied agent for genuine multi-robot coordination experiments (humanoid + drone operating in a shared space), which is its own open research question in multi-agent RL.",

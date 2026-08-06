@@ -55,6 +55,12 @@
 % \normalem keeps \emph behaving as plain LaTeX's italic emphasis - without
 % it, ulem redefines \emph to mean underline, which is not wanted here.
 \RequirePackage[normalem]{ulem}
+% xurl/ulem only allow breaks adjacent to certain punctuation (@, ., -, /);
+% a long run with none of those (e.g. a 15-digit bank account number, or an
+% email's local part before the @) still overflows. seqsplit inserts a
+% break opportunity after every character, which is what genuinely long
+% unbroken tokens in a narrow table cell need.
+\RequirePackage{seqsplit}
 
 % ---- Colour palette -------------------------------------------------------
 \definecolor{ssipblue}{RGB}{21,58,99}      % headers, rules, accents
@@ -216,6 +222,19 @@
 % therefore never breaks across lines - the real cause of an Overfull
 % hbox on long link labels in a narrow column, confirmed by bisection).
 \newcommand{\buylink}[2]{{\small\color{ssipblue}\uline{\href{#1}{#2}}}}
+
+% Clickable mailto link that's guaranteed to wrap in a narrow table cell -
+% \buylink's \uline alone isn't enough for an email's local part (often no
+% @/./- to break at before the @), so wrap the label in \seqsplit too.
+% Nesting order matters: \href must be outermost and \seqsplit innermost -
+% \uline{\href{..}{\seqsplit{..}}} still overflows (confirmed by isolated
+% testing), only \href{..}{\uline{\seqsplit{..}}} reliably breaks.
+\newcommand{\maillink}[1]{{\small\color{ssipblue}\href{mailto:#1}{\uline{\seqsplit{#1}}}}}
+
+% Same "break at any character, no Overfull hbox" fix, for a long
+% unbreakable token (bank account number) that isn't itself a link and so
+% shouldn't get \buylink's blue/underline clickable styling.
+\newcommand{\breaktext}[1]{\seqsplit{#1}}
 
 % Empty checkbox (checklist "Attached" column) - drawn directly with \fbox
 % rather than pulling in amssymb for a single glyph.

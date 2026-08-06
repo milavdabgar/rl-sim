@@ -1,6 +1,6 @@
 {
   "doc_footer_title": "SSIP Fund Application -- Humanoid RL Training Platform (Neel Joshi)",
-  "draft_note": "This is a working draft, not yet ready for submission. Enrollment numbers below are drawn from the institute's own academic-term records and are believed correct; mobile numbers, emails, and bank account details are still needed from each student directly and are left blank rather than invented. Mentor name is also still to be assigned.",
+  "draft_note": "This is a working draft, not yet ready for submission. Enrollment numbers below are drawn from the institute's own academic-term records and are believed correct; mobile numbers, emails, and the leader's bank account details were supplied directly by the students on 2026-08-06. Mentor: Mr Milav J Dabgar.",
   "project_title": "Sim-to-Real Reinforcement Learning on a Bipedal Humanoid Robot",
   "department": "ICT",
   "academic_year": "2026-27",
@@ -10,30 +10,43 @@
     "name": "Joshi Neel Subhashchandra",
     "enrollment": "246260332012",
     "branch_sem": "ICT, Sem 5",
-    "sem": "5"
+    "sem": "5",
+    "mobile": "9081735115",
+    "email": "n.s.joshi147@gmail.com"
   },
   "members": [
     {
       "name": "Shaikh Jeeshan Shahezad",
       "enrollment": "246260332032",
       "branch_sem": "ICT, Sem 5",
-      "sem": "5"
+      "sem": "5",
+      "mobile": "9978644686",
+      "email": "zeeshanshaikh2464@gmail.com"
     },
     {
       "name": "Kella Yuvraj Jatinbhai",
       "enrollment": "246260332013",
       "branch_sem": "ICT, Sem 5",
-      "sem": "5"
+      "sem": "5",
+      "mobile": "8849955151",
+      "email": "yuvrajkella@gmail.com"
     },
     {
       "name": "Musla Rehan Daudbhai",
       "enrollment": "246260332017",
       "branch_sem": "ICT, Sem 5",
-      "sem": "5"
+      "sem": "5",
+      "mobile": "8799646232",
+      "email": "muslarehan@gmail.com"
     }
   ],
-  "bank": {},
-  "mentor": {"name": "", "mobile": "", "email": ""},
+  "bank": {
+    "full_name": "Joshi Neel Subhashchandra",
+    "account_no": "321601000010581",
+    "bank_name": "Indian Overseas Bank",
+    "ifsc": "IOBA0003216"
+  },
+  "mentor": {"name": "Mr Milav J Dabgar", "mobile": "8128576285", "email": "milav.dabgar@gmail.com"},
   "idea": {
     "problem": "GPP has no working platform for developing and testing reinforcement-learning (RL) control on real legged/humanoid hardware. Student exposure to robotics here is simulation-only -- there is no way to find out whether a policy that works in simulation actually works on a real, physical robot, which is the central open problem in robot learning today.",
     "solution": "Acquire a proven, ROS-based 24-DOF bipedal humanoid (Hiwonder AiNex) and build a genuine sim-to-real RL pipeline for it: train control policies in MuJoCo simulation (using the Humanoid-v5 / HumanoidStandup-v5 environments, already under active development in our team's RL codebase), then transfer them to the real robot using domain randomization and a real-time control bridge, so a policy trained purely in simulation actually works on physical hardware.",

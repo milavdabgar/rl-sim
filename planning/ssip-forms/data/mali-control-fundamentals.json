@@ -1,0 +1,88 @@
+{
+  "doc_footer_title": "SSIP Fund Application -- Foundational Sim-to-Real Control Testbeds (Mali Bhavin)",
+  "draft_note": "This is a working draft, not yet ready for submission. Split out 2026-08-06 (per Milav's direction) from a single combined EC project into two: this one (pendulum, cart-pole, and the SO-101 arm pair) and the companion 'amir-lerobot-humanoid' project (LeRobot Humanoid legs + full-body integration, which mounts the arm pair built here). Full names and enrollment numbers filled 2026-08-06 from the institute's own EC department student-list workbook (GPP EC Main/cr4/student list_All year.xlsx, CAY 2024-25 Sem-5 roster), which spells the leader's name \"Mali Bhavin Ashokbhai\" -- close enough to the passbook's \"Bhabvin Ashokkumar Mali\" to be clearly the same person (the roster is presumably the more authoritative spelling for the form). Mobile numbers and emails are still needed directly from the students -- not in the roster workbook. The cart-pole rig's price (component 2) is a rough placeholder, not independently re-verified against a live listing like the other components -- confirm before relying on it. Mentor: Mr Nirav J Chauhan (this project only -- the other three SSIP projects this cycle have Mr Milav J Dabgar as mentor).",
+  "project_title": "Foundational Sim-to-Real Control Testbeds: Inverted Pendulum, Cart-Pole, and Robotic Arm",
+  "department": "EC",
+  "academic_year": "2026-27",
+  "end_user": "GPP RL lab",
+  "verified_date": "2026-08-06",
+  "leader": {
+    "name": "Mali Bhavin Ashokbhai",
+    "enrollment": "246260311010",
+    "branch_sem": "EC, Sem 5",
+    "sem": "5",
+    "mobile": "9825700495",
+    "email": "bhavinmali324@gmail.com"
+  },
+  "members": [
+    {"name": "Sunasara Mohammad Juber", "enrollment": "246260311022", "branch_sem": "EC, Sem 5", "sem": "5", "mobile": "9898666113", "email": "mohammadsunasara9898@gmail.com"},
+    {"name": "Prajapati Rushilkumar Navinchandra", "enrollment": "246260311017", "branch_sem": "EC, Sem 5", "sem": "5", "mobile": "7990100649", "email": "rushilprajapati804@gmail.com"},
+    {"name": "Prajapati Kailash Ramsibhai", "enrollment": "246260311016", "branch_sem": "EC, Sem 5", "sem": "5", "mobile": "8799090554", "email": "kailashprajapati7745@gmail.com"},
+    {"name": "Chaudhary Kalpesh Rameshbhai", "enrollment": "246260311002", "branch_sem": "EC, Sem 5", "sem": "5", "mobile": "9313681102", "email": "kalpeshratda79@gmail.com"}
+  ],
+  "bank": {
+    "full_name": "Bhabvin Ashokkumar Mali",
+    "account_no": "35465344591",
+    "bank_name": "State Bank of India",
+    "ifsc": "SBIN0002654"
+  },
+  "mentor": {"name": "Mr Nirav J Chauhan", "mobile": "9974308107", "email": "niravjchauhan.ec@gmail.com"},
+  "idea": {
+    "problem": "GPP's other robotics/RL SSIP projects this cycle (the AiNex humanoid, the LeRobot full-body humanoid, the aerial-perception drone) all depend on the same sim-to-real RL pipeline -- domain randomization plus a real-time control bridge -- but that pipeline has never been validated on the simplest possible hardware first. Jumping straight to a $2,500 humanoid or a multi-drone rig with an unproven pipeline risks discovering basic control-loop or domain-randomization problems on expensive, hard-to-debug hardware.",
+    "solution": "Build three progressively harder classical control/manipulation testbeds -- a rotary inverted pendulum, a cart-pole rig, and a standalone SO-101 robotic-arm pair -- and validate the same sim-to-real pipeline (domain randomization, real-time control bridge) on each before it is trusted on the lab's larger humanoid and drone projects. The SO-101 arm pair, once validated here, is handed off to the companion 'Full-Body Open-Source Humanoid' SSIP project (same lab, same cycle) to be mounted onto the LeRobot Humanoid's legs.",
+    "innovation": "Most student control-theory projects stop at a simulation demo or a single classical testbed. Here the deliverable is a sim-to-real pipeline validated incrementally across three genuinely different control problems (balance, underactuated dynamics, manipulation), each with real hardware results documented -- not just simulation reward curves -- and the arm pair becomes real, reusable hardware for a sister project rather than a one-off exercise.",
+    "users": "GPP's own robotics/RL lab -- the validated pipeline and the reusable pendulum/cart-pole/arm hardware become teaching and research infrastructure for future control-theory and manipulation-RL coursework, and the arm pair specifically feeds the companion LeRobot Humanoid SSIP project.",
+    "other_uses": "The pendulum, cart-pole, and arm pair are each independently reusable teaching platforms for classical-control and manipulation coursework, useful on their own even without the downstream humanoid integration.",
+    "more_info": "Stage 1 (pendulum): Arduino-class microcontroller, stepper motor, magnetic angle encoder -- validates the real-time control-loop and domain-randomization pipeline on the simplest possible system. Stage 2 (cart-pole): linear rail, cart, DC/stepper motor, encoder -- a second, differently-underactuated classical control problem on the same pipeline. Stage 3 (arm): SO-101 leader+follower pair, Feetech STS3215 bus servos, validated standalone (reach/pick-place) before being handed to the companion humanoid project. We will document what actually transfers from sim to real at each stage, not just a final demo video.",
+    "sketch_note": "hand-drawn diagram to be attached: rotary inverted pendulum (Stage 1) -> cart-pole rig (Stage 2) -> SO-101 arm pair (Stage 3), one common domain-randomization + control-bridge pipeline validated at each stage, arm pair handed off to the companion humanoid project",
+    "prior_art": "Sim-to-real transfer via domain randomization is standard in the RL/robot-learning literature for each of these individual control problems (inverted pendulum, cart-pole, robotic-arm manipulation). We are not claiming to invent the underlying technique for any one of them -- the contribution is validating the same pipeline incrementally across all three before it is trusted on the lab's larger, more expensive humanoid and drone projects, and documenting exactly where it succeeds or breaks at each stage."
+  },
+  "components": [
+    {
+      "sr": 1,
+      "name": "Rotary inverted pendulum electronics",
+      "specs": "Arduino Nano (CH340), NEMA17 stepper + TMC2209 driver, AS5600 magnetic encoder, bearings, 12V PSU, protoboard/wiring. Reference design: github.com/ferrolho/rotary-inverted-pendulum.",
+      "link": "",
+      "link_label": "",
+      "verified_price": "n/a -- aggregate of ~6 small parts across multiple vendors (Robu, ElectronicsComp, Robokits, IndiaMART), priced individually at purchase time",
+      "verified_date": "2026-07-26",
+      "price": "3,000"
+    },
+    {
+      "sr": 2,
+      "name": "Cart-pole rig",
+      "specs": "Linear rail, cart, DC/stepper motor + driver, encoder, pole + hinge, frame -- a second classical control testbed alongside the pendulum.",
+      "link": "",
+      "link_label": "",
+      "verified_price": "n/a -- rough placeholder estimate, not yet priced against live listings (unlike the other components in this document); re-verify before relying on this figure",
+      "verified_date": "2026-08-06",
+      "price": "18,000"
+    },
+    {
+      "sr": 3,
+      "name": "SO-101 arm pair (leader + follower), Feetech STS3215 servos",
+      "specs": "6-DOF each, open-source (TheRobotStudio/Hugging Face LeRobot), 3D-printed frame, BusLinker board, table clamps. Validated standalone here, then handed off to the companion humanoid project as its arms.",
+      "link": "https://thinkrobotics.com/products/so-arm101-hugging-face-lerobot",
+      "link_label": "thinkrobotics.com",
+      "verified_price": "Rs. 27,999.99 for the leader+follower pair -- listing showed \"in stock, ready to ship\" alongside a pre-order note on 2026-07-26; confirm current stock/whether this price covers one or both arms before ordering",
+      "verified_date": "2026-07-26",
+      "price": "28,000"
+    },
+    {
+      "sr": 4,
+      "name": "Spares, cables, tools, contingency",
+      "specs": "Servo horns, mounting hardware, USB/power cables, basic toolkit.",
+      "link": "",
+      "link_label": "",
+      "verified_price": "n/a",
+      "verified_date": "2026-08-06",
+      "price": "12,000"
+    }
+  ],
+  "total_cost_text": "Rs. 61,000",
+  "installments": [
+    {"task": "Pendulum + cart-pole rigs, validate sim-to-real control pipeline", "amount": "25,000"},
+    {"task": "SO-101 arm pair + validate standalone manipulation", "amount": "28,000"},
+    {"task": "Integration testing, documentation, contingency", "amount": "8,000"}
+  ]
+}

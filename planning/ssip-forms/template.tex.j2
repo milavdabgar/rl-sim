@@ -123,7 +123,7 @@ Date: & \fillinw{4cm}
 \hline
 \theadrow\textbf{Name} & \textbf{Enroll.no.} & \textbf{M. no.} & \textbf{Email} & \textbf{Branch and Sem.} \\
 \hline
-\VAR{leader.name} & \VAR{leader.enrollment} & \VAR{leader.mobile} & \VAR{leader.email} & \VAR{leader.branch_sem} \\
+\VAR{leader.name} & \VAR{leader.enrollment} & \VAR{leader.mobile} & \BLOCK{if leader.email}\maillink{\VAR{leader.email}}\BLOCK{endif} & \VAR{leader.branch_sem} \\
 \hline
 \end{tabularx}
 
@@ -133,7 +133,7 @@ Date: & \fillinw{4cm}
 Leader Full Name as per Passbook: & \VAR{bank.full_name if bank.full_name else '\\fillin'}
 \end{tabularx}\\[1ex]
 \noindent\begin{tabularx}{\linewidth}{@{}l X l X l X@{}}
-Account No.: & \VAR{bank.account_no if bank.account_no else '\\fillin'} & Bank Name: & \VAR{bank.bank_name if bank.bank_name else '\\fillin'} & IFSC Code: & \VAR{bank.ifsc if bank.ifsc else '\\fillin'}
+Account No.: & \BLOCK{if bank.account_no}\breaktext{\VAR{bank.account_no}}\BLOCK{else}\fillin\BLOCK{endif} & Bank Name: & \VAR{bank.bank_name if bank.bank_name else '\\fillin'} & IFSC Code: & \VAR{bank.ifsc if bank.ifsc else '\\fillin'}
 \end{tabularx}
 
 \fieldgroup{Team members Detail:}
@@ -142,7 +142,7 @@ Account No.: & \VAR{bank.account_no if bank.account_no else '\\fillin'} & Bank N
 \theadrow\textbf{Name} & \textbf{Enroll.no.} & \textbf{M. no.} & \textbf{Email} & \textbf{Branch and Sem.} \\
 \hline
 \BLOCK{for m in members}
-\VAR{m.name} & \VAR{m.enrollment} & \VAR{m.mobile} & \VAR{m.email} & \VAR{m.branch_sem} \\
+\VAR{m.name} & \VAR{m.enrollment} & \VAR{m.mobile} & \BLOCK{if m.email}\maillink{\VAR{m.email}}\BLOCK{endif} & \VAR{m.branch_sem} \\
 \hline
 \BLOCK{endfor}
 \end{tabularx}
@@ -152,7 +152,7 @@ Account No.: & \VAR{bank.account_no if bank.account_no else '\\fillin'} & Bank N
 \hline
 \theadrow\textbf{Name} & \textbf{M. no.} & \textbf{Email} \\
 \hline
-\VAR{mentor.name} & \VAR{mentor.mobile} & \VAR{mentor.email} \\
+\VAR{mentor.name} & \VAR{mentor.mobile} & \BLOCK{if mentor.email}\maillink{\VAR{mentor.email}}\BLOCK{endif} \\
 \hline
  & & \\
 \hline
@@ -252,7 +252,7 @@ Project Title: & \VAR{project_title} & End user: & \VAR{end_user} \\
 \hline
 \theadrow\textbf{Sr} & \textbf{Name} & \textbf{Enroll. no} & \textbf{Sem.} & \textbf{M. No} & \textbf{Email} \\
 \hline
- 1 & \VAR{leader.name} & \VAR{leader.enrollment} & \VAR{leader.sem} & \VAR{leader.mobile} & \VAR{leader.email} \\
+ 1 & \VAR{leader.name} & \VAR{leader.enrollment} & \VAR{leader.sem} & \VAR{leader.mobile} & \BLOCK{if leader.email}\maillink{\VAR{leader.email}}\BLOCK{endif} \\
 \hline
 \end{tabularx}
 
@@ -262,7 +262,7 @@ Project Title: & \VAR{project_title} & End user: & \VAR{end_user} \\
 Leader Full Name as per Passbook: & \VAR{bank.full_name if bank.full_name else '\\fillin'}
 \end{tabularx}\\[1ex]
 \noindent\begin{tabularx}{\linewidth}{@{}l X l X l X@{}}
-Account No.: & \VAR{bank.account_no if bank.account_no else '\\fillin'} & Bank Name: & \VAR{bank.bank_name if bank.bank_name else '\\fillin'} & IFSC Code: & \VAR{bank.ifsc if bank.ifsc else '\\fillin'}
+Account No.: & \BLOCK{if bank.account_no}\breaktext{\VAR{bank.account_no}}\BLOCK{else}\fillin\BLOCK{endif} & Bank Name: & \VAR{bank.bank_name if bank.bank_name else '\\fillin'} & IFSC Code: & \VAR{bank.ifsc if bank.ifsc else '\\fillin'}
 \end{tabularx}
 
 \fieldgroup{Innovator Team members:}
@@ -271,7 +271,7 @@ Account No.: & \VAR{bank.account_no if bank.account_no else '\\fillin'} & Bank N
 \theadrow\textbf{Sr} & \textbf{Name} & \textbf{Enroll. no} & \textbf{Sem.} & \textbf{M. No} & \textbf{Email} \\
 \hline
 \BLOCK{for m in members}
- \VAR{loop.index} & \VAR{m.name} & \VAR{m.enrollment} & \VAR{m.sem} & \VAR{m.mobile} & \VAR{m.email} \\
+ \VAR{loop.index} & \VAR{m.name} & \VAR{m.enrollment} & \VAR{m.sem} & \VAR{m.mobile} & \BLOCK{if m.email}\maillink{\VAR{m.email}}\BLOCK{endif} \\
 \hline
 \BLOCK{endfor}
 \end{tabularx}
@@ -336,7 +336,7 @@ Project Title: & \VAR{project_title} & End user: & \VAR{end_user}
 \hline
 \theadrow\textbf{Sr} & \textbf{Name} & \textbf{Enroll. no} & \textbf{Sem.} & \textbf{M. No} & \textbf{Email} \\
 \hline
- 1 & \VAR{leader.name} & \VAR{leader.enrollment} & \VAR{leader.sem} & \VAR{leader.mobile} & \VAR{leader.email} \\
+ 1 & \VAR{leader.name} & \VAR{leader.enrollment} & \VAR{leader.sem} & \VAR{leader.mobile} & \BLOCK{if leader.email}\maillink{\VAR{leader.email}}\BLOCK{endif} \\
 \hline
 \end{tabularx}
 
@@ -346,7 +346,7 @@ Project Title: & \VAR{project_title} & End user: & \VAR{end_user}
 \theadrow\textbf{Sr} & \textbf{Name} & \textbf{Enroll. no} & \textbf{Sem.} & \textbf{M. No} & \textbf{Email} \\
 \hline
 \BLOCK{for m in members}
- \VAR{loop.index} & \VAR{m.name} & \VAR{m.enrollment} & \VAR{m.sem} & \VAR{m.mobile} & \VAR{m.email} \\
+ \VAR{loop.index} & \VAR{m.name} & \VAR{m.enrollment} & \VAR{m.sem} & \VAR{m.mobile} & \BLOCK{if m.email}\maillink{\VAR{m.email}}\BLOCK{endif} \\
 \hline
 \BLOCK{endfor}
 \end{tabularx}
