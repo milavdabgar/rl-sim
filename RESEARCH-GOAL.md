@@ -12,7 +12,7 @@ This file only records results I've independently checked against the raw
 logged data (tensorboard event files / eval `.npz`), not just a script's
 final printed line. Dates below use IST (system clock).
 
-## Current status snapshot (maintained in place - last updated 2026-08-23)
+## Current status snapshot (maintained in place - last updated 2026-08-24)
 
 Everything below this section is a chronological log; this section is
 the exception - kept current rather than dated, so a quick read here is
@@ -113,8 +113,21 @@ the historical record, not duplicated here.
    world-model transfer check under physics DR (2026-08-23)" at the end
    of this file. This reframes the whole sub-thread: no RL-side fix can
    fully compensate for a belief signal that's degraded at its source -
-   retraining the world model itself under physics DR (not yet run) is
-   now the leading candidate, flagged for direction rather than launched.
+   retraining the world model itself under physics DR is now the leading
+   candidate.
+   **Update (2026-08-24)**: ran it - retrained the world model on
+   physics-DR data (0/72 dims now below zero, up from 5/72), rebuilt
+   belief-fix from scratch on top of it (converges same as the original,
+   472.7/461.5), then warm-started physics DR from that. **Crash rate
+   under latency+physics-DR: 22%, statistically identical to the
+   original 21%** - a clean negative. Fixing the belief state's own
+   prediction quality did not fix the downstream robustness problem, so
+   "belief signal degraded at the source" is now ruled out too. See
+   "Quadcopter physics-DR combination: world-model retrain result
+   (2026-08-24)" at the end of this file. Sixth angle tried on this
+   sub-thread, two candidate explanations now cleanly ruled out
+   (two-parameter inference; belief-signal quality) without a positive
+   resolution - flagging for direction rather than a seventh attempt.
 2. **Correction (2026-08-02)**: "Tiers 1-3 broad-curriculum backfill" was
    listed here as an open thread, citing the Roadmap section below as
    the source - checked it properly before picking it up (same drift
@@ -163,8 +176,8 @@ session with real results (quadcopter latency-robustness = success,
 HandManipulateBlock + HER = genuine negative, Tier 6 multi-agent
 MultiHoverAviary = clean success), one thread still paused pending a
 design decision (quadcopter physics-DR combination, open thread #1, now
-checked five separate ways without resolution - see the single-axis
-ablation section at the end of this file for the latest). `Milavs-Mac-
+checked six separate ways without resolution - see the world-model
+retrain section at the end of this file for the latest). `Milavs-Mac-
 mini.local` is available for any CPU-heavy parallel work (see
 [[rlsim_macmini_ssh]] memory) but doesn't have `gym_pybullet_drones`
 installed yet.
@@ -4347,3 +4360,71 @@ alongside (not instead of) the previously-floated RL-side ideas
 (auxiliary physics-prediction head, larger belief capacity) - not
 launched here, per this project's standing practice of designing before
 running rather than picking automatically.
+
+## Quadcopter physics-DR combination: world-model retrain result (2026-08-24) - a clean negative, rules out the belief-signal-quality hypothesis
+
+Follow-through on the transfer-check gap found above: retrained the
+world model (Stage 1+2) on the 300-episode physics-DR + latency rollout
+dataset already collected for the transfer check, then rebuilt the
+belief-fix pipeline on top of it from scratch (not warm-started onto the
+old checkpoint - swapping the belief-generating GRU's weights while
+keeping old policy weights that were tuned to interpret the OLD GRU's
+specific hidden-state values would itself be a confound, the same class
+of shortcut-induced instability this project hit with the oracle-
+baseline continuation regression from just 2 added constant dims).
+
+**New world model, trained on physics-DR data**: 48.1% aggregate MSE
+reduction, R² range [0.057, 0.837], **0/72 dimensions below zero** -
+directly fixes the 5/72-dims-negative failure the transfer check found
+on the old (nominal-only-trained) model, and closes most of the
+41.1%->56.7% gap to the original nominal-only validation number (0.481
+here vs 0.411 for the old model evaluated on the same kind of data).
+
+**Stage 3a, belief-fix-v2 (2M, from scratch, latency only, new world
+model)**: reward OFF=472.7/ON=461.5 (gap not significant, Welch
+p=0.061), crash OFF=0%/ON=3% (Fisher p=0.246) - matches the original
+belief-fix-alone 2M checkpoint (473.1/463.9, 0%/2%) closely enough to
+trust as a fair, equally-competent starting point. Confirms the new
+world model supports an equally good latency-only policy - the
+comparison that follows isn't confounded by a worse baseline.
+
+**Stage 3b, physics-DR narrow warm-start from belief-fix-v2 (+1M to
+3M)** - the real test:
+
+| condition | reward OFF | reward ON | gap | Welch p | crash OFF | crash ON | Fisher p |
+|---|---|---|---|---|---|---|---|
+| belief-fix v1 (old WM), 2M | 473.1 | 463.9 | 9.2 | 0.122 | 0% | 2% | 0.497 |
+| belief-fix v2 (new, physics-DR-trained WM), 2M | 472.7 | 461.5 | 11.1 | 0.061 | 0% | 3% | 0.246 |
+| +physicsDR narrow, v1 (old WM), 3M | 472.0 | 394.4 | 77.6 | 1.2e-06 | 0% | 21% | 3.0e-07 |
+| +physicsDR narrow, v2 (new WM), 3M | 470.3 | 383.0 | 87.3 | 4.3e-07 | 0% | 22% | 1.3e-07 |
+
+**Essentially no improvement - a clean negative result.** Crash rate
+under latency+physics-DR is 22% with the retrained world model vs. 21%
+with the original, statistically and practically the same, despite the
+new world model's independently-verified better prediction quality
+(0/72 dims below zero vs. 5/72). **This rules out "the belief signal is
+degraded at the source" as the (sole) explanation for why physics DR
+doesn't combine cleanly here** - improving the belief state's own
+accuracy did not translate into better downstream robustness. The
+transfer-check finding was real (the old model's predictions genuinely
+were worse under physics DR), but fixing it didn't fix the thing that
+actually matters for this question.
+
+**Where this leaves the quadcopter physics-DR combination sub-thread**:
+now SIX approaches tried without a positive resolution - wide/narrow
+warm-started both-axes; from-scratch oracle ablation; oracle-baseline-
+first with a 3-seed reproducibility check; single-axis ablation (no
+dominant parameter); and now world-model retraining (rules out belief-
+signal quality). Two candidate explanations are now cleanly ruled out
+(two-parameter-inference difficulty; belief-state prediction accuracy).
+What's left, not yet tested: policy/value network capacity (the current
+architecture may simply lack capacity to jointly represent a near-zero-
+variance hover policy and physics-robustness); the previously-floated
+annealed DR-range curriculum (gradual introduction over training, vs.
+every attempt so far switching DR on at full strength from step 1 of a
+continuation); or accepting this as this embodiment's honest limit for
+this specific recipe (world-model belief + physics DR + curriculum
+warm-start) and treating it as a real, informative negative alongside
+the already-solid latency-robustness-alone transfer result. Not picking
+a seventh angle autonomously - flagging for Milav's direction, per this
+sub-thread's own standing practice every time it's reached this point.
