@@ -198,17 +198,30 @@ def _pad_to(arr, target_len):
     return np.concatenate([arr, np.zeros((pad,) + arr.shape[1:], dtype=arr.dtype)])
 
 
-def collect_sequences(rollout_model, n_episodes, seed_base=0):
+def collect_sequences(rollout_model, n_episodes, seed_base=0, physics_dr=False, physics_dr_narrow=False):
     """Rolls out `rollout_model` stochastically under latency_only
-    conditions at fixed nominal physics (NO_OP - no physics-DR mechanism
-    exists yet for this PyBullet-backed env, see module docstring).
+    conditions. physics_dr=False (default) uses fixed nominal physics
+    (NO_OP) - the original Stage 1 convention this project's world model
+    was trained on. physics_dr=True (2026-08-23, for --stage
+    check-transfer) instead uses `_make_base_env`'s own physics-DR
+    stacking (below), the same mechanism Stage 3's RL training env uses -
+    mirrors the pendulum arc's own "does an existing checkpoint still
+    predict well under a different data distribution" check, which was
+    never run for this embodiment before physics DR got combined with
+    the belief fix directly (see RESEARCH-GOAL.md's single-axis-ablation
+    section for why this gap mattered).
     Returns zero-padded (obs, action, next_obs) arrays (padded to the
     longest episode actually observed in this batch) plus a `lengths`
     array recording each episode's real (pre-padding) length.
     """
     raw_obs, raw_action, raw_next_obs, lengths = [], [], [], []
     for i in range(n_episodes):
-        env = make_env(action_latency=True, seed=seed_base + i)()
+        if physics_dr:
+            env = _make_base_env(
+                action_latency=True, physics_dr=True, physics_dr_narrow=physics_dr_narrow,
+                seed=seed_base + i)
+        else:
+            env = make_env(action_latency=True, seed=seed_base + i)()
         obs_ep, action_ep, next_obs_ep = _rollout_one_episode(env, rollout_model)
         raw_obs.append(obs_ep)
         raw_action.append(action_ep)
@@ -230,15 +243,19 @@ def run_stage_data(args):
     print(f"Loading rollout policy from {args.rollout_model} (stochastic sampling)...")
     rollout_model = PPO.load(args.rollout_model, device="cuda")
 
-    print(f"Collecting {n_episodes} episodes under latency_only conditions...")
+    mode = ("physics-DR " + ("narrow" if args.physics_dr_narrow else "wide") + " + latency"
+             if args.physics_dr else "latency_only")
+    print(f"Collecting {n_episodes} episodes under {mode} conditions...")
     t0 = time.time()
-    obs_seqs, action_seqs, next_obs_seqs, lengths = collect_sequences(rollout_model, n_episodes)
+    obs_seqs, action_seqs, next_obs_seqs, lengths = collect_sequences(
+        rollout_model, n_episodes, physics_dr=args.physics_dr, physics_dr_narrow=args.physics_dr_narrow)
     max_len = obs_seqs.shape[1]
     print(f"Collected {obs_seqs.shape[0]} episodes ({obs_seqs.shape}) in {time.time() - t0:.1f}s "
           f"(mean length {lengths.mean():.1f}/{max_len}, "
           f"{(lengths < max_len).sum()}/{len(lengths)} truncated early)")
 
-    run_name = f"quadcopter_belief_worldmodel_stage1_{int(time.time())}"
+    suffix = "_physicsdr" + ("_narrow" if args.physics_dr_narrow else "") if args.physics_dr else ""
+    run_name = f"quadcopter_belief_worldmodel_stage1{suffix}_{int(time.time())}"
     out_dir = f"runs/{run_name}"
     os.makedirs(out_dir, exist_ok=True)
     data_path = f"{out_dir}/rollout_data.npz"
@@ -516,6 +533,43 @@ def _load_world_model(worldmodel_path):
     return model, ckpt
 
 
+def run_stage_check_transfer(args):
+    """No training. Loads the EXISTING (nominal-physics-trained) world
+    model and evaluates it (its own baked-in normalization, never
+    recomputed) on a NEW dataset - typically one collected under
+    physics DR - to check whether its predictions still hold up before
+    trusting the GRU belief state it feeds the policy is still
+    informative once physics DR is on. Ported from the pendulum arc's
+    own --stage check-transfer (that arc ran this BEFORE combining
+    physics DR with the belief fix and found the existing model
+    transferred cleanly, 60.8% aggregate MSE reduction - this exact
+    check was never run for the quadcopter before physics DR got
+    combined directly, a real gap the 2026-08-23 single-axis ablation
+    surfaced). Same metric definition as Stage 2's own validation
+    (evaluate_world_model), so results are directly comparable to the
+    original training-time report baked into the checkpoint.
+    """
+    assert args.worldmodel_path, "--worldmodel-path is required for --stage check-transfer"
+    assert args.data_path, "--data-path is required for --stage check-transfer"
+
+    print(f"Loading world model from {args.worldmodel_path}...")
+    model, ckpt = _load_world_model(args.worldmodel_path)
+    print(f"Loading data from {args.data_path}...")
+    d = np.load(args.data_path)
+    obs_seqs, action_seqs, next_obs_seqs, lengths = d["obs"], d["action"], d["next_obs"], d["lengths"]
+    print(f"Loaded {obs_seqs.shape[0]} episodes, max {obs_seqs.shape[1]} steps "
+          f"(mean real length {lengths.mean():.1f})")
+
+    mse_model, mse_naive, r2_dim = evaluate_world_model(model, obs_seqs, action_seqs, next_obs_seqs, lengths)
+    print(f"MSE (model): {mse_model:.6f}   MSE (naive 'no change'): {mse_naive:.6f}")
+    print(f"Aggregate reduction vs. naive: {100 * (1 - mse_model / mse_naive):.1f}%")
+    print(f"Per-obs-dim R^2 vs. naive baseline: min={r2_dim.min():.3f} "
+          f"median={np.median(r2_dim):.3f} max={r2_dim.max():.3f} "
+          f"n_below_zero={(r2_dim < 0).sum()}/{len(r2_dim)}")
+    print(f"(Original training-time val R^2, for comparison: min={min(ckpt['val_r2_per_dim']):.3f} "
+          f"median={np.median(ckpt['val_r2_per_dim']):.3f} max={max(ckpt['val_r2_per_dim']):.3f})")
+
+
 def _make_base_env(action_latency, physics_dr, physics_dr_narrow=False, physics_dr_axis="both", seed=None):
     """Same latency/obs-noise stack as diag_quadcopter_hover_latency.py's
     make_env, with PyBulletPhysicsDRWrapper optionally spliced in between
@@ -710,7 +764,7 @@ def run_stage_rl(args):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--stage", choices=["data", "world-model", "rl"], required=True)
+    parser.add_argument("--stage", choices=["data", "world-model", "rl", "check-transfer"], required=True)
     parser.add_argument("--smoke-test", action="store_true")
     # Stage 1 args
     parser.add_argument("--rollout-model", type=str, default=DEFAULT_ROLLOUT_MODEL)
@@ -765,6 +819,8 @@ def main():
         run_stage_data(args)
     elif args.stage == "world-model":
         run_stage_world_model(args)
+    elif args.stage == "check-transfer":
+        run_stage_check_transfer(args)
     else:
         run_stage_rl(args)
 

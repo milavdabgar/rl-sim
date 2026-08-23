@@ -101,6 +101,20 @@ the historical record, not duplicated here.
    of this file for the full table and what this does/doesn't rule out.
    Fifth angle tried on this sub-thread without a positive resolution;
    flagging for direction again rather than picking a sixth unprompted.
+   **Update (2026-08-23, same day)**: before designing an RL-side fix,
+   checked something the pendulum arc ran before ever combining physics
+   DR with its belief fix but that was never run here - does the
+   existing (nominal-physics-trained) world model still predict well
+   under physics-randomized data? No - unlike the pendulum (where
+   physics-DR MSE reduction was actually slightly HIGHER than nominal,
+   60.8% vs 50.4%), the quadcopter's world model measurably degrades
+   under physics DR (41.1% vs. 56.7% aggregate MSE reduction, median R²
+   0.430 vs 0.582, 5/72 dims now below zero vs 0/72). See "Quadcopter
+   world-model transfer check under physics DR (2026-08-23)" at the end
+   of this file. This reframes the whole sub-thread: no RL-side fix can
+   fully compensate for a belief signal that's degraded at its source -
+   retraining the world model itself under physics DR (not yet run) is
+   now the leading candidate, flagged for direction rather than launched.
 2. **Correction (2026-08-02)**: "Tiers 1-3 broad-curriculum backfill" was
    listed here as an open thread, citing the Roadmap section below as
    the source - checked it properly before picking it up (same drift
@@ -4263,3 +4277,73 @@ both-axes; from-scratch oracle ablation; oracle-baseline-first with a
 positive resolution. The single-axis result is itself a real, decisive
 finding (cleanly rules out the two-parameter-inference framing) even
 though it didn't point toward an easy fix - not a wasted diagnostic.
+
+## Quadcopter world-model transfer check under physics DR (2026-08-23) - a real gap the pendulum arc never had
+
+Before designing a new RL-side mechanism to follow up the single-axis
+ablation above, checked something the pendulum arc did BEFORE ever
+combining physics DR with its belief fix, but that was never actually
+run for the quadcopter: does the EXISTING (nominal-physics-trained)
+world model's dynamics-prediction still hold up under physics-randomized
+rollout data, or does the belief state it feeds the policy become
+unreliable exactly when physics DR is on? Added `--stage check-transfer`
+to `diag_quadcopter_hover_worldmodel.py` (ported from
+`diag_rotary_pendulum_worldmodel.py`'s own version) plus physics-DR
+support in Stage 1's `collect_sequences` (previously latency-only,
+fixed nominal physics only - no way to collect physics-varied rollout
+data at all). Collected 300 fresh episodes under narrow-range physics DR
++ latency using the original raw-latency rollout policy (not a belief-
+augmented one - Stage 1's own established convention), then evaluated
+the existing Stage 2 world model (`runs/quadcopter_belief_worldmodel_stage2_1785646169/world_model.pt`,
+trained on nominal-physics-only data) against it, no retraining.
+
+**Result: a real, measurable degradation - the opposite of the pendulum's
+own finding.**
+
+| | aggregate MSE reduction vs. naive | R² min | R² median | R² max | dims below zero |
+|---|---|---|---|---|---|
+| original training-time validation (nominal physics) | 56.7% | 0.207 | 0.582 | 0.899 | 0/72 |
+| this check (narrow physics DR + latency, n=300 episodes) | 41.1% | -0.442 | 0.430 | 0.871 | 5/72 |
+
+For comparison, the pendulum's own equivalent check found the opposite
+pattern - its physics-DR aggregate MSE reduction (60.8%) was actually
+slightly HIGHER than its own nominal validation (50.4%), the basis for
+that arc's "decisively positive - no retraining needed" conclusion. The
+quadcopter's world model instead gets measurably WORSE under physics
+variation: the aggregate reduction drops by 15.6 points, the median
+per-dim R² drops by 0.15, and 5 of 72 dimensions flip to R² < 0 (the
+trained model is now worse than the trivial "predict no change"
+baseline on those dims, where it beat that baseline on ALL 72 originally).
+Not a catastrophic collapse - most dimensions (67/72) still have positive
+R² and the aggregate reduction is still meaningfully better than naive -
+but a genuine, checked degradation, not noise dressed up as one (n=300,
+consistent with the ~250-300 episode sample sizes this project treats as
+adequately powered elsewhere in this same arc).
+
+**Why this matters for the physics-DR combination sub-thread**: every
+attempt so far (wide/narrow warm-started both-axes; the failed oracle
+variants; this ablation's own mass-only/thrust-only runs) implicitly
+assumed the belief GRU's hidden state stays a reliable signal once
+physics DR is turned on, and focused entirely on the RL/policy side of
+the problem. This check shows that assumption doesn't hold here the way
+it did for the pendulum - the dynamics-prediction signal ITSELF degrades
+under physics variation, before the RL policy even gets a chance to use
+it well or badly. No RL-side fix (bigger belief network, auxiliary
+observation, curriculum) can fully compensate for a belief state that is
+measurably less accurate at its source. This reframes the single-axis
+ablation's "no dominant axis, and even one axis alone is enough to hurt"
+finding as consistent with, not contradicting, this result - if the
+world model's predictions degrade under NUMERIC physics variation
+regardless of which parameter varies, RL-side symptoms not being
+axis-specific is exactly what that would produce.
+
+**Well-motivated next step, not yet run**: retrain the world model
+itself (Stage 1+2) on rollout data collected under physics DR - the
+literal missing precondition, and a small/cheap experiment relative to
+another RL warm-start (data collection + ~30-epoch supervised training,
+no GPU-heavy PPO needed) - before touching the RL/policy side at all.
+Flagged as the leading candidate for the next mechanism to try,
+alongside (not instead of) the previously-floated RL-side ideas
+(auxiliary physics-prediction head, larger belief capacity) - not
+launched here, per this project's standing practice of designing before
+running rather than picking automatically.
