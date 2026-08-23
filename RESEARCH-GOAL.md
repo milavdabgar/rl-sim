@@ -12,7 +12,7 @@ This file only records results I've independently checked against the raw
 logged data (tensorboard event files / eval `.npz`), not just a script's
 final printed line. Dates below use IST (system clock).
 
-## Current status snapshot (maintained in place - last updated 2026-08-05)
+## Current status snapshot (maintained in place - last updated 2026-08-23)
 
 Everything below this section is a chronological log; this section is
 the exception - kept current rather than dated, so a quick read here is
@@ -88,6 +88,19 @@ the historical record, not duplicated here.
    angles tried without resolution. Stopped per the pre-committed cap
    (seeds 0/1/2, no more) - a different mechanism, not another oracle
    variant, is the next well-motivated move if picked up again.
+   **Update (2026-08-23)**: ran the "different mechanism" flagged above -
+   a single-axis ablation (mass-only vs. thrust-only narrow-range DR,
+   isolating which physics parameter drives the elevated crash rate).
+   Decisive but not in the hypothesized direction: neither axis
+   dominates (mass-only 24% crash, thrust-only 20%, both-together 21% -
+   all three statistically indistinguishable in practice, all ~10-12x
+   the 2% no-DR reference). Rules out "jointly inferring two parameters
+   is the difficulty" cleanly - a single axis alone, at narrow-range
+   magnitude, already reproduces nearly the full effect. See "Quadcopter
+   physics-DR combination: single-axis ablation (2026-08-23)" at the end
+   of this file for the full table and what this does/doesn't rule out.
+   Fifth angle tried on this sub-thread without a positive resolution;
+   flagging for direction again rather than picking a sixth unprompted.
 2. **Correction (2026-08-02)**: "Tiers 1-3 broad-curriculum backfill" was
    listed here as an open thread, citing the Roadmap section below as
    the source - checked it properly before picking it up (same drift
@@ -131,15 +144,16 @@ the historical record, not duplicated here.
    Scaling to more drones or a decentralized (non-joint-policy)
    formulation are flagged as open follow-ups, not attempted.
 
-**Where things stand now**: three threads closed this session with real
-results (quadcopter latency-robustness = success, HandManipulateBlock +
-HER = genuine negative, Tier 6 multi-agent MultiHoverAviary = clean
-success), one thread paused pending a design decision (quadcopter
-physics-DR combination, open thread #1, now checked four separate ways
-without resolution - see the seed-reproducibility section near the end
-of this file). `Milavs-Mac-mini.local` is available for any CPU-heavy
-parallel work (see [[rlsim_macmini_ssh]] memory) but doesn't have
-`gym_pybullet_drones` installed yet.
+**Where things stand now**: three threads closed in the 2026-08-05
+session with real results (quadcopter latency-robustness = success,
+HandManipulateBlock + HER = genuine negative, Tier 6 multi-agent
+MultiHoverAviary = clean success), one thread still paused pending a
+design decision (quadcopter physics-DR combination, open thread #1, now
+checked five separate ways without resolution - see the single-axis
+ablation section at the end of this file for the latest). `Milavs-Mac-
+mini.local` is available for any CPU-heavy parallel work (see
+[[rlsim_macmini_ssh]] memory) but doesn't have `gym_pybullet_drones`
+installed yet.
 
 ## Long-term vision & mission (agreed with Milav, 2026-07-28)
 
@@ -4166,3 +4180,86 @@ with swarm size) or moving to a decentralized formulation (independent
 per-drone policies, which is what "swarm coordination" usually implies
 and this centralized approach sidesteps entirely) - flagged as a real
 option, not attempted here.
+
+## Quadcopter physics-DR combination: single-axis ablation (2026-08-23) - decisive, but not in the hypothesized direction
+
+Picking this thread back up after it was paused 2026-08-05 (see "Seed-
+reproducibility check on the oracle-baseline continuation regression"
+above - the oracle-observation-space ablation closed as an invalid tool
+for this question, the underlying "does physics DR combine with the
+belief fix at all" question left open). Every physics-DR attempt so far
+(wide/narrow warm-started combinations, both failed oracle variants)
+randomized mass AND thrust-coefficient together, so it was never
+possible to tell whether one axis was driving the elevated crash rate
+specifically, or whether jointly inferring two parameters was itself the
+difficulty. Ran the two halves apart: narrow-range mass-only DR (thrust
+pinned at nominal, `(1.0, 1.0)`) and narrow-range thrust-only DR (mass
+pinned at nominal), each warm-started from the same 2M belief-fix-alone
+checkpoint, +1M steps (to 3M, matching the existing narrow-range-both
+run's own first increment for a fair comparison). Added
+`--physics-dr-axis {mass,thrust}` to `diag_quadcopter_hover_worldmodel.py`
+for this (pins the unused axis to `NO_OP_RANGE` in `_make_base_env`).
+
+**One real bug caught before trusting the first result**: the first
+launch attempt used `--target-timesteps 1000000`, intended as "train for
+1M more steps" - but the flag is an ABSOLUTE target, and the warm-start
+checkpoint was already at step 2,007,040. `remaining = target -
+num_timesteps` went negative, so `model.learn()` silently did ~0 real
+training, and the eval that followed was just re-evaluating the
+unchanged 2M checkpoint (confirmed: both "results" were bit-identical to
+the belief-fix-alone 2M reference numbers - the giveaway, in hindsight,
+was the log's own "Resumed at num_timesteps=2007040" line making the
+mismatch obvious). Fixed by using the correct absolute target
+(3,000,000) and relaunching both runs from scratch (the broken attempt's
+checkpoints/logs were renamed `.bad`, not deleted).
+
+**Results, against the existing narrow-range-both-axes 3M point and the
+belief-fix-alone 2M reference:**
+
+| condition | reward OFF | reward ON | gap | Welch p | crash OFF | crash ON | Fisher p |
+|---|---|---|---|---|---|---|---|
+| belief-fix 2M (no DR) | 473.1 | 463.9 | 9.2 | 0.122 | 0% | 2% | 0.497 |
+| +physicsDR narrow, BOTH axes, 3M | 472.0 | 394.4 | 77.6 | 1.2e-06 | 0% | 21% | 3.0e-07 |
+| +physicsDR narrow, MASS only, 3M | 470.7 | 375.7 | 95.0 | 2.8e-07 | 0% | 24% | 2.5e-08 |
+| +physicsDR narrow, THRUST only, 3M | 472.6 | 398.4 | 74.2 | 3.1e-06 | 0% | 20% | 6.6e-07 |
+
+**No dominant axis - the hypothesis this ablation was designed to test
+did NOT hold.** Mass-only (24%) and thrust-only (20%) bracket the
+both-axes result (21%) almost symmetrically, and all three are
+practically indistinguishable from each other (all ~10-12x the 2%
+no-DR reference, all highly significant vs. 0% on their own). If one
+axis were meaningfully harder to compensate for than the other,
+dropping the easier one should have recovered most of the gap back
+toward the 2% reference - it didn't, for either axis. **Even a single
+physics-DR axis, at the already-"narrow" perturbation magnitude, is
+independently sufficient to degrade this policy's hover precision under
+latency by roughly the same amount as randomizing both together.**
+
+**What this rules out, and what it leaves open**: rules out "the
+difficulty is from having to jointly infer two physics parameters at
+once" as the explanation - a single parameter alone reproduces nearly
+the full effect, so this isn't a dimensionality problem. It also
+weakens the motivation for a range-magnitude-only fix (e.g. an annealed
+DR-range curriculum): narrower ranges did help before (wide 26-30% ->
+narrow-both 21-24%), but this result shows the sensitivity isn't
+specifically about handling two simultaneous axes, so a curriculum
+built purely around range magnitude may not be attacking the right
+variable. The more basic possibility this leaves standing: quadcopter
+hover may simply require thrust-precision tighter than what ANY physics
+perturbation this policy's current capacity/training recipe can absorb
+- closer to a capacity or representation-learning question (does the
+belief GRU need to encode more than latency history to be robust to
+physics variation at all, even along a single axis) than a
+"which range/curriculum" question. Not designing that next step here -
+per this project's own standing discipline for this sub-thread (four
+prior autonomous-chase attempts already closed without resolution, most
+recently the oracle-observation avenue on 2026-08-05), flagging for
+Milav's direction rather than picking a sixth angle unprompted.
+
+**Where the quadcopter physics-DR combination sub-thread stands now**:
+still unresolved, now five approaches tried (wide/narrow warm-started
+both-axes; from-scratch oracle ablation; oracle-baseline-first with a
+3-seed reproducibility check; this single-axis ablation) without a
+positive resolution. The single-axis result is itself a real, decisive
+finding (cleanly rules out the two-parameter-inference framing) even
+though it didn't point toward an easy fix - not a wasted diagnostic.

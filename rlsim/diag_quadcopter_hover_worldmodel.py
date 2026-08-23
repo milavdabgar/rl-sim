@@ -137,6 +137,18 @@ THRUST_COEFF_RANGE = (0.85, 1.15)
 # combination doesn't work at all.
 MASS_RANGE_NARROW = (0.9, 1.1)
 THRUST_COEFF_RANGE_NARROW = (0.95, 1.05)
+# Single-axis ablation (2026-08-23): every physics-DR attempt above
+# randomized mass AND thrust-coefficient together, so it's never been
+# possible to tell which axis is actually driving the elevated crash
+# rate under latency (narrow-range plateaued at 21-24% vs. the 2%
+# no-DR reference - see "Honest conclusion on the physics-DR
+# combination sub-thread" in RESEARCH-GOAL.md). Pinning the other axis
+# to a no-op (1.0, 1.0) range isolates each one - cheap (1M steps each,
+# warm-started from the same 2M belief-fix checkpoint) and decides
+# whether a bigger mechanism (e.g. an annealed DR-range curriculum) is
+# even worth building, or whether one axis alone explains most of the
+# gap. NO_OP_RANGE (imported below) is reused for the pinned axis.
+PHYSICS_DR_AXIS_CHOICES = ("both", "mass", "thrust")
 
 BASE_OBS_DIM = 72   # HoverAviary's own observation_space.shape, flattened
 ACTION_DIM = 4      # its action_space.shape, flattened
@@ -504,16 +516,24 @@ def _load_world_model(worldmodel_path):
     return model, ckpt
 
 
-def _make_base_env(action_latency, physics_dr, physics_dr_narrow=False, seed=None):
+def _make_base_env(action_latency, physics_dr, physics_dr_narrow=False, physics_dr_axis="both", seed=None):
     """Same latency/obs-noise stack as diag_quadcopter_hover_latency.py's
     make_env, with PyBulletPhysicsDRWrapper optionally spliced in between
     the raw env and the latency wrapper - can't reuse make_env directly
     since it doesn't expose that hook.
+
+    physics_dr_axis pins the OTHER axis to a no-op (1.0, 1.0) range so
+    only mass or only thrust-coefficient varies - see
+    PHYSICS_DR_AXIS_CHOICES above for why.
     """
     env = HoverAviary()
     if physics_dr:
         mass_range = MASS_RANGE_NARROW if physics_dr_narrow else MASS_RANGE
         thrust_range = THRUST_COEFF_RANGE_NARROW if physics_dr_narrow else THRUST_COEFF_RANGE
+        if physics_dr_axis == "mass":
+            thrust_range = NO_OP_RANGE
+        elif physics_dr_axis == "thrust":
+            mass_range = NO_OP_RANGE
         env = PyBulletPhysicsDRWrapper(env, mass_range=mass_range, thrust_coeff_range=thrust_range, seed=seed)
     return DomainRandomizationWrapper(
         env,
@@ -526,7 +546,7 @@ def _make_base_env(action_latency, physics_dr, physics_dr_narrow=False, seed=Non
 
 
 def make_worldmodel_env(worldmodel_path, seed=None, for_eval=False, physics_dr=False, physics_dr_narrow=False,
-                         physics_dr_oracle=False):
+                         physics_dr_axis="both", physics_dr_oracle=False):
     """physics_dr only affects the TRAINING env (for_eval=False) - the
     eval env stays at NO_OP physics regardless, same convention as the
     pendulum's own make_worldmodel_env (measuring whether training under
@@ -541,20 +561,24 @@ def make_worldmodel_env(worldmodel_path, seed=None, for_eval=False, physics_dr=F
         model, ckpt = _load_world_model(worldmodel_path)
         use_dr = physics_dr and not for_eval
         env = _make_base_env(
-            action_latency=not for_eval, physics_dr=use_dr, physics_dr_narrow=physics_dr_narrow, seed=seed)
+            action_latency=not for_eval, physics_dr=use_dr, physics_dr_narrow=physics_dr_narrow,
+            physics_dr_axis=physics_dr_axis, seed=seed)
         return WorldModelBeliefWrapper(env, model, ckpt["hidden_size"], ckpt["obs_dim"], ckpt["action_dim"],
                                         expose_physics_params=physics_dr_oracle)
     return _make
 
 
 def train_rl(worldmodel_path, target_timesteps, n_envs, n_steps, smoke_test, continue_from=None,
-             physics_dr=False, physics_dr_narrow=False, physics_dr_oracle=False, seed=0):
-    suffix = "_physicsdr" + ("_narrow" if physics_dr_narrow else "") + ("_oracle" if physics_dr_oracle else "") \
+             physics_dr=False, physics_dr_narrow=False, physics_dr_axis="both", physics_dr_oracle=False, seed=0):
+    axis_suffix = "_massonly" if physics_dr_axis == "mass" else "_thrustonly" if physics_dr_axis == "thrust" else ""
+    suffix = "_physicsdr" + ("_narrow" if physics_dr_narrow else "") + axis_suffix \
+        + ("_oracle" if physics_dr_oracle else "") \
         if physics_dr else ""
     seed_suffix = f"_seed{seed}" if seed != 0 else ""
     run_name = f"ppo_hover_worldmodel_belief{suffix}{seed_suffix}_{int(time.time())}"
     print(f"=== Training quadcopter-hover world-model-belief RL{' + physics DR' if physics_dr else ''}"
           f"{' (narrow range)' if physics_dr and physics_dr_narrow else ''}"
+          f"{' (axis=' + physics_dr_axis + ')' if physics_dr and physics_dr_axis != 'both' else ''}"
           f"{' (oracle physics params)' if physics_dr and physics_dr_oracle else ''}"
           f"{' (seed=' + str(seed) + ')' if seed != 0 else ''} "
           f"-> {run_name} {'(continuing from ' + continue_from + ')' if continue_from else ''} ===", flush=True)
@@ -566,7 +590,8 @@ def train_rl(worldmodel_path, target_timesteps, n_envs, n_steps, smoke_test, con
     # one), which vary env seeding alongside the algorithm's own seed.
     train_env = make_vec_env(
         make_worldmodel_env(worldmodel_path, seed=seed, for_eval=False, physics_dr=physics_dr,
-                             physics_dr_narrow=physics_dr_narrow, physics_dr_oracle=physics_dr_oracle),
+                             physics_dr_narrow=physics_dr_narrow, physics_dr_axis=physics_dr_axis,
+                             physics_dr_oracle=physics_dr_oracle),
         n_envs=n_envs, vec_env_cls=SubprocVecEnv)
     eval_env = make_vec_env(
         make_worldmodel_env(worldmodel_path, seed=1000 + seed, for_eval=True, physics_dr_oracle=physics_dr_oracle),
@@ -648,7 +673,7 @@ def run_stage_rl(args):
     run_name, model_path = train_rl(
         args.worldmodel_path, args.target_timesteps, args.n_envs, args.n_steps, args.smoke_test,
         continue_from=args.continue_from, physics_dr=args.physics_dr, physics_dr_narrow=args.physics_dr_narrow,
-        physics_dr_oracle=args.physics_dr_oracle, seed=args.seed)
+        physics_dr_axis=args.physics_dr_axis, physics_dr_oracle=args.physics_dr_oracle, seed=args.seed)
 
     n_eval_episodes = 2 if args.smoke_test else args.n_eval_episodes
     print(f"Evaluating latency-OFF vs latency-ON with belief wrapper ({n_eval_episodes} episodes each)...",
@@ -659,7 +684,7 @@ def run_stage_rl(args):
     record = {
         "run_name": run_name, "model_path": model_path, "worldmodel_path": args.worldmodel_path,
         "physics_dr": args.physics_dr, "physics_dr_narrow": args.physics_dr_narrow,
-        "physics_dr_oracle": args.physics_dr_oracle,
+        "physics_dr_axis": args.physics_dr_axis, "physics_dr_oracle": args.physics_dr_oracle,
         "reward_off": r["off"]["reward_mean"], "reward_on": r["on"]["reward_mean"],
         "crash_rate_off": r["off"]["crash_rate"], "crash_rate_on": r["on"]["crash_rate"],
         "welch_t": r["welch_t"], "welch_p": r["welch_p"], "fisher_p": r["fisher_p"],
@@ -707,6 +732,12 @@ def main():
              "Added after the full-width ranges regressed for two "
              "consecutive training extensions (crash rate ON went from "
              "2%% to 26%% to 30%%) rather than recovering.")
+    parser.add_argument("--physics-dr-axis", choices=PHYSICS_DR_AXIS_CHOICES, default="both",
+        help="Which physics-DR axis to randomize - 'mass' or 'thrust' pins "
+             "the other axis to a no-op (1.0, 1.0) range, isolating which "
+             "one drives the elevated crash rate under latency (2026-08-23 "
+             "single-axis ablation, see PHYSICS_DR_AXIS_CHOICES above). "
+             "Only has an effect combined with --physics-dr.")
     parser.add_argument("--physics-dr-oracle", action="store_true",
         help="Expose the TRUE per-episode mass_scale/thrust_coeff_scale "
              "to the policy as an oracle observation - only has an "
