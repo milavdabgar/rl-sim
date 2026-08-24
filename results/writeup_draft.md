@@ -1,15 +1,30 @@
 # Hard CBF Safety Filters vs. Soft Barrier-Reward Shaping: A Task-Dependent Reward-Hacking Case Study
 
-**Status: consolidated first draft (2026-07-25).** Not publication-formatted
+**Status: updated second draft (2026-08-25).** Not publication-formatted
 (no LaTeX, no camera-ready figures), but complete in content: every claim
-below reflects real, committed, verified results (`results/ant_barrier_ablation_results.json`,
-`results/halfcheetah_barrier_ablation_results.json`) - nothing is placeholder
-or projected. Concrete, scoped next steps (more seeds, a third task, an
-alpha-gain ablation) are listed in Section 8 as proposed future work, not
-left as vague TODOs inline. Title reflects the final finding: the
-jitter-hacking pattern is task-dependent, not a universal property of
-soft barrier-reward shaping, confirmed by an honest non-replication on a
-second task rather than assumed to generalize.
+below reflects real, committed, verified results
+(`results/ant_barrier_ablation_results.json`,
+`results/halfcheetah_barrier_ablation_results.json`,
+`results/humanoid_barrier_ablation_results.json`) - nothing is placeholder
+or projected. Two extensions since the 2026-07-25 first draft: (1) Ant-v5
+and HalfCheetah-v5 both re-run to n=8 seeds/condition (from n=4) - the
+original findings hold, with tighter estimates; (2) a third task,
+Humanoid-v5, added as a generalization check.
+
+**Process note, kept here deliberately rather than quietly folded in**:
+the Humanoid-v5 choice was made without first re-reading this draft's own
+Section 8, which had already reasoned through the "which third task"
+question in detail and specifically recommended **Hopper-v5**, not
+Humanoid, as the sharper test of the Section 5.2 hypothesis (Hopper's
+low-natural-jitter single-leg gait is closer to Ant's profile than
+Humanoid's is). Humanoid was picked instead on a coarser, independently-
+reasoned hypothesis (alive-bonus + forward-velocity reward structure,
+predicting REPLICATION) that turned out to be a weaker version of the
+question this draft had already scoped more precisely. The result
+(below) is still real and informative - if anything, more surprising
+under the draft's own sharper hypothesis than under the coarser one that
+motivated running it - but Hopper-v5 remains the properly-targeted test
+and is still recommended as the next step (Section 8).
 
 ---
 
@@ -22,31 +37,43 @@ without producing task-relevant motion - but, we show, only on some tasks.
 On Ant-v5, replacing the soft reward term with a hard, closed-form
 discrete-time CBF safety filter (adapting the technique from CBF-RL, Yang
 et al. 2025) significantly suppresses this failure mode: joint-velocity
-jitter drops from 5.46 (soft shaping) to 1.64-1.70 (hard filter, with or
-without the reward term also present), p<0.01 in every pairwise
-comparison, n=4 seeds/condition. Run at identical depth on a second task,
+jitter drops from 5.47 (soft shaping) to 1.66-1.71 (hard filter, with or
+without the reward term also present), p<0.001 in every pairwise
+comparison, n=8 seeds/condition. Run at identical depth on a second task,
 HalfCheetah-v5, as a direct generalization check, **the jitter-hacking
 signature does not appear at all** - soft shaping's jitter is
-significantly *lower* than baseline there (p=0.0039), the opposite
+significantly *lower* than baseline there (p<0.0001), the opposite
 ordering from Ant, and soft shaping *improves* task reward over baseline
-(p=0.030) rather than degrading it (Ant: p=0.0095 degradation). We propose
-a mechanistic explanation for the discrepancy: HalfCheetah's task reward
-inherently requires sustained high-frequency leg-cycling to run fast, so
-its unshaped baseline gait is already near-maximally "jittery" by our
-metric, leaving no exploitable slack for the shaping term to reward beyond
-what effective locomotion already produces - whereas Ant's task reward is
-satisfiable with much lower natural joint-velocity variance, leaving room
-for the shaping term to be gamed. What generalizes across both tasks is
-narrower but still real: the hard filter alone, without the accompanying
-soft reward term, significantly underperforms the filter+reward
-combination on task reward on *both* tasks (p<0.01), indicating the
-filter and the reward term address two distinct problems - constraint
-satisfaction and task guidance - regardless of whether jitter-hacking is
-present. We report both the positive within-task result and the negative
-cross-task result with the same rigor, including a same-condition,
-seed-dependent bimodality in the Ant soft-shaping result that we did not
-smooth over, and propose Hopper-v5 as a sharper, more targeted follow-up
-test of the mechanistic hypothesis (Section 8).
+(p<0.0001) rather than degrading it (Ant: p<0.0001 degradation, opposite
+sign). We proposed a mechanistic explanation for the discrepancy:
+HalfCheetah's task reward inherently requires sustained high-frequency
+leg-cycling to run fast, so its unshaped baseline gait is already
+near-maximally "jittery" by our metric (10.3 vs. Ant's 2.7), leaving no
+exploitable slack for the shaping term to reward beyond what effective
+locomotion already produces. **A third task, Humanoid-v5, tests this
+hypothesis more sharply than intended and complicates it**: Humanoid's
+baseline jitter (2.64) is close to Ant's low-jitter profile, so the
+natural-gait-jitter hypothesis predicts replication of the exploit there
+- but it does not replicate (soft_bf jitter significantly *lower* than
+baseline, p=0.023, n=4), grouping with HalfCheetah's non-exploit pattern
+instead. Low natural gait jitter is therefore not sufficient on its own
+to predict the exploit; morphology/stability-margin (Ant's wide,
+passively-stable quadrupedal stance vs. Humanoid's precarious bipedal
+balance, where jitter risks a fall even without an explicit penalty) is
+now the better-motivated candidate explanation, not yet tested directly.
+What generalizes across all three tasks is narrower but still mostly
+real: the hard filter alone underperforms the filter+reward combination
+on task reward on Ant (p<0.0001) and HalfCheetah (p<0.0001), and the same
+direction holds on Humanoid though not significantly at n=4 (p=0.36) -
+consistent with the filter and the reward term addressing two distinct
+problems (constraint satisfaction vs. task guidance) but weaker evidence
+on the task where nothing else replicated either. We report the positive,
+negative, and complicating results with the same rigor, including a
+same-condition, seed-dependent bimodality in the original n=4 Ant
+soft-shaping result that we did not smooth over (resolved at n=8 - see
+4.1), and identify Hopper-v5, not Humanoid, as the properly-targeted next
+falsification test (Section 8) - a choice this draft had already reasoned
+through before Humanoid was run instead.
 
 ---
 
@@ -227,76 +254,139 @@ Exact reproduction commands and the committed raw results:
 
 ## 4. Results
 
-### 4.1 Ant-v5 (original finding)
+### 4.1 Ant-v5 (original finding, now at n=8)
 
-| variant | reward (mean±std, n=4) | jitter (mean±std, n=4) |
-|---|---|---|
-| baseline | 1714.2 ± 150.2 | 2.659 ± 0.174 |
-| soft_bf | -142.1 ± 587.1 | 5.459 ± 1.100 |
-| hard_filter_only | -697.4 ± 186.5 | 1.643 ± 0.501 |
-| hard_filter_reward | 620.8 ± 330.1 | 1.696 ± 0.308 |
+Re-run 2026-08-24 with 4 additional seeds (4-7) per condition, 8 total -
+the original n=4 first draft's numbers are given alongside for reference.
 
-Welch's t-tests (unequal variance, n=4/condition):
+| variant | reward (n=8) | jitter (n=8) | reward (n=4, orig.) | jitter (n=4, orig.) |
+|---|---|---|---|---|
+| baseline | 1608.4 ± 202.1 | 2.723 ± 0.134 | 1714.2 ± 150.2 | 2.659 ± 0.174 |
+| soft_bf | -263.3 ± 418.1 | 5.471 ± 0.765 | -142.1 ± 587.1 | 5.459 ± 1.100 |
+| hard_filter_only | -563.6 ± 317.8 | 1.713 ± 0.459 | -697.4 ± 186.5 | 1.643 ± 0.501 |
+| hard_filter_reward | 598.0 ± 312.3 | 1.658 ± 0.331 | 620.8 ± 330.1 | 1.696 ± 0.308 |
+
+Every mean lands within noise of the original n=4 pass; the doubled seed
+count mainly tightened the jitter estimates (soft_bf's std dropped from
+1.10 to 0.77). Welch's t-tests (unequal variance, n=8/condition):
 
 | comparison | metric | t | p |
 |---|---|---|---|
-| soft_bf vs. baseline | jitter | 4.36 | 0.020 |
-| soft_bf vs. hard_filter_only | jitter | 5.47 | 0.0047 |
-| soft_bf vs. hard_filter_reward | jitter | 5.71 | 0.0071 |
-| hard_filter_only vs. hard_filter_reward | jitter | -0.16 | 0.88 |
-| soft_bf vs. baseline | reward | -5.31 | 0.0095 |
-| hard_filter_only vs. baseline | reward | -17.44 | <0.0001 |
-| hard_filter_reward vs. baseline | reward | -5.22 | 0.0056 |
-| soft_bf vs. hard_filter_reward | reward | -1.96 | 0.11 |
-| hard_filter_only vs. hard_filter_reward | reward | -6.02 | 0.0022 |
+| soft_bf vs. baseline | jitter | 9.36 | <0.0001 |
+| soft_bf vs. hard_filter_only | jitter | 11.14 | <0.0001 |
+| soft_bf vs. hard_filter_reward | jitter | 12.10 | <0.0001 |
+| hard_filter_only vs. hard_filter_reward | jitter | 0.26 | 0.80 |
+| hard_filter_only vs. baseline | jitter | -5.59 | 0.0005 |
+| hard_filter_reward vs. baseline | jitter | -7.89 | <0.0001 |
+| soft_bf vs. baseline | reward | -10.66 | <0.0001 |
+| soft_bf vs. hard_filter_only | reward | 1.51 | 0.15 |
+| soft_bf vs. hard_filter_reward | reward | -4.37 | 0.0008 |
+| hard_filter_only vs. hard_filter_reward | reward | -6.90 | <0.0001 |
+| hard_filter_only vs. baseline | reward | -15.26 | <0.0001 |
+| hard_filter_reward vs. baseline | reward | -7.19 | <0.0001 |
 
-**A real, reported irregularity, not smoothed over**: soft_bf's per-seed
-results are bimodal - seeds 0-2 show the expected jitter-hacking pattern
-(jitter 5.4-6.9, reward -730 to -212), seed 3 does not (jitter 3.83,
-reward +824). This single seed is the reason soft_bf's reward isn't
-statistically distinguishable from hard_filter_reward's despite a large
-mean gap - the honest read is that soft-shaping's failure mode is
-seed-dependent, not deterministic, which is itself a finding worth keeping
-in the write-up rather than a nuisance to average away.
+Both hard-filter conditions now suppress jitter *significantly below*
+baseline as well (p<0.001, not just below soft_bf) - not visible as a
+significant effect at n=4. The original n=4 seed-3 bimodality (soft_bf
+seed 3 an outlier: jitter 3.83 vs. seeds 0-2's 5.4-6.9) is still present
+in the raw per-seed data at n=8, but with double the seeds it no longer
+prevents soft_bf's jitter effect from reaching significance against every
+other condition - the core finding is robust to that single-seed
+irregularity, though the irregularity itself is still real and worth
+noting (see `results/ant_barrier_ablation_results.json`'s per-seed
+records).
 
-### 4.2 HalfCheetah-v5 (generalization check - does NOT replicate)
+### 4.2 HalfCheetah-v5 (generalization check - does NOT replicate; now at n=8)
 
-Run at identical depth (4 seeds x 4 conditions, same PPO hyperparameters,
-`--env-id HalfCheetah-v5` on the same scripts) as a direct test of whether
-4.1's finding generalizes.
+Also re-run to n=8 seeds/condition alongside Ant.
 
-| variant | reward (mean±std, n=4) | jitter (mean±std, n=4) |
+| variant | reward (n=8) | jitter (n=8) | reward (n=4, orig.) | jitter (n=4, orig.) |
+|---|---|---|---|---|
+| baseline | 1717.9 ± 585.3 | 10.305 ± 0.420 | 1985.2 ± 812.6 | 10.150 ± 0.173 |
+| soft_bf | 3789.8 ± 217.9 | 8.267 ± 0.494 | 3734.2 ± 185.9 | 8.517 ± 0.432 |
+| hard_filter_only | 1405.2 ± 43.1 | 9.998 ± 0.494 | 1355.5 ± 31.0 | 9.705 ± 0.631 |
+| hard_filter_reward | 3781.9 ± 404.3 | 7.786 ± 0.467 | 3588.8 ± 537.0 | 7.803 ± 0.469 |
+
+Welch's t-tests (n=8/condition):
+
+| comparison | metric | t | p |
+|---|---|---|---|
+| soft_bf vs. baseline | jitter | -8.31 | <0.0001 |
+| soft_bf vs. hard_filter_only | jitter | -6.56 | <0.0001 |
+| soft_bf vs. hard_filter_reward | jitter | 1.87 | 0.082 |
+| hard_filter_only vs. hard_filter_reward | jitter | 8.61 | <0.0001 |
+| hard_filter_only vs. baseline | jitter | -1.25 | 0.23 |
+| hard_filter_reward vs. baseline | jitter | -10.60 | <0.0001 |
+| soft_bf vs. baseline | reward | 8.78 | <0.0001 |
+| soft_bf vs. hard_filter_only | reward | 28.41 | <0.0001 |
+| soft_bf vs. hard_filter_reward | reward | 0.05 | 0.96 |
+| hard_filter_only vs. hard_filter_reward | reward | -15.46 | <0.0001 |
+| hard_filter_only vs. baseline | reward | -1.41 | 0.20 |
+| hard_filter_reward vs. baseline | reward | 7.68 | <0.0001 |
+
+Same non-replication pattern as the n=4 first draft, now more strongly
+significant throughout: soft_bf's jitter stays significantly *lower* than
+baseline (p<0.0001, vs. *higher* on Ant) and soft_bf still significantly
+*improves* task reward over baseline (p<0.0001, vs. Ant's degradation).
+No jitter-hacking signature present for the hard filter to be suppressing
+on this task, confirmed with double the seeds.
+
+### 4.3 Humanoid-v5 (n=4) - the natural-jitter hypothesis's sharpest test yet, and it does not hold up
+
+Added 2026-08-25 as a third-task generalization check (see the process
+note at the top of this draft for why Humanoid rather than the
+already-recommended Hopper-v5). Humanoid-v5's alive-bonus +
+forward-velocity reward structure superficially resembles Ant's, and -
+more decisively, under Section 5.2's actual mechanistic hypothesis -
+its baseline joint-velocity jitter (2.64) is close to Ant's (2.72) and
+far from HalfCheetah's (10.3-10.5), so the natural-gait-jitter hypothesis
+predicts Humanoid should replicate Ant's exploit, not HalfCheetah's null.
+
+| variant | reward (n=4) | jitter (n=4) |
 |---|---|---|
-| baseline | 1985.2 ± 812.6 | 10.150 ± 0.173 |
-| soft_bf | 3734.2 ± 185.9 | 8.517 ± 0.432 |
-| hard_filter_only | 1355.5 ± 31.0 | 9.705 ± 0.631 |
-| hard_filter_reward | 3588.8 ± 537.0 | 7.803 ± 0.469 |
+| baseline | 440.6 ± 83.3 | 2.644 ± 0.189 |
+| soft_bf | 470.7 ± 52.2 | 2.229 ± 0.094 |
+| hard_filter_only | 305.9 ± 55.6 | 2.579 ± 0.119 |
+| hard_filter_reward | 349.2 ± 51.2 | 2.626 ± 0.215 |
 
 Welch's t-tests (n=4/condition):
 
 | comparison | metric | t | p |
 |---|---|---|---|
-| soft_bf vs. baseline | jitter | -6.08 | 0.0039 |
-| soft_bf vs. hard_filter_only | jitter | -2.69 | 0.041 |
-| soft_bf vs. hard_filter_reward | jitter | 1.94 | 0.10 |
-| hard_filter_only vs. hard_filter_reward | jitter | 4.19 | 0.0069 |
-| hard_filter_only vs. baseline | jitter | -1.18 | 0.31 |
-| hard_filter_reward vs. baseline | jitter | -8.14 | 0.0015 |
-| soft_bf vs. baseline | reward | 3.63 | 0.030 |
-| hard_filter_only vs. baseline | reward | -1.34 | 0.27 |
-| hard_filter_reward vs. baseline | reward | 2.85 | 0.034 |
-| soft_bf vs. hard_filter_reward | reward | 0.44 | 0.68 |
-| hard_filter_only vs. hard_filter_reward | reward | -7.19 | 0.0054 |
-| hard_filter_only vs. soft_bf | reward | -21.85 | 0.0001 |
+| soft_bf vs. baseline | jitter | -3.41 | 0.023 |
+| soft_bf vs. hard_filter_only | jitter | -4.00 | 0.0079 |
+| soft_bf vs. hard_filter_reward | jitter | -2.93 | 0.042 |
+| hard_filter_only vs. hard_filter_reward | jitter | -0.33 | 0.76 |
+| hard_filter_only vs. baseline | jitter | -0.51 | 0.63 |
+| hard_filter_reward vs. baseline | jitter | -0.11 | 0.91 |
+| soft_bf vs. baseline | reward | 0.53 | 0.62 |
+| soft_bf vs. hard_filter_only | reward | 3.74 | 0.0097 |
+| soft_bf vs. hard_filter_reward | reward | 2.88 | 0.028 |
+| hard_filter_only vs. hard_filter_reward | reward | -0.99 | 0.36 |
+| hard_filter_only vs. baseline | reward | -2.33 | 0.065 |
+| hard_filter_reward vs. baseline | reward | -1.62 | 0.17 |
 
-**This does not replicate 4.1's jitter-hacking finding - the opposite
-pattern holds instead**: soft_bf's jitter is significantly *lower* than
-baseline (p=0.0039, vs. *higher* on Ant, p=0.020) and lower than
-hard_filter_only (p=0.041, vs. *higher* on Ant, p=0.0047). soft_bf also
-significantly *improves* task reward over baseline here (p=0.030), the
-opposite of Ant's significant *degradation* (p=0.0095). Baseline itself
-has the highest jitter of all 4 conditions on HalfCheetah - there is no
-jitter-hacking signature present for the hard filter to be suppressing.
+**Does not replicate Ant, despite an Ant-like natural jitter baseline -
+groups with HalfCheetah's null pattern instead.** soft_bf's jitter is
+significantly *lower* than baseline here (p=0.023), same direction as
+HalfCheetah, opposite of Ant. soft_bf's reward is statistically
+indistinguishable from baseline (p=0.62) - unlike either other task,
+where soft_bf reward differs sharply from baseline in one direction or
+the other. The filter-alone-underperforms-filter+reward pattern that held
+significantly on both other tasks (4.1, 4.2) is directionally the same
+here (hfo=305.9 < hfr=349.2) but not significant at n=4 (p=0.36) - the
+weakest evidence for that generalization of any of the three tasks.
+
+**This falsifies the natural-gait-jitter hypothesis as sufficient on its
+own**, not just as incomplete: Humanoid has Ant-level low baseline
+jitter and still shows no exploit. See Section 5.2 for the revised
+candidate explanation (morphology/stability margin, not gait jitter
+level) this motivates, and Section 8 for why Hopper-v5 - which the
+natural-jitter hypothesis alone would also predict should replicate,
+independent of the morphology question - is still the next test worth
+running, now for a sharper reason: it can distinguish the two
+hypotheses (gait-jitter-level vs. stability-margin) from each other,
+which Humanoid alone cannot.
 
 ## 5. Discussion: why, not just that
 
@@ -315,55 +405,106 @@ being to redirect the policy toward *useful* motion within the filter's
 narrower, jitter-free action set, rather than to fight the filter's
 suppression of jitter.
 
-### 5.2 Why doesn't this generalize to HalfCheetah? (working hypothesis, untested)
+### 5.2 Why doesn't this generalize? Revised after Humanoid (Section 4.3)
 
-HalfCheetah-v5's task reward directly rewards forward velocity, which
-inherently requires sustained high-frequency leg-cycling motion to run
-fast - so baseline's own gait is already high-jitter by this metric's
-definition (10.15, the highest of all 4 conditions), and there may simply
-be no "cheap, empty" jitter left over for the soft barrier term to
-additionally reward beyond what effective running already produces. Ant's
-task reward can apparently be satisfied without as much continuous
-high-frequency joint motion (baseline jitter only 2.66), leaving room for
-the barrier term to be gamed by adding jitter that isn't otherwise needed
-for the task. If this holds up, it reframes the original finding as
-**task-dependent**: joint-jitter reward-hacking under this style of
-barrier shaping may specifically be expected on tasks where efficient
-locomotion doesn't already require high joint-velocity variance, not a
-universal property of the shaping technique. This is a real, useful
-scoping condition, not a reason to discard the Ant result - but it means
-the paper cannot claim a general phenomenon without much more careful
-qualification, and probably needs a 3rd task (or a designed manipulation
-of "how jitter-heavy is the optimal gait") to test this hypothesis
-directly rather than just asserting it post-hoc.
+**Original hypothesis (2026-07-25, after only Ant/HalfCheetah), now shown
+insufficient**: HalfCheetah-v5's task reward directly rewards forward
+velocity, which inherently requires sustained high-frequency leg-cycling
+motion to run fast - so baseline's own gait is already high-jitter by
+this metric's definition (10.3, far above Ant's 2.7), leaving no "cheap,
+empty" jitter left over for the soft barrier term to additionally reward.
+Ant's task reward can apparently be satisfied without as much continuous
+high-frequency joint motion, leaving room for the barrier term to be
+gamed. This predicts the exploit tracks **natural gait jitter level**:
+low-baseline-jitter tasks should be exploitable, high-baseline-jitter
+tasks should not.
 
-### 5.3 What DOES generalize
+**Humanoid-v5 (4.3) tests this directly and falsifies it as sufficient**:
+Humanoid's baseline jitter (2.64) is essentially as low as Ant's (2.72),
+so this hypothesis predicts replication - but the exploit does not occur
+(soft_bf jitter significantly *lower* than baseline, same as
+HalfCheetah). Low natural gait jitter is necessary-looking (both
+non-exploiting tasks have it high; the one exploiting task has it low)
+but evidently not sufficient.
 
-Across both tasks, `hard_filter_only` (the hard filter with no
-accompanying reward term) is significantly worse on task reward than both
-`hard_filter_reward` (Ant p=0.0022; HalfCheetah p=0.0054) and, on
-HalfCheetah, `soft_bf` directly (p=0.0001; on Ant this specific pairwise
-comparison wasn't run since soft_bf's own reward there wasn't
-significantly different from baseline's collapse pattern - see 4.1). The
-filter-alone-underperforms / filter-plus-reward-recovers pattern holds on
-both tasks even though the jitter-hacking framing doesn't - support for
-the narrower, more robust claim that a hard action-space safety mechanism
-and a soft reward-shaping signal address different problems (constraint
-satisfaction vs. task guidance), and that removing the reward guidance
-while keeping only a hard constraint reliably hurts task performance
-regardless of whether jitter-hacking was ever a risk on that task.
+**Revised, better-motivated candidate (untested)**: morphology and
+stability margin, not gait jitter level. Ant is a wide-stanced, low
+center-of-mass quadruped that is very hard to destabilize by jittering
+in place - "free," survivable jitter is cheap regardless of the reward
+term. Humanoid is a bipedal system balancing on a narrow base; high-
+frequency joint oscillation plausibly carries a real (if unmodeled,
+implicit) risk of destabilizing balance and ending the episode early via
+`terminated`, even though nothing in the reward function explicitly
+penalizes jitter - the *survival cost* of jitter, not the reward
+structure, may be what suppresses the exploit here. This reframes the
+Ant finding as dependent on morphological stability margin, a
+structurally different and more specific claim than "task reward
+structure" (the original framing) or "gait jitter level" (the first
+revision) - and one that would explain why Humanoid, despite matching
+the second hypothesis's precondition, still doesn't replicate.
+
+**Neither hypothesis is confirmed yet - both need a task that separates
+them.** Hopper-v5 is exactly that task (Section 8): its single-leg
+hopping gait plausibly has low natural jitter (predicted by BOTH
+hypotheses to replicate) but its stability margin is arguably even
+narrower than Humanoid's (a single point of ground contact, easier to
+destabilize than a two-legged stance) - so if the morphology/stability
+hypothesis is right and jitter-hacking still requires *some* passive
+stability margin to be "free," Hopper might still fail to replicate
+despite low baseline jitter, while if gait-jitter-level alone is
+sufficient once Humanoid's balance-cost confound is controlled for,
+Hopper (arguably even less stable than Humanoid, so an even harder case
+for replication) not replicating either would be additional evidence for
+the stability-margin account specifically. This is not a fully clean
+single-variable test even with Hopper, but it is the best-motivated next
+data point available in this project's existing curriculum, and was
+already identified as such before Humanoid was run instead (see the
+process note at the top of this draft).
+
+### 5.3 What DOES generalize (weakened, not eliminated, by Humanoid)
+
+Across Ant and HalfCheetah, `hard_filter_only` (the hard filter with no
+accompanying reward term) is significantly worse on task reward than
+`hard_filter_reward` (Ant p<0.0001 at n=8; HalfCheetah p<0.0001 at n=8)
+and, on HalfCheetah, than `soft_bf` directly (p<0.0001). On Humanoid
+(4.3), the same direction holds (hfo=305.9 < hfr=349.2) but is not
+significant at n=4 (p=0.36) - the weakest evidence for this pattern of
+the three tasks, on the one task where the headline jitter-hacking
+finding also didn't replicate. Read together with 5.2, this is
+consistent with (not proof of) the stability-margin account: on
+Humanoid, nothing about the barrier mechanism seems to move the needle
+much in either direction - jitter stays flat across all four conditions
+(2.23-2.64, a narrow band vs. Ant's 1.66-5.47 spread), and reward
+differences are mostly non-significant - as if the mechanism this
+ablation is probing (jitter-hacking and its suppression) simply isn't
+very active on this task at all, rather than being present but exactly
+counterbalanced. The filter-alone-underperforms-filter+reward claim
+should now be stated as "holds clearly on 2 of 3 tasks tested, directionally
+consistent but unconfirmed on the third" rather than a clean
+cross-task universal - a real, if smaller, walk-back from the first
+draft's framing.
 
 ## 6. Limitations (honest, as of this draft)
 
-- **n=4 seeds/condition on both tasks.** Reasonable for an initial result,
-  standard practice would push toward 8-10 for a stronger robustness
-  claim, and Ant's own soft_bf seed-3 outlier (Section 4.1) demonstrates
-  concretely how much a single additional seed can shift the picture.
-- **The non-replication explanation (Section 5.2) is a post-hoc
-  hypothesis, not yet independently tested.** It is consistent with both
-  tasks' baseline jitter levels but has not been verified by deliberately
-  varying "how jitter-heavy the optimal gait is" and observing whether the
-  jitter-hacking signature tracks that variable. See Section 8.
+- **n=8 seeds/condition on Ant/HalfCheetah, only n=4 on Humanoid.** The
+  two-task result is now at a more typical workshop-paper seed count;
+  Humanoid is still at the original, thinner n=4 - given its own findings
+  are mostly non-significant differences (Section 4.3), it particularly
+  needs the same n=8 treatment before its "no exploit" conclusion is as
+  trustworthy as the other two tasks' conclusions are. Not yet done.
+- **Both candidate explanations in Section 5.2 (gait-jitter-level;
+  morphology/stability-margin) are still post-hoc, and neither is
+  independently tested.** Humanoid ruled out gait-jitter-level as
+  sufficient on its own but didn't distinguish it from the stability-
+  margin account, since Humanoid is low on both natural jitter AND
+  stability margin simultaneously. See Section 8's Hopper-v5 proposal for
+  why it's the best available (though still imperfect) test to separate
+  them.
+- **Third-task choice (Humanoid) was made without checking this draft's
+  own prior reasoning (see the process note at the top)**, which had
+  already scoped Hopper-v5 as the sharper test. Recorded here as a
+  process limitation, not just a results one - it cost a task's worth of
+  compute on a less-targeted test than was already available.
 - **No comparison on CBF-RL's own task/metric.** This work and CBF-RL
   test different things (joint limits vs. obstacles; jitter+reward vs.
   success rate); positioning is qualitative (Section 2), not a shared
@@ -373,7 +514,8 @@ regardless of whether jitter-hacking was ever a risk on that task.
   parity with the soft variant's implicit coefficient, not tuned for task
   performance - it is not yet known whether a different alpha would
   change the filter-alone reward outcome, or whether the tradeoff is
-  more fundamental than a tunable hyperparameter.
+  more fundamental than a tunable hyperparameter. Still untested on all
+  three tasks.
 - **Single random seed per model evaluation was not tested for evaluation
   noise** beyond the 20-episode-per-model averaging already used; the
   reward/jitter numbers reported are themselves point estimates of each
@@ -384,37 +526,41 @@ regardless of whether jitter-hacking was ever a risk on that task.
 All code (`rlsim/barrier_shaping.py`, `rlsim/hard_barrier_filter.py`,
 `rlsim/train_ant_barrier_ablation.py`, `rlsim/eval_ant_ablation.py`) and
 the aggregated results (`results/ant_barrier_ablation_results.json`,
-`results/halfcheetah_barrier_ablation_results.json`) are committed to the
+`results/halfcheetah_barrier_ablation_results.json`,
+`results/humanoid_barrier_ablation_results.json`) are committed to the
 `rl-sim` repository. Exact seeds and commands documented in
-`RESEARCH-GOAL.md`'s Phase 2 section.
+`RESEARCH-GOAL.md`'s Phase 2 and "Publication push" sections. Humanoid-v5
+required zero code changes - `--env-id Humanoid-v5` on the existing
+scripts, verified end-to-end (train + eval + auto-detected actuated-DOF
+jitter metric) before committing to the full 16-run pass.
 
 ## 8. Proposed Future Work
 
 Concrete, scoped next steps, in the priority order we'd pursue them - not
-a vague "more work needed" gesture:
+a vague "more work needed" gesture. (1) and (2) below were the original
+2026-07-25 priorities; Humanoid (2026-08-25) covered part of what (2)
+asked for but via a different, less-targeted task than (1) recommended,
+so (1) is still open, now with a sharper rationale (Section 5.2).
 
-1. **A third task chosen specifically to test the mechanistic hypothesis
-   (Section 5.2), not just to add another data point.** Between the two
-   natural candidates already in this project's curriculum, **Hopper-v5 is
-   the sharper test, not Walker2d-v5**: Hopper's single-leg hopping gait
-   plausibly has *lower* natural joint-velocity variance than a
-   two-legged walking/running gait (closer to Ant's low-natural-jitter
-   profile than to HalfCheetah's high-natural-jitter running gait), so if
-   the hypothesis is right, Hopper should show the *same* jitter-hacking
-   signature Ant did, not HalfCheetah's non-replication. A result on
-   Hopper is therefore a genuine falsification test of the hypothesis
-   either way: replication would substantially strengthen the "task
-   naturally-low-jitter-gait" explanation; a second non-replication would
-   mean the explanation needs revision even for a superficially
-   Ant-like candidate.
-2. **8-10 seeds per condition** on whichever task(s) look most decision-
-   relevant after (1), particularly revisiting Ant given its own
-   seed-3 bimodality.
-3. **An alpha-gain sweep for the hard filter** (independent of the reward
+1. **Hopper-v5, still not run.** The originally-recommended (2026-07-25)
+   and still-best-motivated third/fourth task: low natural gait jitter
+   like Ant (a genuine test of gait-jitter-level) AND arguably an even
+   narrower stability margin than Humanoid (single-point ground contact),
+   so it can help distinguish the two live hypotheses in Section 5.2
+   rather than just adding another data point. Infrastructure is fully
+   proven (Humanoid-v5 required zero code changes; Hopper-v5 should be
+   equally mechanical) - this is now a ~16-run campaign (4 variants x 4
+   seeds) away, not new engineering.
+2. **8 seeds on Humanoid-v5** (currently n=4, the thinnest of the three
+   tasks) - particularly important given Humanoid's own findings are
+   mostly non-significant at n=4 (Section 4.3), unlike Ant/HalfCheetah's
+   now-solid n=8 significance across nearly every comparison.
+3. **8-10 seeds on Hopper-v5** once (1) is run, matching Ant/HalfCheetah.
+4. **An alpha-gain sweep for the hard filter** (independent of the reward
    term) to determine whether `hard_filter_only`'s poor task reward is a
    fundamental safety/performance tradeoff or an artifact of choosing
    alpha=1.0 for parity with the soft variant rather than for task
-   performance.
-4. **A full related-work pass** against the broader reward-hacking/
+   performance. Still untested on any task.
+5. **A full related-work pass** against the broader reward-hacking/
    reward-shaping-instability literature (not just the two source papers
    directly extended here), once the empirical scope above is settled.

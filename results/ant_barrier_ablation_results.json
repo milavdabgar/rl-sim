@@ -2,165 +2,293 @@
   "baseline": {
     "per_seed": [
       {
-        "reward_mean": 1598.1279888421345,
-        "reward_std": 733.1181777648904,
-        "reward_min": 100.33458318381788,
-        "reward_max": 2156.847820953075,
-        "joint_vel_jitter_std_mean": 2.7215429388092516,
+        "reward_mean": 1674.82927387794,
+        "reward_std": 566.7721840104898,
+        "reward_min": 346.7949451792065,
+        "reward_max": 2181.30580437078,
+        "joint_vel_jitter_std_mean": 2.7091111163554897,
         "seed": 0
       },
       {
-        "reward_mean": 1584.063337464873,
-        "reward_std": 427.42663128240014,
-        "reward_min": 272.20739081602176,
-        "reward_max": 1972.5471546963124,
-        "joint_vel_jitter_std_mean": 2.4355000842751995,
+        "reward_mean": 1392.2379384350443,
+        "reward_std": 511.0882479022566,
+        "reward_min": 249.41731298459732,
+        "reward_max": 1923.0401333199966,
+        "joint_vel_jitter_std_mean": 2.4642820523094935,
         "seed": 1
       },
       {
-        "reward_mean": 1715.5249870585799,
-        "reward_std": 312.00094278397586,
-        "reward_min": 972.0550074046782,
-        "reward_max": 1976.7420893345493,
-        "joint_vel_jitter_std_mean": 2.575945092889883,
+        "reward_mean": 1639.1693226551367,
+        "reward_std": 508.72210327303475,
+        "reward_min": 227.48722440343587,
+        "reward_max": 1955.769526675625,
+        "joint_vel_jitter_std_mean": 2.654992333400724,
         "seed": 2
       },
       {
-        "reward_mean": 1958.8967864215417,
-        "reward_std": 293.8138083322708,
-        "reward_min": 944.5153625521505,
-        "reward_max": 2281.4799624875923,
-        "joint_vel_jitter_std_mean": 2.90445899676586,
+        "reward_mean": 1868.1536669946606,
+        "reward_std": 430.6021852904262,
+        "reward_min": 309.3954322856906,
+        "reward_max": 2188.145830495995,
+        "joint_vel_jitter_std_mean": 2.9281887204152284,
         "seed": 3
+      },
+      {
+        "reward_mean": 1924.7159363684593,
+        "reward_std": 78.1947252610426,
+        "reward_min": 1762.728543500942,
+        "reward_max": 2138.792579055313,
+        "joint_vel_jitter_std_mean": 2.820364227173013,
+        "seed": 4
+      },
+      {
+        "reward_mean": 1424.2403244641055,
+        "reward_std": 475.1041029049103,
+        "reward_min": 190.87967190866937,
+        "reward_max": 1788.6715285118958,
+        "joint_vel_jitter_std_mean": 2.7389597912172254,
+        "seed": 5
+      },
+      {
+        "reward_mean": 1606.3610664638456,
+        "reward_std": 542.7108561190802,
+        "reward_min": 46.49280854350727,
+        "reward_max": 2050.3924474165356,
+        "joint_vel_jitter_std_mean": 2.6297457917299565,
+        "seed": 6
+      },
+      {
+        "reward_mean": 1337.5305042008163,
+        "reward_std": 684.496587130496,
+        "reward_min": 32.05419431788987,
+        "reward_max": 1956.0951465373885,
+        "joint_vel_jitter_std_mean": 2.8344543938609945,
+        "seed": 7
       }
     ],
-    "n_seeds": 4,
-    "reward_across_seeds_mean": 1714.1532749467822,
-    "reward_across_seeds_std": 150.23858263843692,
-    "jitter_across_seeds_mean": 2.6593617781850485,
-    "jitter_across_seeds_std": 0.1739335682656188
+    "n_seeds": 8,
+    "reward_across_seeds_mean": 1608.4047541825012,
+    "reward_across_seeds_std": 202.1455547803312,
+    "jitter_across_seeds_mean": 2.7225123033077656,
+    "jitter_across_seeds_std": 0.13449273465654954
   },
   "soft_bf": {
     "per_seed": [
       {
-        "reward_mean": -449.4041054911112,
-        "reward_std": 238.12873931598682,
-        "reward_min": -663.0296902058374,
-        "reward_max": -33.4467542265115,
-        "joint_vel_jitter_std_mean": 5.688829146863828,
+        "reward_mean": -416.0054677115251,
+        "reward_std": 242.11296297905326,
+        "reward_min": -648.8751011686405,
+        "reward_max": -4.489392259978081,
+        "joint_vel_jitter_std_mean": 5.668055835569515,
         "seed": 0
       },
       {
-        "reward_mean": -730.6764333580254,
-        "reward_std": 302.58899791955986,
-        "reward_min": -1219.5382253980702,
-        "reward_max": -247.04198708986658,
-        "joint_vel_jitter_std_mean": 6.916218032765971,
+        "reward_mean": -626.239075627042,
+        "reward_std": 347.13355908151993,
+        "reward_min": -1068.395974305787,
+        "reward_max": -43.50591622729159,
+        "joint_vel_jitter_std_mean": 6.859403751621583,
         "seed": 1
       },
       {
-        "reward_mean": -212.23073080803215,
-        "reward_std": 215.5614277151926,
-        "reward_min": -743.3092525285967,
-        "reward_max": 52.763490377150745,
-        "joint_vel_jitter_std_mean": 5.403411195276215,
+        "reward_mean": -238.49986274823465,
+        "reward_std": 220.88571186161337,
+        "reward_min": -621.4496229890121,
+        "reward_max": -1.008569884831842,
+        "joint_vel_jitter_std_mean": 5.399780657483374,
         "seed": 2
       },
       {
-        "reward_mean": 823.8242231464965,
-        "reward_std": 187.82190270405295,
-        "reward_min": 409.3261031085032,
-        "reward_max": 1160.4040894017817,
-        "joint_vel_jitter_std_mean": 3.8288488151322824,
+        "reward_mean": 768.6285700465999,
+        "reward_std": 180.39542217543786,
+        "reward_min": 438.2013521292923,
+        "reward_max": 1021.1938359779155,
+        "joint_vel_jitter_std_mean": 3.8299691865174124,
         "seed": 3
+      },
+      {
+        "reward_mean": -621.9571885122166,
+        "reward_std": 357.41457322330655,
+        "reward_min": -1209.818272551941,
+        "reward_max": -197.0387498640433,
+        "joint_vel_jitter_std_mean": 5.478947300561935,
+        "seed": 4
+      },
+      {
+        "reward_mean": -456.174182583812,
+        "reward_std": 222.186848205719,
+        "reward_min": -1044.8131958000922,
+        "reward_max": 0.5931252332451309,
+        "joint_vel_jitter_std_mean": 5.608869463065983,
+        "seed": 5
+      },
+      {
+        "reward_mean": -180.57969493791316,
+        "reward_std": 134.95582192246252,
+        "reward_min": -344.05452082823865,
+        "reward_max": 66.14512295997307,
+        "joint_vel_jitter_std_mean": 5.421814546056416,
+        "seed": 6
+      },
+      {
+        "reward_mean": -335.6624609425325,
+        "reward_std": 159.92757468369203,
+        "reward_min": -613.4482274382038,
+        "reward_max": 21.55936158056096,
+        "joint_vel_jitter_std_mean": 5.500540065913157,
+        "seed": 7
       }
     ],
-    "n_seeds": 4,
-    "reward_across_seeds_mean": -142.1217616276681,
-    "reward_across_seeds_std": 587.1085831272405,
-    "jitter_across_seeds_mean": 5.459326797509574,
-    "jitter_across_seeds_std": 1.099634985497037
+    "n_seeds": 8,
+    "reward_across_seeds_mean": -263.3111703770845,
+    "reward_across_seeds_std": 418.0983370835145,
+    "jitter_across_seeds_mean": 5.470922600848672,
+    "jitter_across_seeds_std": 0.7654176335731522
   },
   "hard_filter_only": {
     "per_seed": [
       {
-        "reward_mean": -608.0318397179864,
-        "reward_std": 487.0541426465493,
-        "reward_min": -2023.1384484374937,
-        "reward_max": -165.28342040179712,
-        "joint_vel_jitter_std_mean": 2.5079428933076087,
+        "reward_mean": -600.937881496686,
+        "reward_std": 427.9808390829903,
+        "reward_min": -1609.1898104377365,
+        "reward_max": 0.24382782447346152,
+        "joint_vel_jitter_std_mean": 2.5536906970661652,
         "seed": 0
       },
       {
-        "reward_mean": -934.960738618164,
-        "reward_std": 820.5673168291006,
-        "reward_min": -2174.0395014509945,
-        "reward_max": -7.91261904181815,
-        "joint_vel_jitter_std_mean": 1.3082130630213207,
+        "reward_mean": -440.4589707381671,
+        "reward_std": 584.9511806601491,
+        "reward_min": -1931.0019373904954,
+        "reward_max": 22.747698224338244,
+        "joint_vel_jitter_std_mean": 1.4935121251546624,
         "seed": 1
       },
       {
-        "reward_mean": -801.8663756780709,
-        "reward_std": 733.457571223145,
-        "reward_min": -1805.8564712625148,
-        "reward_max": -66.72196242617439,
-        "joint_vel_jitter_std_mean": 1.3361544811851036,
+        "reward_mean": -1177.8026091693591,
+        "reward_std": 693.1020477555854,
+        "reward_min": -1849.3720820170247,
+        "reward_max": -23.0359205224889,
+        "joint_vel_jitter_std_mean": 1.140740115536548,
         "seed": 2
       },
       {
-        "reward_mean": -444.72596785563263,
-        "reward_std": 374.30651707418866,
-        "reward_min": -1256.6442574154803,
-        "reward_max": -34.20221255066205,
-        "joint_vel_jitter_std_mean": 1.419806155893321,
+        "reward_mean": -510.8514708015342,
+        "reward_std": 428.41380208408566,
+        "reward_min": -1274.2864312389283,
+        "reward_max": -20.957423942909163,
+        "joint_vel_jitter_std_mean": 1.3688559466903638,
         "seed": 3
+      },
+      {
+        "reward_mean": -865.4456703325097,
+        "reward_std": 254.93730059067389,
+        "reward_min": -1535.6006551042576,
+        "reward_max": -602.8531954896822,
+        "joint_vel_jitter_std_mean": 1.6410176848398472,
+        "seed": 4
+      },
+      {
+        "reward_mean": -582.1261219578224,
+        "reward_std": 185.70093314540856,
+        "reward_min": -980.4076592302542,
+        "reward_max": -1.7434110601666037,
+        "joint_vel_jitter_std_mean": 1.54472929451208,
+        "seed": 5
+      },
+      {
+        "reward_mean": -127.7798548739685,
+        "reward_std": 84.06125698906243,
+        "reward_min": -365.11594030635143,
+        "reward_max": 3.839622442405221,
+        "joint_vel_jitter_std_mean": 1.589669086005769,
+        "seed": 6
+      },
+      {
+        "reward_mean": -203.3956261717845,
+        "reward_std": 63.590797389000215,
+        "reward_min": -283.63998831046166,
+        "reward_max": 10.756154005773947,
+        "joint_vel_jitter_std_mean": 2.3722670762546425,
+        "seed": 7
       }
     ],
-    "n_seeds": 4,
-    "reward_across_seeds_mean": -697.3962304674634,
-    "reward_across_seeds_std": 186.53361809307086,
-    "jitter_across_seeds_mean": 1.6430291483518384,
-    "jitter_across_seeds_std": 0.5010434519381272
+    "n_seeds": 8,
+    "reward_across_seeds_mean": -563.5997756927289,
+    "reward_across_seeds_std": 317.750983208727,
+    "jitter_across_seeds_mean": 1.7130602532575097,
+    "jitter_across_seeds_std": 0.4588289887433281
   },
   "hard_filter_reward": {
     "per_seed": [
       {
-        "reward_mean": 1048.0157543568198,
-        "reward_std": 235.4832896147842,
-        "reward_min": 40.94469188695527,
-        "reward_max": 1206.9486095495483,
-        "joint_vel_jitter_std_mean": 2.221477896118208,
+        "reward_mean": 984.6340445337148,
+        "reward_std": 347.8662565426324,
+        "reward_min": -491.4996402244635,
+        "reward_max": 1193.395254517858,
+        "joint_vel_jitter_std_mean": 2.157433134830675,
         "seed": 0
       },
       {
-        "reward_mean": 373.88023465182033,
-        "reward_std": 92.16672709417409,
-        "reward_min": 49.633541829666626,
-        "reward_max": 527.7733186745619,
-        "joint_vel_jitter_std_mean": 1.4374903693668173,
+        "reward_mean": 389.344082114562,
+        "reward_std": 73.76496364471947,
+        "reward_min": 293.3521018707323,
+        "reward_max": 557.8585156998518,
+        "joint_vel_jitter_std_mean": 1.4273353516615326,
         "seed": 1
       },
       {
-        "reward_mean": 233.788223781444,
-        "reward_std": 47.62536819720872,
-        "reward_min": 145.82464667281766,
-        "reward_max": 332.90054707912606,
-        "joint_vel_jitter_std_mean": 1.5442775899250203,
+        "reward_mean": 220.3854183938991,
+        "reward_std": 26.8435240001368,
+        "reward_min": 155.98154719498928,
+        "reward_max": 260.27618343484767,
+        "joint_vel_jitter_std_mean": 1.587963927073855,
         "seed": 2
       },
       {
-        "reward_mean": 827.3613454083622,
-        "reward_std": 184.79151015733626,
-        "reward_min": 132.4838743935053,
-        "reward_max": 1015.5215666263695,
-        "joint_vel_jitter_std_mean": 1.5812655419178931,
+        "reward_mean": 859.5732971968491,
+        "reward_std": 192.77591482871952,
+        "reward_min": 248.77859236854658,
+        "reward_max": 1082.5134460348604,
+        "joint_vel_jitter_std_mean": 1.5793146879985889,
         "seed": 3
+      },
+      {
+        "reward_mean": 234.32921041333898,
+        "reward_std": 29.460201823062505,
+        "reward_min": 169.97557061381752,
+        "reward_max": 276.12823246212685,
+        "joint_vel_jitter_std_mean": 1.1724538200196801,
+        "seed": 4
+      },
+      {
+        "reward_mean": 781.8272930550122,
+        "reward_std": 433.6997328214027,
+        "reward_min": 171.3631617357701,
+        "reward_max": 1305.4755388659173,
+        "joint_vel_jitter_std_mean": 2.213184756349879,
+        "seed": 5
+      },
+      {
+        "reward_mean": 338.0099499750119,
+        "reward_std": 108.06634872890254,
+        "reward_min": 180.21359239026003,
+        "reward_max": 591.4267896387215,
+        "joint_vel_jitter_std_mean": 1.5470038554303298,
+        "seed": 6
+      },
+      {
+        "reward_mean": 975.7697711894583,
+        "reward_std": 362.29051386858146,
+        "reward_min": 66.42949512388354,
+        "reward_max": 1293.1460830103765,
+        "joint_vel_jitter_std_mean": 1.5756128077414884,
+        "seed": 7
       }
     ],
-    "n_seeds": 4,
-    "reward_across_seeds_mean": 620.7613895496115,
-    "reward_across_seeds_std": 330.12435902094285,
-    "jitter_across_seeds_mean": 1.6961278493319845,
-    "jitter_across_seeds_std": 0.3078708611770002
+    "n_seeds": 8,
+    "reward_across_seeds_mean": 597.9841333589809,
+    "reward_across_seeds_std": 312.3280085707458,
+    "jitter_across_seeds_mean": 1.6575377926382535,
+    "jitter_across_seeds_std": 0.3310640717906327
   }
 }

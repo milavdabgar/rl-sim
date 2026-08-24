@@ -4474,3 +4474,60 @@ pick up cleanly. Launched 2026-08-24; not yet complete.
 denies the replication prediction - deferred until those results land,
 per this project's own standing practice of not pre-committing follow-
 up compute before seeing what the first pass shows.
+
+## Publication push: CBF ablation campaign results (2026-08-25) - confirms core finding, third-task choice was a process miss
+
+The 48-job campaign (seeds 4-7 on Ant-v5/HalfCheetah-v5, seeds 0-3 on
+Humanoid-v5) completed. **Ant-v5 and HalfCheetah-v5 at n=8 both confirm
+the original n=4 findings cleanly** - every mean lands within noise,
+jitter estimates got tighter (soft_bf's std on Ant dropped from 1.10 to
+0.77), and several comparisons that were only marginally significant at
+n=4 are now solidly significant at n=8 (e.g. both hard-filter conditions
+now suppress jitter significantly *below* baseline on Ant, not just below
+soft_bf). Full updated tables and Welch's t-tests in
+`results/writeup_draft.md` Sections 4.1-4.2.
+
+**Process error, caught before it caused real damage but worth recording
+honestly**: picked Humanoid-v5 as the third environment via a freshly-
+reasoned hypothesis (alive-bonus + forward-velocity reward structure)
+without first reading `results/writeup_draft.md`'s own Section 8, which
+had already reasoned through this exact "which third task" question in
+more depth and specifically recommended Hopper-v5 instead - reasoning
+that Hopper's low-natural-jitter single-leg gait is a sharper test of the
+draft's actual mechanistic hypothesis (gait jitter level) than Humanoid
+is. Should have checked existing planning artifacts before generating a
+new one. The Humanoid result itself is still real and usable, not
+wasted - see below - but Hopper-v5 remains the properly-targeted next
+step, now for a sharper reason than originally scoped (see writeup
+Section 5.2).
+
+**Humanoid-v5 result (n=4): does NOT replicate Ant's exploit, despite
+having Ant-level low natural jitter** - soft_bf jitter significantly
+*lower* than baseline (p=0.023), same direction as HalfCheetah, opposite
+of Ant. This is more informative than a simple "third data point" - it
+falsifies the original "natural gait jitter level" hypothesis as
+*sufficient* (Humanoid has the precondition, low baseline jitter, and
+still doesn't show the exploit), not just as generally supported. Revised
+candidate explanation, written up in the draft: morphology/stability
+margin (Ant's wide, hard-to-destabilize quadrupedal stance vs. Humanoid's
+narrow bipedal balance, where jitter risks a fall even without an
+explicit penalty), not gait jitter level per se. Neither hypothesis is
+independently confirmed yet - Hopper-v5 (low natural jitter AND arguably
+even less stable than Humanoid) is identified as the task that can best
+separate the two, not just add a data point.
+
+**results/writeup_draft.md updated in full** (title/status, abstract,
+all three results sections with complete Welch's t-test batteries,
+revised Section 5.2 discussion, updated limitations and future-work
+sections) - the paper draft now honestly reflects all three tasks and
+the process note about the Humanoid/Hopper mix-up, rather than presenting
+Humanoid as if it had always been the planned choice.
+
+**Where the publication push stands**: Ant-v5 and HalfCheetah-v5 are now
+at a solid n=8 with the original findings intact - close to submission-
+ready on those two tasks alone. Humanoid-v5 adds a genuine, informative
+complication to the mechanistic story but needs its own seed extension
+(n=4->8) before its conclusions carry equal weight. Hopper-v5, still not
+run, is the properly-targeted next task. Not launching Hopper
+autonomously - flagging for direction, same discipline as every other
+compute-committing decision point in this project.
