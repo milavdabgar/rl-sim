@@ -4428,3 +4428,49 @@ warm-start) and treating it as a real, informative negative alongside
 the already-solid latency-robustness-alone transfer result. Not picking
 a seventh angle autonomously - flagging for Milav's direction, per this
 sub-thread's own standing practice every time it's reached this point.
+
+## Publication push: extending the CBF ablation toward a workshop submission (2026-08-24, campaign in progress)
+
+Surveyed the whole project for publication-worthy results. The Phase 2
+CBF hard-filter vs. soft-reward-shaping ablation (Ant-v5 + HalfCheetah-v5
+generalization check, `results/*_barrier_ablation_results.json`) is the
+strongest candidate - the only section with proper multi-seed stats
+(Welch's t-tests, n=4/condition) and a committed reproducible artifact.
+Milav's direction: push it toward a safe-RL workshop submission rather
+than invest first in multi-seed reproduction of the (bigger, but
+single-seed-throughout) action-latency cross-embodiment thread.
+
+**Two extensions agreed before launching**: (1) seeds 4->8 per condition
+on the two existing environments (Ant-v5, HalfCheetah-v5) - a more
+typical workshop-paper seed count than 4; (2) a third environment,
+Humanoid-v5, chosen to directly test the untested "idle-jitter-niche"
+hypothesis from the original HalfCheetah generalization check (alive-
+bonus + forward-velocity reward, structurally similar to Ant - predicted
+to REPLICATE the jitter-hacking exploit if the hypothesis is right,
+giving 2 replicates on the "free idle jitter" side vs. HalfCheetah's 1
+null result on the "no niche" side).
+
+**Verified before committing to the full campaign**: all four variants
+(baseline/soft_bf/hard_filter_only/hard_filter_reward) train, evaluate,
+and aggregate cleanly on Humanoid-v5 with zero code changes -
+`train_ant_barrier_ablation.py`'s `--env-id` flag and
+`eval_ant_ablation.py`'s auto-detected actuated-DOF jitter metric
+(already generalized past Ant's fixed-6-DOF-root assumption during the
+original HalfCheetah check) both worked first try on a full train+eval
+smoke test.
+
+**Campaign**: 48 new 1M-step training runs (4 variants x 4 new seeds x 2
+existing envs = 32, plus 4 variants x 4 seeds x Humanoid-v5 = 16),
+queued via `cbf_ablation_queue.sh` (scratchpad) at 2 concurrent slots
+(physics stepping is CPU-bound per this project's README; 2x
+`--n-envs 4` runs = ~10 processes on the 12-thread machine). Original
+single-run wall-clock was ~50-60 min each, so this is a genuinely long
+campaign (rough estimate high-teens to low-20s of hours), expected to
+span well beyond one session - tracked here so a later session can
+pick up cleanly. Launched 2026-08-24; not yet complete.
+
+**Not yet decided**: whether to also extend Humanoid-v5 to 8 seeds
+(matching the other two envs) once its first 4-seed pass confirms or
+denies the replication prediction - deferred until those results land,
+per this project's own standing practice of not pre-committing follow-
+up compute before seeing what the first pass shows.
