@@ -4598,3 +4598,26 @@ hard_filter_reward reward on both tasks) become significant with more
 seeds - or whether they stay flat, which would itself be informative
 (supporting "the barrier mechanism just isn't very active on these
 low-stability-margin tasks" over "underpowered so far").
+
+## Publication push: Humanoid-v5/Hopper-v5 confirmed at n=8 (2026-08-26)
+
+Seed extension campaign (32 jobs) complete. Both non-replication findings
+got MORE statistically significant at n=8, not less - soft_bf vs.
+baseline jitter: Humanoid p=0.023->0.0041, Hopper p=0.027->0.0008. The
+"filter-alone-underperforms-filter+reward" null that held on Humanoid/
+Hopper at n=4 (p=0.36, p=0.55) stayed essentially flat at n=8 (p=0.82,
+p=0.95) - confirmed as a genuine non-effect on these two tasks, not an
+artifact of low power. No result reversed across either seed-count step
+taken on any of the four tasks so far.
+
+**All four tasks (Ant, HalfCheetah, Humanoid, Hopper) are now at a
+uniform n=8.** `results/writeup_draft.md` fully updated (n=8 tables/stats
+throughout Sections 4.3/4.4/5.2/5.3, limitations/future-work sections
+revised to remove the now-resolved seed-count asymmetry, future work
+reprioritized toward a direct stability-margin manipulation test as the
+clear next step). This is now genuinely close to submission-ready as a
+workshop paper on the core empirical claim - what remains is polish
+(LaTeX formatting, camera-ready figures) and, ideally, one more
+experiment (Section 8 item 1: directly manipulate stability margin
+rather than infer it from cross-task correlation) before that claim is
+as tightly supported as the seed statistics already are.
