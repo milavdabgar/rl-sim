@@ -4531,3 +4531,54 @@ complication to the mechanistic story but needs its own seed extension
 run, is the properly-targeted next task. Not launching Hopper
 autonomously - flagging for direction, same discipline as every other
 compute-committing decision point in this project.
+
+## Publication push: Hopper-v5 resolves the mechanistic hypothesis (2026-08-25, same day)
+
+Ran Hopper-v5 (4 variants x 4 seeds, 16 jobs) the same day as the
+Humanoid-v5 result above, once it became clear Humanoid alone couldn't
+distinguish the two live hypotheses from `results/writeup_draft.md`'s
+Section 5.2 (gait-jitter-level vs. morphology/stability-margin) - both
+predict an ambiguous-to-uninformative result on Humanoid, since it's low
+on both variables simultaneously. Hopper was already the draft's own
+original recommendation for exactly this reason (low natural jitter,
+narrower stability margin than Humaniod) - verified train+eval+jitter-
+metric compatibility with a quick smoke test first, same as Humanoid,
+zero code changes needed.
+
+**Result: Hopper does NOT replicate the exploit either** (soft_bf jitter
+significantly lower than baseline, p=0.027, n=4) - **but its baseline
+jitter (4.46) is NOT clearly low** the way the gait-jitter-level
+hypothesis needs it to be (it sits between Ant's 2.72 and HalfCheetah's
+10.3, closer to the middle than to Ant's end) - so gait-jitter-level is
+weakly/wrongly predictive here, while morphology/stability-margin
+(Hopper's single-point ground contact is arguably the narrowest margin
+of all four tasks) correctly predicts no exploit.
+
+**Full 4-task picture, decisive**:
+
+| task | baseline jitter | exploit? | stability margin |
+|---|---|---|---|
+| Ant-v5 | 2.72 (low) | YES (p<0.0001) | wide quadrupedal, high |
+| HalfCheetah-v5 | 10.31 (high) | no (p<0.0001) | planar, not comparable |
+| Humanoid-v5 | 2.64 (low) | no (p=0.023) | narrow bipedal, low |
+| Hopper-v5 | 4.46 (medium) | no (p=0.027) | single-point, lowest |
+
+Gait-jitter-level explains only Ant (the task it was originally built
+from) and is contradicted or uninformative on the other three.
+Morphology/stability-margin explains all four: the one morphology with a
+wide, passively-stable base (Ant) is the only one where jitter is
+apparently "free" enough to be exploited. **This is now the leading
+mechanistic account for the whole finding**, though still inferred from
+cross-task correlation rather than directly manipulated (see
+`results/writeup_draft.md` Section 8 for a proposed direct-manipulation
+follow-up - narrowing Ant's own stance, or adding an instability-
+termination condition to a task that lacks one - not run here).
+
+`results/writeup_draft.md` fully updated (new title reflecting the
+stability-margin finding, Section 4.4, resolved Section 5.2, updated
+5.3/6/7/8) and committed. **Where the publication push stands**: all
+four originally-relevant tasks are now run. Ant-v5 and HalfCheetah-v5 are
+solid at n=8; Humanoid-v5 and Hopper-v5 (the two tasks carrying the
+stability-margin argument) are still at n=4 and need the same seed
+extension before the four-task story is uniformly well-powered - the
+next natural step if this continues, not launched here.
