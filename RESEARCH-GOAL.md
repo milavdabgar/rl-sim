@@ -4582,3 +4582,19 @@ solid at n=8; Humanoid-v5 and Hopper-v5 (the two tasks carrying the
 stability-margin argument) are still at n=4 and need the same seed
 extension before the four-task story is uniformly well-powered - the
 next natural step if this continues, not launched here.
+
+## Publication push: seed extension on Humanoid-v5/Hopper-v5 (2026-08-25, campaign in progress)
+
+Both tasks carrying the morphology/stability-margin argument were still
+at the original n=4 with several non-significant comparisons. Queued a
+32-job campaign (2 tasks x 4 variants x 4 new seeds [4-7]) to bring both
+up to n=8, matching Ant-v5/HalfCheetah-v5. Launched 2026-08-25 at 2
+concurrent slots; not yet complete. Once done: re-run
+`eval_ant_ablation.py` on both tasks at seeds 0-7, update
+`results/writeup_draft.md` Sections 4.3/4.4 with the tightened stats, and
+check whether any of the currently-non-significant comparisons (soft_bf
+vs. baseline reward on Humanoid p=0.62; hard_filter_only vs.
+hard_filter_reward reward on both tasks) become significant with more
+seeds - or whether they stay flat, which would itself be informative
+(supporting "the barrier mechanism just isn't very active on these
+low-stability-margin tasks" over "underpowered so far").
