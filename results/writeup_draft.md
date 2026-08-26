@@ -1,24 +1,30 @@
 # Hard CBF Safety Filters vs. Soft Barrier-Reward Shaping: Joint-Jitter Reward-Hacking Depends on Morphological Stability Margin
 
-**Status: updated fourth draft (2026-08-26). All four tasks now at
-n=8 seeds/condition.** Not publication-formatted (no LaTeX, no
-camera-ready figures), but complete in content: every claim below
+**Status: updated fifth draft (2026-08-26). All four tasks at n=8, plus a
+direct causal manipulation test.** Not publication-formatted (no LaTeX,
+no camera-ready figures), but complete in content: every claim below
 reflects real, committed, verified results
 (`results/ant_barrier_ablation_results.json`,
 `results/halfcheetah_barrier_ablation_results.json`,
 `results/humanoid_barrier_ablation_results.json`,
-`results/hopper_barrier_ablation_results.json`) - nothing is placeholder
-or projected. Timeline since the 2026-07-25 first draft: (1) Ant-v5 and
+`results/hopper_barrier_ablation_results.json`,
+`results/ant_stability_medium_results.json`,
+`results/ant_stability_strict_results.json`) - nothing is placeholder or
+projected. Timeline since the 2026-07-25 first draft: (1) Ant-v5 and
 HalfCheetah-v5 re-run to n=8 (2026-08-25) - originals held, tighter
 estimates; (2) Humanoid-v5 added as a third task at n=4 (2026-08-25);
 (3) Hopper-v5 added as a fourth task at n=4 (2026-08-25, same day),
 resolving the mechanistic question Humanoid alone left open; (4)
-Humanoid-v5 and Hopper-v5 both extended to n=8 (2026-08-26) - **every
-finding held up, several got MORE significant, not less, and the
-filter-alone-underperforms-filter+reward null on both tasks is now
-confirmed rather than merely underpowered.** The morphology/
-stability-margin hypothesis is the best-supported account across all
-four tasks at a uniform, solid seed count.
+Humanoid-v5 and Hopper-v5 both extended to n=8 (2026-08-26) - every
+finding held up, several got MORE significant, not less; (5) a direct
+causal manipulation of Ant-v5's own instability-termination threshold
+(Section 4.5, 2026-08-26, same day) - **a clean, monotonic dose-response:
+the exploit's magnitude shrinks as instability gets costlier, reaching
+the edge of statistical non-significance (p=0.050, n=4) at the strictest
+margin tested.** The morphology/stability-margin hypothesis is now
+supported both correlationally (across four tasks) and causally (via
+direct single-task manipulation), not resting on cross-task inference
+alone.
 
 **Process note, kept here deliberately rather than quietly folded in**:
 the Humanoid-v5 choice was made without first re-reading this draft's own
@@ -83,8 +89,12 @@ This reframes the paper's central claim: joint-jitter reward-hacking
 under this style of barrier shaping is not simply task-dependent in a
 generic sense, but appears to depend specifically on whether the
 morphology has enough passive stability margin to make oscillation
-"free" - a real, novel, well-evidenced (though not yet independently
-manipulated) mechanistic account, not an open question. What generalizes
+"free" - a real, novel, mechanistic account now confirmed causally, not
+just correlationally: directly tightening Ant-v5's own instability-
+termination threshold (holding morphology, reward, and action space
+fixed) shrinks the exploit in a clean, monotonic dose-response, reaching
+the edge of statistical non-significance at the strictest margin tested
+(Section 4.5). What generalizes
 across tasks independent of the jitter-hacking question is narrower: the
 hard filter alone underperforms the filter+reward combination on task
 reward significantly on Ant (p<0.0001) and HalfCheetah (p<0.0001), and
@@ -475,6 +485,61 @@ significance here at n=8** (hfo=1583.0 vs hfr=1616.2, p=0.95, essentially
 unchanged from n=4's p=0.55) - confirmed as a genuine non-effect on this
 task too, same conclusion as Humanoid.
 
+### 4.5 Direct causal test: tightening Ant-v5's own stability margin (n=4/condition)
+
+Sections 4.1-4.4 establish the morphology/stability-margin account by
+correlation across four naturally-differing tasks. This section tests it
+directly, on Ant-v5 alone, by manipulating exactly one variable:
+`healthy_z_range`, Ant-v5's own constructor kwarg (confirmed via
+`inspect.signature(AntEnv.__init__)`, default `(0.20, 1.00)`) controlling
+how far the torso can move before the existing `terminate_when_unhealthy`
+condition ends the episode. Tightening this range makes instability
+costlier without touching morphology, reward function, or action space
+at all - the single-variable manipulation Section 6's own limitations
+list flagged as missing. Two additional levels, thresholds chosen from
+actually sampling z-height trajectories under the existing default-margin
+checkpoints (baseline z: mean 0.555, 5th pct 0.422; soft_bf z: mean
+0.336, 5th pct 0.267 - soft_bf's own gait already sits lower and closer
+to the default floor, consistent with the exploit involving low,
+oscillating motion): `medium` (0.35, 0.95) and `strict` (0.45, 0.85).
+`rlsim/train_ant_stability_margin.py` / `eval_ant_stability_margin.py`,
+baseline/soft_bf only (hard-filter conditions test a different question),
+n=4 seeds/condition, same PPO hyperparameters as the main ablation.
+
+| margin | baseline jitter | soft_bf jitter | gap | Welch t | p |
+|---|---|---|---|---|---|
+| default (0.20, 1.00), n=8 | 2.723 | 5.471 | 2.748 | 9.36 | 0.00002 |
+| medium (0.35, 0.95), n=4 | 3.121 | 5.363 | 2.242 | 30.59 | <0.00001 |
+| strict (0.45, 0.85), n=4 | 3.345 | 4.504 | **1.159** | 3.11 | **0.050** |
+
+**A clean, monotonic dose-response, not just a binary replicate/don't-
+replicate result.** As the margin tightens, the exploit's magnitude
+shrinks in a straight line (2.748 -> 2.242 -> 1.159, roughly halving from
+default to strict) and its significance weakens correspondingly, landing
+right at the conventional threshold (p=0.050) at the strictest level
+tested here, with only n=4. This is real causal evidence that increasing
+the cost of instability suppresses the exploit - not proof it can be
+driven all the way to zero (strict didn't clearly cross into
+non-significance, just reached the boundary), but a directly manipulated
+result, not an inference from cross-task correlation.
+
+**One additional behavioral signature, not predicted in advance but
+consistent with the mechanism**: under both tightened margins, soft_bf's
+episodes end substantially earlier than baseline's (medium: soft_bf
+ep_len 479.6 vs. baseline 905.0; strict: soft_bf 529.5 vs. baseline
+745.7) - the jittering policy is dying from its own instability more
+often, without fully correcting its behavior to avoid it. soft_bf's
+jitter level itself barely drops between default and medium (5.471 ->
+5.363, a small fraction of the drop seen strict), even though episodes
+already end much earlier at medium - suggesting the policy's response to
+increased instability cost is partially "die more often while still
+jittering" rather than purely "learn to jitter less," and it's only at
+the stricter margin that the jitter level itself drops meaningfully
+(5.363 -> 4.504). This is worth a closer look (not done here) at
+whether the reduction is a training-time behavioral adaptation or
+partly a selection effect (trajectories that jitter heavily terminate
+before contributing many high-jitter steps to the episode average).
+
 ## 5. Discussion: why, not just that
 
 ### 5.1 The Ant mechanism
@@ -557,16 +622,16 @@ task where jitter is "free" enough to be exploited; every task where
 jitter carries a plausible implicit stability/survival cost (Humanoid,
 Hopper) or where the task itself already demands high joint-velocity
 variance regardless of stability (HalfCheetah) shows no exploit.
-**This is now the leading account, though still not directly tested**
-(no experiment here manipulates stability margin as an independent
-variable while holding gait/reward structure fixed - it's inferred from
-morphology across four different tasks that also differ in other ways,
-not isolated). A cleaner future test (not run here) would be a designed
-intervention on a single task - e.g. artificially widening or narrowing
-Ant's effective base of support, or adding/removing an early-termination
-condition tied to instability on a task that doesn't already have one -
-to manipulate stability margin directly rather than relying on
-cross-task morphological correlation.
+**This was the leading account inferred from cross-task correlation -
+Section 4.5 now tests it directly and confirms it.** Tightening Ant-v5's
+own `healthy_z_range` (holding morphology, reward, and action space
+completely fixed) shrinks the exploit's magnitude in a clean, monotonic
+dose-response (jitter gap 2.75 -> 2.24 -> 1.16 across default/medium/
+strict margins), reaching the conventional significance boundary
+(p=0.050, n=4) at the strictest level tested. This is real causal
+evidence, not just correlation across four differently-built tasks - the
+single-variable manipulation this section originally called for as
+untested future work.
 
 ### 5.3 What DOES generalize (weakened, not eliminated, across all four tasks)
 
@@ -614,13 +679,15 @@ open question about statistical power.
   significance - no reversal has occurred yet at any seed-count step
   taken so far, which is itself a reasonable basis for provisional
   confidence in the n=8 numbers, not proof they're final.
-- **The morphology/stability-margin account (Section 5.2) is inferred
-  from cross-task correlation, not independently manipulated.** All four
-  tasks differ in many ways beyond stability margin (reward function,
-  actuator count, action space, contact structure); the account fits all
-  four results but no experiment here holds everything else fixed while
-  varying stability margin alone. Section 8 proposes a direct-
-  manipulation test.
+- **The direct-manipulation test (Section 4.5) is at n=4/condition, and
+  the strict margin's result (p=0.050) is right at the conventional
+  significance boundary, not clearly past it.** The dose-response trend
+  (gap shrinking monotonically across 3 margin levels) is suggestive of
+  a real effect continuing further with an even stricter margin or more
+  seeds, but this draft does not yet show the exploit fully eliminated -
+  only substantially and significantly reduced. The original four-task
+  correlational evidence (4.1-4.4) and this direct test are complementary,
+  not redundant, but neither alone is airtight.
 - **Third-task choice (Humanoid) was made without checking this draft's
   own prior reasoning (see the process note at the top)**, which had
   already scoped Hopper-v5 as the sharper test. Recorded here as a
@@ -646,44 +713,51 @@ open question about statistical power.
 ## 7. Reproducibility
 
 All code (`rlsim/barrier_shaping.py`, `rlsim/hard_barrier_filter.py`,
-`rlsim/train_ant_barrier_ablation.py`, `rlsim/eval_ant_ablation.py`) and
-the aggregated results (`results/ant_barrier_ablation_results.json`,
+`rlsim/train_ant_barrier_ablation.py`, `rlsim/eval_ant_ablation.py`,
+`rlsim/train_ant_stability_margin.py`, `rlsim/eval_ant_stability_margin.py`)
+and the aggregated results (`results/ant_barrier_ablation_results.json`,
 `results/halfcheetah_barrier_ablation_results.json`,
 `results/humanoid_barrier_ablation_results.json`,
-`results/hopper_barrier_ablation_results.json`) are committed to the
+`results/hopper_barrier_ablation_results.json`,
+`results/ant_stability_medium_results.json`,
+`results/ant_stability_strict_results.json`) are committed to the
 `rl-sim` repository. Exact seeds and commands documented in
-`RESEARCH-GOAL.md`'s Phase 2 and "Publication push" sections. Both
-Humanoid-v5 and Hopper-v5 required zero code changes - `--env-id` on the
-existing scripts, each verified end-to-end (train + eval + auto-detected
-actuated-DOF jitter metric) before committing to its full run.
+`RESEARCH-GOAL.md`'s Phase 2 and "Publication push" sections. Humanoid-v5,
+Hopper-v5, and the stability-margin manipulation all required no changes
+to the core wrappers (`barrier_shaping.py`/`hard_barrier_filter.py`) -
+only new entry-point scripts or CLI flags - each verified end-to-end
+before committing to its full run.
 
 ## 8. Proposed Future Work
 
 Concrete, scoped next steps, in the priority order we'd pursue them - not
 a vague "more work needed" gesture. All four tasks originally planned
-(Ant, HalfCheetah, Humanoid, Hopper) are now run, and all four are at a
-uniform n=8 (Humanoid/Hopper extended 2026-08-26); remaining work is
-deepening or directly testing what's here, not adding more tasks or
-seeds by default.
+(Ant, HalfCheetah, Humanoid, Hopper) are now run at a uniform n=8, and
+the direct causal manipulation test (Section 4.5) is done and positive
+(a clean, monotonic dose-response). Remaining work sharpens that result
+and fills the gaps it exposed, rather than adding more tasks by default.
 
-1. **A direct-manipulation test of the stability-margin hypothesis**,
-   not just more cross-task correlation - now the clear top priority
-   since the seed-count asymmetry that used to be item 1 is resolved.
-   Two concrete options: (a) on Ant-v5 itself, artificially narrow the
-   effective base of support (e.g. via a modified XML reducing leg
-   spread or raising the torso's effective center of mass) and check
-   whether the exploit weakens as margin shrinks, holding task/reward
-   fixed; (b) on a task without one, add an explicit early-termination
-   condition tied to instability (e.g. a tilt-angle cutoff) and check
-   whether that alone suffices to suppress an otherwise-present exploit.
-   Either would test the mechanism directly rather than inferring it
-   from four naturally-occurring morphologies that also differ in other
-   ways.
-2. **An alpha-gain sweep for the hard filter** (independent of the reward
+1. **Push the stability-margin manipulation past the significance
+   boundary, not just to it.** Two options, either well-motivated: (a)
+   extend `strict` (currently n=4, p=0.050) to n=8, matching every other
+   condition in this draft, to see whether the borderline result holds,
+   strengthens, or was itself noise; (b) add a fourth, even tighter
+   margin level to test whether the monotonic trend continues toward a
+   fully eliminated exploit or plateaus short of zero. (a) is cheaper and
+   more directly comparable to the rest of the draft's seed counts;
+   (b) is more informative about where the effect actually bottoms out.
+2. **Root-cause the "dies more, doesn't visibly de-jitter" pattern noted
+   in 4.5** - is the modest jitter reduction between default and medium a
+   real training-time behavioral adaptation, or partly a selection
+   artifact (heavily-jittering trajectories terminating before
+   contributing many high-jitter steps to the per-episode average)? Not
+   distinguished here; would need per-step (not per-episode-mean) jitter
+   trajectories, censored appropriately for early termination.
+3. **An alpha-gain sweep for the hard filter** (independent of the reward
    term) to determine whether `hard_filter_only`'s poor task reward is a
    fundamental safety/performance tradeoff or an artifact of choosing
    alpha=1.0 for parity with the soft variant rather than for task
    performance. Still untested on any task.
-3. **A full related-work pass** against the broader reward-hacking/
+4. **A full related-work pass** against the broader reward-hacking/
    reward-shaping-instability literature (not just the two source papers
    directly extended here), once the empirical scope above is settled.

@@ -1,0 +1,78 @@
+{
+  "baseline": {
+    "per_seed": [
+      {
+        "reward_mean": 1626.294611572704,
+        "reward_std": 635.0933165926865,
+        "ep_len_mean": 844.9,
+        "joint_vel_jitter_std_mean": 3.188650883821406,
+        "seed": 0
+      },
+      {
+        "reward_mean": 1094.7899670024124,
+        "reward_std": 683.0242993799733,
+        "ep_len_mean": 647.25,
+        "joint_vel_jitter_std_mean": 3.364436724203327,
+        "seed": 1
+      },
+      {
+        "reward_mean": 1104.3376752095535,
+        "reward_std": 669.8386278916548,
+        "ep_len_mean": 643.5,
+        "joint_vel_jitter_std_mean": 3.4320995585107,
+        "seed": 2
+      },
+      {
+        "reward_mean": 1576.9488458905194,
+        "reward_std": 614.7470699297912,
+        "ep_len_mean": 847.0,
+        "joint_vel_jitter_std_mean": 3.3931959958139175,
+        "seed": 3
+      }
+    ],
+    "n_seeds": 4,
+    "reward_across_seeds_mean": 1350.5927749187972,
+    "reward_across_seeds_std": 251.65712004173918,
+    "jitter_across_seeds_mean": 3.3445957905873374,
+    "jitter_across_seeds_std": 0.09318176584214397,
+    "ep_len_across_seeds_mean": 745.6625
+  },
+  "soft_bf": {
+    "per_seed": [
+      {
+        "reward_mean": 9.484967900441394,
+        "reward_std": 16.280084637681664,
+        "ep_len_mean": 23.9,
+        "joint_vel_jitter_std_mean": 5.583400682333983,
+        "seed": 0
+      },
+      {
+        "reward_mean": -179.8968720118942,
+        "reward_std": 106.08656700524628,
+        "ep_len_mean": 765.85,
+        "joint_vel_jitter_std_mean": 4.377835464615149,
+        "seed": 1
+      },
+      {
+        "reward_mean": 21.201418458485147,
+        "reward_std": 139.82205655210976,
+        "ep_len_mean": 581.55,
+        "joint_vel_jitter_std_mean": 4.047416330995071,
+        "seed": 2
+      },
+      {
+        "reward_mean": 26.871350659928687,
+        "reward_std": 64.87552640101578,
+        "ep_len_mean": 746.5,
+        "joint_vel_jitter_std_mean": 4.006574988476375,
+        "seed": 3
+      }
+    ],
+    "n_seeds": 4,
+    "reward_across_seeds_mean": -30.584783748259746,
+    "reward_across_seeds_std": 86.43307066592861,
+    "jitter_across_seeds_mean": 4.503806866605144,
+    "jitter_across_seeds_std": 0.6397115488056302,
+    "ep_len_across_seeds_mean": 529.45
+  }
+}

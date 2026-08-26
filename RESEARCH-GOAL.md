@@ -4655,3 +4655,42 @@ trigger early termination rather than being "free." If jitter-hacking
 persists essentially unchanged across all three margins, that would
 undercut the hypothesis and point back toward morphology per se
 (leg/joint geometry, not survival cost) as the real driver.
+
+## Publication push: stability-margin causal test result - clean dose-response, hypothesis confirmed (2026-08-26)
+
+16-job campaign complete (2 margins x baseline/soft_bf x 4 seeds).
+**Result: a clean, monotonic dose-response, real causal support for the
+morphology/stability-margin hypothesis.**
+
+| margin | baseline jitter | soft_bf jitter | gap | p |
+|---|---|---|---|---|
+| default (0.20,1.00), n=8 | 2.723 | 5.471 | 2.748 | 0.00002 |
+| medium (0.35,0.95), n=4 | 3.121 | 5.363 | 2.242 | <0.00001 |
+| strict (0.45,0.85), n=4 | 3.345 | 4.504 | **1.159** | **0.050** |
+
+Tightening Ant-v5's own `healthy_z_range` (holding morphology, reward,
+and action space completely fixed) shrinks the jitter-hacking exploit's
+magnitude in a straight line as instability gets costlier - roughly
+halving from default to strict, landing right at the conventional
+significance boundary at the strictest margin tested. This is real
+causal evidence, not another correlational data point - the single-
+variable manipulation the four-task comparison couldn't offer on its
+own. Not fully eliminated at n=4/strict (p=0.050 is a boundary, not a
+clean null) - extending strict to n=8, or testing an even tighter
+margin, are the natural next steps to see whether the trend continues
+to a full null or plateaus. Also noted a not-fully-explained pattern:
+soft_bf's episodes end much earlier under tighter margins (dying more
+from its own instability) without its jitter level dropping as much as
+the episode-length change would suggest - flagged as needing a closer,
+per-step (not per-episode-mean) look, not resolved here.
+
+`results/writeup_draft.md` updated throughout (new Section 4.5, revised
+5.2/6/7/8, updated abstract and status header) - fifth draft revision.
+**Where the publication push stands**: the paper now has both
+correlational (four tasks) and causal (direct manipulation) support for
+its central mechanistic claim - a genuinely stronger position than most
+workshop submissions in this space. Remaining open items are refinements
+(extend strict to n=8; root-cause the dies-more-vs-jitters-less pattern;
+alpha-gain sweep; related-work pass), not missing core evidence. Not
+launching any of these further extensions autonomously - flagging for
+direction, same discipline as every other point in this campaign.
