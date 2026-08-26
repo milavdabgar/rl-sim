@@ -4621,3 +4621,37 @@ workshop paper on the core empirical claim - what remains is polish
 experiment (Section 8 item 1: directly manipulate stability margin
 rather than infer it from cross-task correlation) before that claim is
 as tightly supported as the seed statistics already are.
+
+## Publication push: direct stability-margin manipulation test (2026-08-26, campaign in progress)
+
+Milav's direction: prioritize this over restarting the quadcopter
+physics-DR thread. The four-task morphology/stability-margin finding
+was correlational (four naturally-differing morphologies); this tests
+it directly on ONE task, holding morphology/reward/task fixed, varying
+only how costly instability is. Ant-v5's `healthy_z_range` constructor
+kwarg (confirmed via `inspect.signature`, default (0.20, 1.00)) is the
+lever - tightening it makes the existing terminate_when_unhealthy
+condition bite sooner, without touching morphology, reward function, or
+action space at all.
+
+Two new margin levels, thresholds picked from actually sampling
+z-trajectories under the existing default-margin baseline/soft_bf
+checkpoints (not chosen blind): `medium` (0.35, 0.95) and `strict`
+(0.45, 0.85). The existing default-margin (0.20, 1.00) n=8 data
+(`results/ant_barrier_ablation_results.json`) is reused as the third
+margin level rather than re-run. New scripts:
+`rlsim/train_ant_stability_margin.py`, `rlsim/eval_ant_stability_margin.py`
+- baseline/soft_bf only (the hard-filter conditions test a different
+question, not needed here), same PPO hyperparameters as the main
+ablation. Verified end-to-end with a smoke test on all 4 (margin x
+variant) combinations before committing to the real campaign.
+
+**Campaign**: 16 runs (2 margins x 2 variants x 4 seeds), queued at 2
+concurrent slots. Launched 2026-08-26; not yet complete. Prediction if
+the stability-margin hypothesis is right: soft_bf's jitter advantage
+over baseline should shrink or disappear as the margin tightens
+(medium -> strict), since jitter becomes progressively more likely to
+trigger early termination rather than being "free." If jitter-hacking
+persists essentially unchanged across all three margins, that would
+undercut the hypothesis and point back toward morphology per se
+(leg/joint geometry, not survival cost) as the real driver.
