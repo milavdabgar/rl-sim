@@ -4694,3 +4694,11 @@ workshop submissions in this space. Remaining open items are refinements
 alpha-gain sweep; related-work pass), not missing core evidence. Not
 launching any of these further extensions autonomously - flagging for
 direction, same discipline as every other point in this campaign.
+
+## Publication push: extending strict margin to n=8 (2026-08-27, campaign in progress)
+
+The stability-margin causal test's strict condition (0.45, 0.85) landed
+right at the significance boundary (p=0.050, n=4) - extending to n=8
+(seeds 4-7, 8 jobs) to resolve whether that holds, strengthens, or was
+partly noise, matching every other condition's seed count in this
+draft. Launched 2026-08-27; not yet complete.
