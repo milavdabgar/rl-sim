@@ -4702,3 +4702,42 @@ right at the significance boundary (p=0.050, n=4) - extending to n=8
 (seeds 4-7, 8 jobs) to resolve whether that holds, strengthens, or was
 partly noise, matching every other condition's seed count in this
 draft. Launched 2026-08-27; not yet complete.
+
+## Shared-machine GPU incident: strict-margin seed extension stopped mid-flight (2026-08-27)
+
+Another Claude session on this same machine (`ltx-avatar-lora-c6`,
+working on unrelated `ltx-avatar-lora` work) mistakenly `kill -9`'d two
+of this campaign's jobs (strict-margin baseline seeds 5/6) around 12:43,
+having misidentified them as leftovers from its own crashed processes.
+Its own repeated forceful kills of GPU-holding processes appear to have
+left the ROCm/KFD driver in a degraded state - a fresh `torch.cuda`
+call from that session's process hung indefinitely afterward.
+
+**Checked directly rather than assumed**: this session's own two
+"running" jobs (baseline seed7, soft_bf seed4) were independently
+confirmed to be genuinely hung, not just slow - 9.6 hours elapsed with
+zero training-log output (normally appears within seconds). Also
+verified this project's own torch install is unaffected and correct
+(`torch.__version__`=2.9.1+debian, `torch.version.hip`=7.1.52801-9999,
+`torch.version.cuda`=None, via the project's own activation path) -
+the peer session's report of a CUDA-build torch (2.13.0+cu130) on this
+machine didn't match what this project's venv actually runs, most
+likely checked via a different path/environment than this project's own.
+
+**Action taken**: killed both hung processes plus two more (soft_bf
+seeds 5/6) that had auto-launched as orphans from the now-dead queue
+script in the interim, confirmed via `rocm-smi --showpids` that zero
+KFD processes remain on the GPU from this session. Removed the resulting
+partial run directories (no `final_model.zip` in any of them, so no risk
+of a corrupted checkpoint being picked up by a later eval pass).
+
+**Campaign status: incomplete, stopped, not resumed autonomously.** Only
+`strict` baseline seed4 completed before the incident (n=5 now for
+strict baseline, still n=4 for strict soft_bf - the comparison in the
+"clean dose-response" section above is UNCHANGED, still built entirely
+from the original n=4/n=4 pass). Not relaunching until the shared
+GPU/driver situation is resolved - that decision (driver module reload
+vs. reboot vs. just waiting) belongs to Milav, flagged directly rather
+than assumed. Same discipline as every other compute-launch decision in
+this project: pause and flag rather than push through an unclear
+shared-resource state.
