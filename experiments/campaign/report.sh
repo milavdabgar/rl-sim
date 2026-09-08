@@ -47,13 +47,16 @@ echo "## Block C — where does mass randomisation start to hurt?"
 echo
 echo "| mass DR (kg) | n | mean reward | sd | steps/s |"
 echo "|---:|---:|---:|---:|---:|"
-paste <(awk -F'\t' 'NR>1 && ($2=="C-coarse"||$2=="C-fine"){print $1}' "$C/results.tsv") \
-      <(awk -F'\t' 'NR>1 && ($2=="C-coarse"||$2=="C-fine"){print $13"\t"$12}' "$C/results.tsv") 2>/dev/null >/dev/null
-awk -F'\t' 'NR>1 && ($2=="C-coarse"||$2=="C-fine") && $13!="NA"{
-    lvl="?"; if (match($0,/mass_distribution_params=\[-[0-9.]+/)) lvl=substr($0,RSTART+33,RLENGTH-33);
+# The mass-DR override lives in queue.tsv's `extra` column, not in
+# results.tsv -- results.tsv has no column for it. Join by id instead of
+# grepping the results row (which never contained this text).
+awk -F'\t' 'NR==FNR{if(FNR>1) extra[$1]=$7; next}
+  FNR>1 && ($2=="C-coarse"||$2=="C-fine") && $13!="NA"{
+    lvl="?"; e=extra[$1];
+    if (match(e,/mass_distribution_params=\[-([0-9.]+),/,arr)) lvl=arr[1];
     k=lvl; n[k]++; s[k]+=$13; q[k]+=$13*$13; sp[k]+=$12 }
   END{ for(k in n){ m=s[k]/n[k]; sd=(n[k]>1? sqrt((q[k]-n[k]*m*m)/(n[k]-1)) : 0);
-    printf "| %s | %d | %.2f | %.2f | %.0f |\n", k, n[k], m, sd, sp[k]/n[k] } }' "$C/results.tsv" | sort -t'|' -k2 -n
+    printf "| %s | %d | %.2f | %.2f | %.0f |\n", k, n[k], m, sd, sp[k]/n[k] } }' "$C/queue.tsv" "$C/results.tsv" | sort -t'|' -k2 -n
 echo
 echo "_Level is parsed from the Hydra override recorded with each run; 0.0 is the no-DR reference._"
 echo
