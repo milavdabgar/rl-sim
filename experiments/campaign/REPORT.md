@@ -1,6 +1,6 @@
 # Isaac Lab campaign — status
 
-_Regenerated 2026-09-09 03:00 IST. 31 of 79 experiments complete._
+_Regenerated 2026-09-09 04:01 IST. 36 of 79 experiments complete._
 
 **6 experiment(s) exited non-zero — see the failures table below.**
 
@@ -15,10 +15,10 @@ Both arms are Cartpole at identical env counts, so the difference isolates the c
 
 ## Block B — how many seeds does this question need?
 
-7 replicates, identical config.
+12 replicates, identical config.
 
-- mean final reward **22.96**, sd **0.47** (2.0% of mean)
-- to detect a 10% shift at 80% power: **n ≈ 1 per arm**
+- mean final reward **23.02**, sd **0.38** (1.6% of mean)
+- to detect a 10% shift at 80% power: **n ≈ 0 per arm**
 - prior physics-DR attempts used **3**
 
 ## Block C — where does mass randomisation start to hurt?
@@ -34,8 +34,8 @@ _Level is parsed from the Hydra override recorded with each run; 0.0 is the no-D
 
 ## Throughput and thermals
 
-- 25 runs, 3.0 GPU-hours
-- mean **122568 steps/s**, peak **205644**
+- 30 runs, 4.0 GPU-hours
+- mean **124828 steps/s**, peak **205644**
 - peak VRAM **6765 MiB** of 15,360 · peak ** 53 °C** · peak ** 91.54 W**
 
 ## Failures
