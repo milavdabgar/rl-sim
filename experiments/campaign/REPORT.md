@@ -1,8 +1,8 @@
 # Isaac Lab campaign — status
 
-_Regenerated 2026-09-08 23:45 IST. 7 of 79 experiments complete._
+_Regenerated 2026-09-08 23:46 IST. 12 of 79 experiments complete._
 
-**6 experiment(s) exited non-zero — see the failures table below.**
+**11 experiment(s) exited non-zero — see the failures table below.**
 
 ## Block A — the Phase 0 gate: what does a depth camera cost?
 
@@ -40,5 +40,10 @@ _Level is parsed from the Hydra override recorded with each run; 0.0 is the no-D
 | 0003 | A-cam | Isaac-Cartpole-Depth-Camera-Direct-v0 | 512 | 139 |
 | 0004 | A-cam | Isaac-Cartpole-Depth-Camera-Direct-v0 | 1024 | 139 |
 | 0005 | A-cam | Isaac-Cartpole-Depth-Camera-Direct-v0 | 2048 | 139 |
+| 0007 | A-nocam | Isaac-Cartpole-Direct-v0 | 128 | 1 |
+| 0008 | A-nocam | Isaac-Cartpole-Direct-v0 | 256 | 1 |
+| 0009 | A-nocam | Isaac-Cartpole-Direct-v0 | 512 | 1 |
+| 0010 | A-nocam | Isaac-Cartpole-Direct-v0 | 1024 | 1 |
+| 0011 | A-nocam | Isaac-Cartpole-Direct-v0 | 2048 | 1 |
 
 Logs kept uncompressed at `logs/<id>.log` with the VRAM trace alongside.

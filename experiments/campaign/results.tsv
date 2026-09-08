@@ -6,3 +6,8 @@ id	block	task	envs	seed	iters	rc	wall_s	peak_vram_mib	peak_temp_c	peak_power_w	s
 0003	A-cam	Isaac-Cartpole-Depth-Camera-Direct-v0	512	0	150	139	11	530	 49	 51.83	NA	NA
 0004	A-cam	Isaac-Cartpole-Depth-Camera-Direct-v0	1024	0	150	139	11	530	 49	 52.42	NA	NA
 0005	A-cam	Isaac-Cartpole-Depth-Camera-Direct-v0	2048	0	150	139	11	530	 50	 52.55	NA	NA
+0007	A-nocam	Isaac-Cartpole-Direct-v0	128	0	150	1	7	422	 50	 52.11	NA	NA
+0008	A-nocam	Isaac-Cartpole-Direct-v0	256	0	150	1	7	422	 50	 52.87	NA	NA
+0009	A-nocam	Isaac-Cartpole-Direct-v0	512	0	150	1	7	422	 50	 52.90	NA	NA
+0010	A-nocam	Isaac-Cartpole-Direct-v0	1024	0	150	1	7	422	 50	 53.06	NA	NA
+0011	A-nocam	Isaac-Cartpole-Direct-v0	2048	0	150	1	7	422	 51	 53.22	NA	NA
