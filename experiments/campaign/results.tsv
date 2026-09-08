@@ -11,3 +11,7 @@ id	block	task	envs	seed	iters	rc	wall_s	peak_vram_mib	peak_temp_c	peak_power_w	s
 0009	A-nocam	Isaac-Cartpole-Direct-v0	512	0	150	0	36	2618	 49	 64.36	51106	296.53
 0007	A-nocam	Isaac-Cartpole-Direct-v0	128	0	150	0	33	2550	 50	 64.37	13714	295.77
 0010	A-nocam	Isaac-Cartpole-Direct-v0	1024	0	150	0	35	2686	 51	 66.06	104882	294.50
+0011	A-nocam	Isaac-Cartpole-Direct-v0	2048	0	150	0	36	2824	 52	 67.93	205644	295.62
+0013	C-coarse	Isaac-Velocity-Flat-Anymal-C-v0	4096	1	600	0	456	4360	 53	 91.13	139526	21.11
+0014	C-coarse	Isaac-Velocity-Flat-Anymal-C-v0	4096	2	600	0	452	4360	 44	 87.74	141179	21.43
+0015	C-coarse	Isaac-Velocity-Flat-Anymal-C-v0	4096	0	600	0	456	4360	 45	 88.30	138207	21.76

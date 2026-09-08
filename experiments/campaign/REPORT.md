@@ -1,6 +1,6 @@
 # Isaac Lab campaign — status
 
-_Regenerated 2026-09-09 00:03 IST. 11 of 79 experiments complete._
+_Regenerated 2026-09-09 00:33 IST. 16 of 79 experiments complete._
 
 **6 experiment(s) exited non-zero — see the failures table below.**
 
@@ -21,14 +21,14 @@ _Fewer than 2 replicates so far._
 
 | mass DR (kg) | n | mean reward | sd | steps/s |
 |---:|---:|---:|---:|---:|
-| ? | 1 | 21.59 | 0.00 | 138931 |
+| ? | 4 | 21.47 | 0.28 | 139461 |
 
 _Level is parsed from the Hydra override recorded with each run; 0.0 is the no-DR reference._
 
 ## Throughput and thermals
 
-- 6 runs, 0.2 GPU-hours
-- mean **57279 steps/s**, peak **138931**
+- 10 runs, 0.6 GPU-hours
+- mean **96823 steps/s**, peak **205644**
 - peak VRAM **6765 MiB** of 15,360 · peak ** 53 °C** · peak ** 91.54 W**
 
 ## Failures
