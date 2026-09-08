@@ -1,8 +1,8 @@
 # Isaac Lab campaign — status
 
-_Regenerated 2026-09-08 23:46 IST. 12 of 79 experiments complete._
+_Regenerated 2026-09-09 00:03 IST. 11 of 79 experiments complete._
 
-**11 experiment(s) exited non-zero — see the failures table below.**
+**6 experiment(s) exited non-zero — see the failures table below.**
 
 ## Block A — the Phase 0 gate: what does a depth camera cost?
 
@@ -21,14 +21,15 @@ _Fewer than 2 replicates so far._
 
 | mass DR (kg) | n | mean reward | sd | steps/s |
 |---:|---:|---:|---:|---:|
+| ? | 1 | 21.59 | 0.00 | 138931 |
 
 _Level is parsed from the Hydra override recorded with each run; 0.0 is the no-DR reference._
 
 ## Throughput and thermals
 
-- 1 runs, 0.0 GPU-hours
-- mean **7301 steps/s**, peak **7301**
-- peak VRAM **2542 MiB** of 15,360 · peak ** 49 °C** · peak ** 63.75 W**
+- 6 runs, 0.2 GPU-hours
+- mean **57279 steps/s**, peak **138931**
+- peak VRAM **6765 MiB** of 15,360 · peak ** 53 °C** · peak ** 91.54 W**
 
 ## Failures
 
@@ -40,10 +41,5 @@ _Level is parsed from the Hydra override recorded with each run; 0.0 is the no-D
 | 0003 | A-cam | Isaac-Cartpole-Depth-Camera-Direct-v0 | 512 | 139 |
 | 0004 | A-cam | Isaac-Cartpole-Depth-Camera-Direct-v0 | 1024 | 139 |
 | 0005 | A-cam | Isaac-Cartpole-Depth-Camera-Direct-v0 | 2048 | 139 |
-| 0007 | A-nocam | Isaac-Cartpole-Direct-v0 | 128 | 1 |
-| 0008 | A-nocam | Isaac-Cartpole-Direct-v0 | 256 | 1 |
-| 0009 | A-nocam | Isaac-Cartpole-Direct-v0 | 512 | 1 |
-| 0010 | A-nocam | Isaac-Cartpole-Direct-v0 | 1024 | 1 |
-| 0011 | A-nocam | Isaac-Cartpole-Direct-v0 | 2048 | 1 |
 
 Logs kept uncompressed at `logs/<id>.log` with the VRAM trace alongside.

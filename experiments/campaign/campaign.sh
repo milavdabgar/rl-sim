@@ -45,7 +45,14 @@ while :; do
            grep -qxF "$id" "$C/state/done.txt" || { echo "$id	$rest"; break; }; done)
   [ -z "$NEXT" ] && { log "queue empty -- campaign complete"; commit final; "$C/report.sh"; touch "$C/state/COMPLETE"; break; }
 
-  IFS=$'\t' read -r id block task envs seed iters extra note <<< "$NEXT"
+  # NOT `IFS=$'\t' read -r ... <<< "$NEXT"`: bash's read treats tab as "IFS
+  # whitespace" and collapses consecutive tabs, so an empty `extra` field
+  # silently absorbs `note` into it -- confirmed live, it turned "no-camera
+  # control at 128 envs" into a bogus Hydra override and broke 5 experiments.
+  # cut -f does not collapse empty fields.
+  id=$(cut -f1 <<<"$NEXT"); block=$(cut -f2 <<<"$NEXT"); task=$(cut -f3 <<<"$NEXT")
+  envs=$(cut -f4 <<<"$NEXT"); seed=$(cut -f5 <<<"$NEXT"); iters=$(cut -f6 <<<"$NEXT")
+  extra=$(cut -f7 <<<"$NEXT"); note=$(cut -f8 <<<"$NEXT")
   log "start $id [$block] $note"
   "$C/run_one.sh" "$id" "$block" "$task" "$envs" "$seed" "$iters" "$extra"
   echo "$id" >> "$C/state/done.txt"
