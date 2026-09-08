@@ -1,0 +1,80 @@
+id	block	task	envs	seed	iters	extra	note
+0000	A-cam	Isaac-Cartpole-Depth-Camera-Direct-v0	64	0	150		camera VRAM at 64 envs
+0001	A-cam	Isaac-Cartpole-Depth-Camera-Direct-v0	128	0	150		camera VRAM at 128 envs
+0002	A-cam	Isaac-Cartpole-Depth-Camera-Direct-v0	256	0	150		camera VRAM at 256 envs
+0003	A-cam	Isaac-Cartpole-Depth-Camera-Direct-v0	512	0	150		camera VRAM at 512 envs
+0004	A-cam	Isaac-Cartpole-Depth-Camera-Direct-v0	1024	0	150		camera VRAM at 1024 envs
+0005	A-cam	Isaac-Cartpole-Depth-Camera-Direct-v0	2048	0	150		camera VRAM at 2048 envs
+0006	A-nocam	Isaac-Cartpole-Direct-v0	64	0	150		no-camera control at 64 envs
+0007	A-nocam	Isaac-Cartpole-Direct-v0	128	0	150		no-camera control at 128 envs
+0008	A-nocam	Isaac-Cartpole-Direct-v0	256	0	150		no-camera control at 256 envs
+0009	A-nocam	Isaac-Cartpole-Direct-v0	512	0	150		no-camera control at 512 envs
+0010	A-nocam	Isaac-Cartpole-Direct-v0	1024	0	150		no-camera control at 1024 envs
+0011	A-nocam	Isaac-Cartpole-Direct-v0	2048	0	150		no-camera control at 2048 envs
+0012	C-coarse	Isaac-Velocity-Flat-Anymal-C-v0	4096	0	600	env.events.add_base_mass.params.mass_distribution_params=[-0.0,0.0]	mass DR +/-0.0kg seed 0
+0013	C-coarse	Isaac-Velocity-Flat-Anymal-C-v0	4096	1	600	env.events.add_base_mass.params.mass_distribution_params=[-0.0,0.0]	mass DR +/-0.0kg seed 1
+0014	C-coarse	Isaac-Velocity-Flat-Anymal-C-v0	4096	2	600	env.events.add_base_mass.params.mass_distribution_params=[-0.0,0.0]	mass DR +/-0.0kg seed 2
+0015	C-coarse	Isaac-Velocity-Flat-Anymal-C-v0	4096	0	600	env.events.add_base_mass.params.mass_distribution_params=[-1.0,1.0]	mass DR +/-1.0kg seed 0
+0016	C-coarse	Isaac-Velocity-Flat-Anymal-C-v0	4096	1	600	env.events.add_base_mass.params.mass_distribution_params=[-1.0,1.0]	mass DR +/-1.0kg seed 1
+0017	C-coarse	Isaac-Velocity-Flat-Anymal-C-v0	4096	2	600	env.events.add_base_mass.params.mass_distribution_params=[-1.0,1.0]	mass DR +/-1.0kg seed 2
+0018	C-coarse	Isaac-Velocity-Flat-Anymal-C-v0	4096	0	600	env.events.add_base_mass.params.mass_distribution_params=[-3.0,3.0]	mass DR +/-3.0kg seed 0
+0019	C-coarse	Isaac-Velocity-Flat-Anymal-C-v0	4096	1	600	env.events.add_base_mass.params.mass_distribution_params=[-3.0,3.0]	mass DR +/-3.0kg seed 1
+0020	C-coarse	Isaac-Velocity-Flat-Anymal-C-v0	4096	2	600	env.events.add_base_mass.params.mass_distribution_params=[-3.0,3.0]	mass DR +/-3.0kg seed 2
+0021	C-coarse	Isaac-Velocity-Flat-Anymal-C-v0	4096	0	600	env.events.add_base_mass.params.mass_distribution_params=[-5.0,5.0]	mass DR +/-5.0kg seed 0
+0022	C-coarse	Isaac-Velocity-Flat-Anymal-C-v0	4096	1	600	env.events.add_base_mass.params.mass_distribution_params=[-5.0,5.0]	mass DR +/-5.0kg seed 1
+0023	C-coarse	Isaac-Velocity-Flat-Anymal-C-v0	4096	2	600	env.events.add_base_mass.params.mass_distribution_params=[-5.0,5.0]	mass DR +/-5.0kg seed 2
+0024	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	0	1000		seed-variance replicate 0
+0025	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	1	1000		seed-variance replicate 1
+0026	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	2	1000		seed-variance replicate 2
+0027	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	3	1000		seed-variance replicate 3
+0028	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	4	1000		seed-variance replicate 4
+0029	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	5	1000		seed-variance replicate 5
+0030	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	6	1000		seed-variance replicate 6
+0031	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	7	1000		seed-variance replicate 7
+0032	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	8	1000		seed-variance replicate 8
+0033	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	9	1000		seed-variance replicate 9
+0034	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	10	1000		seed-variance replicate 10
+0035	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	11	1000		seed-variance replicate 11
+0036	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	12	1000		seed-variance replicate 12
+0037	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	13	1000		seed-variance replicate 13
+0038	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	14	1000		seed-variance replicate 14
+0039	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	15	1000		seed-variance replicate 15
+0040	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	16	1000		seed-variance replicate 16
+0041	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	17	1000		seed-variance replicate 17
+0042	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	18	1000		seed-variance replicate 18
+0043	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	19	1000		seed-variance replicate 19
+0044	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	20	1000		seed-variance replicate 20
+0045	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	21	1000		seed-variance replicate 21
+0046	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	22	1000		seed-variance replicate 22
+0047	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	23	1000		seed-variance replicate 23
+0048	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	24	1000		seed-variance replicate 24
+0049	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	25	1000		seed-variance replicate 25
+0050	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	26	1000		seed-variance replicate 26
+0051	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	27	1000		seed-variance replicate 27
+0052	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	28	1000		seed-variance replicate 28
+0053	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	29	1000		seed-variance replicate 29
+0054	C-fine	Isaac-Velocity-Flat-Anymal-C-v0	4096	0	1000	env.events.add_base_mass.params.mass_distribution_params=[-0.5,0.5]	mass DR +/-0.5kg seed 0
+0055	C-fine	Isaac-Velocity-Flat-Anymal-C-v0	4096	1	1000	env.events.add_base_mass.params.mass_distribution_params=[-0.5,0.5]	mass DR +/-0.5kg seed 1
+0056	C-fine	Isaac-Velocity-Flat-Anymal-C-v0	4096	2	1000	env.events.add_base_mass.params.mass_distribution_params=[-0.5,0.5]	mass DR +/-0.5kg seed 2
+0057	C-fine	Isaac-Velocity-Flat-Anymal-C-v0	4096	3	1000	env.events.add_base_mass.params.mass_distribution_params=[-0.5,0.5]	mass DR +/-0.5kg seed 3
+0058	C-fine	Isaac-Velocity-Flat-Anymal-C-v0	4096	4	1000	env.events.add_base_mass.params.mass_distribution_params=[-0.5,0.5]	mass DR +/-0.5kg seed 4
+0059	C-fine	Isaac-Velocity-Flat-Anymal-C-v0	4096	0	1000	env.events.add_base_mass.params.mass_distribution_params=[-2.0,2.0]	mass DR +/-2.0kg seed 0
+0060	C-fine	Isaac-Velocity-Flat-Anymal-C-v0	4096	1	1000	env.events.add_base_mass.params.mass_distribution_params=[-2.0,2.0]	mass DR +/-2.0kg seed 1
+0061	C-fine	Isaac-Velocity-Flat-Anymal-C-v0	4096	2	1000	env.events.add_base_mass.params.mass_distribution_params=[-2.0,2.0]	mass DR +/-2.0kg seed 2
+0062	C-fine	Isaac-Velocity-Flat-Anymal-C-v0	4096	3	1000	env.events.add_base_mass.params.mass_distribution_params=[-2.0,2.0]	mass DR +/-2.0kg seed 3
+0063	C-fine	Isaac-Velocity-Flat-Anymal-C-v0	4096	4	1000	env.events.add_base_mass.params.mass_distribution_params=[-2.0,2.0]	mass DR +/-2.0kg seed 4
+0064	C-fine	Isaac-Velocity-Flat-Anymal-C-v0	4096	0	1000	env.events.add_base_mass.params.mass_distribution_params=[-4.0,4.0]	mass DR +/-4.0kg seed 0
+0065	C-fine	Isaac-Velocity-Flat-Anymal-C-v0	4096	1	1000	env.events.add_base_mass.params.mass_distribution_params=[-4.0,4.0]	mass DR +/-4.0kg seed 1
+0066	C-fine	Isaac-Velocity-Flat-Anymal-C-v0	4096	2	1000	env.events.add_base_mass.params.mass_distribution_params=[-4.0,4.0]	mass DR +/-4.0kg seed 2
+0067	C-fine	Isaac-Velocity-Flat-Anymal-C-v0	4096	3	1000	env.events.add_base_mass.params.mass_distribution_params=[-4.0,4.0]	mass DR +/-4.0kg seed 3
+0068	C-fine	Isaac-Velocity-Flat-Anymal-C-v0	4096	4	1000	env.events.add_base_mass.params.mass_distribution_params=[-4.0,4.0]	mass DR +/-4.0kg seed 4
+0069	C-fine	Isaac-Velocity-Flat-Anymal-C-v0	4096	0	1000	env.events.add_base_mass.params.mass_distribution_params=[-7.0,7.0]	mass DR +/-7.0kg seed 0
+0070	C-fine	Isaac-Velocity-Flat-Anymal-C-v0	4096	1	1000	env.events.add_base_mass.params.mass_distribution_params=[-7.0,7.0]	mass DR +/-7.0kg seed 1
+0071	C-fine	Isaac-Velocity-Flat-Anymal-C-v0	4096	2	1000	env.events.add_base_mass.params.mass_distribution_params=[-7.0,7.0]	mass DR +/-7.0kg seed 2
+0072	C-fine	Isaac-Velocity-Flat-Anymal-C-v0	4096	3	1000	env.events.add_base_mass.params.mass_distribution_params=[-7.0,7.0]	mass DR +/-7.0kg seed 3
+0073	C-fine	Isaac-Velocity-Flat-Anymal-C-v0	4096	4	1000	env.events.add_base_mass.params.mass_distribution_params=[-7.0,7.0]	mass DR +/-7.0kg seed 4
+0074	C-fine	Isaac-Velocity-Flat-Anymal-C-v0	4096	0	1000	env.events.add_base_mass.params.mass_distribution_params=[-10.0,10.0]	mass DR +/-10.0kg seed 0
+0075	C-fine	Isaac-Velocity-Flat-Anymal-C-v0	4096	1	1000	env.events.add_base_mass.params.mass_distribution_params=[-10.0,10.0]	mass DR +/-10.0kg seed 1
+0076	C-fine	Isaac-Velocity-Flat-Anymal-C-v0	4096	2	1000	env.events.add_base_mass.params.mass_distribution_params=[-10.0,10.0]	mass DR +/-10.0kg seed 2
+0077	C-fine	Isaac-Velocity-Flat-Anymal-C-v0	4096	3	1000	env.events.add_base_mass.params.mass_distribution_params=[-10.0,10.0]	mass DR +/-10.0kg seed 3
+0078	C-fine	Isaac-Velocity-Flat-Anymal-C-v0	4096	4	1000	env.events.add_base_mass.params.mass_distribution_params=[-10.0,10.0]	mass DR +/-10.0kg seed 4
