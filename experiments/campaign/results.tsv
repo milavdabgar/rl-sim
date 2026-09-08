@@ -25,3 +25,8 @@ id	block	task	envs	seed	iters	rc	wall_s	peak_vram_mib	peak_temp_c	peak_power_w	s
 0023	C-coarse	Isaac-Velocity-Flat-Anymal-C-v0	4096	2	600	0	453	4360	 45	 87.72	138529	22.74
 0024	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	0	1000	0	738	4360	 45	 88.46	136612	22.98
 0025	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	1	1000	0	735	4360	 45	 89.31	141284	22.93
+0026	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	2	1000	0	740	4360	 45	 87.81	137329	22.77
+0027	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	3	1000	0	736	4360	 45	 88.28	138200	23.14
+0028	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	4	1000	0	736	4360	 45	 89.42	143520	22.12
+0029	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	5	1000	0	741	4360	 45	 88.56	142203	23.07
+0030	B-seeds	Isaac-Velocity-Flat-Anymal-C-v0	4096	6	1000	0	734	4360	 45	 88.87	140133	23.69
