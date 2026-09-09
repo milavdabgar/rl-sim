@@ -117,13 +117,17 @@ def register():
             self.commands.ee_pose.ranges.pos_x = (0.15, 0.30)
             self.commands.ee_pose.ranges.pos_y = (-0.15, 0.15)
             self.commands.ee_pose.ranges.pos_z = (0.05, 0.25)
-            # pitch has no template default (base-frame-dependent on the
-            # end-effector's own axis convention) -- reusing the OpenArm
-            # example's math.pi/2 (downward-pointing gripper) as a first
-            # guess, not verified against SO-101's actual gripper-body
-            # local axes.
+            # DIAGNOSTIC CONFIRMED (2026-09-10): pinning pitch to a single
+            # math.pi/2 value cost real position accuracy (0.397m ->
+            # 0.238m when its reward weight was cut 5x, orientation error
+            # correspondingly got worse) -- that exact angle likely isn't
+            # reachable at many sampled positions, so the policy was
+            # fighting an over-constrained target. Widening to a range
+            # instead of guessing a different single point: lets the
+            # policy find whatever orientation is naturally achievable at
+            # each position rather than being forced to one fixed angle.
             import math as _math
-            self.commands.ee_pose.ranges.pitch = (_math.pi / 2, _math.pi / 2)
+            self.commands.ee_pose.ranges.pitch = (_math.pi / 2 - 0.6, _math.pi / 2 + 0.6)
 
             self.rewards.end_effector_position_tracking.params["asset_cfg"] = SceneEntityCfg(
                 "robot", body_names=["gripper"]
@@ -134,14 +138,12 @@ def register():
             self.rewards.end_effector_orientation_tracking.params["asset_cfg"] = SceneEntityCfg(
                 "robot", body_names=["gripper"]
             )
-            # DIAGNOSTIC (2026-09-10): 5000 iterations barely moved position
-            # accuracy (0.407m -> 0.397m) despite full action-noise
-            # collapse -- ruling out "needs more training." Testing whether
-            # the pitch=pi/2 orientation target (an unverified first guess,
-            # see above) is fighting position accuracy across the sampled
-            # workspace by cutting its weight 5x; if position_error drops
-            # meaningfully, that confirms the conflict, not more training.
-            self.rewards.end_effector_orientation_tracking.weight = -0.02
+            # Diagnostic weight cut (-0.02) confirmed the conflict (see
+            # pitch range comment above) -- reverted to the template
+            # default (-0.1) here since the wider pitch range should make
+            # orientation genuinely achievable now, and this test should
+            # isolate that change alone rather than compound it with a
+            # separate weight change.
 
             self.actions.arm_action = mdp.JointPositionActionCfg(
                 asset_name="robot",
