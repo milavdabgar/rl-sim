@@ -66,7 +66,12 @@ def register():
             "all_joints": ImplicitActuatorCfg(
                 joint_names_expr=[".*"],
                 stiffness=30.0,
-                damping=1.5,
+                # Raised from 1.5: the first full training run showed a large
+                # negative action_rate_l2 penalty and rising action noise std
+                # (2.65 by iter 999) -- signs of jittery, underdamped joints,
+                # not of a well-tuned but still-learning gait. Still a
+                # placeholder, not calibrated to the real Feetech servos.
+                damping=3.0,
             ),
         },
     )
