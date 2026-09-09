@@ -121,6 +121,14 @@ def register():
         def __post_init__(self):
             super().__post_init__()
             self.scene.robot = LEROBOT_HUMANOID_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
+            # The MJCF importer nests all 22 rigid bodies one level deeper than usual
+            # (/Robot/torso_subassembly/<link>, not /Robot/<link> -- confirmed by direct
+            # USD stage inspection) because of a duplicate-name torso_subassembly/
+            # torso_subassembly hierarchy. Isaac Lab's prim-path matching is token-per-
+            # path-segment, not recursive, so the H1 template's default "{ENV_REGEX_NS}/
+            # Robot/.*" contact sensor silently matches zero bodies -- add the extra
+            # segment here.
+            self.scene.contact_forces.prim_path = "{ENV_REGEX_NS}/Robot/torso_subassembly/.*"
             self.scene.terrain.terrain_type = "plane"
             self.scene.terrain.terrain_generator = None
             self.scene.height_scanner = None
