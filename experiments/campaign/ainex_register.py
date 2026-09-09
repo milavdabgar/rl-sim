@@ -45,7 +45,7 @@ def register():
     )
 
     ainex_usd = os.path.expanduser(
-        "~/code/rl-sim/references/ainex-robot-code/bridge/generated/ainex_latest.usd/ainex_fixed/ainex_fixed.usda"
+        "~/code/rl-sim/references/ainex-robot-code/bridge/generated/ainex_stable.usd"
     )
 
     AINEX_CFG = ArticulationCfg(
@@ -57,6 +57,7 @@ def register():
                 retain_accelerations=False,
                 max_depenetration_velocity=1.0,
             ),
+            activate_contact_sensors=True,
             articulation_props=sim_utils.ArticulationRootPropertiesCfg(
                 enabled_self_collisions=True,
                 solver_position_iteration_count=4,
