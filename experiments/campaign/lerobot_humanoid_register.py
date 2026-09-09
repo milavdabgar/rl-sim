@@ -158,7 +158,15 @@ def register():
             self.rewards.undesired_contacts = None
             self.rewards.flat_orientation_l2.weight = -1.0
             self.rewards.dof_torques_l2.weight = 0.0
-            self.rewards.action_rate_l2.weight = -0.005
+            # The first two training runs (damping 1.5 and 3.0) both showed
+            # a large, still-growing action_rate_l2 penalty and rising
+            # action noise -- and this weight was -0.005, actually WEAKER
+            # than the H1 template's own stock default (-0.01), despite
+            # LeRobot having more joints (arms + legs) than H1 to smooth.
+            # Raising it materially rather than guessing a third actuator-
+            # gain tweak, since the evidence points at reward shaping, not
+            # damping.
+            self.rewards.action_rate_l2.weight = -0.02
             self.rewards.dof_acc_l2.weight = -1.25e-7
 
             self.commands.base_velocity.ranges.lin_vel_x = (0.0, 0.5)

@@ -76,6 +76,15 @@ def register():
                 "gripper": 0.0,
             },
         ),
+        # Same MJCF-importer duplicate-hierarchy quirk as LeRobot humanoid:
+        # a "worldBody" prim and a duplicate-named "shoulder/shoulder" both
+        # exist under /Robot. Unlike LeRobot's torso (where the inner
+        # duplicate was the correct root), rooting at "shoulder/shoulder"
+        # here cuts the shoulder_pan joint out of the articulation entirely
+        # (confirmed: only 5 of 6 joints resolved) -- shoulder_pan connects
+        # worldBody to the OUTER shoulder body, so the true kinematic root
+        # is "worldBody", not the nested duplicate.
+        articulation_root_prim_path="/worldBody",
         actuators={
             "arm": ImplicitActuatorCfg(
                 joint_names_expr=[
