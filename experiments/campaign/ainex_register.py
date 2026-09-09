@@ -1,0 +1,182 @@
+"""Registers Isaac-Velocity-Flat-AiNex-v0: a walking task for the real
+Hiwonder AiNex 24-DOF humanoid (Neel's SSIP project), built by adapting Isaac
+Lab's own proven H1 flat-terrain velocity-tracking config (reward/observation
+/termination term DEFINITIONS reused unchanged from
+isaaclab_tasks.manager_based.locomotion.velocity -- these are tested,
+NVIDIA-tuned logic; only the robot asset and joint/body name patterns are
+AiNex-specific). Deliberate choice given the time budget: adapting a proven
+template is both faster and lower-risk than inventing new reward math.
+
+HONEST SCOPE NOTE: PD actuator gains below (stiffness/damping) are reasonable
+defaults for small hobby serial-bus servos (Hiwonder's actual servos are
+~15-20 kg-cm / ~1.5-2 Nm stall torque), NOT calibrated against AiNex's real
+servo response curves. Reward weights and velocity-command ranges are
+inherited from H1 (an adult-scale industrial humanoid) unchanged except where
+noted -- AiNex's much smaller scale/mass almost certainly needs retuning
+before this produces a good walking gait. This gets the STRUCTURE right
+(env runs, policy trains, reward moves) -- treat any resulting checkpoint as
+a starting point for iteration, not a finished result.
+
+Zero modifications to vendored IsaacLab source.
+"""
+
+_registered = False
+
+
+def register():
+    global _registered
+    if _registered:
+        return
+    _registered = True
+
+    import os
+    import gymnasium as gym
+    from isaaclab.managers import RewardTermCfg as RewTerm
+    from isaaclab.managers import SceneEntityCfg
+    from isaaclab.utils import configclass
+    import isaaclab.sim as sim_utils
+    from isaaclab.assets import ArticulationCfg
+    from isaaclab.actuators import ImplicitActuatorCfg
+
+    import isaaclab_tasks.manager_based.locomotion.velocity.mdp as mdp
+    from isaaclab_tasks.manager_based.locomotion.velocity.velocity_env_cfg import (
+        LocomotionVelocityRoughEnvCfg,
+        RewardsCfg,
+    )
+
+    ainex_usd = os.path.expanduser(
+        "~/code/rl-sim/references/ainex-robot-code/bridge/generated/ainex_latest.usd/ainex_fixed/ainex_fixed.usda"
+    )
+
+    AINEX_CFG = ArticulationCfg(
+        prim_path="{ENV_REGEX_NS}/Robot",
+        spawn=sim_utils.UsdFileCfg(
+            usd_path=ainex_usd,
+            rigid_props=sim_utils.RigidBodyPropertiesCfg(
+                disable_gravity=False,
+                retain_accelerations=False,
+                max_depenetration_velocity=1.0,
+            ),
+            articulation_props=sim_utils.ArticulationRootPropertiesCfg(
+                enabled_self_collisions=True,
+                solver_position_iteration_count=4,
+                solver_velocity_iteration_count=0,
+            ),
+        ),
+        init_state=ArticulationCfg.InitialStateCfg(
+            pos=(0.0, 0.0, 0.28),  # AiNex is a small humanoid, ~28cm standing hip height (estimate, not measured)
+            joint_pos={".*": 0.0},
+        ),
+        actuators={
+            "all_joints": ImplicitActuatorCfg(
+                joint_names_expr=[".*"],
+                stiffness=20.0,
+                damping=1.0,
+            ),
+        },
+    )
+
+    @configclass
+    class AiNexRewards(RewardsCfg):
+        termination_penalty = RewTerm(func=mdp.is_terminated, weight=-200.0)
+        lin_vel_z_l2 = None
+        track_lin_vel_xy_exp = RewTerm(
+            func=mdp.track_lin_vel_xy_yaw_frame_exp,
+            weight=1.0,
+            params={"command_name": "base_velocity", "std": 0.5},
+        )
+        track_ang_vel_z_exp = RewTerm(
+            func=mdp.track_ang_vel_z_world_exp, weight=1.0, params={"command_name": "base_velocity", "std": 0.5}
+        )
+        feet_air_time = RewTerm(
+            func=mdp.feet_air_time_positive_biped,
+            weight=0.25,
+            params={
+                "command_name": "base_velocity",
+                "sensor_cfg": SceneEntityCfg("contact_forces", body_names=".*ank_roll_link"),
+                "threshold": 0.2,  # shorter than H1's 0.4s -- AiNex's legs/stride are much smaller
+            },
+        )
+        feet_slide = RewTerm(
+            func=mdp.feet_slide,
+            weight=-0.25,
+            params={
+                "sensor_cfg": SceneEntityCfg("contact_forces", body_names=".*ank_roll_link"),
+                "asset_cfg": SceneEntityCfg("robot", body_names=".*ank_roll_link"),
+            },
+        )
+        dof_pos_limits = RewTerm(
+            func=mdp.joint_pos_limits, weight=-1.0, params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*ank_.*")}
+        )
+        joint_deviation_hip = RewTerm(
+            func=mdp.joint_deviation_l1,
+            weight=-0.2,
+            params={"asset_cfg": SceneEntityCfg("robot", joint_names=[".*hip_yaw", ".*hip_roll"])},
+        )
+        joint_deviation_arms = RewTerm(
+            func=mdp.joint_deviation_l1,
+            weight=-0.2,
+            params={"asset_cfg": SceneEntityCfg("robot", joint_names=[".*sho_.*", ".*el_.*", ".*gripper"])},
+        )
+        joint_deviation_head = RewTerm(
+            func=mdp.joint_deviation_l1,
+            weight=-0.1,
+            params={"asset_cfg": SceneEntityCfg("robot", joint_names=["head_.*"])},
+        )
+
+    @configclass
+    class AiNexFlatEnvCfg(LocomotionVelocityRoughEnvCfg):
+        rewards: AiNexRewards = AiNexRewards()
+
+        def __post_init__(self):
+            super().__post_init__()
+            self.scene.robot = AINEX_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
+            self.scene.terrain.terrain_type = "plane"
+            self.scene.terrain.terrain_generator = None
+            self.scene.height_scanner = None
+            self.observations.policy.height_scan = None
+            self.curriculum.terrain_levels = None
+
+            # Randomization -- keep mass DR (unlike H1's config, which disables it):
+            # AiNex's URDF-derived mass values are unvalidated against the real
+            # robot, and the real build will carry payload (camera, IMU, Pi 5)
+            # not modeled here -- DR compensates for that uncertainty, not just
+            # motor/battery wear.
+            self.events.push_robot = None
+            self.events.reset_robot_joints.params["position_range"] = (1.0, 1.0)
+            self.events.base_external_force_torque.params["asset_cfg"].body_names = ["body_link"]
+            self.events.reset_base.params = {
+                "pose_range": {"x": (-0.2, 0.2), "y": (-0.2, 0.2), "yaw": (-3.14, 3.14)},
+                "velocity_range": {
+                    "x": (0.0, 0.0), "y": (0.0, 0.0), "z": (0.0, 0.0),
+                    "roll": (0.0, 0.0), "pitch": (0.0, 0.0), "yaw": (0.0, 0.0),
+                },
+            }
+            self.events.base_com = None
+
+            self.rewards.undesired_contacts = None
+            self.rewards.flat_orientation_l2.weight = -1.0
+            self.rewards.dof_torques_l2.weight = 0.0
+            self.rewards.action_rate_l2.weight = -0.005
+            self.rewards.dof_acc_l2.weight = -1.25e-7
+
+            # AiNex is much smaller/slower than H1 -- lower velocity targets
+            self.commands.base_velocity.ranges.lin_vel_x = (0.0, 0.3)
+            self.commands.base_velocity.ranges.lin_vel_y = (0.0, 0.0)
+            self.commands.base_velocity.ranges.ang_vel_z = (-0.5, 0.5)
+
+            self.terminations.base_contact.params["sensor_cfg"].body_names = "body_link"
+
+    globals()["AiNexFlatEnvCfg"] = AiNexFlatEnvCfg
+
+    gym.register(
+        id="Isaac-Velocity-Flat-AiNex-v0",
+        entry_point="isaaclab.envs:ManagerBasedRLEnv",
+        disable_env_checker=True,
+        kwargs={
+            "env_cfg_entry_point": f"{__name__}:AiNexFlatEnvCfg",
+            "rsl_rl_cfg_entry_point": (
+                "isaaclab_tasks.manager_based.locomotion.velocity.config.h1.agents.rsl_rl_ppo_cfg:H1FlatPPORunnerCfg"
+            ),
+        },
+    )
