@@ -1,6 +1,6 @@
 # Isaac Lab campaign — status
 
-_Regenerated 2026-09-09 07:05 IST. 51 of 79 experiments complete._
+_Regenerated 2026-09-09 08:07 IST. 56 of 79 experiments complete._
 
 **6 experiment(s) exited non-zero — see the failures table below.**
 
@@ -15,9 +15,9 @@ Both arms are Cartpole at identical env counts, so the difference isolates the c
 
 ## Block B — how many seeds does this question need?
 
-27 replicates, identical config.
+30 replicates, identical config.
 
-- mean final reward **22.97**, sd **0.40** (1.8% of mean)
+- mean final reward **22.97**, sd **0.40** (1.7% of mean)
 - to detect a 10% shift at 80% power: **n ≈ 0 per arm**
 - prior physics-DR attempts used **3**
 
@@ -26,6 +26,7 @@ Both arms are Cartpole at identical env counts, so the difference isolates the c
 | mass DR (kg) | n | mean reward | sd | steps/s |
 |---:|---:|---:|---:|---:|
 | 0.0 | 3 | 21.38 | 0.24 | 139879 |
+| 0.5 | 2 | 22.80 | 0.28 | 138602 |
 | 1.0 | 3 | 22.21 | 0.45 | 136417 |
 | 3.0 | 3 | 21.76 | 0.17 | 141033 |
 | 5.0 | 3 | 22.45 | 0.51 | 140850 |
@@ -34,9 +35,9 @@ _Level is parsed from the Hydra override recorded with each run; 0.0 is the no-D
 
 ## Throughput and thermals
 
-- 45 runs, 7.1 GPU-hours
-- mean **130129 steps/s**, peak **205644**
-- peak VRAM **6765 MiB** of 15,360 · peak ** 53 °C** · peak ** 91.54 W**
+- 50 runs, 8.1 GPU-hours
+- mean **131018 steps/s**, peak **205644**
+- peak VRAM **6765 MiB** of 15,360 · peak ** 53 °C** · peak ** 92.40 W**
 
 ## Failures
 
