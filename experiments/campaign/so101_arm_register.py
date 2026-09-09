@@ -40,11 +40,12 @@ def register():
     from isaaclab.assets import ArticulationCfg
     from isaaclab.actuators import ImplicitActuatorCfg
     from isaaclab.managers import SceneEntityCfg
+    from isaaclab.managers import EventTermCfg as EventTerm
     from isaaclab.utils import configclass
     import isaaclab.sim as sim_utils
 
     import isaaclab_tasks.manager_based.manipulation.reach.mdp as mdp
-    from isaaclab_tasks.manager_based.manipulation.reach.reach_env_cfg import ReachEnvCfg
+    from isaaclab_tasks.manager_based.manipulation.reach.reach_env_cfg import ReachEnvCfg, EventCfg
     from isaaclab_tasks.manager_based.manipulation.reach.config.openarm.unimanual.agents.rsl_rl_ppo_cfg import (
         OpenArmReachPPORunnerCfg,
     )
@@ -103,6 +104,29 @@ def register():
             ),
         },
     )
+
+    # Domain randomization, added (2026-09-10) for parity with the
+    # pendulum's own DR variant -- proving the sim-to-real pipeline
+    # tolerates realistic mass uncertainty is the actual point of Bhavin's
+    # project, and neither testbed had this until tonight. +/-30% per
+    # body, matching the same range already validated on the pendulum
+    # (ported from rlsim/train_pendulum_dr.py).
+    MASS_RANGE = (0.7, 1.3)
+
+    @configclass
+    class SO101DREventCfg(EventCfg):
+        arm_scale_mass = EventTerm(
+            func=mdp.randomize_rigid_body_mass,
+            mode="startup",
+            params={
+                "asset_cfg": SceneEntityCfg(
+                    "robot",
+                    body_names=["shoulder", "upper_arm", "lower_arm", "wrist", "gripper", "jaw"],
+                ),
+                "mass_distribution_params": MASS_RANGE,
+                "operation": "scale",
+            },
+        )
 
     @configclass
     class SO101ReachEnvCfg(ReachEnvCfg):
@@ -185,7 +209,15 @@ def register():
             # proven-stable learning rate instead of guessing further.
             self.algorithm.learning_rate = 1.0e-3
 
+    # Separate task ID, not added to SO101ReachEnvCfg directly -- same
+    # reasoning as the pendulum's DR variant: preserves tonight's already-
+    # validated baseline result as a fixed comparison point.
+    @configclass
+    class SO101ReachDREnvCfg(SO101ReachEnvCfg):
+        events: SO101DREventCfg = SO101DREventCfg()
+
     globals()["SO101ReachEnvCfg"] = SO101ReachEnvCfg
+    globals()["SO101ReachDREnvCfg"] = SO101ReachDREnvCfg
     globals()["SO101ReachPPORunnerCfg"] = SO101ReachPPORunnerCfg
 
     gym.register(
@@ -194,6 +226,16 @@ def register():
         disable_env_checker=True,
         kwargs={
             "env_cfg_entry_point": f"{__name__}:SO101ReachEnvCfg",
+            "rsl_rl_cfg_entry_point": f"{__name__}:SO101ReachPPORunnerCfg",
+        },
+    )
+
+    gym.register(
+        id="Isaac-Reach-SO101-DR-v0",
+        entry_point="isaaclab.envs:ManagerBasedRLEnv",
+        disable_env_checker=True,
+        kwargs={
+            "env_cfg_entry_point": f"{__name__}:SO101ReachDREnvCfg",
             "rsl_rl_cfg_entry_point": f"{__name__}:SO101ReachPPORunnerCfg",
         },
     )
