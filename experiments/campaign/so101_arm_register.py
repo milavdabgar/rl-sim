@@ -45,6 +45,9 @@ def register():
 
     import isaaclab_tasks.manager_based.manipulation.reach.mdp as mdp
     from isaaclab_tasks.manager_based.manipulation.reach.reach_env_cfg import ReachEnvCfg
+    from isaaclab_tasks.manager_based.manipulation.reach.config.openarm.unimanual.agents.rsl_rl_ppo_cfg import (
+        OpenArmReachPPORunnerCfg,
+    )
 
     so101_usd = os.path.expanduser(
         "~/code/rl-sim/experiments/campaign/so101_stable.usd"
@@ -157,7 +160,24 @@ def register():
                 ]
             )
 
+    @configclass
+    class SO101ReachPPORunnerCfg(OpenArmReachPPORunnerCfg):
+        def __post_init__(self):
+            if hasattr(super(), "__post_init__"):
+                super().__post_init__()
+            # OpenArm's stock config uses learning_rate=1e-2 -- 10x the H1/
+            # Cartpole configs (1e-3) that both trained 1500+ iterations
+            # without issue. rsl_rl's default "scalar" noise_std_type
+            # stores the action std as a raw, unconstrained parameter (no
+            # exp() floor), so a too-large adaptive-schedule step can drive
+            # it negative -- confirmed root cause of a real crash
+            # (RuntimeError: normal expects all elements of std >= 0.0) at
+            # iteration ~2 of the first real training run. Matching the
+            # proven-stable learning rate instead of guessing further.
+            self.algorithm.learning_rate = 1.0e-3
+
     globals()["SO101ReachEnvCfg"] = SO101ReachEnvCfg
+    globals()["SO101ReachPPORunnerCfg"] = SO101ReachPPORunnerCfg
 
     gym.register(
         id="Isaac-Reach-SO101-v0",
@@ -165,9 +185,6 @@ def register():
         disable_env_checker=True,
         kwargs={
             "env_cfg_entry_point": f"{__name__}:SO101ReachEnvCfg",
-            "rsl_rl_cfg_entry_point": (
-                "isaaclab_tasks.manager_based.manipulation.reach.config.openarm.unimanual.agents."
-                "rsl_rl_ppo_cfg:OpenArmReachPPORunnerCfg"
-            ),
+            "rsl_rl_cfg_entry_point": f"{__name__}:SO101ReachPPORunnerCfg",
         },
     )
