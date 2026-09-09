@@ -134,6 +134,14 @@ def register():
             self.rewards.end_effector_orientation_tracking.params["asset_cfg"] = SceneEntityCfg(
                 "robot", body_names=["gripper"]
             )
+            # DIAGNOSTIC (2026-09-10): 5000 iterations barely moved position
+            # accuracy (0.407m -> 0.397m) despite full action-noise
+            # collapse -- ruling out "needs more training." Testing whether
+            # the pitch=pi/2 orientation target (an unverified first guess,
+            # see above) is fighting position accuracy across the sampled
+            # workspace by cutting its weight 5x; if position_error drops
+            # meaningfully, that confirms the conflict, not more training.
+            self.rewards.end_effector_orientation_tracking.weight = -0.02
 
             self.actions.arm_action = mdp.JointPositionActionCfg(
                 asset_name="robot",
