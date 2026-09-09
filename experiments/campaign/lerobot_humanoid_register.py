@@ -63,15 +63,31 @@ def register():
         ),
         articulation_root_prim_path="/torso_subassembly/torso_subassembly",
         actuators={
-            "all_joints": ImplicitActuatorCfg(
-                joint_names_expr=[".*"],
+            # Split from a single "all_joints" group (2026-09-10): three
+            # separate training runs (damping 1.5->3.0, then action_rate_l2
+            # weight -0.005->-0.02) all converged on the exact same
+            # behavior -- looking at the reward breakdown showed why:
+            # joint_deviation_arms (-3.48) was by far the largest cost term,
+            # ~1.8x joint_deviation_hip (-1.96), despite both sharing the
+            # same -0.2 weight and the same actuator gains. The arms were
+            # drifting far from their resting pose during locomotion with
+            # nothing specifically holding them steady -- a shared,
+            # leg-tuned stiffness/damping was never going to fix that, no
+            # matter which reward weight got adjusted. Still placeholders,
+            # not calibrated to real servos.
+            "legs": ImplicitActuatorCfg(
+                joint_names_expr=[
+                    "anklex_.*", "ankley_.*", "hipx_.*", "hipy_.*", "hipz_.*", "knee_.*",
+                ],
                 stiffness=30.0,
-                # Raised from 1.5: the first full training run showed a large
-                # negative action_rate_l2 penalty and rising action noise std
-                # (2.65 by iter 999) -- signs of jittery, underdamped joints,
-                # not of a well-tuned but still-learning gait. Still a
-                # placeholder, not calibrated to the real Feetech servos.
                 damping=3.0,
+            ),
+            "arms": ImplicitActuatorCfg(
+                joint_names_expr=[
+                    "elbow_.*", "shoulder1_.*", "shoulder2_.*", "shoulder3_.*",
+                ],
+                stiffness=80.0,
+                damping=8.0,
             ),
         },
     )

@@ -45,8 +45,11 @@ def register():
     import torch
 
     import isaaclab.sim as sim_utils
+    import isaaclab.envs.mdp as mdp
     from isaaclab.assets import Articulation, ArticulationCfg
     from isaaclab.actuators import ImplicitActuatorCfg
+    from isaaclab.managers import EventTermCfg as EventTerm
+    from isaaclab.managers import SceneEntityCfg
     from isaaclab.envs import DirectRLEnv, DirectRLEnvCfg
     from isaaclab.scene import InteractiveSceneCfg
     from isaaclab.sim import SimulationCfg
@@ -120,6 +123,37 @@ def register():
         },
     )
 
+    # Domain randomization ranges ported directly from
+    # rlsim/train_pendulum_dr.py (MASS_RANGE only -- the validated MuJoCo DR
+    # sweep also covered damping/friction/gear/action-latency, but those
+    # need either non-existent Isaac Lab EventTerms or custom env changes;
+    # mass DR alone is the well-supported, direct port and the highest-
+    # value single lever). +/-30% on both bodies independently (not a
+    # single shared scale), matching the original range's per-body
+    # semantics.
+    MASS_RANGE = (0.7, 1.3)
+
+    @configclass
+    class RotaryPendulumDREventCfg:
+        arm_scale_mass = EventTerm(
+            func=mdp.randomize_rigid_body_mass,
+            mode="startup",
+            params={
+                "asset_cfg": SceneEntityCfg("robot", body_names="arm"),
+                "mass_distribution_params": MASS_RANGE,
+                "operation": "scale",
+            },
+        )
+        pendulum_scale_mass = EventTerm(
+            func=mdp.randomize_rigid_body_mass,
+            mode="startup",
+            params={
+                "asset_cfg": SceneEntityCfg("robot", body_names="pendulum"),
+                "mass_distribution_params": MASS_RANGE,
+                "operation": "scale",
+            },
+        )
+
     @configclass
     class RotaryPendulumEnvCfg(DirectRLEnvCfg):
         decimation = DECIMATION
@@ -137,6 +171,14 @@ def register():
         scene: InteractiveSceneCfg = InteractiveSceneCfg(
             num_envs=4096, env_spacing=1.0, replicate_physics=True, clone_in_fabric=True
         )
+
+    # Separate task ID rather than adding events to RotaryPendulumEnvCfg
+    # directly -- preserves tonight's already-completed baseline result as
+    # a fixed comparison point rather than silently changing what
+    # "Isaac-RotaryPendulum-Direct-v0" means.
+    @configclass
+    class RotaryPendulumDREnvCfg(RotaryPendulumEnvCfg):
+        events: RotaryPendulumDREventCfg = RotaryPendulumDREventCfg()
 
     class RotaryPendulumEnv(DirectRLEnv):
         cfg: RotaryPendulumEnvCfg
@@ -259,6 +301,7 @@ def register():
             self.robot.write_joint_state_to_sim(joint_pos, joint_vel, None, env_ids)
 
     globals()["RotaryPendulumEnvCfg"] = RotaryPendulumEnvCfg
+    globals()["RotaryPendulumDREnvCfg"] = RotaryPendulumDREnvCfg
     globals()["RotaryPendulumEnv"] = RotaryPendulumEnv
 
     gym.register(
@@ -267,6 +310,21 @@ def register():
         disable_env_checker=True,
         kwargs={
             "env_cfg_entry_point": f"{__name__}:RotaryPendulumEnvCfg",
+            "rl_games_cfg_entry_point": (
+                "isaaclab_tasks.direct.cartpole.agents:rl_games_ppo_cfg.yaml"
+            ),
+            "rsl_rl_cfg_entry_point": (
+                "isaaclab_tasks.direct.cartpole.agents.rsl_rl_ppo_cfg:CartpolePPORunnerCfg"
+            ),
+        },
+    )
+
+    gym.register(
+        id="Isaac-RotaryPendulum-DR-Direct-v0",
+        entry_point=f"{__name__}:RotaryPendulumEnv",
+        disable_env_checker=True,
+        kwargs={
+            "env_cfg_entry_point": f"{__name__}:RotaryPendulumDREnvCfg",
             "rl_games_cfg_entry_point": (
                 "isaaclab_tasks.direct.cartpole.agents:rl_games_ppo_cfg.yaml"
             ),
