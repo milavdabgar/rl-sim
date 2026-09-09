@@ -1,0 +1,169 @@
+"""Registers Isaac-Velocity-Flat-LeRobotHumanoid-v0: a walking task for the
+real LeRobot Humanoid (Aamir's SSIP project, bipedal legs + SO-101-style
+arms), built the same way as ainex_register.py -- adapting Isaac Lab's own
+proven H1 flat-terrain velocity-tracking config, reusing its tested reward/
+observation/termination logic unchanged, only swapping the robot asset and
+joint/body name patterns.
+
+HONEST SCOPE NOTE: same caveats as ainex_register.py -- PD actuator gains are
+reasonable defaults, not calibrated to the real Feetech STS3215 servos'
+response curves; reward weights and velocity ranges are inherited from H1
+unchanged except where noted. This is a starting point for iteration.
+
+Zero modifications to vendored IsaacLab source.
+"""
+
+_registered = False
+
+
+def register():
+    global _registered
+    if _registered:
+        return
+    _registered = True
+
+    import os
+    import gymnasium as gym
+    from isaaclab.managers import RewardTermCfg as RewTerm
+    from isaaclab.managers import SceneEntityCfg
+    from isaaclab.utils import configclass
+    import isaaclab.sim as sim_utils
+    from isaaclab.assets import ArticulationCfg
+    from isaaclab.actuators import ImplicitActuatorCfg
+
+    import isaaclab_tasks.manager_based.locomotion.velocity.mdp as mdp
+    from isaaclab_tasks.manager_based.locomotion.velocity.velocity_env_cfg import (
+        LocomotionVelocityRoughEnvCfg,
+        RewardsCfg,
+    )
+
+    robot_usd = os.path.expanduser(
+        "~/code/rl-sim/references/lerobot-humanoid-model/models/lerobot_humanoide/mjcf/robot_stable.usd"
+    )
+
+    LEROBOT_HUMANOID_CFG = ArticulationCfg(
+        prim_path="{ENV_REGEX_NS}/Robot",
+        spawn=sim_utils.UsdFileCfg(
+            usd_path=robot_usd,
+            rigid_props=sim_utils.RigidBodyPropertiesCfg(
+                disable_gravity=False,
+                retain_accelerations=False,
+                max_depenetration_velocity=1.0,
+            ),
+            activate_contact_sensors=True,
+            articulation_props=sim_utils.ArticulationRootPropertiesCfg(
+                enabled_self_collisions=True,
+                solver_position_iteration_count=4,
+                solver_velocity_iteration_count=0,
+            ),
+        ),
+        init_state=ArticulationCfg.InitialStateCfg(
+            pos=(0.0, 0.0, 0.75),  # ~$2500 3D-printed full-size-ish biped, estimate not measured
+            joint_pos={".*": 0.0},
+        ),
+        articulation_root_prim_path="/torso_subassembly/torso_subassembly",
+        actuators={
+            "all_joints": ImplicitActuatorCfg(
+                joint_names_expr=[".*"],
+                stiffness=30.0,
+                damping=1.5,
+            ),
+        },
+    )
+
+    @configclass
+    class LeRobotHumanoidRewards(RewardsCfg):
+        termination_penalty = RewTerm(func=mdp.is_terminated, weight=-200.0)
+        lin_vel_z_l2 = None
+        track_lin_vel_xy_exp = RewTerm(
+            func=mdp.track_lin_vel_xy_yaw_frame_exp,
+            weight=1.0,
+            params={"command_name": "base_velocity", "std": 0.5},
+        )
+        track_ang_vel_z_exp = RewTerm(
+            func=mdp.track_ang_vel_z_world_exp, weight=1.0, params={"command_name": "base_velocity", "std": 0.5}
+        )
+        feet_air_time = RewTerm(
+            func=mdp.feet_air_time_positive_biped,
+            weight=0.25,
+            params={
+                "command_name": "base_velocity",
+                "sensor_cfg": SceneEntityCfg("contact_forces", body_names=".*foot_subassembly.*"),
+                "threshold": 0.3,
+            },
+        )
+        feet_slide = RewTerm(
+            func=mdp.feet_slide,
+            weight=-0.25,
+            params={
+                "sensor_cfg": SceneEntityCfg("contact_forces", body_names=".*foot_subassembly.*"),
+                "asset_cfg": SceneEntityCfg("robot", body_names=".*foot_subassembly.*"),
+            },
+        )
+        dof_pos_limits = RewTerm(
+            func=mdp.joint_pos_limits, weight=-1.0, params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*ankle.*")}
+        )
+        joint_deviation_hip = RewTerm(
+            func=mdp.joint_deviation_l1,
+            weight=-0.2,
+            params={"asset_cfg": SceneEntityCfg("robot", joint_names=["hipz_.*", "hipx_.*"])},
+        )
+        joint_deviation_arms = RewTerm(
+            func=mdp.joint_deviation_l1,
+            weight=-0.2,
+            params={"asset_cfg": SceneEntityCfg("robot", joint_names=["shoulder.*", "elbow.*"])},
+        )
+
+    @configclass
+    class LeRobotHumanoidFlatEnvCfg(LocomotionVelocityRoughEnvCfg):
+        rewards: LeRobotHumanoidRewards = LeRobotHumanoidRewards()
+
+        def __post_init__(self):
+            super().__post_init__()
+            self.scene.robot = LEROBOT_HUMANOID_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
+            self.scene.terrain.terrain_type = "plane"
+            self.scene.terrain.terrain_generator = None
+            self.scene.height_scanner = None
+            self.observations.policy.height_scan = None
+            self.curriculum.terrain_levels = None
+
+            self.events.push_robot = None
+            self.events.add_base_mass.params["asset_cfg"] = SceneEntityCfg(
+                "robot", body_names="torso_subassembly"
+            )
+            self.events.reset_robot_joints.params["position_range"] = (1.0, 1.0)
+            self.events.base_external_force_torque.params["asset_cfg"].body_names = ["torso_subassembly"]
+            self.events.reset_base.params = {
+                "pose_range": {"x": (-0.2, 0.2), "y": (-0.2, 0.2), "yaw": (-3.14, 3.14)},
+                "velocity_range": {
+                    "x": (0.0, 0.0), "y": (0.0, 0.0), "z": (0.0, 0.0),
+                    "roll": (0.0, 0.0), "pitch": (0.0, 0.0), "yaw": (0.0, 0.0),
+                },
+            }
+            self.events.base_com = None
+
+            self.rewards.undesired_contacts = None
+            self.rewards.flat_orientation_l2.weight = -1.0
+            self.rewards.dof_torques_l2.weight = 0.0
+            self.rewards.action_rate_l2.weight = -0.005
+            self.rewards.dof_acc_l2.weight = -1.25e-7
+
+            self.commands.base_velocity.ranges.lin_vel_x = (0.0, 0.5)
+            self.commands.base_velocity.ranges.lin_vel_y = (0.0, 0.0)
+            self.commands.base_velocity.ranges.ang_vel_z = (-0.5, 0.5)
+
+            self.terminations.base_contact.params["sensor_cfg"].body_names = "torso_subassembly"
+
+    globals()["LeRobotHumanoidFlatEnvCfg"] = LeRobotHumanoidFlatEnvCfg
+
+    gym.register(
+        id="Isaac-Velocity-Flat-LeRobotHumanoid-v0",
+        entry_point="isaaclab.envs:ManagerBasedRLEnv",
+        disable_env_checker=True,
+        kwargs={
+            "env_cfg_entry_point": f"{__name__}:LeRobotHumanoidFlatEnvCfg",
+            "rsl_rl_cfg_entry_point": (
+                "isaaclab_tasks.manager_based.locomotion.velocity.config.h1.agents.rsl_rl_ppo_cfg:H1FlatPPORunnerCfg"
+            ),
+        },
+    )
