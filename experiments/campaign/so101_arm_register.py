@@ -117,17 +117,19 @@ def register():
             self.commands.ee_pose.ranges.pos_x = (0.15, 0.30)
             self.commands.ee_pose.ranges.pos_y = (-0.15, 0.15)
             self.commands.ee_pose.ranges.pos_z = (0.05, 0.25)
-            # DIAGNOSTIC CONFIRMED (2026-09-10): pinning pitch to a single
-            # math.pi/2 value cost real position accuracy (0.397m ->
-            # 0.238m when its reward weight was cut 5x, orientation error
-            # correspondingly got worse) -- that exact angle likely isn't
-            # reachable at many sampled positions, so the policy was
-            # fighting an over-constrained target. Widening to a range
-            # instead of guessing a different single point: lets the
-            # policy find whatever orientation is naturally achievable at
-            # each position rather than being forced to one fixed angle.
+            # DIAGNOSTIC, three-way comparison (2026-09-10): (1) fixed
+            # pitch=pi/2 + default weight -0.1 -> 0.397-0.407m position
+            # error; (2) same pitch, weight cut to -0.02 -> 0.238m (best);
+            # (3) widened pitch range +/-0.6, weight back to -0.1 -> 0.377m
+            # (barely better than #1, far worse than #2). This rules out
+            # "pitch=pi/2 unreachable" as the mechanism -- widening the
+            # range didn't help. The actual lever is the orientation
+            # term's weight being too dominant relative to position
+            # tracking, not the specific target value. Reverting to the
+            # fixed target and keeping the validated low weight, not
+            # guessing a fourth angle.
             import math as _math
-            self.commands.ee_pose.ranges.pitch = (_math.pi / 2 - 0.6, _math.pi / 2 + 0.6)
+            self.commands.ee_pose.ranges.pitch = (_math.pi / 2, _math.pi / 2)
 
             self.rewards.end_effector_position_tracking.params["asset_cfg"] = SceneEntityCfg(
                 "robot", body_names=["gripper"]
@@ -138,12 +140,9 @@ def register():
             self.rewards.end_effector_orientation_tracking.params["asset_cfg"] = SceneEntityCfg(
                 "robot", body_names=["gripper"]
             )
-            # Diagnostic weight cut (-0.02) confirmed the conflict (see
-            # pitch range comment above) -- reverted to the template
-            # default (-0.1) here since the wider pitch range should make
-            # orientation genuinely achievable now, and this test should
-            # isolate that change alone rather than compound it with a
-            # separate weight change.
+            # -0.02 (vs template default -0.1): the validated fix from the
+            # three-way comparison above -- see the pitch-range comment.
+            self.rewards.end_effector_orientation_tracking.weight = -0.02
 
             self.actions.arm_action = mdp.JointPositionActionCfg(
                 asset_name="robot",
