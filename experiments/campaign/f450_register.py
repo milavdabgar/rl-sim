@@ -64,6 +64,7 @@ def register():
             joint_pos={".*": 0.0},
             joint_vel={".*": 0.0},
         ),
+        articulation_root_prim_path="/body",
         actuators={"dummy": ImplicitActuatorCfg(joint_names_expr=[".*"], stiffness=0.0, damping=0.0)},
     )
 
