@@ -3,3 +3,11 @@ A0	A-cam-latest	Isaac-Cartpole-Depth-Camera-Direct-v0	64	0	150	0	240	5416	 54	 1
 A128	A-cam-latest	Isaac-Cartpole-Depth-Camera-Direct-v0	128	0	150	0	236	5829	 50	 101.62	7039
 A256	A-cam-latest	Isaac-Cartpole-Depth-Camera-Direct-v0	256	0	150	0	269	6966	 54	 116.64	12315
 A512	A-cam-latest	Isaac-Cartpole-Depth-Camera-Direct-v0	512	0	150	0	331	8945	 56	 162.12	23847
+A1024	A-cam-latest	Isaac-Cartpole-Depth-Camera-Direct-v0	1024	0	150	0	437	12987	 60	 248.62	40705
+A2048	A-cam-latest	Isaac-Cartpole-Depth-Camera-Direct-v0	2048	0	150	1	31	15560	 50	 88.02	NA
+N64	A-nocam-latest	Isaac-Cartpole-Direct-v0	64	0	150	1	11	1182	 43	 50.21	NA
+N128	A-nocam-latest	Isaac-Cartpole-Direct-v0	128	0	150	1	10	1182	 43	 50.39	NA
+N256	A-nocam-latest	Isaac-Cartpole-Direct-v0	256	0	150	1	10	1182	 43	 50.23	NA
+N512	A-nocam-latest	Isaac-Cartpole-Direct-v0	512	0	150	0	61	2668	 43	 64.52	73014
+N1024	A-nocam-latest	Isaac-Cartpole-Direct-v0	1024	0	150	0	66	2674	 42	 63.17	148256
+N2048	A-nocam-latest	Isaac-Cartpole-Direct-v0	2048	0	150	0	75	2808	 42	 64.51	285602
