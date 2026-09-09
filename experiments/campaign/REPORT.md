@@ -1,6 +1,6 @@
 # Isaac Lab campaign — status
 
-_Regenerated 2026-09-09 12:14 IST. 76 of 79 experiments complete._
+_Regenerated 2026-09-09 12:53 IST. 79 of 79 experiments complete._
 
 **6 experiment(s) exited non-zero — see the failures table below.**
 
@@ -33,14 +33,14 @@ Both arms are Cartpole at identical env counts, so the difference isolates the c
 | 4.0 | 5 | 22.93 | 0.36 | 141107 |
 | 5.0 | 3 | 22.45 | 0.51 | 140850 |
 | 7.0 | 5 | 22.61 | 0.66 | 137113 |
-| 10.0 | 2 | 22.95 | 0.38 | 139017 |
+| 10.0 | 5 | 22.88 | 0.23 | 139013 |
 
 _Level is parsed from the Hydra override recorded with each run; 0.0 is the no-DR reference._
 
 ## Throughput and thermals
 
-- 70 runs, 12.2 GPU-hours
-- mean **133403 steps/s**, peak **205644**
+- 73 runs, 12.9 GPU-hours
+- mean **133634 steps/s**, peak **205644**
 - peak VRAM **6765 MiB** of 15,360 · peak ** 53 °C** · peak ** 92.40 W**
 
 ## Failures

@@ -1,0 +1,2 @@
+id	block	task	envs	seed	iters	rc	wall_s	peak_vram_mib	peak_temp_c	peak_power_w	steps_s
+A0	A-cam-latest	Isaac-Cartpole-Depth-Camera-Direct-v0	64	0	150	0	240	5416	 54	 133.22	3703
