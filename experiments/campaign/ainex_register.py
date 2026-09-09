@@ -144,6 +144,7 @@ def register():
             # not modeled here -- DR compensates for that uncertainty, not just
             # motor/battery wear.
             self.events.push_robot = None
+            self.events.add_base_mass.params["asset_cfg"] = SceneEntityCfg("robot", body_names="body_link")
             self.events.reset_robot_joints.params["position_range"] = (1.0, 1.0)
             self.events.base_external_force_torque.params["asset_cfg"].body_names = ["body_link"]
             self.events.reset_base.params = {

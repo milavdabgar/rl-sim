@@ -41,7 +41,7 @@ def register():
     from isaaclab_tasks.direct.quadcopter import agents
 
     f450_usd = os.path.expanduser(
-        "~/code/rl-sim/references/f450-quadcopter/urdf_flat/f450.usd/f450_fixed/f450_fixed.usda"
+        "~/code/rl-sim/references/f450-quadcopter/urdf_flat/f450_stable.usd"
     )
 
     F450_CFG = ArticulationCfg(
