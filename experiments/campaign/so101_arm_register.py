@@ -103,6 +103,13 @@ def register():
             self.commands.ee_pose.ranges.pos_x = (0.15, 0.30)
             self.commands.ee_pose.ranges.pos_y = (-0.15, 0.15)
             self.commands.ee_pose.ranges.pos_z = (0.05, 0.25)
+            # pitch has no template default (base-frame-dependent on the
+            # end-effector's own axis convention) -- reusing the OpenArm
+            # example's math.pi/2 (downward-pointing gripper) as a first
+            # guess, not verified against SO-101's actual gripper-body
+            # local axes.
+            import math as _math
+            self.commands.ee_pose.ranges.pitch = (_math.pi / 2, _math.pi / 2)
 
             self.rewards.end_effector_position_tracking.params["asset_cfg"] = SceneEntityCfg(
                 "robot", body_names=["gripper"]
