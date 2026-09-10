@@ -145,6 +145,20 @@ def register():
             # motor/battery wear.
             self.events.push_robot = None
             self.events.add_base_mass.params["asset_cfg"] = SceneEntityCfg("robot", body_names="body_link")
+            # BUG FIX (2026-09-10): retargeting asset_cfg to body_link (above)
+            # was done, but H1's own absolute mass_distribution_params/
+            # operation were never adapted -- inherited as operation="add",
+            # range (-5.0, 5.0) kg, sized for H1's adult-humanoid scale.
+            # AiNex's entire body_link is only 0.743 kg (total robot mass
+            # 2.35 kg, confirmed by direct USD inspection) -- that range let
+            # training sample anywhere from near-massless (clamped near 0)
+            # to 6x the robot's whole real mass on the torso alone, a far
+            # bigger and more uncontrolled disturbance than the payload-
+            # uncertainty compensation this was meant to model. Switched to
+            # a scale-based range matching the pattern already used
+            # elsewhere tonight (pendulum/SO-101 DR variants).
+            self.events.add_base_mass.params["operation"] = "scale"
+            self.events.add_base_mass.params["mass_distribution_params"] = (0.7, 1.5)
             self.events.reset_robot_joints.params["position_range"] = (1.0, 1.0)
             self.events.base_external_force_torque.params["asset_cfg"].body_names = ["body_link"]
             self.events.reset_base.params = {
