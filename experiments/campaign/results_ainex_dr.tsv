@@ -1,2 +1,3 @@
 id	level	seed	rc	wall_s	fall_rate	survival
 A000	[0.9,1.1]	0	0	1376	0.0120	0.9880
+A001	[0.9,1.1]	1	0	1341	0.0116	0.9884
