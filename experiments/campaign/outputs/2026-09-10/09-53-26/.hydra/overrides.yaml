@@ -1,0 +1,3 @@
+- agent.resume=true
+- agent.load_run=2026-09-10_06-53-04
+- agent.load_checkpoint=model_5050.pt
