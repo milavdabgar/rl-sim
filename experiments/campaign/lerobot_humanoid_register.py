@@ -160,6 +160,22 @@ def register():
             self.events.add_base_mass.params["asset_cfg"] = SceneEntityCfg(
                 "robot", body_names="torso_subassembly"
             )
+            # BUG FIX (2026-09-10): the SAME latent bug found and fixed on
+            # AiNex tonight -- asset_cfg was retargeted to torso_subassembly
+            # (above) but H1's own absolute mass_distribution_params/
+            # operation were never adapted. torso_subassembly weighs only
+            # 1.37 kg (total robot mass 15.4 kg, confirmed by direct USD
+            # inspection) -- H1's inherited operation="add", range
+            # (-5.0, 5.0) kg let training sample anywhere from a
+            # near-massless torso to one 4-5x its own real weight (nearly
+            # a third of the ENTIRE robot's mass swinging on one link).
+            # This is a strong candidate explanation for why four separate
+            # actuator/reward interventions on the arm-jitter problem all
+            # converged on the identical outcome: none of them touched
+            # this dominant, uncontrolled physical confound. Switched to a
+            # scale-based range, same pattern as AiNex's fix.
+            self.events.add_base_mass.params["operation"] = "scale"
+            self.events.add_base_mass.params["mass_distribution_params"] = (0.7, 1.5)
             self.events.reset_robot_joints.params["position_range"] = (1.0, 1.0)
             self.events.base_external_force_torque.params["asset_cfg"].body_names = ["torso_subassembly"]
             self.events.reset_base.params = {
