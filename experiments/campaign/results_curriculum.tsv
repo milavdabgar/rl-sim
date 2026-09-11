@@ -1,3 +1,4 @@
 id	register	task	envs	seed	iters	mass_range	rc	wall_s	reward	fall_rate	action_rate_l2
 C000	ainex_register	Isaac-Velocity-Flat-AiNex-v0	4096	1	3000	[0.5,2.0]	0	1737	26.60	0.0017	-0.0411
 C001	ainex_register	Isaac-Velocity-Flat-AiNex-v0	4096	2	3000	[0.5,2.0]	0	1749	28.57	0.0002	-0.0334
+C002	lerobot_humanoid_register	Isaac-Velocity-Flat-LeRobotHumanoid-v0	4096	1	3000	[0.7,1.5]	0	1720	-132.17	0.0000	-1.3528
