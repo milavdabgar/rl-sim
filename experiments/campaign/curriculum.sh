@@ -1,0 +1,66 @@
+#!/bin/bash
+# Humanoid curriculum orchestrator (see HUMANOID_CURRICULUM.md). Same shape
+# as campaign.sh: single-flight via flock, resumable via state/ markers,
+# restarted by cron on a watchdog and on @reboot. Runs whatever is next in
+# curriculum_queue.tsv and stops cleanly when it's empty -- append more rows
+# to curriculum_queue.tsv at any time (next stage's experiments, more seeds,
+# etc.) and the next cron tick picks them up automatically. No need to ask
+# for "what next" -- add to the queue instead.
+set -u
+C="$HOME/code/rl-sim/experiments/campaign"
+REPO="$HOME/code/rl-sim"
+mkdir -p "$C/state"
+exec 9>"$C/.curriculum.lock"; flock -n 9 || exit 0
+
+log(){ echo "$(date '+%F %H:%M') $*" >> "$C/curriculum.log"; }
+
+commit(){
+  ( cd "$REPO" || exit 0
+    if [ -n "$(git diff --cached --name-only)" ]; then
+      log "commit($1): index not empty, skipped"; exit 0; fi
+    git add -- experiments/campaign 2>/dev/null || true
+    n=$(git diff --cached --name-only | wc -l)
+    [ "$n" -eq 0 ] && exit 0
+    git commit -q -F - <<EOF
+data(rl): curriculum $1 ($(grep -c . "$C/state/curriculum_done.txt" 2>/dev/null) of $(( $(wc -l < "$C/curriculum_queue.tsv") - 1 )) queued)
+
+Automatic snapshot from the unattended humanoid curriculum runner. Results
+accumulate in results_curriculum.tsv; see HUMANOID_CURRICULUM.md for the plan.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01TAKd2dWeCoccktKAPBmUZW
+EOF
+    log "commit($1): $n files as $(git rev-parse --short HEAD)" )
+}
+
+touch "$C/state/curriculum_done.txt"
+
+# Don't contend with a manually-launched Isaac Lab run (e.g. stage1b_smoothness_push.sh)
+# that isn't under this lock. One Isaac Sim process on a 16GB card at a time, always.
+if pgrep -f "train_custom.py" >/dev/null 2>&1; then
+  log "another train_custom.py already running -- skipping this tick"
+  exit 0
+fi
+
+SINCE_COMMIT=0
+while :; do
+  # IFS= read -r (no splitting at all) rather than IFS=$'\t' read -r id rest --
+  # bash treats tab as IFS whitespace, which collapses a run of tabs (an empty
+  # field) exactly the way campaign.sh's own comments describe as a confirmed
+  # past bug. Extract id with cut, which does not collapse empty fields.
+  NEXT=$(awk -F'\t' 'NR>1{print}' "$C/curriculum_queue.tsv" | while IFS= read -r line; do
+           id=$(cut -f1 <<<"$line")
+           grep -qxF "$id" "$C/state/curriculum_done.txt" || { echo "$line"; break; }; done)
+  [ -z "$NEXT" ] && { log "curriculum queue empty -- idle until more rows are added"; commit progress; break; }
+
+  id=$(cut -f1 <<<"$NEXT"); register=$(cut -f2 <<<"$NEXT"); task=$(cut -f3 <<<"$NEXT")
+  envs=$(cut -f4 <<<"$NEXT"); seed=$(cut -f5 <<<"$NEXT"); iters=$(cut -f6 <<<"$NEXT")
+  mlo=$(cut -f7 <<<"$NEXT"); mhi=$(cut -f8 <<<"$NEXT"); note=$(cut -f9 <<<"$NEXT")
+  log "start $id [$register] $note"
+  "$C/curriculum_run_one.sh" "$id" "$register" "$task" "$envs" "$seed" "$iters" "$mlo" "$mhi"
+  echo "$id" >> "$C/state/curriculum_done.txt"
+  log "done  $id"
+
+  SINCE_COMMIT=$((SINCE_COMMIT+1))
+  if [ "$SINCE_COMMIT" -ge 2 ]; then commit progress; SINCE_COMMIT=0; fi
+done

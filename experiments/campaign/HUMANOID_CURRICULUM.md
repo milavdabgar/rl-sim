@@ -41,7 +41,28 @@ Not started. Needs new termination criteria (current base_contact termination wi
 during an intentional crouch) and reward shaping for vertical CoM motion. Furthest out --
 don't start design work here until Stage 2 is solid.
 
+## How this runs unattended
+`curriculum.sh` is now cron-driven, same proven shape as the original `campaign.sh`:
+single-flight (flock), skips its tick if a manually-launched Isaac Lab run is already
+using the GPU, auto-commits progress, and picks up the next undone row in
+`curriculum_queue.tsv` every 15 minutes and on every reboot (`@reboot sleep 120 && ...`).
+**To add work, append a row to `curriculum_queue.tsv` -- don't wait to be asked "what
+next."** Results land in `results_curriculum.tsv`; completed ids are tracked in
+`state/curriculum_done.txt` so a power cut mid-run just re-runs that one experiment,
+nothing is lost or duplicated.
+
+Currently queued (C000-C005): two more seeds each of the Stage 1b smoothness push for
+AiNex and LeRobot (seed 0 of each already covered by the earlier manual
+`stage1b_smoothness_push.sh` run), then a narrow-DR probe for each robot to separate
+"is it smooth" from "is it DR-robust." Once these land, the next queue additions should
+be: (1) a decision on the LeRobot arm-swing reward redesign based on what the extra
+seeds show, (2) if Stage 1b looks converged, the first real Stage 2 experiment (a modest
+velocity-command widening, not yet full running pace).
+
 ## Session log
 - 2026-09-11 22:4x: Stage 1a confirmed complete both robots (existing DR sweep data).
   Launched 3000-iter extended runs on AiNex (best DR range 0.5-2.0) and LeRobot (0.7-1.5,
   matching validated baseline) to probe Stage 1b convergence ceiling before any reward redesign.
+- 2026-09-11 23:5x: Built curriculum.sh/curriculum_run_one.sh/curriculum_queue.tsv as a
+  cron-driven, resumable orchestrator (survives reboots/power cuts, GPU-contention-safe
+  against manual runs). Queued C000-C005 (more seeds + a narrow-DR probe for both robots).
