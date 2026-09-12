@@ -30,6 +30,8 @@ def register():
     _registered = True
 
     import os
+    import math
+    import torch
     import gymnasium as gym
     from isaaclab.managers import RewardTermCfg as RewTerm
     from isaaclab.managers import SceneEntityCfg
@@ -47,6 +49,38 @@ def register():
     ainex_usd = os.path.expanduser(
         "~/code/rl-sim/references/ainex-robot-code/bridge/generated/ainex_stable.usd"
     )
+
+    # Stage 4 (jump/bend-down) starting point (2026-09-13): AiNex's walk/run is validated
+    # solid (Stage 1b/2 done, see HUMANOID_CURRICULUM.md); LeRobot's Stage 1b is accepted as
+    # "good enough for now" (0.0000 fall rate throughout, tracks velocity, just a reward-style
+    # gap to AiNex that 9 distinct interventions couldn't close) rather than continuing to
+    # guess LeRobot reward terms indefinitely -- redirecting effort to the genuinely untouched
+    # remaining skills (pick-and-place, jump, bend-down) for both robots, starting with the
+    # smaller-scope one: bend-down/crouch only needs a target-height command on the EXISTING
+    # working locomotion setup, unlike pick-and-place's much larger scope (gripper, graspable
+    # object, different task type). Uses Isaac Lab's own stock, tested `base_height_l2`
+    # PATTERN (torch.square(root_z - target) -- see isaaclab/envs/mdp/rewards.py) but written
+    # as a custom function since the stock one takes a fixed float target, not a time-varying
+    # one; a periodic smooth (cosine) target between standing and crouched height, so the
+    # robot must learn to alternate stand<->crouch<->stand, not just crouch permanently.
+    # Disabled by default (weight=0.0), additive alongside every existing walking reward
+    # (velocity tracking, DR, fall termination all stay active) -- new skills must not come
+    # at the expense of the validated walking gait, same principle already applied to
+    # LeRobot's leg_gait_phase/gait_feet_* terms.
+    def bend_down_height_tracking(
+        env,
+        asset_cfg: SceneEntityCfg,
+        standing_height: float = 0.28,
+        crouch_height: float = 0.20,
+        period: float = 4.0,
+    ):
+        asset = env.scene[asset_cfg.name]
+        t = env.episode_length_buf.float() * env.step_dt
+        blend = 0.5 * (1.0 + torch.cos(2.0 * math.pi * t / period))  # 1.0 at t=0 (standing), 0.0 at half period
+        target_h = crouch_height + blend * (standing_height - crouch_height)
+        return torch.square(asset.data.root_pos_w[:, 2] - target_h)
+
+    globals()["bend_down_height_tracking"] = bend_down_height_tracking
 
     AINEX_CFG = ArticulationCfg(
         prim_path="{ENV_REGEX_NS}/Robot",
@@ -123,6 +157,14 @@ def register():
             func=mdp.joint_deviation_l1,
             weight=-0.1,
             params={"asset_cfg": SceneEntityCfg("robot", joint_names=["head_.*"])},
+        )
+        # Disabled by default (weight=0.0) -- Stage 4 (bend-down) starting point, only active
+        # when a curriculum experiment explicitly overrides the weight. See the function
+        # definition above for full rationale.
+        bend_down_height = RewTerm(
+            func=bend_down_height_tracking,
+            weight=0.0,
+            params={"asset_cfg": SceneEntityCfg("robot")},
         )
 
     @configclass

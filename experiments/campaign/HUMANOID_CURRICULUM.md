@@ -411,3 +411,54 @@ arm-penalty-ablated baseline) as the first real test.
   defaults to match TienKung's validated numbers instead of the invented 50/50 split,
   smoke-tested, queued C045/C046 (2 seeds, same 3000-iter budget) as a grounded retest before
   concluding the gait-clock direction itself is refuted.
+- 2026-09-13 04:29: C046 (gait-clock retest, seed 1, corrected air_ratio/frequency) landed:
+  reward -64.26, action_rate_l2 -1.0845 -- does NOT confirm C045's -60.42. THIRD consecutive
+  instance of the identical pattern (recurrent policy C041/C042; gait-clock-v1 C043/C044;
+  gait-clock-v2 C045/C046): a promising seed-0 result that a seed-1 run fails to reproduce.
+  Averaging C045/C046: ~-62.3, only ~2 points better than C006's -63.57 -- within the normal
+  seed-noise band already observed elsewhere in this campaign (3-10 point spreads across
+  repeated seeds are typical), not a real, distinguishable effect. Gait-clock direction
+  REFUTED even after the mechanistic air_ratio/frequency fix.
+
+  STEPPING BACK -- meta-assessment after 9 distinct interventions (arm-weight bracket, arm
+  actuator damping, leg-actuator stiffness/damping [parked, unresolved anomaly], orientation
+  reweight at -2.0 and -5.0, pace reduction to 0.3 m/s, hand-crafted sinusoidal imitation,
+  recurrent LSTM policy at 2 budgets, gait-clock contact-timing reward at 2 configs): none
+  produced a reward improvement over C006 that survived 2-seed confirmation. IMPORTANT,
+  previously under-weighted fact: fall_rate has been 0.0000 across essentially every single
+  LeRobot run in this entire campaign. LeRobot is NOT falling and IS tracking velocity
+  commands -- the remaining gap to AiNex is a reward-magnitude/style difference (elevated
+  flat_orientation_l2 and joint_deviation_hip costs), not an instability or falling problem.
+  The original Stage 1b gate ("both robots must reach AiNex-parity smooth walking before
+  Stage 3/4 start") was written assuming this gap might reflect an actually broken gait;
+  the evidence built up since (9 refuted interventions, 0.0000 fall rate throughout) shows
+  it doesn't. Continuing to guess new LeRobot reward terms indefinitely has hit clearly
+  diminishing returns, while Stage 3 (pick-and-place) and Stage 4 (jump/bend) remain
+  completely untouched for BOTH robots despite AiNex's walk/run already being solid --
+  a bigger, more direct gap against the user's stated long-horizon goal than LeRobot's
+  remaining smoothness deficit. DECISION: accept C006 as LeRobot's best-known Stage 1b
+  config for now (documented honestly as imperfect, not falling, usable as a foundation),
+  and redirect GPU effort to Stage 4 (jump/bend-down) starting with AiNex, since it only
+  requires extending the existing, working locomotion setup with a new command/reward
+  rather than building an entirely new manipulation task (Stage 3's much larger scope:
+  gripper, graspable object, different task type). Researching Isaac Lab's existing
+  jump/height-tracking reward patterns before implementing, per this project's standing
+  discipline of checking for existing solutions before inventing one.
+- 2026-09-13 04:45: Implemented Stage 4's first skill: `bend_down_height_tracking` in
+  ainex_register.py, a custom reward using Isaac Lab's stock `base_height_l2` pattern
+  (torch.square(root_z - target)) but with a periodic (4s, cosine) target alternating
+  standing height (0.28m) and crouch height (0.20m), so the robot must learn stand<->crouch
+  <->stand, not just settle at one height. Registered as `bend_down_height`, default
+  weight=0.0, additive alongside every existing walking reward (velocity tracking, DR, fall
+  termination all stay active) -- same principle applied throughout this campaign. Smoke-
+  tested before trusting at scale. Queued C047: an ISOLATION test (velocity commands frozen
+  to 0,0) to validate the crouch/stand cycle alone before combining it with walking, matching
+  this project's staged-validation discipline (same reasoning as testing AiNex's pace ladder
+  one speed at a time). If C047 confirms the robot can crouch/stand without falling, next
+  steps: (1) re-enable velocity commands to test crouch+walk combined, (2) start scoping
+  Stage 4's jump skill (likely also reusable via a time-varying height/velocity target,
+  though jumping needs actual airborne dynamics, not just a height setpoint -- needs more
+  research before implementing), (3) begin scoping Stage 3 (pick-and-place)'s much larger
+  requirements by studying Isaac Lab's existing manipulation/lift task
+  (isaaclab_tasks/manager_based/manipulation/lift/) for a template, analogous to how the
+  locomotion tasks were built off H1's template.
