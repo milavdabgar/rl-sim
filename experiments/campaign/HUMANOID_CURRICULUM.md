@@ -211,6 +211,49 @@ since their real config never runs it without the supporting cast (base_height, 
 terms). If refuted the same way, that's real evidence the supporting terms were load-bearing,
 motivating implementing them next rather than continuing to test orientation weight in isolation.
 
+## More public repos cloned and checked (2026-09-12), per direct instruction to search properly
+Cloned into references/: `TienKung-Lab` (Open-X-Humanoid, 884 stars, complete public Isaac Lab
+humanoid codebase), `humanoid-gym` (roboterax, paper-backed, Isaac Gym), `unitree_rl_gym`
+(official Unitree, 3539 stars), `legged_gym` (leggedrobotics/ETH, 3120 stars, the foundational
+codebase most of these descend from).
+
+**TienKung-Lab's `legged_lab/mdp/rewards.py` has real, complete source** (unlike the private
+`agile` package) for a periodic **gait-clock** mechanism -- meaningfully more principled than
+the `leg_gait_phase_tracking` term we already built. Instead of matching a hand-picked target
+joint angle, it generates smooth swing/stance phase signals and rewards whether actual foot
+contact force and foot speed are *consistent* with the expected phase (don't push on the ground
+mid-swing, don't slide while planted) rather than matching an arbitrary sinusoid shape. Needs
+`env.gait_phase`/`env.phase_ratio` state tracked per-env (present in `tienkung_env.py`) -- real
+additional plumbing, not a drop-in. **Candidate to supersede leg_gait_phase_tracking once our
+current simpler version has been evaluated (C035/C036 in flight) -- don't replace a running
+experiment's premise mid-flight.**
+
+**unitree_rl_gym's official H1 config (`h1_config.py`) is directly relevant since our own
+template descends from H1**, and is genuinely informative:
+- `orientation = -1.0` -- **matches our own weight exactly.** This means the -5.0/-2.0
+  experiments were never going to be "closer to the official answer" just by cranking this one
+  number in isolation -- our base weight was already right; something else is missing.
+- More validated terms we lack: `base_height = -10.0` (very large -- we have no height-tracking
+  term at all), `feet_swing_height = -20.0` (even larger -- rewards picking feet up properly
+  during swing), `hip_pos = -1.0` (5x our own joint_deviation_hip's -0.2), `dof_acc = -2.5e-7`,
+  `contact`/`contact_no_vel` (simpler contact-phase terms, same spirit as TienKung's gait clock
+  but without the full periodic formalism).
+- `torques = 0.0` -- disabled entirely, notably different from our nonzero torque penalty.
+- **Structural finding, not just reward tuning: official H1 training uses a RECURRENT
+  (LSTM) policy** (`ActorCriticRecurrent`, hidden_size=64), not a plain feedforward network like
+  our current default. A recurrent policy carries implicit memory of recent motion, a
+  well-known way to get smoother gaits without hand-crafted phase variables -- this is an
+  architecture difference we haven't touched at all, potentially higher-leverage than any
+  single reward tweak tried so far.
+  - **Confirmed feasible in our own stack**: `isaaclab_rl.rsl_rl.rl_cfg` already has
+    `RslRlPpoActorCriticRecurrentCfg` (class_name="ActorCriticRecurrent") built in, and our
+    installed rsl_rl has the actual `ActorCriticRecurrent` module. Switching requires writing a
+    new PPO runner config class overriding `self.policy` in `__post_init__` (same pattern
+    already used for `SO101ReachPPORunnerCfg` in so101_arm_register.py) -- real code, not a
+    Hydra override, so it needs its own careful implement-then-smoke-test cycle rather than
+    being rushed into the current one. **Queued as the next major engineering thread once the
+    in-flight reward experiments (C035-C038) land.**
+
 ### LeRobot: motion-imitation-guided RL (new investigation thread)
 Rationale: five reward/actuator/training-time interventions failed to produce a natural gait
 purely from penalty-shaping (see Stage 1b history above). Rather than keep guessing reward
