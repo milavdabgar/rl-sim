@@ -169,3 +169,13 @@ velocity-command widening, not yet full running pace).
   the original -0.2. Next required action once these land: actually review C006/C011/C012
   together before queuing LeRobot's next step -- do not let C011/C012 run on the assumption
   the hypothesis is already confirmed.
+- 2026-09-12 18:20: C032 (6000 iters) refuted the more-training-time hypothesis for LeRobot's
+  base case (-64.02/-1.0847 vs C006's -63.57/-1.0673 at 3000 iters -- essentially no change).
+  Four interventions tried now, none resolved the core orientation/hip instability: arm-weight
+  reduction (partial help), arm damping (no effect), orientation reweighting (refuted/worse),
+  more training time (refuted). Rather than try a fifth arbitrary knob, applied the AiNex
+  track's own lesson by analogy: pace itself was the lever there (0.9 m/s measurably worse than
+  0.6/0.75). LeRobot's target pace (0-0.5 m/s) has never been tested at a gentler speed --
+  queued C033/C034 at 0-0.3 m/s (matching AiNex's original validated-smooth baseline) to test
+  whether LeRobot's default task is simply asking for more speed than current tuning supports
+  smoothly, the same way AiNex's 0.9 m/s was too fast for its tuning.
