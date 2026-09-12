@@ -41,11 +41,17 @@ AiNex pace results (3000 iters unless noted, DR 0.5-2.0 except C018/C010 narrow-
 | 0.9 m/s (C021) | 5000 | 13.77 | 1.36% | -0.122 |
 
 **0.6 m/s is a confirmed, solid Stage 2 pace** -- modest quality cost, still far smoother than
-LeRobot's worst case. **0.9 m/s is still converging, not yet a confirmed ceiling**: going
-3000->5000 iters nearly doubled reward and improved smoothness ~17%, so more training time
-genuinely helps. It has NOT caught up to 0.6 m/s's quality yet, and fall rate hasn't improved.
-C022 (seed 1, 5000 iters, already running) will confirm this trend isn't seed-noise before
-committing more GPU time to an even longer run (e.g. 8000 iters) to see where it plateaus.
+LeRobot's worst case.
+
+**0.9 m/s verdict: inconsistent, not a clean "needs more training" story -- backing off rather
+than chasing it further.** C021 (seed 0) nearly doubled reward going 3000->5000 iters
+(7.50->13.77); C022 (seed 1) barely moved (8.66->9.02). Two seeds, two different outcomes from
+the same extra training budget means 0.9 m/s training is landing in different quality basins
+depending on initialization -- not a stable regime yet. Extrapolating to an even longer run
+(e.g. 8000 iters) would be betting on seed 0's trend while ignoring seed 1's, which is exactly
+the kind of guess-past-the-evidence this plan is meant to avoid. **Decision: step back to an
+intermediate 0.75 m/s probe** (standard 3000 iters, 2-3 seeds) for a more gradual Stage 2
+progression, rather than keep investing GPU time in an unstable point.
 
 ## Stage 3 — Manipulation (pick and place)
 Not started. Needs: object spawning in the scene, a grasp/contact reward, and either a
