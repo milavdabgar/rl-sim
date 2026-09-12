@@ -10,18 +10,22 @@ next stage-appropriate experiment queued.
 - **1a. Doesn't fall** (survival under mass-DR): **DONE, both robots.**
   - AiNex: 98.4-99.5% survival across [0.9,1.1] to [0.5,2.0] mass-DR (results_ainex_dr.tsv)
   - LeRobot: 100% survival across the same range, on stable RAM (results_lerobot_dr.tsv, 2026-09-11 run)
-- **1b. Smooth/natural gait** (not just non-falling): **NOT YET VERIFIED.**
-  - LeRobot has a known open issue: `joint_deviation_arms` reward term (-3.48) dominates over
-    `joint_deviation_hip` (-1.96) at equal weight -- likely because natural walking needs
-    arm counter-swing for balance, and the current penalty fights that rather than shaping it.
-    Four prior interventions (damping, action_rate weight x2, mass-DR bugfix) did not resolve it,
-    because none touched this term directly. Next real fix is probably scene-specific (e.g. only
-    penalize lateral/twist arm deviation, not fore-aft swing) -- needs careful joint-axis
-    investigation before changing, not a guess.
-  - AiNex: never quality-checked for smoothness specifically, only survival. Unknown status.
-  - Current action: longer training runs (3000+ iters, up from the 1200 used in the DR sweeps)
-    at each robot's best-known DR range, to see how far the *existing* reward design converges
-    before deciding whether a redesign is actually needed.
+- **1b. Smooth/natural gait** (not just non-falling): **CONFIRMED BAD for LeRobot, GOOD for AiNex** (C000-C005 results, 2026-09-12 00:45-03:38).
+  - AiNex: `action_rate_l2` -0.03 to -0.04 across 3 independent runs (2 seeds x wide DR, 1 x narrow DR).
+    Small, consistent, reward positive (+26 to +28). Gait is genuinely smooth, not just non-falling.
+    **Stage 1b considered done for AiNex.**
+  - LeRobot: `action_rate_l2` -1.30 to -1.35 across the same 3-run design -- **~35x worse than AiNex**,
+    and just as consistent, meaning this is a stable reward-design problem, not undertraining or
+    seed variance. More iterations will not fix this on their own (already tried 3000 iters, no
+    improvement in kind vs the earlier 1200-iter runs). Confirms the arm-swing-penalty hypothesis
+    is worth testing directly rather than guessing at a specific redesign.
+  - **C006 (running) -> C011/C012 (queued)**: C006 zeroes `joint_deviation_arms` entirely as a
+    pure diagnostic. C011/C012 bracket -0.05 and -0.1 between that extreme and the original -0.2,
+    so once C006 confirms/denies the hypothesis, there's already a next-point-in-the-search
+    result coming rather than needing a fresh decision. **Still need to actually look at all
+    three results once they land** -- if C006 doesn't move action_rate_l2 much, the cause is
+    elsewhere and C011/C012 become moot; note that explicitly next review rather than silently
+    let them run as if the hypothesis were already confirmed.
 
 ## Stage 2 — Running (higher-velocity locomotion)
 Not started. Current velocity commands are walking-pace only
@@ -66,3 +70,16 @@ velocity-command widening, not yet full running pace).
 - 2026-09-11 23:5x: Built curriculum.sh/curriculum_run_one.sh/curriculum_queue.tsv as a
   cron-driven, resumable orchestrator (survives reboots/power cuts, GPU-contention-safe
   against manual runs). Queued C000-C005 (more seeds + a narrow-DR probe for both robots).
+- 2026-09-12 00:45-03:38: C000-C005 ran unattended end to end (queue correctly held off
+  4 cron ticks while the manual run was still active, then ran all 6 back to back, all rc=0).
+  Results confirm AiNex Stage 1b done, LeRobot Stage 1b blocked on the arm-swing penalty
+  (see Stage 1 section above). Extended curriculum_run_one.sh/curriculum.sh/queue.tsv with
+  a generic extra-Hydra-override column (9th field) so reward-weight ablations don't need
+  one-off scripts going forward. Queued C006 (arm-penalty-zeroed ablation).
+- 2026-09-12 05:3x: First C006-only batch was too short (~90 min) to actually be "long
+  horizon" -- caught on direct question, not caught proactively. Expanded to C006-C014
+  (~4.5h): AiNex Stage2 at 0.6 m/s (3 seeds + narrow-DR isolation) and 0.9 m/s (2 seeds)
+  explored in parallel; LeRobot arm-penalty bracketed at -0.05/-0.1 between C006's 0.0 and
+  the original -0.2. Next required action once these land: actually review C006/C011/C012
+  together before queuing LeRobot's next step -- do not let C011/C012 run on the assumption
+  the hypothesis is already confirmed.
