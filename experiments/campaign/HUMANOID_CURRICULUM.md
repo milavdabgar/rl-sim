@@ -314,3 +314,20 @@ arm-penalty-ablated baseline) as the first real test.
   stays intact as a fixed comparison point. Smoke-tested (`Actor RNN: Memory(LSTM(72, 64))`
   confirmed instantiating) before queuing C039/C040 at the same 3000-iter budget/reward config
   as C006 for a direct, fair comparison.
+- 2026-09-12 21:0x: C037/C038 (orientation weight -5.0 alone, matching the real 124750-iter
+  hardware config's exact number) confirmed refuted, and more strongly than the earlier -2.0
+  test: -137.91/-1.1009, -141.57/-1.1011 vs C006 baseline -63.57/-1.0673 -- both seeds clearly
+  worse, not close. Confirms the reference config's weight alone is not portable; its
+  supporting terms (base_height, feet_slip/roll/yaw, root_acc, action_rate_rate) we don't have
+  implemented are load-bearing, not optional extras. Adopting isolated numbers from a richer
+  reward config without its supporting cast doesn't work -- shelving further piecemeal imports
+  from that config; a full-support-cast implementation would be a much larger undertaking and
+  is not currently queued.
+- 2026-09-12 22:0x: C039 (recurrent LSTM policy, seed 0) landed: reward -64.51 vs C006's
+  -63.57 (essentially identical, within noise) but action_rate_l2 -1.1830 vs C006's -1.0673
+  (worse smoothness, not better). On this single seed the recurrent architecture does not
+  show the hoped-for benefit -- leans refuted, pending C040 (seed 1) confirmation before
+  concluding. Candidate explanation if seed 1 confirms: 3000 iterations may simply be too
+  short for an LSTM to learn to use its memory usefully (official Unitree H1 recurrent
+  training runs ~10000 iterations, over 3x this budget) -- an untested variable, not yet
+  a reason to abandon the recurrent-policy direction outright.
