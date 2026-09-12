@@ -65,6 +65,14 @@ the kind of guess-past-the-evidence this plan is meant to avoid. **Decision: ste
 intermediate 0.75 m/s probe** (standard 3000 iters, 2-3 seeds) for a more gradual Stage 2
 progression, rather than keep investing GPU time in an unstable point.
 
+**0.75 m/s result: confirmed usable.** C025-C027 (3 seeds): reward 14.1-18.7, fall rate
+0.4-1.1%, action_rate_l2 -0.076 to -0.103 -- comparable spread to what 0.6 m/s already showed,
+not the qualitatively different instability 0.9 m/s displayed (where more training helped one
+seed and not the other). **AiNex now has a validated pace ladder: 0.3 -> 0.6 -> 0.75 m/s.**
+Not pushing AiNex further right now -- LeRobot's Stage 1b is the actual bottleneck for the
+overall goal (both robots need the full skill set), so GPU time goes there next rather than
+chasing AiNex's unresolved 0.9 m/s frontier further.
+
 ## Stage 3 — Manipulation (pick and place)
 Not started. Needs: object spawning in the scene, a grasp/contact reward, and either a
 stand-and-reach task or a walk-then-reach task. Both robots have gripper joints already
