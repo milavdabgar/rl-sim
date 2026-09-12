@@ -149,6 +149,51 @@ be: (1) a decision on the LeRobot arm-swing reward redesign based on what the ex
 seeds show, (2) if Stage 1b looks converged, the first real Stage 2 experiment (a modest
 velocity-command widening, not yet full running pace).
 
+## Note: how Hiwonder's stock AiNex firmware actually works (for context, not as our approach)
+Checked directly (references/ainex-robot-code): AiNex ships with 50 pre-built actions
+(software/ainex_controller/ActionGroups/*.d6a) covering walk/turn/stairs/crawl/greet/
+lie-to-stand/place_block etc. These are **not RL and not adaptive** -- each `.d6a` file is a
+tiny SQLite table of `(time, servo1_angle...servo22_angle)` rows; `action_group_controller.py`
+just plays them back open-loop with no sensor feedback at all. It works because someone
+hand-posed the robot at each keyframe once. It cannot react to a push, a slope, or anything
+that wasn't already scripted.
+
+**This project's goal is explicitly the opposite of that**: a policy that stays smooth AND
+survives uneven terrain, pushes, and mass/DR uncertainty it was never exactly shown. So the
+stock library is useful in two specific, bounded ways, not as a shortcut past the actual
+research:
+1. **Reference-motion-guided RL for LeRobot** (see below) -- borrowing the *idea* of a
+   hand-specified target gait shape as one input to training, not the playback mechanism
+   itself. The trained policy still has to satisfy velocity tracking, fall-avoidance, and mass
+   DR the way every other experiment in this plan does -- the reference is a shaping term, not
+   a replacement objective, and should never dominate to the point of overriding those.
+2. **A separate, later use for demos**: once real robustness results exist, stock-style
+   fixed-action clips (like AiNex's own `place_block`, `greet`) are fine for quick
+   between-milestone demonstrations of the physical hardware -- but that's presentation, not a
+   research result, and must never be reported or logged as if it were.
+
+### LeRobot: motion-imitation-guided RL (new investigation thread)
+Rationale: five reward/actuator/training-time interventions failed to produce a natural gait
+purely from penalty-shaping (see Stage 1b history above). Rather than keep guessing reward
+weights, give the policy an actual target shape to track -- a well-established real technique
+(motion imitation / reference tracking in bipedal RL), not something borrowed from Hiwonder's
+mechanism itself. Plan: add ONE new reward term rewarding how closely current leg joint angles
+match a simple, hand-designed periodic reference trajectory (symmetric sinusoidal hip/knee
+swing, phase-shifted 180 deg between legs) -- alongside every existing reward term (velocity
+tracking, DR, fall termination), at a moderate weight, so the final policy still has to satisfy
+robustness under DR and hasn't just learned to mimic the reference in a vacuum.
+
+**Implemented (2026-09-12)**: `leg_gait_phase_tracking()` added to lerobot_humanoid_register.py,
+registered as reward term `leg_gait_phase` (default weight 0.0, only active when a curriculum
+row overrides it). Real joint names confirmed via a direct debug hook against the instantiated
+articulation (hipy_right/left, knee_right/left), not guessed. Caught and fixed a real bug during
+smoke-testing: the function needs `globals()["leg_gait_phase_tracking"] = ...` (this file's own
+established pattern for making register()-nested defs importable/picklable for Hydra) -- missed
+it on the first pass, smoke test caught it before it wasted a real run. Confirmed both that the
+default weight=0.0 doesn't regress anything and that an active weight (-0.05) correctly engages
+and logs a real, growing error term. **Queued C035/C036** (weight -0.05, 2 seeds, on top of the
+arm-penalty-ablated baseline) as the first real test.
+
 ## Session log
 - 2026-09-11 22:4x: Stage 1a confirmed complete both robots (existing DR sweep data).
   Launched 3000-iter extended runs on AiNex (best DR range 0.5-2.0) and LeRobot (0.7-1.5,

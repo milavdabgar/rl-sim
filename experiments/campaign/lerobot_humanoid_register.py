@@ -23,6 +23,8 @@ def register():
     _registered = True
 
     import os
+    import math
+    import torch
     import gymnasium as gym
     from isaaclab.managers import RewardTermCfg as RewTerm
     from isaaclab.managers import SceneEntityCfg
@@ -40,6 +42,43 @@ def register():
     robot_usd = os.path.expanduser(
         "~/code/rl-sim/references/lerobot-humanoid-model/models/lerobot_humanoide/mjcf/robot_stable.usd"
     )
+
+    # Motion-imitation shaping term (2026-09-12): five reward/actuator/training-time
+    # interventions failed to produce a natural gait purely from penalty-shaping (see
+    # HUMANOID_CURRICULUM.md Stage 1b history). Rather than guess a sixth reward weight,
+    # give the policy an actual target shape to track -- a simple, hand-designed symmetric
+    # sinusoidal hip/knee swing, phase-shifted 180deg between legs. This is a SHAPING term
+    # added alongside every existing reward (velocity tracking, DR, fall termination), not a
+    # replacement -- the policy still has to satisfy those to get a good total reward, so it
+    # can't just become a rigid gait-copier at the expense of robustness. Real joint names
+    # confirmed via direct debug hook against the instantiated articulation (not guessed):
+    # hipy_right/left (main sagittal swing), knee_right/left.
+    def leg_gait_phase_tracking(
+        env, asset_cfg: SceneEntityCfg, frequency: float = 1.0, hip_amplitude: float = 0.35, knee_amplitude: float = 0.5
+    ):
+        asset = env.scene[asset_cfg.name]
+        names = asset.data.joint_names
+        hipy_r, hipy_l = names.index("hipy_right"), names.index("hipy_left")
+        knee_r, knee_l = names.index("knee_right"), names.index("knee_left")
+
+        phase = (env.episode_length_buf.float() * env.step_dt * frequency) % 1.0
+        theta = 2.0 * math.pi * phase
+        ref_hipy_r = hip_amplitude * torch.sin(theta)
+        ref_hipy_l = hip_amplitude * torch.sin(theta + math.pi)
+        # knee flexes during the forward-swing half of each leg's own cycle
+        ref_knee_r = knee_amplitude * torch.clamp(torch.sin(theta), min=0.0)
+        ref_knee_l = knee_amplitude * torch.clamp(torch.sin(theta + math.pi), min=0.0)
+
+        pos = asset.data.joint_pos
+        err = (
+            (pos[:, hipy_r] - ref_hipy_r) ** 2
+            + (pos[:, hipy_l] - ref_hipy_l) ** 2
+            + (pos[:, knee_r] - ref_knee_r) ** 2
+            + (pos[:, knee_l] - ref_knee_l) ** 2
+        )
+        return err
+
+    globals()["leg_gait_phase_tracking"] = leg_gait_phase_tracking
 
     LEROBOT_HUMANOID_CFG = ArticulationCfg(
         prim_path="{ENV_REGEX_NS}/Robot",
@@ -133,6 +172,16 @@ def register():
             func=mdp.joint_deviation_l1,
             weight=-0.2,
             params={"asset_cfg": SceneEntityCfg("robot", joint_names=["shoulder.*", "elbow.*"])},
+        )
+        # Disabled by default (weight=0.0) -- new investigation thread, only active when a
+        # curriculum experiment explicitly overrides the weight via Hydra. See the function's
+        # own docstring-comment above for rationale. Deliberately a small, tunable magnitude
+        # (e.g. -0.05 to try) relative to flat_orientation_l2 (-1.0) and joint_deviation_hip
+        # (-0.2) so it shapes rather than dominates.
+        leg_gait_phase = RewTerm(
+            func=leg_gait_phase_tracking,
+            weight=0.0,
+            params={"asset_cfg": SceneEntityCfg("robot")},
         )
 
     @configclass
