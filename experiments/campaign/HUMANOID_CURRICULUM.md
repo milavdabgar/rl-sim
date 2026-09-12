@@ -346,3 +346,17 @@ arm-penalty-ablated baseline) as the first real test.
   the recurrent-policy direction is fully refuted for this task and the next real engineering
   thread is TienKung-Lab's principled gait-clock phase-consistency mechanism (legged_lab/mdp/rewards.py,
   `gait_clock(phase, air_ratio, delta_t)`) rather than another architecture guess.
+- 2026-09-13 00:22: C041 (recurrent LSTM, seed 0, 9000 iters = 3x budget) landed: reward
+  -58.98 (BETTER than C006's feedforward baseline -63.57) and action_rate_l2 -1.0892 (close
+  to C006's -1.0673, a big jump from the 3000-iter recurrent runs' -1.1830/-1.1769). This
+  supports the undertraining hypothesis: the recurrent policy needed the extra iterations to
+  actually leverage its memory, not that recurrence itself is the wrong lever. Not yet
+  confirmed -- queued C042 (seed 1, 9000 iters, identical config) before calling this
+  validated, per this project's standing seed-confirmation discipline (C035/C036's refutation
+  and C037/C038's stronger refutation were both only trusted after 2-seed agreement; this
+  promising result gets the same bar). If C042 confirms: the recurrent-policy direction
+  becomes the new best-known LeRobot config, ahead of every reward-shaping attempt tried so
+  far (arm-weight, damping, orientation reweighting, sinusoidal imitation) -- next steps would
+  be extending it to the full target velocity range and DR schedule, and testing whether AiNex
+  also benefits from recurrence (untested there). If C042 refutes (seed-inconsistent), this
+  becomes a parked "promising but unreliable" result, not a validated direction.
