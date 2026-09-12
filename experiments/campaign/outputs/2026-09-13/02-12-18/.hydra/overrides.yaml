@@ -1,0 +1,2 @@
+- env.rewards.gait_feet_force.weight=0.15
+- env.rewards.gait_feet_speed.weight=0.15

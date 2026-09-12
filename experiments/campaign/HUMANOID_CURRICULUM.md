@@ -360,3 +360,41 @@ arm-penalty-ablated baseline) as the first real test.
   be extending it to the full target velocity range and DR schedule, and testing whether AiNex
   also benefits from recurrence (untested there). If C042 refutes (seed-inconsistent), this
   becomes a parked "promising but unreliable" result, not a validated direction.
+- 2026-09-13 02:07: C042 (recurrent LSTM, seed 1, 9000 iters) landed: reward -68.87, action_rate_l2
+  -1.1063 -- does NOT confirm C041's reward improvement. Averaging both 9000-iter seeds: reward
+  ~-63.9 (statistically tied with C006's -63.57, not an improvement -- C041's -58.98 was
+  largely seed luck, offset by C042 landing worse than baseline). Smoothness DOES show a
+  consistent, seed-independent improvement with more training (both seeds moved from ~-1.18
+  at 3000 iters to ~-1.09/-1.11 at 9000), but still doesn't fully close to baseline's -1.0673.
+  CORRECTED VERDICT: the recurrent-policy direction is refuted as a reward-improving lever
+  (high seed variance, no consistent win) -- avoiding the overclaim the single C041 result
+  invited. Two full generations of intervention now tried without robustly resolving LeRobot's
+  Stage 1b instability: (1) reward-shaping variants (arm weight/damping, orientation
+  reweighting at two different values, sinusoidal imitation, more training time on the
+  feedforward policy) and (2) architecture change (recurrent policy, both under- and
+  well-trained). Neither closed the gap. Pivoting to the next well-justified, not-yet-tried
+  candidate: TienKung-Lab's principled gait-clock phase-consistency mechanism
+  (references/TienKung-Lab/legged_lab/mdp/rewards.py, `gait_clock(phase, air_ratio, delta_t)`)
+  -- a periodic phase-tracking reward tied to actual foot-contact state, distinct from both
+  our refuted hand-crafted sinusoid (C035/C036, no contact-grounding) and the architecture
+  change just refuted. Requires new state plumbing (env.gait_phase driven by foot contact
+  sensors) before it can be tested -- next step is reading the reference implementation in
+  full before adapting it, not guessing weights blind.
+- 2026-09-13 02:20: Implemented the gait-clock pivot (TienKung-Lab's `gait_clock`,
+  `gait_feet_frc_perio`, `gait_feet_spd_perio`, adapted into `gait_feet_force_periodic`/
+  `gait_feet_speed_periodic` in lerobot_humanoid_register.py). Confirmed body-name mapping
+  by tracing the MJCF kinematic chains directly rather than guessing (the names
+  "foot_subassembly"/"foot_subassembly_2" give no left/right hint by themselves):
+  foot_subassembly is nested under the hipz_right/.../knee_right chain (RIGHT foot),
+  foot_subassembly_2 under hipz_left/.../knee_left (LEFT foot). Reused the existing
+  `contact_forces` ContactSensor already in the scene (no new sensor needed -- already used
+  by feet_air_time/feet_slide). Smoke test caught a real scaling bug before it could waste a
+  full run: a raw squared-force penalty exploded to -43 to -64 per step (vs every other
+  term's -0.02 to -0.03) because real contact forces are O(100N) for a 15.4kg robot; fixed to
+  TienKung's exact bounded exp(-scale*x^2) form, confirmed O(1e-3) magnitude at a small test
+  weight before trusting it. Registered as two new reward terms (gait_feet_force,
+  gait_feet_speed), default weight=0.0, additive alongside every existing reward -- satisfies
+  the standing constraint that imitation/timing-shaping techniques must guide, never replace,
+  the DR/robustness/velocity-tracking stack. Queued C043/C044 (2 seeds, weight=0.15 each term,
+  frequency=1.0Hz, air_ratio=0.5 symmetric gait, same 3000-iter budget/reward config as C006)
+  as the first real test.

@@ -80,6 +80,95 @@ def register():
 
     globals()["leg_gait_phase_tracking"] = leg_gait_phase_tracking
 
+    # Gait-clock contact-timing reward (2026-09-13): both reward-shaping (above) and a
+    # recurrent (LSTM) policy architecture failed to close LeRobot's Stage 1b gap after
+    # extensive testing (see HUMANOID_CURRICULUM.md) -- the recurrent policy's apparent win
+    # at 9000 iters (C041) didn't replicate on seed 1 (C042), refuted as seed variance, not
+    # a real effect. This adapts TienKung-Lab's periodic gait-clock mechanism
+    # (references/TienKung-Lab/legged_lab/mdp/rewards.py, gait_clock()), a more principled
+    # alternative to the refuted hand-crafted sinusoid above: instead of imitating exact
+    # joint-angle trajectories, it only constrains WHEN each foot should be planted vs
+    # airborne (a periodic open-loop timing clock, same as TienKung's -- not itself
+    # contact-sensor-driven), and penalizes actual sensed foot contact force/speed
+    # (env.scene["contact_forces"], already present -- used by feet_air_time/feet_slide)
+    # that violates that schedule. This leaves the policy free in HOW it swings each leg,
+    # only constraining the gait's timing/rhythm -- a much weaker imitation prior than
+    # copying joint angles directly, consistent with the standing constraint that imitation
+    # techniques must guide, not replace, the existing DR/robustness/velocity-tracking
+    # reward stack. Body-name mapping confirmed by tracing the MJCF kinematic chains
+    # directly (NOT guessed from naming -- "foot_subassembly" and "foot_subassembly_2" give
+    # no left/right hint by themselves): foot_subassembly is nested under the
+    # hipz_right/hipx_right/.../knee_right chain (RIGHT foot), foot_subassembly_2 under the
+    # hipz_left/.../knee_left chain (LEFT foot).
+    def gait_clock(phase: torch.Tensor, air_ratio: float, delta_t: float = 0.02):
+        swing_flag = (phase >= delta_t) & (phase <= (air_ratio - delta_t))
+        stand_flag = (phase >= (air_ratio + delta_t)) & (phase <= (1 - delta_t))
+        trans_flag1 = phase < delta_t
+        trans_flag2 = (phase > (air_ratio - delta_t)) & (phase < (air_ratio + delta_t))
+        trans_flag3 = phase > (1 - delta_t)
+        i_frc = (
+            1.0 * swing_flag
+            + (0.5 + phase / (2 * delta_t)) * trans_flag1
+            - (phase - air_ratio - delta_t) / (2.0 * delta_t) * trans_flag2
+            + 0.0 * stand_flag
+            + (phase - 1 + delta_t) / (2 * delta_t) * trans_flag3
+        )
+        return i_frc, 1.0 - i_frc
+
+    def _leg_phase(env, frequency: float, offset: float) -> torch.Tensor:
+        t = env.episode_length_buf.float() * env.step_dt * frequency
+        return (t + offset) % 1.0
+
+    def gait_feet_force_periodic(
+        env,
+        sensor_cfg_right: SceneEntityCfg,
+        sensor_cfg_left: SceneEntityCfg,
+        frequency: float = 1.0,
+        air_ratio: float = 0.5,
+        delta_t: float = 0.02,
+        force_scale: float = 200.0,
+    ):
+        """Reward near-zero sensed foot contact force while that foot's gait clock says it
+        should be airborne (swing phase) -- bounded exp(-scale*force^2) form, matching
+        TienKung-Lab's gait_feet_frc_perio exactly (a raw squared-force penalty explodes
+        with real body-weight-scale forces in Newtons, confirmed by smoke test: -43 to -64
+        per step vs every other term's -0.02 to -0.03 -- this keeps it the same O(1)
+        per-foot magnitude as every other reward term here). Right/left alternate 180
+        degrees out of phase."""
+        sensor = env.scene.sensors[sensor_cfg_right.name]
+        force_r = torch.norm(sensor.data.net_forces_w[:, sensor_cfg_right.body_ids, :], dim=-1).squeeze(-1)
+        force_l = torch.norm(sensor.data.net_forces_w[:, sensor_cfg_left.body_ids, :], dim=-1).squeeze(-1)
+        swing_r, _ = gait_clock(_leg_phase(env, frequency, 0.0), air_ratio, delta_t)
+        swing_l, _ = gait_clock(_leg_phase(env, frequency, 0.5), air_ratio, delta_t)
+        score_r = swing_r * torch.exp(-force_scale * torch.square(force_r))
+        score_l = swing_l * torch.exp(-force_scale * torch.square(force_l))
+        return score_r + score_l
+
+    def gait_feet_speed_periodic(
+        env,
+        asset_cfg_right: SceneEntityCfg,
+        asset_cfg_left: SceneEntityCfg,
+        frequency: float = 1.0,
+        air_ratio: float = 0.5,
+        delta_t: float = 0.02,
+        speed_scale: float = 100.0,
+    ):
+        """Reward near-zero horizontal foot speed while that foot's gait clock says it
+        should be planted (stance phase) -- bounded exp(-scale*speed^2) form, matching
+        TienKung-Lab's gait_feet_spd_perio. Right/left alternate 180 degrees out of phase."""
+        asset = env.scene[asset_cfg_right.name]
+        speed_r = torch.norm(asset.data.body_lin_vel_w[:, asset_cfg_right.body_ids, :2], dim=-1).squeeze(-1)
+        speed_l = torch.norm(asset.data.body_lin_vel_w[:, asset_cfg_left.body_ids, :2], dim=-1).squeeze(-1)
+        _, stance_r = gait_clock(_leg_phase(env, frequency, 0.0), air_ratio, delta_t)
+        _, stance_l = gait_clock(_leg_phase(env, frequency, 0.5), air_ratio, delta_t)
+        score_r = stance_r * torch.exp(-speed_scale * torch.square(speed_r))
+        score_l = stance_l * torch.exp(-speed_scale * torch.square(speed_l))
+        return score_r + score_l
+
+    globals()["gait_clock"] = gait_clock
+    globals()["gait_feet_force_periodic"] = gait_feet_force_periodic
+    globals()["gait_feet_speed_periodic"] = gait_feet_speed_periodic
+
     LEROBOT_HUMANOID_CFG = ArticulationCfg(
         prim_path="{ENV_REGEX_NS}/Robot",
         spawn=sim_utils.UsdFileCfg(
@@ -182,6 +271,27 @@ def register():
             func=leg_gait_phase_tracking,
             weight=0.0,
             params={"asset_cfg": SceneEntityCfg("robot")},
+        )
+        # Disabled by default (weight=0.0), same pattern as leg_gait_phase above -- only
+        # active when a curriculum experiment explicitly overrides the weight. Contact-
+        # grounded alternative to the refuted sinusoid: constrains gait TIMING (which foot
+        # should be planted when), not exact joint trajectories, so the policy keeps freedom
+        # in how it walks. See the function definitions above for full rationale.
+        gait_feet_force = RewTerm(
+            func=gait_feet_force_periodic,
+            weight=0.0,
+            params={
+                "sensor_cfg_right": SceneEntityCfg("contact_forces", body_names="foot_subassembly"),
+                "sensor_cfg_left": SceneEntityCfg("contact_forces", body_names="foot_subassembly_2"),
+            },
+        )
+        gait_feet_speed = RewTerm(
+            func=gait_feet_speed_periodic,
+            weight=0.0,
+            params={
+                "asset_cfg_right": SceneEntityCfg("robot", body_names="foot_subassembly"),
+                "asset_cfg_left": SceneEntityCfg("robot", body_names="foot_subassembly_2"),
+            },
         )
 
     @configclass
