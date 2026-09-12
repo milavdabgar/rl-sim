@@ -35,9 +35,26 @@ next stage-appropriate experiment queued.
     AiNex's during locomotion -- a real leg/torso stability difference, most likely because leg
     actuator gains (stiffness=30/damping=3, tuned once already for a different, arm-related
     problem) are undersized for LeRobot's much greater mass (15.4kg vs AiNex's 2.35kg).
-    **Next: test higher leg stiffness/damping** (C028/C029, queued) -- this is the first
-    hypothesis actually targeting the terms the evidence points to, not a continuation of the
-    arm-focused line that two experiments already refuted.
+    **Leg-actuator test (C028/C029): inconclusive due to an unresolved pipeline anomaly, NOT a
+    physics finding -- do not read this as "leg gains don't matter."** C028 (legs
+    stiffness/damping doubled 30/3->60/6) produced reward/action_rate_l2 numbers bit-for-bit
+    identical to C023 (which didn't touch legs at all), while wall-clock time differed slightly
+    (1715s vs 1717s), proving they were genuinely separate runs, not a caching duplicate.
+    Verified directly with a debug hook in Isaac Lab's own hydra override code (reverted after
+    use, vendored source not left modified) that the config value DOES change correctly
+    (`legs.stiffness=60.0` confirmed applied) -- yet the simulation output was unaffected.
+    By contrast, arms.damping (C023 vs C006) DID produce a small but real, non-identical
+    difference, so this isn't "all actuator dict overrides are broken" -- something specific to
+    the legs group or how/when it's consumed at scene-build time is suspect (possibly a
+    joint-name-pattern mismatch, though the same hip prefixes DO match in reward terms, which
+    is itself unexplained). Killed C029 mid-run (rc=137, honestly logged) rather than spend more
+    GPU time on an unverified pipeline. **Root-causing this needs Isaac Lab internals
+    investigation beyond what's practical right now -- parked, not abandoned.**
+  - **Redirected to the reward-weight mechanism (proven reliable) instead**: queued C030/C031,
+    doubling `flat_orientation_l2`'s weight (-1.0 -> -2.0, on top of the already-ablated arm
+    penalty) -- this targets the term the C023 breakdown identified as dominant (-0.92 vs
+    AiNex's -0.01), using the same override pathway that's already demonstrably trustworthy
+    (reward weights, not actuator dicts).
 
 ## Stage 2 — Running (higher-velocity locomotion)
 **AiNex started** (unblocked once Stage 1b confirmed done for it). LeRobot stays on Stage 1b
