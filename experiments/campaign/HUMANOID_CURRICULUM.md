@@ -462,3 +462,16 @@ arm-penalty-ablated baseline) as the first real test.
   requirements by studying Isaac Lab's existing manipulation/lift task
   (isaaclab_tasks/manager_based/manipulation/lift/) for a template, analogous to how the
   locomotion tasks were built off H1's template.
+- 2026-09-13 05:13: C047 (first bend-down isolation test, weight=-10.0) landed: reward 29.96,
+  fall_rate 0.0002 (essentially no falls -- robot stays stable throughout). CORRECTED READ
+  of the mid-run trend I flagged earlier as "improving": the bend_down_height cost actually
+  GREW monotonically from near-zero (trivially -- episode_length_buf=0 means the target
+  equals the spawn height, no error possible at t=0) up to a plateau of -0.1144 over the
+  second half of training, and did NOT converge downward. Unweighted, that's an RMS height
+  error of ~10.7cm against an intended 8cm crouch amplitude -- comparable in scale to simply
+  never crouching at all. Honest verdict: the robot is stable (no falls) but likely isn't
+  meaningfully tracking the stand<->crouch cycle yet at this weight. Queued C048: a 10x
+  weight diagnostic (-100 instead of -10, same isolation setup) to distinguish an
+  underweighted-but-workable mechanism (tracking should visibly improve) from a structural
+  problem (period too fast / crouch depth infeasible / conflicting with other reward terms
+  like joint_deviation_hip) -- investigating before guessing a period/depth change blind.
