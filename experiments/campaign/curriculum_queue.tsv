@@ -14,3 +14,9 @@ C011	lerobot_humanoid_register	Isaac-Velocity-Flat-LeRobotHumanoid-v0	4096	0	300
 C012	lerobot_humanoid_register	Isaac-Velocity-Flat-LeRobotHumanoid-v0	4096	0	3000	0.7	1.5	env.rewards.joint_deviation_arms.weight=-0.1	Second bracket point between C006 (0.0) and the current -0.2, to find where the smoothness/arm-discipline tradeoff actually sits
 C013	ainex_register	Isaac-Velocity-Flat-AiNex-v0	4096	0	3000	0.5	2.0	env.commands.base_velocity.ranges.lin_vel_x="[0.0,0.9]"	Stage2 probe: further pace push (0.9 m/s, 3x original) -- explored in parallel with the 0.6 m/s line rather than gated on it, standard practice for probing multiple curriculum points at once
 C014	ainex_register	Isaac-Velocity-Flat-AiNex-v0	4096	1	3000	0.5	2.0	env.commands.base_velocity.ranges.lin_vel_x="[0.0,0.9]"	Stage2 probe: same as C013, seed 1 for robustness
+C015	ainex_register	Isaac-Velocity-Flat-AiNex-v0	4096	0	3000	0.5	2.0	env.commands.base_velocity.ranges.lin_vel_x=[0.0,0.6]	Corrected retry of C007 (C007-C010,C013,C014 all crashed: quoted list overrides fail Hydra's tuple type check, must be unquoted like the mass-DR override)
+C016	ainex_register	Isaac-Velocity-Flat-AiNex-v0	4096	1	3000	0.5	2.0	env.commands.base_velocity.ranges.lin_vel_x=[0.0,0.6]	Corrected retry of C008
+C017	ainex_register	Isaac-Velocity-Flat-AiNex-v0	4096	2	3000	0.5	2.0	env.commands.base_velocity.ranges.lin_vel_x=[0.0,0.6]	Corrected retry of C009
+C018	ainex_register	Isaac-Velocity-Flat-AiNex-v0	4096	0	3000	0.9	1.1	env.commands.base_velocity.ranges.lin_vel_x=[0.0,0.6]	Corrected retry of C010
+C019	ainex_register	Isaac-Velocity-Flat-AiNex-v0	4096	0	3000	0.5	2.0	env.commands.base_velocity.ranges.lin_vel_x=[0.0,0.9]	Corrected retry of C013
+C020	ainex_register	Isaac-Velocity-Flat-AiNex-v0	4096	1	3000	0.5	2.0	env.commands.base_velocity.ranges.lin_vel_x=[0.0,0.9]	Corrected retry of C014

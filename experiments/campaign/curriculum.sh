@@ -37,7 +37,10 @@ touch "$C/state/curriculum_done.txt"
 
 # Don't contend with a manually-launched Isaac Lab run (e.g. stage1b_smoothness_push.sh)
 # that isn't under this lock. One Isaac Sim process on a 16GB card at a time, always.
-if pgrep -f "train_custom.py" >/dev/null 2>&1; then
+# Pattern must be specific to the actual python invocation -- a bare "train_custom.py"
+# substring match caught this script's OWN diagnostic shell commands mentioning that
+# string in passing (confirmed live: false-positive skips with nothing real running).
+if pgrep -f "venv-isaac/bin/python.*train_custom.py" >/dev/null 2>&1; then
   log "another train_custom.py already running -- skipping this tick"
   exit 0
 fi
