@@ -172,6 +172,45 @@ research:
    between-milestone demonstrations of the physical hardware -- but that's presentation, not a
    research result, and must never be reported or logged as if it were.
 
+## Major find (2026-09-12): a real, hardware-deployed reward config for LeRobot Humanoid
+`references/lerobot-humanoid-runtime` (public repo, github.com/Virgileboat/lerobot-humanoid-runtime)
+is the real-hardware deployment stack for this exact robot, and `control/policy/` contains
+multiple exported Isaac Lab training configs, including `velocity_v16_iter124750/env.yaml` --
+a policy trained to 124,750 iterations (vs our 3000-6000) and presumably real-hardware validated
+given the whole repo's purpose. Also present: `codex_iteration*/`, `claude_iteration/` --
+evidence other AI sessions already worked this same problem in a different repo before us.
+
+**Checked whether we can run their exact code (per direct instruction, not just copy numbers)**:
+the actual custom reward functions live in a private `agile.rl_env` package -- searched the
+author's other public GitHub repos (`lerobot-legged-zoo` -- different framework, MJLab, not
+Isaac Lab) and the open web; not publicly available. Only the exported weights/function-path
+names made it into the public repo, not the training source. So this cannot be run byte-identical
+-- being explicit about that rather than implying otherwise.
+
+**What their config actually contains** (env.yaml), and what's real vs. needs reimplementing:
+- **Exact, verified-identical available** (stock `isaaclab.envs.mdp` functions, same weights
+  copyable directly): `orientation` (flat_orientation_l2, **-5.0** vs our -1.0/-2.0), `torques`
+  (joint_torques_l2, -0.0001), `ang_vel_xy` (-0.05), `lin_vel_z` (-0.05), `dof_vel`
+  (joint_vel_l2, -0.0002), `dof_pos_limits`/`dof_vel_limits` (-0.1 each), `collision`
+  (undesired_contacts, -0.003), `torque_limits` (applied_torque_limits, -0.003).
+- **Custom (`agile.*`), source unavailable, would need faithful reimplementation from name/
+  purpose only, not verified-identical**: `action_rate_rate` (jerk -- 2nd derivative of action,
+  weight -0.01; also independently found in ainex-robot-code's compositional_env.py, so
+  cross-validated as a real technique even without their exact code), `root_acc` (body linear
+  acceleration penalty, -0.4 -- directly relevant to our torso-tilt problem), `base_height`
+  (height tracking, +2.0), `feet_slip`/`feet_roll`/`feet_yaw_diff`/`feet_yaw_mean`/
+  `feet_distance` (foot-quality family, none of which we have at all). Also: ankle-specific
+  torque weight (-0.002) separate from general torque (-0.0001), ~20x higher -- same
+  "isolate the problem joint group" idea as ainex's upper_action_rate split, more granular.
+- **Also present**: a reward *curriculum* (`update_reward_weight_step`) that changes weights
+  during training rather than holding them static -- a technique we haven't used at all.
+
+**C037/C038 queued**: their exact orientation weight (-5.0) with stock functions, alone,
+mirroring our earlier -2.0 test's isolation -- expecting this alone may not be sufficient
+since their real config never runs it without the supporting cast (base_height, root_acc, feet
+terms). If refuted the same way, that's real evidence the supporting terms were load-bearing,
+motivating implementing them next rather than continuing to test orientation weight in isolation.
+
 ### LeRobot: motion-imitation-guided RL (new investigation thread)
 Rationale: five reward/actuator/training-time interventions failed to produce a natural gait
 purely from penalty-shaping (see Stage 1b history above). Rather than keep guessing reward
