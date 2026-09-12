@@ -69,12 +69,21 @@ next stage-appropriate experiment queued.
     just reflecting LeRobot's greater mass/DOF rather than a severe bug. `flat_orientation_l2`
     (-1.0 both robots) and `joint_deviation_hip` (-0.2 both robots) use IDENTICAL weights, so
     their ~95x and ~22x gaps are NOT confounded this way and remain the genuine, primary signal.
-  - **Not guessing a third mechanism yet** (per this plan's own rule): both tested levers for
-    torso/hip stability -- actuator gains (blocked on the pipeline anomaly) and reward
-    reweighting (refuted by C030) -- have failed to resolve or even move the needle. Waiting for
-    C031 to confirm C030 isn't seed noise, then spending the next cycle on actually root-causing
-    the actuator-override anomaly (Isaac Lab's ArticulationCfg-to-PhysX pipeline) rather than
-    queuing another guessed reward tweak.
+  - **C031 confirms C030**: -85.74/-1.0741 vs -82.07/-1.0717, consistent -- reward reweighting
+    for orientation is solidly refuted, not seed noise.
+  - **Actuator pipeline investigation (this cycle): partial, inconclusive, genuinely parked.**
+    Traced into Isaac Lab's `Articulation._process_actuators_cfg` (articulation.py:1708) --
+    confirmed it hard-`raise`s if a joint pattern matches zero joints, so "legs" isn't matching
+    *nothing*. `ActuatorBase._parse_joint_parameter` reconciling `cfg` values with USD defaults
+    looks structurally correct on inspection. Could not pin down why legs specifically shows
+    zero training effect while arms showed a small one, without deeper internals work of
+    uncertain payoff. Not continuing this thread further right now.
+  - **Pivoting to an untried variable instead of a third guessed mechanism**: every LeRobot run
+    so far used the same 3000 iterations. AiNex's own Stage 2 work showed more training time
+    genuinely helps at a hard operating point (0.9 m/s: 7.50->13.77 reward from 3000->5000
+    iters). LeRobot has never had this tested at all -- queued C032 (6000 iters, best-known
+    config: arm penalty ablated, default actuators) to check whether the orientation/hip
+    instability is partly just undertraining, independent of any reward or actuator redesign.
 
 ## Stage 2 — Running (higher-velocity locomotion)
 **AiNex started** (unblocked once Stage 1b confirmed done for it). LeRobot stays on Stage 1b
