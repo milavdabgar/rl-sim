@@ -41,3 +41,4 @@ C038	lerobot_humanoid_register	Isaac-Velocity-Flat-LeRobotHumanoid-v0	4096	1	300
 C039	lerobot_humanoid_register	Isaac-Velocity-Flat-LeRobotHumanoid-Recurrent-v0	4096	0	3000	[0.7,1.5]	0	1973	-64.51	0.0000	-1.1830
 C040	lerobot_humanoid_register	Isaac-Velocity-Flat-LeRobotHumanoid-Recurrent-v0	4096	1	3000	[0.7,1.5]	0	1974	-65.02	0.0000	-1.1769
 C041	lerobot_humanoid_register	Isaac-Velocity-Flat-LeRobotHumanoid-Recurrent-v0	4096	0	9000	[0.7,1.5]	0	5843	-58.98	0.0000	-1.0892
+C042	lerobot_humanoid_register	Isaac-Velocity-Flat-LeRobotHumanoid-Recurrent-v0	4096	1	9000	[0.7,1.5]	0	5818	-68.87	0.0000	-1.1063
