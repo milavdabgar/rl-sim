@@ -37,4 +37,21 @@ printf '%s\t%s\t%s\t%s\t%s\t%s\t[%s,%s]\t%s\t%s\t%s\t%s\t%s\n' \
   "$RC" "$((END-START))" "${reward:-NA}" "${fall_rate:-NA}" "${action_rate:-NA}" >> "$RESULTS"
 
 [ "$RC" = "0" ] && gzip -f "$LOG"
+
+# Notify the live session directly (same paste-buffer+Enter pattern as
+# notify_claude.sh, but targeting this project's actual tmux session name
+# "rl-sim" -- notify_claude.sh's hardcoded "claude-orchestrator" target
+# doesn't exist here, left that script alone rather than guess what else
+# might depend on its current target).
+MSG_FILE=$(mktemp)
+printf 'Curriculum experiment %s finished: rc=%s reward=%s fall_rate=%s action_rate_l2=%s (%s)\n' \
+  "$ID" "$RC" "${reward:-NA}" "${fall_rate:-NA}" "${action_rate:-NA}" "$TASK" > "$MSG_FILE"
+if tmux has-session -t rl-sim 2>/dev/null; then
+  tmux load-buffer -b curriculum_notify "$MSG_FILE"
+  tmux paste-buffer -b curriculum_notify -t rl-sim:0.0
+  sleep 1
+  tmux send-keys -t rl-sim:0.0 Enter
+fi
+rm -f "$MSG_FILE"
+
 exit 0
