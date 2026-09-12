@@ -17,8 +17,12 @@ export REGISTER_MODULE="$REGISTER"
 
 LOG="$LOGDIR/$ID.log"
 START=$(date +%s)
+# 2s/iter (observed recurrent-policy runs: ~0.66s/iter at 4096 envs) plus a
+# 1800s floor/margin, so longer-budget experiments (e.g. C041's 9000 iters)
+# aren't killed mid-run by a fixed timeout sized for the earlier 3000-iter batches.
+TIMEOUT_S=$(( ITERS * 2 + 1800 ))
 # shellcheck disable=SC2086
-timeout 5400 "$PY" -u "$C/train_custom.py" \
+timeout "$TIMEOUT_S" "$PY" -u "$C/train_custom.py" \
   --task "$TASK" --headless --num_envs "$ENVS" --seed "$SEED" --max_iterations "$ITERS" \
   env.events.add_base_mass.params.mass_distribution_params="[$MASS_LO,$MASS_HI]" $EXTRA \
   > "$LOG" 2>&1
