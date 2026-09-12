@@ -55,6 +55,26 @@ next stage-appropriate experiment queued.
     penalty) -- this targets the term the C023 breakdown identified as dominant (-0.92 vs
     AiNex's -0.01), using the same override pathway that's already demonstrably trustworthy
     (reward weights, not actuator dicts).
+  - **C030 result: refuted.** Reward got worse (-63.57 -> -82.07, mechanically expected since
+    the same tilt now costs 2x) while `action_rate_l2` barely moved (-1.0673 -> -1.0717) --
+    doubling the weight didn't change the actual policy's behavior, just penalized the same
+    tilt harder. Reweighting alone doesn't fix this; it's looking more like a genuine
+    physical/actuator-capability limit, which loops back to the still-unresolved leg-actuator
+    pipeline anomaly as the more mechanistically plausible lever.
+  - **Important correction to earlier analysis**: `action_rate_l2`'s reward WEIGHT differs
+    between robots (LeRobot -0.02 vs AiNex -0.005, a 4x difference) and I had been comparing
+    the *weighted* logged values directly as if on the same scale. Properly normalized
+    (value/weight), LeRobot's raw jerkiness (~53) vs AiNex's (~8-18 depending on pace) is
+    roughly **3-6x, not the ~30-35x** previously reported -- a much more modest gap, plausibly
+    just reflecting LeRobot's greater mass/DOF rather than a severe bug. `flat_orientation_l2`
+    (-1.0 both robots) and `joint_deviation_hip` (-0.2 both robots) use IDENTICAL weights, so
+    their ~95x and ~22x gaps are NOT confounded this way and remain the genuine, primary signal.
+  - **Not guessing a third mechanism yet** (per this plan's own rule): both tested levers for
+    torso/hip stability -- actuator gains (blocked on the pipeline anomaly) and reward
+    reweighting (refuted by C030) -- have failed to resolve or even move the needle. Waiting for
+    C031 to confirm C030 isn't seed noise, then spending the next cycle on actually root-causing
+    the actuator-override anomaly (Isaac Lab's ArticulationCfg-to-PhysX pipeline) rather than
+    queuing another guessed reward tweak.
 
 ## Stage 2 — Running (higher-velocity locomotion)
 **AiNex started** (unblocked once Stage 1b confirmed done for it). LeRobot stays on Stage 1b
