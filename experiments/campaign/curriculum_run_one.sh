@@ -8,7 +8,7 @@ PY="$HOME/code/rl-sim/venv-isaac/bin/python"
 LOGDIR="$C/logs_curriculum"
 mkdir -p "$LOGDIR"
 
-ID="$1" REGISTER="$2" TASK="$3" ENVS="$4" SEED="$5" ITERS="$6" MASS_LO="$7" MASS_HI="$8"
+ID="$1" REGISTER="$2" TASK="$3" ENVS="$4" SEED="$5" ITERS="$6" MASS_LO="$7" MASS_HI="$8" EXTRA="${9:-}"
 
 export LD_LIBRARY_PATH="$HOME/code/rl-sim/compat-libs:${LD_LIBRARY_PATH:-}"
 export ISAACLAB_DIR="$HOME/code/rl-sim/references/IsaacLab"
@@ -17,9 +17,10 @@ export REGISTER_MODULE="$REGISTER"
 
 LOG="$LOGDIR/$ID.log"
 START=$(date +%s)
+# shellcheck disable=SC2086
 timeout 5400 "$PY" -u "$C/train_custom.py" \
   --task "$TASK" --headless --num_envs "$ENVS" --seed "$SEED" --max_iterations "$ITERS" \
-  env.events.add_base_mass.params.mass_distribution_params="[$MASS_LO,$MASS_HI]" \
+  env.events.add_base_mass.params.mass_distribution_params="[$MASS_LO,$MASS_HI]" $EXTRA \
   > "$LOG" 2>&1
 RC=$?
 END=$(date +%s)

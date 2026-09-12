@@ -55,9 +55,9 @@ while :; do
 
   id=$(cut -f1 <<<"$NEXT"); register=$(cut -f2 <<<"$NEXT"); task=$(cut -f3 <<<"$NEXT")
   envs=$(cut -f4 <<<"$NEXT"); seed=$(cut -f5 <<<"$NEXT"); iters=$(cut -f6 <<<"$NEXT")
-  mlo=$(cut -f7 <<<"$NEXT"); mhi=$(cut -f8 <<<"$NEXT"); note=$(cut -f9 <<<"$NEXT")
+  mlo=$(cut -f7 <<<"$NEXT"); mhi=$(cut -f8 <<<"$NEXT"); extra=$(cut -f9 <<<"$NEXT"); note=$(cut -f10 <<<"$NEXT")
   log "start $id [$register] $note"
-  "$C/curriculum_run_one.sh" "$id" "$register" "$task" "$envs" "$seed" "$iters" "$mlo" "$mhi"
+  "$C/curriculum_run_one.sh" "$id" "$register" "$task" "$envs" "$seed" "$iters" "$mlo" "$mhi" "$extra"
   echo "$id" >> "$C/state/curriculum_done.txt"
   log "done  $id"
 
