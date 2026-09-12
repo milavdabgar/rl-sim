@@ -331,3 +331,18 @@ arm-penalty-ablated baseline) as the first real test.
   short for an LSTM to learn to use its memory usefully (official Unitree H1 recurrent
   training runs ~10000 iterations, over 3x this budget) -- an untested variable, not yet
   a reason to abandon the recurrent-policy direction outright.
+- 2026-09-12 22:36: C040 (recurrent LSTM, seed 1) confirms C039: -65.02/-1.1769 vs C006
+  baseline -63.57/-1.0673 -- same pattern both seeds, not noise. At 3000 iterations the
+  recurrent architecture gives no reward benefit and measurably worse action smoothness.
+  Confirmed refuted AT THIS BUDGET. Caught and fixed a real bug before it could cost 90
+  minutes of GPU time for nothing: curriculum_run_one.sh had a fixed `timeout 5400` (90min)
+  left over from the 3000-iter batches, but C041 (queued at 9000 iters to test the
+  undertraining hypothesis) needs ~5900s+ at the observed ~0.66s/iter rate -- would have been
+  silently killed mid-run and recorded as a bogus data point. Fixed to `timeout $((iters*2+1800))`
+  (scales with the requested budget instead of hardcoded), smoke-tested the arithmetic,
+  killed and cleaned up the one aborted attempt that ran under the old timeout, requeued C041
+  to rerun cleanly. Next real verdict pending C041: if 9000 iters (3x budget, matching
+  Unitree H1's ~10000-iter recurrent practice) doesn't close the reward/smoothness gap either,
+  the recurrent-policy direction is fully refuted for this task and the next real engineering
+  thread is TienKung-Lab's principled gait-clock phase-consistency mechanism (legged_lab/mdp/rewards.py,
+  `gait_clock(phase, air_ratio, delta_t)`) rather than another architecture guess.
