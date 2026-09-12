@@ -123,8 +123,8 @@ def register():
         env,
         sensor_cfg_right: SceneEntityCfg,
         sensor_cfg_left: SceneEntityCfg,
-        frequency: float = 1.0,
-        air_ratio: float = 0.5,
+        frequency: float = 1.176,
+        air_ratio: float = 0.38,
         delta_t: float = 0.02,
         force_scale: float = 200.0,
     ):
@@ -134,7 +134,14 @@ def register():
         with real body-weight-scale forces in Newtons, confirmed by smoke test: -43 to -64
         per step vs every other term's -0.02 to -0.03 -- this keeps it the same O(1)
         per-foot magnitude as every other reward term here). Right/left alternate 180
-        degrees out of phase."""
+        degrees out of phase. Defaults (2026-09-13, updated from an initial naive 1.0Hz/0.5
+        symmetric guess after C043/C044 showed no robust improvement): air_ratio=0.38 and
+        frequency=1.176 (1/0.85s) match TienKung-Lab's own validated "walk" preset
+        (gait_air_ratio_l/r=0.38, gait_cycle=0.85 in walk_cfg.py) rather than an invented
+        50/50 split -- air_ratio=0.5 gives a hard-alternating gait with ZERO double-support
+        overlap (as soon as one foot plants, the other immediately lifts), mechanically one
+        of the least stable gaits to demand of an untrained policy; TienKung's own robot uses
+        a stance-heavy (62%) gait with real overlap margin instead."""
         sensor = env.scene.sensors[sensor_cfg_right.name]
         force_r = torch.norm(sensor.data.net_forces_w[:, sensor_cfg_right.body_ids, :], dim=-1).squeeze(-1)
         force_l = torch.norm(sensor.data.net_forces_w[:, sensor_cfg_left.body_ids, :], dim=-1).squeeze(-1)
@@ -148,8 +155,8 @@ def register():
         env,
         asset_cfg_right: SceneEntityCfg,
         asset_cfg_left: SceneEntityCfg,
-        frequency: float = 1.0,
-        air_ratio: float = 0.5,
+        frequency: float = 1.176,
+        air_ratio: float = 0.38,
         delta_t: float = 0.02,
         speed_scale: float = 100.0,
     ):

@@ -398,3 +398,16 @@ arm-penalty-ablated baseline) as the first real test.
   the DR/robustness/velocity-tracking stack. Queued C043/C044 (2 seeds, weight=0.15 each term,
   frequency=1.0Hz, air_ratio=0.5 symmetric gait, same 3000-iter budget/reward config as C006)
   as the first real test.
+- 2026-09-13 03:14: C044 (gait-clock reward, seed 1) landed: reward -64.58, action_rate_l2
+  -1.0701 -- does NOT confirm C043's improvement (-61.15). Averaging both seeds: reward
+  ~-62.9, statistically tied with C006's -63.57 -- the SAME "great seed 0, unremarkable seed
+  1" pattern already seen with the recurrent policy (C041/C042). Correctly held off framing
+  C043 as a win until this second seed landed. Investigated the low gait_feet_force
+  engagement (0.006 both seeds, vs gait_feet_speed's 0.13) mechanistically rather than
+  guessing a new weight: my air_ratio=0.5 choice creates a hard-alternating gait with ZERO
+  double-support overlap (as soon as one foot plants, the other immediately lifts) --
+  demanding a harder gait than TienKung-Lab's own validated "walk" preset (air_ratio=0.38,
+  62% stance, real overlap margin, gait_cycle=0.85s = 1.176Hz). Updated the reward functions'
+  defaults to match TienKung's validated numbers instead of the invented 50/50 split,
+  smoke-tested, queued C045/C046 (2 seeds, same 3000-iter budget) as a grounded retest before
+  concluding the gait-clock direction itself is refuted.
