@@ -28,10 +28,24 @@ next stage-appropriate experiment queued.
     let them run as if the hypothesis were already confirmed.
 
 ## Stage 2 — Running (higher-velocity locomotion)
-Not started. Current velocity commands are walking-pace only
-(LeRobot lin_vel_x 0-0.5 m/s, AiNex 0-0.3 m/s). Blocked on Stage 1b: don't widen velocity
-commands until the base gait is smooth, or we'll just be teaching a smooth walk to become a
-janky run.
+**AiNex started** (unblocked once Stage 1b confirmed done for it). LeRobot stays on Stage 1b
+until its gait is actually smooth -- widening its velocity range now would compound the
+existing jitter, not build on a solid base.
+
+AiNex pace results (3000 iters unless noted, DR 0.5-2.0 except C018/C010 narrow-DR):
+| pace | iters | reward | fall rate | action_rate_l2 |
+|---|---|---|---|---|
+| 0.3 m/s (C000 baseline) | 3000 | 26.6 | 0.17% | -0.041 |
+| 0.6 m/s (C015-C018) | 3000 | 16.6-25.0 | 0.1-0.7% | -0.05 to -0.09 |
+| 0.9 m/s (C019/C020) | 3000 | 7.5-8.7 | 0.5-1.3% | -0.13 to -0.15 |
+| 0.9 m/s (C021) | 5000 | 13.77 | 1.36% | -0.122 |
+
+**0.6 m/s is a confirmed, solid Stage 2 pace** -- modest quality cost, still far smoother than
+LeRobot's worst case. **0.9 m/s is still converging, not yet a confirmed ceiling**: going
+3000->5000 iters nearly doubled reward and improved smoothness ~17%, so more training time
+genuinely helps. It has NOT caught up to 0.6 m/s's quality yet, and fall rate hasn't improved.
+C022 (seed 1, 5000 iters, already running) will confirm this trend isn't seed-noise before
+committing more GPU time to an even longer run (e.g. 8000 iters) to see where it plateaus.
 
 ## Stage 3 — Manipulation (pick and place)
 Not started. Needs: object spawning in the scene, a grasp/contact reward, and either a
