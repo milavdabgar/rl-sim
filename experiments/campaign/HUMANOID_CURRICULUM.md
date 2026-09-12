@@ -19,13 +19,25 @@ next stage-appropriate experiment queued.
     seed variance. More iterations will not fix this on their own (already tried 3000 iters, no
     improvement in kind vs the earlier 1200-iter runs). Confirms the arm-swing-penalty hypothesis
     is worth testing directly rather than guessing at a specific redesign.
-  - **C006 (running) -> C011/C012 (queued)**: C006 zeroes `joint_deviation_arms` entirely as a
-    pure diagnostic. C011/C012 bracket -0.05 and -0.1 between that extreme and the original -0.2,
-    so once C006 confirms/denies the hypothesis, there's already a next-point-in-the-search
-    result coming rather than needing a fresh decision. **Still need to actually look at all
-    three results once they land** -- if C006 doesn't move action_rate_l2 much, the cause is
-    elsewhere and C011/C012 become moot; note that explicitly next review rather than silently
-    let them run as if the hypothesis were already confirmed.
+  - **Arm-penalty hypothesis (C006, C011, C012): partially confirmed, not sufficient.**
+    Removing the -0.2 arm-deviation weight entirely improved action_rate_l2 from -1.30 to -1.07
+    (real, monotonic across the -0.1/-0.05/0.0 bracket) but left LeRobot ~30x worse than AiNex's
+    -0.03 to -0.04 -- a real but partial driver, most of the gap still unexplained.
+  - **Actuator-damping hypothesis (C023/C024): REFUTED.** Softening arm damping 8.0->3.0 on top
+    of the already-zeroed arm penalty gave essentially the same result as the ablation alone
+    (reward -63.46 vs -63.57, action_rate_l2 -1.062 vs -1.067). Arms were never the actuator
+    problem.
+  - **Full reward breakdown (C023) found the actual dominant terms, and they're not
+    arm-related at all**: `flat_orientation_l2` -0.92 (vs AiNex's -0.01, ~95x) and
+    `joint_deviation_hip` -2.37 (vs AiNex's -0.11, ~22x) -- both individually larger than
+    `action_rate_l2` itself, at the SAME reward weights on both robots. This means LeRobot's
+    torso is genuinely tilting far more and its hips deviating far more from rest pose than
+    AiNex's during locomotion -- a real leg/torso stability difference, most likely because leg
+    actuator gains (stiffness=30/damping=3, tuned once already for a different, arm-related
+    problem) are undersized for LeRobot's much greater mass (15.4kg vs AiNex's 2.35kg).
+    **Next: test higher leg stiffness/damping** (C028/C029, queued) -- this is the first
+    hypothesis actually targeting the terms the evidence points to, not a continuation of the
+    arm-focused line that two experiments already refuted.
 
 ## Stage 2 — Running (higher-velocity locomotion)
 **AiNex started** (unblocked once Stage 1b confirmed done for it). LeRobot stays on Stage 1b

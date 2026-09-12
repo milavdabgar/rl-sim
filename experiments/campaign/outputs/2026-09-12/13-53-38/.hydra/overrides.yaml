@@ -1,0 +1,3 @@
+- env.events.add_base_mass.params.mass_distribution_params=[0.7,1.5]
+- env.scene.robot.actuators.legs.stiffness=60.0
+- env.scene.robot.actuators.legs.damping=6.0
