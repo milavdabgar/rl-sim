@@ -306,3 +306,11 @@ arm-penalty-ablated baseline) as the first real test.
   queued C033/C034 at 0-0.3 m/s (matching AiNex's original validated-smooth baseline) to test
   whether LeRobot's default task is simply asking for more speed than current tuning supports
   smoothly, the same way AiNex's 0.9 m/s was too fast for its tuning.
+- 2026-09-12 20:4x: C035/C036 (sinusoidal leg_gait_phase imitation reward) confirmed refuted
+  across both seeds (-92.79/-1.143, -98.12/-1.148 vs C006 baseline -63.57/-1.067) -- clearly
+  worse, not seed noise. Implemented the recurrent-policy alternative instead of guessing new
+  sinusoid parameters: `LeRobotHumanoidRecurrentPPORunnerCfg` added (LSTM, hidden_dim=64,
+  matching official Unitree H1), registered under a new task id so the feedforward baseline
+  stays intact as a fixed comparison point. Smoke-tested (`Actor RNN: Memory(LSTM(72, 64))`
+  confirmed instantiating) before queuing C039/C040 at the same 3000-iter budget/reward config
+  as C006 for a direct, fair comparison.

@@ -258,6 +258,38 @@ def register():
 
     globals()["LeRobotHumanoidFlatEnvCfg"] = LeRobotHumanoidFlatEnvCfg
 
+    # Recurrent-policy variant (2026-09-12): official Unitree H1 training (unitree_rl_gym,
+    # h1_config.py) uses a recurrent (LSTM) policy, not the plain feedforward network our
+    # stock H1FlatPPORunnerCfg uses -- a structural difference from reward tuning entirely.
+    # Two reward-shaping approaches to LeRobot's torso/hip instability (arm-penalty bracket,
+    # sinusoidal gait-phase imitation) both failed to close the gap to AiNex; this tests
+    # whether the missing ingredient is architectural (implicit motion memory) rather than a
+    # reward term. Only the recurrence is varied here -- hidden_dims kept at the flat config's
+    # own values -- so this isolates that one variable rather than confounding it with a
+    # network-width change too.
+    from isaaclab_rl.rsl_rl import RslRlPpoActorCriticRecurrentCfg
+    from isaaclab_tasks.manager_based.locomotion.velocity.config.h1.agents.rsl_rl_ppo_cfg import H1FlatPPORunnerCfg
+
+    @configclass
+    class LeRobotHumanoidRecurrentPPORunnerCfg(H1FlatPPORunnerCfg):
+        def __post_init__(self):
+            super().__post_init__()
+            self.experiment_name = "lerobot_humanoid_recurrent"
+            # rnn_hidden_dim=64, rnn_num_layers=1 match official Unitree H1's own values.
+            self.policy = RslRlPpoActorCriticRecurrentCfg(
+                init_noise_std=self.policy.init_noise_std,
+                actor_obs_normalization=self.policy.actor_obs_normalization,
+                critic_obs_normalization=self.policy.critic_obs_normalization,
+                actor_hidden_dims=self.policy.actor_hidden_dims,
+                critic_hidden_dims=self.policy.critic_hidden_dims,
+                activation=self.policy.activation,
+                rnn_type="lstm",
+                rnn_hidden_dim=64,
+                rnn_num_layers=1,
+            )
+
+    globals()["LeRobotHumanoidRecurrentPPORunnerCfg"] = LeRobotHumanoidRecurrentPPORunnerCfg
+
     gym.register(
         id="Isaac-Velocity-Flat-LeRobotHumanoid-v0",
         entry_point="isaaclab.envs:ManagerBasedRLEnv",
@@ -267,5 +299,17 @@ def register():
             "rsl_rl_cfg_entry_point": (
                 "isaaclab_tasks.manager_based.locomotion.velocity.config.h1.agents.rsl_rl_ppo_cfg:H1FlatPPORunnerCfg"
             ),
+        },
+    )
+
+    # Separate task id, not the default -- preserves the already-validated feedforward-policy
+    # baseline as a fixed comparison point, same reasoning as the pendulum/SO-101 DR variants.
+    gym.register(
+        id="Isaac-Velocity-Flat-LeRobotHumanoid-Recurrent-v0",
+        entry_point="isaaclab.envs:ManagerBasedRLEnv",
+        disable_env_checker=True,
+        kwargs={
+            "env_cfg_entry_point": f"{__name__}:LeRobotHumanoidFlatEnvCfg",
+            "rsl_rl_cfg_entry_point": f"{__name__}:LeRobotHumanoidRecurrentPPORunnerCfg",
         },
     )
