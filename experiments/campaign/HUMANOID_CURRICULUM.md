@@ -561,3 +561,28 @@ arm-penalty-ablated baseline) as the first real test.
   C053: an isolation test (velocity frozen), mirroring AiNex's proven staged approach
   (isolate first, tune weight, then combine with walking) rather than assuming the tuned
   weight transfers across robots of very different scale.
+- 2026-09-13 08:50: C053 (LeRobot bend-down, weight=-10, isolation via frozen 0,0,0 velocity
+  commands -- direct port of AiNex's proven methodology) landed a badly broken result: reward
+  -174.28, action_rate_l2 -1.4344 (worse than any LeRobot config all campaign), bend_down_height
+  cost -5.8 (50x larger than AiNex's analogous -0.11 at the same weight), and the error curve
+  never improved across the full 3000 iterations (unlike AiNex's gradual climb-then-plateau).
+  INVESTIGATED rather than guessed at a new weight: added a temporary debug hook (properly
+  reverted after) printing env.scene["robot"].data.root_pos_w[:,2] directly. Found the
+  robot's measured root height going persistently NEGATIVE (mean ~-0.09 to -0.13, min ~-0.15)
+  -- physically impossible for a robot standing on a flat floor at z=0. Confirmed via a
+  second smoke test that this happens even with bend_down_height's weight reduced to a
+  near-zero -0.0001 (i.e., NOT caused by the new reward term itself, which is a pure
+  observer of position, not a physics-affecting term). CONCLUSION: the isolation technique
+  itself -- freezing velocity commands to exactly (0,0,0) for a full episode -- is likely
+  out-of-distribution for LeRobot's existing policy in a way it is not for AiNex (AiNex
+  balances fine standing still, per C047-C050; LeRobot's balance may depend on having an
+  active velocity-tracking incentive engaged). This does NOT retroactively invalidate the
+  rest of the campaign's fall_rate=0.0000 findings, which were all measured under LeRobot's
+  normal nonzero-velocity operating regime -- this failure appears specific to the artificial
+  exact-zero-velocity isolation condition I introduced today for bend-down testing, confirmed
+  by a sanity check showing the SAME early ramp-up-then-plateau pattern (just larger in
+  magnitude) even under normal velocity commands, which needs the full 3000-iteration budget
+  to judge properly rather than 150-200 iterations. Queued C054: skips isolation entirely,
+  combines bend_down_height (same weight=-10) directly with LeRobot's normal 0-0.5 m/s
+  velocity range -- the working methodology, mirroring how AiNex ultimately succeeded via
+  combination (C051/C052) rather than a working isolation step for this specific robot.

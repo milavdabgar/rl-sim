@@ -1,0 +1,2 @@
+- env.rewards.bend_down_height.weight=0.0
+- env.rewards.joint_deviation_arms.weight=0.0
