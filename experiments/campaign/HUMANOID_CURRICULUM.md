@@ -1062,3 +1062,9 @@ arm-penalty-ablated baseline) as the first real test.
   config that deterministically crashed twice -- if it passes iteration 4673 cleanly, the
   fix is confirmed. This is now the THIRD real bug found and fixed for LeRobot tonight
   (fall-detection, actuator-torque, and now this PPO numerical-stability issue).
+- 2026-09-14 03:35: CONFIRMED -- C069 passed iteration 4673 (the exact point it crashed
+  deterministically twice before) cleanly, now at iteration 6076/9000 with no traceback.
+  The noise_std_type=log fix genuinely resolves the third real LeRobot bug found tonight.
+  LeRobot's foundation is now confirmed stable across all three fixes: fall-detection
+  (root_height termination), actuator-torque (effort_limit_sim), and PPO numerical
+  stability (noise_std_type). This is a solid basis for all future LeRobot work.
