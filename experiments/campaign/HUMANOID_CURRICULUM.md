@@ -586,3 +586,47 @@ arm-penalty-ablated baseline) as the first real test.
   combines bend_down_height (same weight=-10) directly with LeRobot's normal 0-0.5 m/s
   velocity range -- the working methodology, mirroring how AiNex ultimately succeeded via
   combination (C051/C052) rather than a working isolation step for this specific robot.
+- 2026-09-13 09:25: C054 (LeRobot bend-down, combined with normal walking, no isolation)
+  CRASHED at iteration 1897/3000 (rc=1): "Mean value_function loss: inf" followed by
+  "RuntimeError: normal expects all elements of std >= 0.0" (policy's action distribution
+  numerically imploded). Root-caused via further debug hooks (added and properly reverted
+  each time): bend_down_height's magnitude (-5.85, weight=-10) is ~39x larger than even the
+  theoretical worst-case "robot never crouches at all" prediction (~-0.15) -- meaning actual
+  measured root height is diverging far outside the intended 0.55-0.75m range, not just
+  failing to track it.
+
+  MAJOR FINDING, NOT YET RESOLVED: confirmed via direct root_pos_w[:,2] measurement that
+  LeRobot's height goes to a persistently NEGATIVE, physically-impossible value (mean ~-0.09
+  to -0.13, min ~-0.148, stable and unchanging across 600 iterations) even under NORMAL
+  velocity commands with bend_down_height's weight reduced to near-zero (-0.0001, i.e.
+  matching the validated C006 baseline in every other respect). This is NOT caused by the
+  new reward term (confirmed by testing with it almost fully inert) and appears to be a
+  PRE-EXISTING, previously-undiscovered characteristic of LeRobot's simulation that no prior
+  experiment in this campaign directly measured. Episode_Termination/base_contact reads
+  exactly 0.0000 throughout, despite this -- traced the termination config
+  (isaaclab_tasks.../velocity_env_cfg.py TerminationsCfg.base_contact uses `mdp.illegal_contact`
+  against the SAME "contact_forces" sensor, threshold=1.0N) and confirmed it SHOULD fire
+  easily for a 15.4kg robot's real contact weight (~150N) if genuine torso-ground contact
+  were occurring. Leading hypothesis (not yet confirmed at the USD/asset level): the
+  torso_subassembly collision geometry may not be correctly attached in the imported asset
+  (the same MJCF-import duplicate-naming quirk already documented elsewhere in this file for
+  the contact sensor's prim_path), allowing the torso to sink through the floor registering
+  zero contact force, until some other body part happens to arrest the fall.
+
+  IMPLICATIONS: this calls into question whether LeRobot's `fall_rate=0.0000` metric --
+  relied on throughout this ENTIRE campaign, including today's decision to accept LeRobot's
+  Stage 1b as "good enough, not falling, just a reward-style gap to AiNex" -- has been
+  reliably measuring actual stability, or silently missing a real failure mode. This does NOT
+  invalidate the other measured metrics (track_lin_vel_xy_exp, reward, action_rate_l2 remain
+  valid as measured), but the specific "LeRobot never falls" safety claim needs to be treated
+  as UNVERIFIED pending a proper fix, not trusted at face value going forward.
+
+  DECISION: pausing further LeRobot bend-down attempts -- the reward signal is being poisoned
+  by this pre-existing measurement/collision anomaly, so no amount of weight-tuning can fix
+  it; this needs asset/collision-level investigation (checking the torso_subassembly link's
+  actual collision properties in the USD, likely via Isaac Sim's UI or a direct USD-stage
+  inspection script), not more reward guessing. This is now a flagged, high-priority
+  open item, separate from the reward-design work this campaign has otherwise focused on.
+  Redirecting GPU effort back to AiNex (Stage 4 jump scoping, or Stage 3 pick-and-place
+  implementation), which doesn't have this confound, while this LeRobot issue awaits
+  dedicated investigation.
