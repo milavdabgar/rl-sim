@@ -33,10 +33,12 @@ def register():
     from isaaclab.assets import ArticulationCfg
     from isaaclab.actuators import ImplicitActuatorCfg
 
+    from isaaclab.managers import TerminationTermCfg as DoneTerm
     import isaaclab_tasks.manager_based.locomotion.velocity.mdp as mdp
     from isaaclab_tasks.manager_based.locomotion.velocity.velocity_env_cfg import (
         LocomotionVelocityRoughEnvCfg,
         RewardsCfg,
+        TerminationsCfg,
     )
 
     robot_usd = os.path.expanduser(
@@ -197,17 +199,6 @@ def register():
         period: float = 4.0,
     ):
         asset = env.scene[asset_cfg.name]
-        h = asset.data.root_pos_w[:, 2]
-        low_mask = h < 0.3
-        if low_mask.any():
-            cs = env.scene["contact_forces"]
-            torso_force = torch.norm(cs.data.net_forces_w[:, 0, :], dim=-1)
-            foot_force = torch.norm(cs.data.net_forces_w[:, 6, :], dim=-1)
-            idx = low_mask.nonzero(as_tuple=True)[0][:3]
-            print(
-                f"DEBUG LOWHEIGHT h={h[idx].tolist()} torso_force={torso_force[idx].tolist()} "
-                f"foot_force={foot_force[idx].tolist()}"
-            )
         t = env.episode_length_buf.float() * env.step_dt
         blend = 0.5 * (1.0 + torch.cos(2.0 * math.pi * t / period))
         target_h = crouch_height + blend * (standing_height - crouch_height)
@@ -347,9 +338,28 @@ def register():
             params={"asset_cfg": SceneEntityCfg("robot")},
         )
 
+    # Bug fix (2026-09-13): confirmed via direct runtime measurement (env.scene["contact_forces"]
+    # .data.net_forces_w) across 7183 low-height samples that torso_subassembly reports EXACTLY
+    # 0.0 contact force at every single sample, even as root height sinks to 0.05-0.25m (while
+    # feet report real, physically plausible forces at the same instants) -- the imported
+    # asset's torso link has no functional collision response at runtime, so the stock
+    # contact-based base_contact termination (illegal_contact against this exact body) can
+    # NEVER fire for a genuine fall. This means LeRobot's fall_rate=0.0000 throughout this
+    # entire campaign was measuring a broken detector, not genuine stability -- see
+    # HUMANOID_CURRICULUM.md 2026-09-13 09:25/10:20/10:35 entries for the full investigation.
+    # Adding a working, height-based fall check (mdp.root_height_below_minimum, a stock Isaac
+    # Lab termination) ALONGSIDE the existing base_contact term (not replacing it, in case it
+    # legitimately catches some other failure mode) -- 0.3m is comfortably below the lowest
+    # intentional target this file ever uses (bend-down's 0.55m crouch) and well above the
+    # collapsed heights (0.05-0.25m) directly observed.
+    @configclass
+    class LeRobotHumanoidTerminations(TerminationsCfg):
+        root_height = DoneTerm(func=mdp.root_height_below_minimum, params={"minimum_height": 0.3})
+
     @configclass
     class LeRobotHumanoidFlatEnvCfg(LocomotionVelocityRoughEnvCfg):
         rewards: LeRobotHumanoidRewards = LeRobotHumanoidRewards()
+        terminations: LeRobotHumanoidTerminations = LeRobotHumanoidTerminations()
 
         def __post_init__(self):
             super().__post_init__()

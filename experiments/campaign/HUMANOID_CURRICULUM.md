@@ -661,3 +661,37 @@ arm-penalty-ablated baseline) as the first real test.
   rather than offline asset inspection. Keeping the practical conclusion unchanged: treat
   LeRobot's fall_rate metric as UNVERIFIED, pause further bend-down work, flag for dedicated
   future investigation with better tooling.
+- 2026-09-13 10:35: DEFINITIVE ROOT CAUSE CONFIRMED AND FIXED. Ran a direct runtime diagnostic
+  (temporary debug hook, properly reverted after): compared env.scene["contact_forces"]
+  .data.net_forces_w for torso_subassembly vs a foot body across a 300-iteration training run,
+  specifically at every timestep where root height dropped below 0.3m (7183 samples
+  collected). Result: torso_force read EXACTLY 0.0 in every single one of the 7183 samples,
+  spanning heights from 0.25m down to 0.05m, while foot_force showed real, physically
+  plausible values (several to 254N) at the SAME timesteps -- airtight, unambiguous evidence
+  that torso_subassembly has NO functional collision response at runtime (this supersedes
+  the 10:20 retraction -- that earlier static-USD-parse method was simply unreliable for
+  detecting collision on ANY body including feet, which is why it wrongly seemed to
+  contradict the original hypothesis; this direct runtime measurement is definitive).
+
+  IMPLICATION CONFIRMED: LeRobot's `fall_rate=0.0000` metric has been measuring a genuinely
+  broken detector for this robot's entire presence in this campaign (C000 through C055) --
+  the torso can sink to arbitrary depths with zero physical resistance and the
+  contact-based base_contact termination can never fire. This does not mean LeRobot never
+  fell; it means falls were never detected, so episodes continued broken/collapsed for the
+  full 1000-step duration instead of resetting, likely also degrading training quality
+  (the value function was learning from these un-reset broken-episode trajectories).
+
+  FIX APPLIED: added `LeRobotHumanoidTerminations(TerminationsCfg)` with a new
+  `root_height` term (`mdp.root_height_below_minimum`, a stock Isaac Lab function,
+  threshold=0.3m -- comfortably below the lowest intentional target this file uses,
+  bend-down's 0.55m crouch, and well above the collapsed heights of 0.05-0.25m directly
+  observed) ADDED ALONGSIDE the existing (still-broken but harmless) base_contact term.
+  Smoke-tested: root_height correctly climbs to catching ~100% of episodes at early/
+  undertrained iterations (matching the expected near-universal fall rate of a random
+  policy), confirming it works. Queued C056: reruns C006's exact best-known baseline config
+  with this fix, to get the campaign's FIRST reliable LeRobot fall_rate measurement and see
+  whether training quality/reward changes now that genuinely-fallen episodes reset properly
+  instead of continuing broken. This is a foundational fix -- future LeRobot experiments
+  should all use this corrected termination; historical fall_rate=0.0000 values for every
+  prior LeRobot experiment (C000-C055) should be treated as uninformative, not as evidence
+  of stability.
