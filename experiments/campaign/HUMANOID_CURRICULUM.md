@@ -521,3 +521,15 @@ arm-penalty-ablated baseline) as the first real test.
   undertracked at ~10.7cm RMS, and -100, unstable at ~1.5% fall rate) at the standard
   3000-iter budget, searching for a better balance point before either accepting a
   trade-off or moving to the walk+crouch combination test.
+- 2026-09-13 07:13: C050 (bend-down, weight=-40) landed: reward 25.31, fall_rate 0.0153,
+  action_rate_l2 -0.0493 (best smoothness of the "actually crouching" configs: better than
+  C048's -0.0709 and C049's -0.0625). DECISION: stopping the isolated bend-down weight sweep
+  after 4 dedicated experiments (C047-C050). Pattern across the sweep: fall_rate settled at
+  roughly ~1.5% for every weight that produces real crouching (-40, -100 across two budgets),
+  while only the badly-undertracking weight=-10 (barely crouching at all) showed near-zero
+  falls -- reads as a modest, roughly fixed cost of the crouching motion itself, not a
+  weight-tuning problem to keep chasing. Adopted weight=-40 (best smoothness among the
+  working options) as AiNex's bend-down config and moved to the actual Stage 4 milestone:
+  queued C051, the first COMBINED walk+crouch test (default 0-0.3 m/s velocity range
+  re-enabled, no isolation) -- testing whether the robot can do both simultaneously, which
+  is more informative than continuing to refine the isolated skill further.
