@@ -197,6 +197,17 @@ def register():
         period: float = 4.0,
     ):
         asset = env.scene[asset_cfg.name]
+        h = asset.data.root_pos_w[:, 2]
+        low_mask = h < 0.3
+        if low_mask.any():
+            cs = env.scene["contact_forces"]
+            torso_force = torch.norm(cs.data.net_forces_w[:, 0, :], dim=-1)
+            foot_force = torch.norm(cs.data.net_forces_w[:, 6, :], dim=-1)
+            idx = low_mask.nonzero(as_tuple=True)[0][:3]
+            print(
+                f"DEBUG LOWHEIGHT h={h[idx].tolist()} torso_force={torso_force[idx].tolist()} "
+                f"foot_force={foot_force[idx].tolist()}"
+            )
         t = env.episode_length_buf.float() * env.step_dt
         blend = 0.5 * (1.0 + torch.cos(2.0 * math.pi * t / period))
         target_h = crouch_height + blend * (standing_height - crouch_height)
