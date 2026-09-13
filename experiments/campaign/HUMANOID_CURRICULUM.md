@@ -843,3 +843,25 @@ arm-penalty-ablated baseline) as the first real test.
   and resolved in the bend-down weight search (C047-C050: too strong destabilizes, too weak
   undertacks, needed a middle value). Queued C058 at weight=0.1 (full 3000-iter budget) to
   test whether a gentler incentive avoids the late-stage regression.
+- 2026-09-13 14:04: C059 (weight=0.1, seed 1) CONFIRMS C058: episode length also collapsed
+  to a fixed, flat value (3.00 vs C058's 2.00) within a similar timeframe and stayed there
+  for the rest of training. This is now a REPRODUCIBLE finding across 2 seeds, not noise --
+  the zero-velocity isolation technique for AiNex's reach task is fundamentally broken, not
+  a weight-tuning problem. Both experiments were stopped early once the pattern was
+  conclusively confirmed (episode length had been flat for 1000+ iterations already).
+
+  PATTERN ACROSS ALL THREE WEIGHTS TESTED (1.0, 0.2, 0.1): every single one destabilized
+  under zero-velocity isolation, just with different specific collapse timing/magnitude --
+  this rules out "find the right weight" as a fix. This mirrors LeRobot's own isolation
+  failure (C053) in spirit: reach-reward-seeking exploration combined with a FULLY FROZEN
+  zero-velocity command appears to create a fundamentally unstable training dynamic for
+  this class of task, distinct from AiNex's own successful bend-down isolation (C047-C050),
+  which had no competing "move toward a target" objective fighting the "stay balanced"
+  incentive.
+
+  CORRECTED APPROACH: queued C060, skipping isolation entirely and combining
+  object_ee_distance (weight=0.1) directly with AiNex's normal 0-0.3 m/s walking range --
+  the exact same fix that resolved LeRobot's bend-down isolation failure (C053/C054 failed
+  in isolation -> C056-style combination with normal walking worked). Walking's own
+  established stabilizing reward terms may provide the balance signal that pure
+  standing-still lacks.
