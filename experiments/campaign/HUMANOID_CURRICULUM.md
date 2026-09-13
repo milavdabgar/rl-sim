@@ -987,3 +987,10 @@ arm-penalty-ablated baseline) as the first real test.
   policy, the first in the project's history. C062 (seed 1) is running to confirm before
   this is treated as validated, per this project's standing 2-seed discipline (burned
   twice already this session by trusting single-seed results).
+- 2026-09-13 23:09: C062 (seed 1) CONFIRMS C061 cleanly: reward 24.49 (vs 25.21), fall_rate
+  0.0346 (vs 0.0461, both low), action_rate_l2 -0.2637 (vs -0.2635, nearly identical).
+  MILESTONE: LeRobot's Stage 1b walking is VALIDATED across 2 seeds for the first time in
+  this project's history. Both major bugs (base_contact fall-detection, effort_limit=0.0
+  actuator torque) are confirmed fixed and the resulting policy is genuinely, consistently
+  good -- positive reward, ~96% episode survival, small orientation/deviation costs, smooth
+  actions. This closes out LeRobot's entire training-stuck investigation from tonight.
