@@ -820,3 +820,26 @@ arm-penalty-ablated baseline) as the first real test.
   refinement for later (not blocking): the left gripper naturally rests offset ~0.2-0.25m
   sideways from the object's centered placement -- may want to reposition the object nearer
   the gripper's natural resting position after seeing what C057 achieves.
+- 2026-09-13 13:10: C057 (first pick-and-place training run, weight=1.0) landed badly:
+  fall_rate 1.0000, mean episode length ~3.4-3.5 steps -- killed early once confirmed stuck
+  (checked the full trend, not just the tail, correcting a process gap from earlier: fall
+  rate was ~99.6%+ from the very first samples, not something that degraded later).
+
+  INVESTIGATED rather than guessed: (1) hypothesized the object's placement (20-25cm
+  sideways from the gripper's natural resting spot) caused destabilizing reach lunges --
+  repositioned to align with the gripper's directly-measured resting position. REFUTED:
+  identical 100% fall rate after repositioning. (2) Ran an explicit termination-flag
+  zero-action diagnostic (not just watching raw height, learning from an earlier confound
+  with LeRobot where coarse sampling masked a reset) -- confirmed ZERO terminations over 15
+  steps under pure zero action, height stable at 0.23-0.28m. This is a clean, direct proof
+  the physical setup (platform, object, robot) is fine -- unlike LeRobot's issue, this is
+  policy-driven, not a physics/asset bug.
+
+  Tested reducing object_ee_distance's weight from 1.0 to 0.2 (200 iters): episode length
+  improved roughly 10x (3.4 -> 31-37 steps), but showed a non-monotonic trend -- rose to
+  ~100+ steps mid-training, then declined back to ~32-40 by the end, suggesting the policy
+  initially learns some stability, then increasingly prioritizes reaching (once it
+  associates the two) at stability's expense. This mirrors the exact dynamic already seen
+  and resolved in the bend-down weight search (C047-C050: too strong destabilizes, too weak
+  undertacks, needed a middle value). Queued C058 at weight=0.1 (full 3000-iter budget) to
+  test whether a gentler incentive avoids the late-stage regression.

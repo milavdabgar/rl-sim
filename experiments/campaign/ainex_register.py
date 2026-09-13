@@ -318,23 +318,30 @@ def register():
             # by direct measurement) -- not a bug, just an object with nothing under it.
             # A small fixed platform (matching Isaac Lab's own convention of a support table
             # in its stock lift task) keeps the object at a reachable height instead.
-            # Top surface at 0.20m, object center at 0.22m (0.20 + half the object's 0.04m
-            # size) -- a first guess near AiNex's observed natural gripper-resting height
-            # range (~0.30-0.35m world z), intentionally slightly below so the arm reaches
-            # down a little rather than fully extending; will be refined empirically once
-            # the actual reach reward is in place and training data shows what's achievable.
+            #
+            # REPOSITIONED (2026-09-13, after C057): the first placement (0.15, 0.0, 0.22)
+            # caused 100% fall rate from near the start of training. A zero-action diagnostic
+            # confirmed AiNex's own body stays physically stable near the platform (height
+            # 0.23-0.28m, no collision explosion) -- so unlike LeRobot's issue, this was a
+            # policy-exploration problem, not a physics bug: the object was placed ~20-25cm
+            # sideways from the left gripper's actual resting position (measured directly:
+            # gripper rests at roughly (0.02-0.19, 0.17-0.26, 0.055-0.098) relative to the
+            # root, i.e. world ~(0.10, 0.20, 0.31)), so reward-seeking exploration likely
+            # drove aggressive, destabilizing lunges toward a target that was far off to one
+            # side. Moved to align with the gripper's measured resting position instead of a
+            # guessed, centered placement -- much less reach/lean required to gain reward.
             self.scene.object_platform = AssetBaseCfg(
                 prim_path="{ENV_REGEX_NS}/ObjectPlatform",
-                init_state=AssetBaseCfg.InitialStateCfg(pos=(0.15, 0.0, 0.10)),
+                init_state=AssetBaseCfg.InitialStateCfg(pos=(0.10, 0.20, 0.13)),
                 spawn=CuboidCfg(
-                    size=(0.10, 0.10, 0.20),
+                    size=(0.10, 0.10, 0.26),
                     collision_props=CollisionPropertiesCfg(),
                     visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=(0.3, 0.3, 0.35)),
                 ),
             )
             self.scene.object = RigidObjectCfg(
                 prim_path="{ENV_REGEX_NS}/Object",
-                init_state=RigidObjectCfg.InitialStateCfg(pos=(0.15, 0.0, 0.22), rot=(1.0, 0.0, 0.0, 0.0)),
+                init_state=RigidObjectCfg.InitialStateCfg(pos=(0.10, 0.20, 0.28), rot=(1.0, 0.0, 0.0, 0.0)),
                 spawn=CuboidCfg(
                     size=(0.04, 0.04, 0.04),
                     rigid_props=RigidBodyPropertiesCfg(disable_gravity=False),
