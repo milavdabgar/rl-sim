@@ -1016,3 +1016,16 @@ arm-penalty-ablated baseline) as the first real test.
   Cron had already moved on to C065 (bend-down retry) since curriculum_run_one.sh marks
   experiments done regardless of the underlying training exit code -- let that continue
   rather than interrupting it; C067 will run after the current queue.
+- 2026-09-14 01:30: C065 (bend-down retry, seed 0) crashed with the IDENTICAL numerical
+  instability as C064 (RuntimeError: normal expects all elements of std >= 0.0), this time
+  at iteration 2725/3000 (91pct through). This is now the second occurrence, both late in
+  training -- a recognizable pattern consistent with a known PPO/RSL-RL edge case where
+  action-noise std shrinking toward convergence can occasionally round to a tiny negative
+  value. Not treating this as a new systematic bug (3 of 5 post-fix runs completed cleanly),
+  but noting it as a real, recurring failure mode worth keeping an eye on if it keeps
+  happening -- would then warrant checking RSL-RL's entropy/std-clamping hyperparameters
+  directly rather than continuing to just retry. C065's logged values right before the
+  crash were excellent (reward 31.67, fall_rate 0.0063, action_rate_l2 -0.1060) --
+  consistent with bend-down genuinely working now that the actuator bug is fixed. Removed
+  the misleading partial result and queued C068 as a clean retry. C066 (seed 1) is
+  already running in the meantime.
