@@ -1029,3 +1029,12 @@ arm-penalty-ablated baseline) as the first real test.
   consistent with bend-down genuinely working now that the actuator bug is fixed. Removed
   the misleading partial result and queued C068 as a clean retry. C066 (seed 1) is
   already running in the meantime.
+- 2026-09-14 01:53: C066 (bend-down, seed 1) completed CLEANLY (rc=0): reward 31.75,
+  fall_rate 0.0069, action_rate_l2 -0.1123 -- nearly identical to C065's pre-crash logged
+  values (31.67/0.0063/-0.1060) despite that run crashing before finishing. Two consistent
+  data points now point the same direction: LeRobot's bend-down skill is genuinely working,
+  combined directly with walking, with a fall rate (0.63-0.69%) comparable to AiNex's own
+  validated bend-down+walk result (0.37-0.59%). This is LeRobot's SECOND major skill
+  unlocked tonight, on top of Stage 1b walking -- pending C068's clean completion (retry of
+  the crashed C065) for full 2-clean-seed confirmation, but the evidence already strongly
+  supports this.
