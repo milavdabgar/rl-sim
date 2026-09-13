@@ -197,6 +197,9 @@ def register():
         period: float = 4.0,
     ):
         asset = env.scene[asset_cfg.name]
+        if not hasattr(env, "_bend_down_debug_printed"):
+            print(f"DEBUG root_pos_w[:,2] sample: {asset.data.root_pos_w[:5, 2].tolist()}")
+            env._bend_down_debug_printed = True
         t = env.episode_length_buf.float() * env.step_dt
         blend = 0.5 * (1.0 + torch.cos(2.0 * math.pi * t / period))
         target_h = crouch_height + blend * (standing_height - crouch_height)
