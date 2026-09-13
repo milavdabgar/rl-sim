@@ -865,3 +865,50 @@ arm-penalty-ablated baseline) as the first real test.
   in isolation -> C056-style combination with normal walking worked). Walking's own
   established stabilizing reward terms may provide the balance signal that pure
   standing-still lacks.
+- 2026-09-13 14:55: MAJOR REFUTATION SEQUENCE on AiNex Stage 3. C060 (reach reward combined
+  with normal walking, weight=0.1) showed the SAME exact collapse pattern (episode length
+  fixed at 2.00) as the isolated tests -- REFUTES the "zero-velocity isolation is the
+  problem" hypothesis from the previous entry. Investigated further, in order:
+  (1) Traced object_ee_distance's actual computed values directly -- confirmed clean, no
+  NaN, no extreme values, sensible distances (0.14-0.25m). Rules out a reward-computation
+  bug.
+  (2) Tested with the reward weight set to near-zero (0.0001, i.e. functionally disabled
+  but still evaluated) -- the SAME collapse (episode length ~3, 100% fall rate) still
+  occurred. This is the critical finding: it PROVES the collapse has nothing to do with the
+  reward incentive at all -- it's the mere physical presence of the new scene objects
+  (platform + cube) that destabilizes training, independent of any reward using them.
+  (3) Hypothesized the tall (0.26m), close (10-15cm from body) static platform was sitting
+  inside the robot's normal arm/leg swing envelope, causing repeated gait-cycle collisions.
+  Repositioned it much further away (0.30m forward) and shrank it (0.15m tall, well below
+  torso height) for clearance. Retested at near-zero reward weight: the SAME collapse
+  persisted, identically. REFUTES the platform-position/size hypothesis too.
+  (4) Isolated the FrameTransformer sensor alone (object and platform both removed
+  entirely) under random-noise actions (not real training) for 60 steps: 42/64 envs
+  terminated -- compared directly against the SAME test on the plain, unmodified walking
+  task under identical random actions: 50/64 terminated. The PickPlace+FrameTransformer-only
+  scene performed COMPARABLY OR BETTER than plain walking under simple random-action
+  probing. This refutes even "the FrameTransformer sensor alone is inherently destabilizing"
+  as detectable via basic physics-level testing.
+
+  CONCLUSION: the collapse is not reproducible via cheap physics/random-action diagnostics
+  at all -- it appears to require the FULL PPO TRAINING DYNAMICS (thousands of iterations,
+  real policy gradients, the actual RSL-RL optimizer) to manifest, which is a much slower,
+  more expensive diagnostic loop than everything tried so far. This is now a confirmed,
+  deep, UNRESOLVED problem, in the same category of severity as LeRobot's own unresolved
+  training-stuck mystery from earlier today. PAUSING further guessing on this specific
+  issue -- it needs either (a) a proper full-training-scale ablation (e.g., a bare env cfg
+  with the FrameTransformer sensor present but the object_ee_distance reward term entirely
+  REMOVED from the class, not just weight=0, to cleanly test "does real training with just
+  the sensor collapse"), or (b) different tooling (e.g., checking RSL-RL's internal state
+  at the exact iteration where episode length first drops, not just before/after). Neither
+  is a quick fix -- flagging for dedicated future investigation rather than continuing to
+  guess in this already very long session.
+
+  STATUS SUMMARY (end of this extended session): AiNex has validated Stage 1b/2 walking,
+  Stage 4 bend-down+walk (2 seeds, generalizes to 0.6 m/s). LeRobot has a fixed, confirmed
+  fall-detection bug, but its own separate training-stuck mystery remains unresolved.
+  AiNex's Stage 3 pick-and-place scaffolding is built and mechanically verified (object
+  spawns, sensor reports sensible data) but training-time integration has an unresolved,
+  deep collapse issue independent of reward weight, position, or the sensor alone. Two
+  substantial, well-documented open investigations are now flagged for future dedicated
+  sessions, alongside real, validated progress on both robots' core locomotion skills.
