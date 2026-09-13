@@ -266,12 +266,40 @@ def register():
             # leg-tuned stiffness/damping was never going to fix that, no
             # matter which reward weight got adjusted. Still placeholders,
             # not calibrated to real servos.
-            "legs": ImplicitActuatorCfg(
-                joint_names_expr=[
-                    "anklex_.*", "ankley_.*", "hipx_.*", "hipy_.*", "hipz_.*", "knee_.*",
-                ],
+            # ROOT CAUSE FOUND AND FIXED (2026-09-13): a detailed per-joint trace (torso
+            # orientation + all 6 leg joint angles) showed the torso staying essentially
+            # level (not toppling) while hipy/knee/ankley -- the sagittal/pitch,
+            # weight-bearing joints -- rotated monotonically past any plausible range
+            # (knee reaching -1.7 rad) while hipx/hipz/anklex (roll/yaw, little
+            # gravitational load) stayed near zero. Neither a uniform 4x stiffness
+            # increase (30->120) nor an even larger TARGETED increase on just the pitch
+            # joints (400/40, 13x) changed the outcome AT ALL -- direct PhysX
+            # introspection then revealed why: every leg joint's actual effort_limit
+            # (max torque) was 0.0 Nm, regardless of the configured stiffness/damping,
+            # because ImplicitActuatorCfg's effort_limit_sim was never explicitly set
+            # here and the imported USD asset itself defaults to zero (confirmed by
+            # comparing directly against AiNex, whose actuator config has the exact same
+            # gap but whose own USD import correctly encodes effort_limit=6.0 Nm -- a
+            # genuine LeRobot-asset-specific conversion defect, not a general Isaac Lab
+            # issue). With effort_limit=0, PD stiffness/damping values are computed but
+            # the resulting torque is clamped to nothing -- the robot has been in pure,
+            # policy-independent passive free-fall this entire campaign, explaining every
+            # refuted hypothesis today (actuator gains, action scale, mass DR, default
+            # pose -- none of them could matter if commanded torque is always zero).
+            # Values below are still unvalidated placeholders (same honest-scope caveat
+            # as stiffness/damping), scaled roughly from AiNex's own working 6.0 Nm at
+            # 2.35kg to LeRobot's 15.4kg, with weight-bearing pitch joints given more.
+            "legs_pitch": ImplicitActuatorCfg(
+                joint_names_expr=["hipy_.*", "knee_.*", "ankley_.*"],
+                stiffness=120.0,
+                damping=12.0,
+                effort_limit_sim=40.0,
+            ),
+            "legs_other": ImplicitActuatorCfg(
+                joint_names_expr=["anklex_.*", "hipx_.*", "hipz_.*"],
                 stiffness=30.0,
                 damping=3.0,
+                effort_limit_sim=20.0,
             ),
             "arms": ImplicitActuatorCfg(
                 joint_names_expr=[
@@ -279,6 +307,7 @@ def register():
                 ],
                 stiffness=80.0,
                 damping=8.0,
+                effort_limit_sim=15.0,
             ),
         },
     )

@@ -912,3 +912,58 @@ arm-penalty-ablated baseline) as the first real test.
   deep collapse issue independent of reward weight, position, or the sensor alone. Two
   substantial, well-documented open investigations are now flagged for future dedicated
   sessions, alongside real, validated progress on both robots' core locomotion skills.
+- 2026-09-13 (evening, continued after a user check-in): ROOT CAUSE OF LEROBOT'S ENTIRE
+  TRAINING-STUCK MYSTERY FOUND AND FIXED. Per the user's request to consult the fetched
+  reference repos: researched Unitree H1's and TienKung-Lab's official configs, found both
+  use a deliberately bent-knee default stance (never all-zero like ours) and an explicit
+  per-step "alive" bonus reward -- implemented and tested the bent-knee pose empirically
+  (verified sign convention via a zero-action hold check first). It did NOT fix the
+  collapse (episode length still pinned at a fixed value, 15 instead of 18), but its
+  investigation motivated a much more detailed diagnostic.
+
+  Attempted headless video capture of the collapse (Isaac Lab's --video flag) as a more
+  direct diagnostic than log analysis -- blocked by a genuine Omniverse Kit/RTX renderer
+  segfault on this machine's dual-GPU (AMD+NVIDIA) setup, unrelated to the RL logic;
+  correctly judged not worth risking the working compat-libs shim to chase further.
+
+  Fell back to a comprehensive per-step numeric trace instead: tracked full torso
+  orientation (both roll and pitch via projected_gravity_b, not just one axis) AND all 6
+  leg joint angles together. This revealed the actual mechanism for the first time: the
+  torso stays essentially level throughout (not toppling), while hipy/knee/ankley (the
+  three sagittal/pitch, weight-bearing joints) rotate monotonically and continuously past
+  any plausible range (knee reaching -1.7 rad) while hipx/hipz/anklex (roll/yaw, minimal
+  gravitational load) stay near zero -- a clean, joint-selective free-fall/buckle pattern.
+
+  Tested a massive, TARGETED stiffness increase on just the three failing joints (30->400,
+  13x) -- STILL the exact same fixed collapse, no change whatsoever. This ruled out ANY
+  gain-magnitude explanation and pointed at something more fundamental: directly queried
+  the actual PhysX-level joint drive parameters (not just the Python config) via
+  root_physx_view.get_dof_stiffnesses()/get_dof_max_forces(). Confirmed stiffness/damping
+  WERE correctly applied (400/40 as configured) -- but **effort_limit (max torque) was
+  0.0 Nm for every single leg joint**, regardless of any stiffness/damping value. PD
+  gains were being computed correctly but the resulting torque was clamped to nothing.
+
+  Cross-checked AiNex (which walks successfully) the same way: its joints show
+  effort_limit=6.0 Nm, correctly inherited from its own USD import -- confirming this is
+  a genuine, LeRobot-asset-specific MJCF->USD conversion defect (the custom research CAD
+  model's import never carried over a torque limit), not a general Isaac Lab issue, and
+  not something any of today's four refuted hypotheses (actuator gain magnitude, action
+  scale, mass DR, default pose) could ever have fixed, since commanded torque was always
+  zero regardless of the PD formula's output.
+
+  THIS FULLY EXPLAINS EVERY SYMPTOM OBSERVED TODAY: the deterministic, policy-independent
+  collapse (zero torque = pure passive dynamics, unaffected by any learned policy or
+  config change); the joint-selective failure pattern (weight-bearing joints buckle under
+  gravity with zero resistance, non-weight-bearing joints see little load so drift less);
+  and why every single tuning attempt failed identically regardless of magnitude.
+
+  FIX: explicitly set effort_limit_sim on all three LeRobot actuator groups (legs_pitch=
+  40Nm, legs_other=20Nm, arms=15Nm -- unvalidated placeholders like the existing
+  stiffness/damping values, but critically NONZERO). Smoke-tested via real training (200
+  iters): episode length is now GENUINELY, CONTINUOUSLY improving for the first time this
+  entire session -- 16.5 -> 48 -> 55 -> 65 -> 73 -> 91 -> 99 -> 116 -> 130 steps, a smooth
+  monotonic learning curve, completely unlike every deterministic-collapse pattern seen
+  today. Queuing a full validation run matching C006's exact baseline config for a fair,
+  reliable comparison against the campaign's history -- this is the FIRST trustworthy
+  LeRobot training result of the entire project (both the fall-detection AND the
+  actuator-torque bugs are now fixed).
