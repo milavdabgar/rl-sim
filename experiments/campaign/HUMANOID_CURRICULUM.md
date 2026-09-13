@@ -974,3 +974,16 @@ arm-penalty-ablated baseline) as the first real test.
   so that refutation is void and deserves a clean second chance now that real torque
   exists. The autonomous review-judge-plan-queue loop will keep extending this as each
   result lands rather than requiring the user to re-prompt.
+- 2026-09-13 22:43: C061 landed and it's a genuinely coherent, strong result -- the first
+  positive reward for LeRobot in this project's entire history: reward 25.21 (every prior
+  result was negative, -60 to -190), mean episode length 988.40/1000 (95.4% of episodes
+  reach time_out successfully, only 4.6% end in a genuine root_height fall -- the FIRST
+  real fall-rate measurement, since the metric never worked before), track_lin_vel_xy_exp
+  0.89/1.0 (excellent), flat_orientation_l2 -0.0295 (>30x smaller than every historical
+  value, ~-0.9 to -1.0 -- the robot is actually staying upright), joint_deviation_hip
+  -0.0467 (~40x smaller than history, ~-2.0), action_rate_l2 -0.2635 (4x smoother than any
+  prior LeRobot result, ~-1.05 to -1.09). Every metric moved the same direction, not just
+  one cherry-picked number -- strong evidence this is a genuinely successful walking
+  policy, the first in the project's history. C062 (seed 1) is running to confirm before
+  this is treated as validated, per this project's standing 2-seed discipline (burned
+  twice already this session by trusting single-seed results).
