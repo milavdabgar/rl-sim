@@ -695,3 +695,45 @@ arm-penalty-ablated baseline) as the first real test.
   should all use this corrected termination; historical fall_rate=0.0000 values for every
   prior LeRobot experiment (C000-C055) should be treated as uninformative, not as evidence
   of stability.
+- 2026-09-13 11:30: C056's true result (corrected: fall_rate must SUM base_contact +
+  root_height, since curriculum_run_one.sh's extraction only captured the still-broken
+  base_contact metric -- fixed the extraction script too, see below): reward -3.74,
+  fall_rate 1.0000 (100%, not the falsely-reported 0.0000), action_rate_l2 -0.0005. Checked
+  the full training log: root_height termination was at EXACTLY 1.0000 and mean episode
+  length pinned at 18 steps from early training through iteration 2428+/3000, with ZERO
+  improvement -- not "hasn't learned yet," genuinely stuck the whole run.
+
+  FIXED A FOLLOW-ON BUG: curriculum_run_one.sh's fall_rate extraction only grepped for
+  "base_contact:", missing the new root_height termination entirely -- updated it to sum
+  both (base_contact + root_height), backward-compatible with AiNex which lacks the second
+  term. Retroactively corrected C056's already-recorded results_curriculum.tsv row.
+
+  INVESTIGATED WHY training is permanently stuck (not just "needs more time"):
+  (1) Zero-action PD-hold diagnostic (standalone script, robot held at its zero joint
+  pose with no policy at all): height oscillates stably between ~0.30-0.75m for 140+
+  steps without collapsing -- the robot CAN physically remain upright passively. This
+  means actual training's 18-step universal failure is not "impossible to balance,"
+  it's something about the POLICY's actions making things worse than doing nothing.
+  (2) Tested quadrupling leg actuator stiffness/damping (30/3 -> 120/12, addressing the
+  long-flagged asymmetry where legs bearing the full 15.4kg body weight had WEAKER gains
+  than arms at 80/8) -- REFUTED: identical 18-step failure, no improvement whatsoever.
+  This retroactively supersedes C028/C029's inconclusive result with the same intervention,
+  since that earlier test ran under the broken termination and its conclusion was never
+  trustworthy anyway.
+  (3) Tested reducing the joint-position action scale (0.5, H1's untouched default -> 0.15,
+  hypothesis: PPO's initial exploration noise at scale=0.5 commands unreasonably large
+  joint offsets for this smaller robot) -- REFUTED: confirmed the change was correctly
+  applied at runtime (verified via debug hook), but produced the identical 18-step failure.
+  Reverted both (2) and (3) back to original values since neither helped -- kept only the
+  validated termination fix, avoiding leaving unproven speculative changes in the source.
+
+  STATUS: the termination bug is fixed and confirmed (major, real progress). WHY LeRobot's
+  policy cannot escape an 18-step, 100%-fall-rate trap under the corrected termination
+  remains UNRESOLVED after two well-motivated but refuted hypotheses. This is now flagged
+  as a significant, deep, unresolved problem needing dedicated further investigation (not
+  to be rushed) -- candidates not yet tried: PPO's init_noise_std hyperparameter directly
+  (rather than the env-side action scale), the reset event's pose/velocity randomization
+  ranges, a frame-by-frame trace of a single env's first 18 steps to see exactly what
+  happens, or the mass domain randomization range (0.7-1.5x) potentially compounding
+  instability. Given the depth already invested this cycle, deferring further diagnosis to
+  a future, focused session rather than continuing to guess.
