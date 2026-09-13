@@ -967,3 +967,10 @@ arm-penalty-ablated baseline) as the first real test.
   reliable comparison against the campaign's history -- this is the FIRST trustworthy
   LeRobot training result of the entire project (both the fall-detection AND the
   actuator-torque bugs are now fixed).
+- 2026-09-13 22:20: Queued an overnight sequence (C061-C066, ~5-6 hours of GPU work) now
+  that LeRobot's actuator-torque bug is fixed: baseline confirmation (2 seeds, 3000 iters),
+  longer-training ceiling test (2 seeds, 9000 iters), and a bend-down retry (2 seeds) --
+  the original bend-down attempts (C053/C054) failed under the exact same zero-torque bug,
+  so that refutation is void and deserves a clean second chance now that real torque
+  exists. The autonomous review-judge-plan-queue loop will keep extending this as each
+  result lands rather than requiring the user to re-prompt.
