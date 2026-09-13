@@ -40,6 +40,15 @@ def register():
     from isaaclab.assets import ArticulationCfg
     from isaaclab.actuators import ImplicitActuatorCfg
 
+    from isaaclab.assets import RigidObjectCfg
+    from isaaclab.sensors import FrameTransformerCfg
+    from isaaclab.sensors.frame_transformer.frame_transformer_cfg import OffsetCfg
+    from isaaclab.sim.schemas.schemas_cfg import (
+        CollisionPropertiesCfg,
+        MassPropertiesCfg,
+        RigidBodyPropertiesCfg,
+    )
+    from isaaclab.sim.spawners.shapes.shapes_cfg import CuboidCfg
     import isaaclab_tasks.manager_based.locomotion.velocity.mdp as mdp
     from isaaclab_tasks.manager_based.locomotion.velocity.velocity_env_cfg import (
         LocomotionVelocityRoughEnvCfg,
@@ -233,6 +242,73 @@ def register():
         disable_env_checker=True,
         kwargs={
             "env_cfg_entry_point": f"{__name__}:AiNexFlatEnvCfg",
+            "rsl_rl_cfg_entry_point": (
+                "isaaclab_tasks.manager_based.locomotion.velocity.config.h1.agents.rsl_rl_ppo_cfg:H1FlatPPORunnerCfg"
+            ),
+        },
+    )
+
+    # Stage 3 (pick-and-place) scaffolding, step 1 of 3 (2026-09-13): a SEPARATE task
+    # variant, not a modification of the validated walking task above -- adds a graspable
+    # object and an end-effector FrameTransformer to the scene, per the scoping in
+    # HUMANOID_CURRICULUM.md (studied Isaac Lab's stock Franka-cube-lift task as the
+    # reference pattern: object_ee_distance/object_is_lifted/object_goal_distance reward
+    # design, isaaclab_tasks/manager_based/manipulation/lift/). Deliberately NOT adding any
+    # reward yet -- confirming the object spawns/resets correctly and the FrameTransformer
+    # reports sensible gripper positions first, per this project's incremental-smoke-test
+    # discipline. A small local Cuboid primitive is used instead of an Isaac-Nucleus-hosted
+    # asset (e.g. DexCube) to avoid any external asset/network dependency, matching this
+    # project's local-asset-only convention throughout.
+    #
+    # IMPORTANT FIX found during smoke-testing: AiNex's normal walking task randomizes the
+    # robot's spawn position AND full yaw rotation (+/-180 degrees) every reset
+    # (self.events.reset_base). A stationary object placed at a fixed scene-local
+    # coordinate would then rarely end up in front of the robot's actual (randomly rotated)
+    # facing direction. Narrowed reset_base's pose range here (small x/y jitter, yaw fixed
+    # near 0) so the robot reliably spawns facing a known direction, making a fixed object
+    # placement in front of it meaningful for this first reach-task test.
+    @configclass
+    class AiNexPickPlaceEnvCfg(AiNexFlatEnvCfg):
+        def __post_init__(self):
+            super().__post_init__()
+            self.events.reset_base.params = {
+                "pose_range": {"x": (-0.05, 0.05), "y": (-0.05, 0.05), "yaw": (-0.1, 0.1)},
+                "velocity_range": {
+                    "x": (0.0, 0.0), "y": (0.0, 0.0), "z": (0.0, 0.0),
+                    "roll": (0.0, 0.0), "pitch": (0.0, 0.0), "yaw": (0.0, 0.0),
+                },
+            }
+            self.scene.object = RigidObjectCfg(
+                prim_path="{ENV_REGEX_NS}/Object",
+                init_state=RigidObjectCfg.InitialStateCfg(pos=(0.15, 0.0, 0.28), rot=(1.0, 0.0, 0.0, 0.0)),
+                spawn=CuboidCfg(
+                    size=(0.04, 0.04, 0.04),
+                    rigid_props=RigidBodyPropertiesCfg(disable_gravity=False),
+                    mass_props=MassPropertiesCfg(mass=0.05),
+                    collision_props=CollisionPropertiesCfg(),
+                    visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=(0.8, 0.1, 0.1)),
+                ),
+            )
+            self.scene.ee_frame = FrameTransformerCfg(
+                prim_path="{ENV_REGEX_NS}/Robot/body_link",
+                debug_vis=False,
+                target_frames=[
+                    FrameTransformerCfg.FrameCfg(
+                        prim_path="{ENV_REGEX_NS}/Robot/l_gripper_link",
+                        name="l_gripper",
+                        offset=OffsetCfg(pos=(0.0, 0.0, 0.0)),
+                    ),
+                ],
+            )
+
+    globals()["AiNexPickPlaceEnvCfg"] = AiNexPickPlaceEnvCfg
+
+    gym.register(
+        id="Isaac-Velocity-Flat-AiNex-PickPlace-v0",
+        entry_point="isaaclab.envs:ManagerBasedRLEnv",
+        disable_env_checker=True,
+        kwargs={
+            "env_cfg_entry_point": f"{__name__}:AiNexPickPlaceEnvCfg",
             "rsl_rl_cfg_entry_point": (
                 "isaaclab_tasks.manager_based.locomotion.velocity.config.h1.agents.rsl_rl_ppo_cfg:H1FlatPPORunnerCfg"
             ),
