@@ -1068,3 +1068,10 @@ arm-penalty-ablated baseline) as the first real test.
   LeRobot's foundation is now confirmed stable across all three fixes: fall-detection
   (root_height termination), actuator-torque (effort_limit_sim), and PPO numerical
   stability (noise_std_type). This is a solid basis for all future LeRobot work.
+- 2026-09-14 04:06: C069 completed CLEANLY (rc=0) with the noise_std_type fix in place:
+  reward 28.08, fall_rate 0.0250, action_rate_l2 -0.2298. This gives a genuine 2-seed
+  confirmation of the 9000-iter budget: C063 (seed 0: 31.64/0.0154/-0.1570) and C069
+  (seed 1: 28.08/0.0250/-0.2298) -- both clearly better than the 3000-iter baseline
+  average (reward ~25, fall_rate ~0.04, action_rate_l2 ~-0.26), with normal seed variance
+  between them. 9000 iterations is now LeRobot's confirmed, validated default training
+  budget going forward.
