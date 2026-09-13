@@ -498,6 +498,29 @@ def register():
     from isaaclab_rl.rsl_rl import RslRlPpoActorCriticRecurrentCfg
     from isaaclab_tasks.manager_based.locomotion.velocity.config.h1.agents.rsl_rl_ppo_cfg import H1FlatPPORunnerCfg
 
+    # BUG FOUND AND FIXED (2026-09-14): three training crashes tonight (C064, C065, C067)
+    # all hit the identical error -- "RuntimeError: normal expects all elements of std >=
+    # 0.0" -- and C067 (a clean retry of C064, same seed) crashed at the EXACT SAME
+    # iteration (4673/9000) with byte-identical logged metrics, proving this is a fully
+    # deterministic, seed-specific bug, not random hardware noise as first assumed (that
+    # assumption was corrected once the exact-match evidence came in). Root cause: RSL-RL's
+    # RslRlPpoActorCriticCfg defaults `noise_std_type` to "scalar" -- the policy's action
+    # std is then a RAW, UNCONSTRAINED learnable nn.Parameter with no transform enforcing
+    # positivity, so an ordinary gradient step can push it negative (most likely late in
+    # training as std naturally shrinks toward convergence, exactly matching where all
+    # three crashes occurred: 52-91pct through). The "log" parameterization
+    # (std = exp(log_std)) is mathematically guaranteed positive regardless of the
+    # parameter's value -- a well-established, standard RSL-RL reliability practice this
+    # project's H1-derived config never opted into. Applied to both the feedforward and
+    # recurrent runner configs below.
+    @configclass
+    class LeRobotHumanoidPPORunnerCfg(H1FlatPPORunnerCfg):
+        def __post_init__(self):
+            super().__post_init__()
+            self.policy.noise_std_type = "log"
+
+    globals()["LeRobotHumanoidPPORunnerCfg"] = LeRobotHumanoidPPORunnerCfg
+
     @configclass
     class LeRobotHumanoidRecurrentPPORunnerCfg(H1FlatPPORunnerCfg):
         def __post_init__(self):
@@ -506,6 +529,7 @@ def register():
             # rnn_hidden_dim=64, rnn_num_layers=1 match official Unitree H1's own values.
             self.policy = RslRlPpoActorCriticRecurrentCfg(
                 init_noise_std=self.policy.init_noise_std,
+                noise_std_type="log",  # see LeRobotHumanoidPPORunnerCfg above for why
                 actor_obs_normalization=self.policy.actor_obs_normalization,
                 critic_obs_normalization=self.policy.critic_obs_normalization,
                 actor_hidden_dims=self.policy.actor_hidden_dims,
@@ -524,9 +548,7 @@ def register():
         disable_env_checker=True,
         kwargs={
             "env_cfg_entry_point": f"{__name__}:LeRobotHumanoidFlatEnvCfg",
-            "rsl_rl_cfg_entry_point": (
-                "isaaclab_tasks.manager_based.locomotion.velocity.config.h1.agents.rsl_rl_ppo_cfg:H1FlatPPORunnerCfg"
-            ),
+            "rsl_rl_cfg_entry_point": f"{__name__}:LeRobotHumanoidPPORunnerCfg",
         },
     )
 

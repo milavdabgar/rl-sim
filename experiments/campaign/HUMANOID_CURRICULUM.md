@@ -1038,3 +1038,27 @@ arm-penalty-ablated baseline) as the first real test.
   unlocked tonight, on top of Stage 1b walking -- pending C068's clean completion (retry of
   the crashed C065) for full 2-clean-seed confirmation, but the evidence already strongly
   supports this.
+- 2026-09-14 02:23: CORRECTING the earlier "isolated numerical event, not a bug" framing.
+  C067 (a clean retry of C064, same seed=1) crashed AGAIN with the identical error, at the
+  EXACT SAME iteration (4673/9000) with byte-identical logged metrics to C064's crash.
+  This is definitive proof the crash is fully deterministic and seed-specific, not random
+  hardware noise as first assumed -- correcting that assumption now that better evidence
+  is in, rather than standing behind it.
+
+  ROOT CAUSE FOUND: RSL-RL's RslRlPpoActorCriticCfg defaults `noise_std_type` to "scalar",
+  meaning the policy's action-distribution std is a RAW, UNCONSTRAINED learnable
+  nn.Parameter with no transform enforcing positivity -- an ordinary gradient step can
+  push it negative (most likely as std naturally shrinks toward convergence late in
+  training, matching where all three crashes occurred: 52-91pct through). The "log"
+  parameterization (std = exp(log_std)) is mathematically guaranteed positive regardless
+  of the underlying parameter value -- a standard, well-known RSL-RL reliability practice
+  this project's H1-derived runner config never opted into.
+
+  FIX: added `LeRobotHumanoidPPORunnerCfg(H1FlatPPORunnerCfg)` setting
+  `self.policy.noise_std_type = "log"`, wired in as the new rsl_rl_cfg_entry_point for
+  Isaac-Velocity-Flat-LeRobotHumanoid-v0 (replacing the raw H1FlatPPORunnerCfg reference).
+  Applied the same fix to the recurrent variant's runner config too, since it inherits the
+  same unsafe default. Queued C069: the DEFINITIVE test, using the exact seed=1, 9000-iter
+  config that deterministically crashed twice -- if it passes iteration 4673 cleanly, the
+  fix is confirmed. This is now the THIRD real bug found and fixed for LeRobot tonight
+  (fall-detection, actuator-torque, and now this PPO numerical-stability issue).
