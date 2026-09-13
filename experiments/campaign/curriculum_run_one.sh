@@ -30,7 +30,16 @@ RC=$?
 END=$(date +%s)
 
 reward=$(grep -oE "Mean reward: *-?[0-9.]+" "$LOG" | tail -1 | grep -oE '\-?[0-9.]+$')
-fall_rate=$(grep -oE "base_contact: [0-9.]+" "$LOG" | tail -1 | grep -oE '[0-9.]+')
+# Sums base_contact + root_height (2026-09-13 bug fix): LeRobot's base_contact termination
+# was found to be permanently broken (torso has no functional collision, confirmed via
+# direct runtime measurement -- see HUMANOID_CURRICULUM.md 2026-09-13 10:35 entry) and a
+# working root_height_below_minimum term was added alongside it. Since exactly one
+# termination reason fires per episode, summing both gives the true total fall fraction;
+# root_height is absent from AiNex's log (grep returns empty, treated as 0), so this stays
+# backward-compatible.
+fall_rate_base_contact=$(grep -oE "base_contact: [0-9.]+" "$LOG" | tail -1 | grep -oE '[0-9.]+')
+fall_rate_root_height=$(grep -oE "root_height: [0-9.]+" "$LOG" | tail -1 | grep -oE '[0-9.]+')
+fall_rate=$(awk -v a="${fall_rate_base_contact:-0}" -v b="${fall_rate_root_height:-0}" 'BEGIN{printf "%.4f", a+b}')
 action_rate=$(grep -oE "action_rate_l2: -?[0-9.]+" "$LOG" | tail -1 | grep -oE '\-?[0-9.]+$')
 if [ "$RC" = "0" ] && grep -q '^Traceback (most recent call last):' "$LOG"; then RC=1; fi
 

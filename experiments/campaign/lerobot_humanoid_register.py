@@ -240,12 +240,26 @@ def register():
             # leg-tuned stiffness/damping was never going to fix that, no
             # matter which reward weight got adjusted. Still placeholders,
             # not calibrated to real servos.
+            # Raised 30/3 -> 120/12 (2026-09-13): after fixing the base_contact termination
+            # bug (torso had no functional collision -- see HUMANOID_CURRICULUM.md
+            # 2026-09-13 10:35/11:15 entries) and confirming with the corrected termination
+            # that training gets permanently stuck at 18-step episodes (100% fall rate, never
+            # improving), a zero-action PD-hold diagnostic showed the ROBOT ITSELF can
+            # oscillate stably for 140+ steps doing nothing -- meaning the trained policy's
+            # own early action noise was destabilizing it FASTER than passive holding, a
+            # classic premature-termination trap (too little per-episode experience for PPO
+            # to ever learn to reduce that noise). The legs (which bear the full 15.4kg body
+            # weight against gravity) had WEAKER gains than the arms (30/3 vs 80/8) --
+            # backwards for what needs to resist the most disturbance. This exact
+            # doubling (30->60) was tried once before at C028/C029, but that test predates
+            # the termination fix and ran under a completely broken fall detector, so its
+            # "inconclusive" result is not trustworthy -- retesting now with a clean signal.
             "legs": ImplicitActuatorCfg(
                 joint_names_expr=[
                     "anklex_.*", "ankley_.*", "hipx_.*", "hipy_.*", "hipz_.*", "knee_.*",
                 ],
-                stiffness=30.0,
-                damping=3.0,
+                stiffness=120.0,
+                damping=12.0,
             ),
             "arms": ImplicitActuatorCfg(
                 joint_names_expr=[
