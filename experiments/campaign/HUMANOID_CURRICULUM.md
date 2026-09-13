@@ -511,3 +511,13 @@ arm-penalty-ablated baseline) as the first real test.
   the arm-reaching capability in isolation before attempting the harder grasp+lift+place
   composite skill. Not yet implemented -- this is a scoping/planning entry, next actual
   engineering session should build the stationary reach task first.
+- 2026-09-13 06:41: C049 (bend-down, weight=-100, 6000 iters = 2x budget) landed: reward
+  24.71, fall_rate 0.0155 (slightly WORSE than C048's 0.0116, not better), action_rate_l2
+  -0.0625 (modestly better than C048's -0.0709). REFUTES the more-training hypothesis: 2x
+  training time did not resolve the fall-rate cost at this weight -- it looks like a
+  persistent characteristic of weight=-100's tracking/stability trade-off, not an
+  undertraining artifact (unlike the AiNex pace-ceiling and LSTM-budget cases where more
+  training genuinely helped). Queued C050: an intermediate weight=-40 (between C047's -10,
+  undertracked at ~10.7cm RMS, and -100, unstable at ~1.5% fall rate) at the standard
+  3000-iter budget, searching for a better balance point before either accepting a
+  trade-off or moving to the walk+crouch combination test.
