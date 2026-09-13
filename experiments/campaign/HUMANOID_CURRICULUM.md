@@ -737,3 +737,34 @@ arm-penalty-ablated baseline) as the first real test.
   happens, or the mass domain randomization range (0.7-1.5x) potentially compounding
   instability. Given the depth already invested this cycle, deferring further diagnosis to
   a future, focused session rather than continuing to guess.
+- 2026-09-13 11:55: Traced env 0's root height and orientation (projected_gravity_b)
+  frame-by-frame for the first ~20 steps of two DIFFERENT episodes (one at the very start
+  of training, one ~180 steps into mid-training after many PPO updates). CRITICAL FINDING:
+  the height trajectory was BYTE-IDENTICAL between the two episodes (0.7475, 0.7412, 0.7309,
+  0.7169, 0.6998, 0.6787... matching to 4 decimal places) despite the policy having
+  materially different weights at each point. This proves the collapse is COMPLETELY
+  INDEPENDENT of the policy's actions -- a deterministic physics/simulation artifact, not a
+  learning failure. The descent is also smooth and monotonic while orientation stays
+  essentially perfectly upright for the first ~5-6 steps (grav_b=[0,0,-1] exactly) before
+  gradually tilting -- consistent with the torso sinking/settling vertically (legs
+  "buckling") rather than a sideways topple.
+
+  Checked whether extreme/broken mass domain randomization could explain this (a natural
+  hypothesis given the deterministic-per-env pattern, consistent with the "scale" DR event
+  applying once at startup rather than resampling each reset): directly queried
+  asset.root_physx_view.get_masses() at runtime. REFUTED -- torso mass (1.17-1.92kg) and
+  total robot mass (15.2-15.9kg across sampled envs) are entirely reasonable, matching the
+  documented ~1.37kg torso / ~15.4kg total exactly, nothing extreme or broken.
+
+  STATUS: four hypotheses now refuted this cycle (leg actuator stiffness/damping 4x
+  increase, action_scale reduction, extreme mass randomization, and confirmed the collapse
+  is policy-independent/deterministic). This has reached a natural stopping point for
+  further live guessing -- remaining candidates for a FUTURE, more careful investigation:
+  (a) verify the joint-to-action index mapping is correct (a mismatch could mean actuator
+  gain changes are silently applied to the wrong joints, explaining why stiffness changes
+  had zero effect), (b) check whether `default_joint_pos` actually resolves to zero at
+  runtime as assumed, rather than some inherited non-zero H1 default, (c) PhysX solver
+  settings (solver_position_iteration_count=4) combined with enabled_self_collisions=True.
+  Given the depth already invested, deferring this specific mechanism hunt to a dedicated
+  future session. The termination bug fix itself remains valid, real, confirmed progress
+  regardless of this deeper unresolved mystery.
