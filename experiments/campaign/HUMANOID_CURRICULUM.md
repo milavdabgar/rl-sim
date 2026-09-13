@@ -768,3 +768,55 @@ arm-penalty-ablated baseline) as the first real test.
   Given the depth already invested, deferring this specific mechanism hunt to a dedicated
   future session. The termination bug fix itself remains valid, real, confirmed progress
   regardless of this deeper unresolved mystery.
+- 2026-09-13 12:15: Started AiNex Stage 3 (pick-and-place) implementation, step 1 of 3
+  (scaffolding: object + end-effector sensor, no reward yet). Added a new SEPARATE task
+  variant `Isaac-Velocity-Flat-AiNex-PickPlace-v0` (AiNexPickPlaceEnvCfg) rather than
+  modifying the validated walking task -- a small local Cuboid object (4cm, 50g, no
+  external Nucleus asset dependency) and a FrameTransformer tracking l_gripper_link.
+
+  Two real issues found and fixed during incremental smoke-testing (each piece verified
+  before combining, per this project's discipline):
+  (1) FrameTransformer's source prim_path must be an actual rigid-body LINK, not the bare
+  robot root Xform -- fixed to "{ENV_REGEX_NS}/Robot/body_link" (AiNex's root link, already
+  used elsewhere in this file for mass/termination targeting).
+  (2) AiNex's normal walking task randomizes spawn position AND full 360-degree yaw every
+  reset -- a stationary object at a fixed scene-local coordinate would rarely end up in
+  front of the robot's actual (randomly rotated) facing direction. Narrowed reset_base's
+  pose range in the NEW pick-and-place variant only (small x/y jitter, yaw near 0) so the
+  robot reliably spawns facing a known direction -- the walking task's own randomization is
+  untouched.
+
+  Verified via a standalone diagnostic script (properly cleaned up after): both the
+  gripper's FrameTransformer position and the object's position report sensible,
+  consistent relative-to-robot values across multiple envs -- no NaN, no crashes, no
+  absurd values. Also observed the object (spawned at 0.28m with gravity enabled, no
+  support surface underneath) falls and settles at ground level within ~20 steps -- an
+  expected physical outcome, not a bug, but it means an open design decision before adding
+  the reach reward: either add a small support surface so the object rests at a graspable
+  height, or design the task around reaching down to a ground-level object (which could
+  naturally combine with the already-validated bend-down/crouch skill -- an appealing
+  synergy, not yet decided). NEXT (not yet done): decide object resting height/support,
+  then add the object_ee_distance-style reward (Isaac Lab's lift-task pattern) as step 2/3,
+  smoke-test again before any real training run.
+- 2026-09-13 12:25: Added a small static support platform (10x10x20cm, matching Isaac
+  Lab's own table-prop convention) under the object so it rests at a reachable height
+  (~0.22m) instead of falling to the ground. Smoke-tested (env instantiates, no crash,
+  reasonable reward magnitude). Stage 3 scaffolding (object + platform + gripper
+  FrameTransformer) is now mechanically complete and verified for AiNex's new
+  Isaac-Velocity-Flat-AiNex-PickPlace-v0 task, separate from the validated walking task.
+  NEXT (queued for a future cycle, not yet done): add the actual object_ee_distance-style
+  reach reward (Isaac Lab's lift-task pattern -- tanh-kernel distance between gripper and
+  object), smoke-test at a small scale first, then a real isolation training run (velocity
+  frozen, matching this project's proven staged-validation approach) before combining with
+  walking.
+- 2026-09-13 12:35: Added the actual reach reward (step 2 of 3): `object_ee_distance`,
+  a direct port of Isaac Lab's own lift-task tanh-kernel distance reward, registered as a
+  new `AiNexPickPlaceRewards(AiNexRewards)` class (weight=0.0 default, additive on top of
+  every existing walking reward, same pattern as all prior new skills this campaign).
+  Smoke-tested at meaningful weight (1.0) with velocity frozen for isolation -- no crash,
+  reward computes and responds correctly, though early values are small since the gripper
+  starts far from the object. Queued C057: the first real Stage 3 training run, testing
+  whether AiNex can learn to reach its gripper toward the object. Noted a possible
+  refinement for later (not blocking): the left gripper naturally rests offset ~0.2-0.25m
+  sideways from the object's centered placement -- may want to reposition the object nearer
+  the gripper's natural resting position after seeing what C057 achieves.

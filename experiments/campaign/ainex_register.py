@@ -37,7 +37,7 @@ def register():
     from isaaclab.managers import SceneEntityCfg
     from isaaclab.utils import configclass
     import isaaclab.sim as sim_utils
-    from isaaclab.assets import ArticulationCfg
+    from isaaclab.assets import ArticulationCfg, AssetBaseCfg
     from isaaclab.actuators import ImplicitActuatorCfg
 
     from isaaclab.assets import RigidObjectCfg
@@ -90,6 +90,27 @@ def register():
         return torch.square(asset.data.root_pos_w[:, 2] - target_h)
 
     globals()["bend_down_height_tracking"] = bend_down_height_tracking
+
+    # Stage 3 (pick-and-place) reach reward, step 2 of 3 (2026-09-13): direct port of Isaac
+    # Lab's own stock lift-task reward (isaaclab_tasks/manager_based/manipulation/lift/mdp/
+    # rewards.py:object_ee_distance) -- a tanh-kernel reward on the distance between the
+    # gripper and the object, bounded in (0,1], no reward-scale calibration needed unlike
+    # the earlier bend-down/gait-clock terms since tanh saturates naturally regardless of
+    # this robot's absolute scale.
+    def object_ee_distance(
+        env,
+        std: float,
+        object_cfg: SceneEntityCfg = SceneEntityCfg("object"),
+        ee_frame_cfg: SceneEntityCfg = SceneEntityCfg("ee_frame"),
+    ):
+        obj = env.scene[object_cfg.name]
+        ee_frame = env.scene[ee_frame_cfg.name]
+        obj_pos_w = obj.data.root_pos_w
+        ee_w = ee_frame.data.target_pos_w[:, 0, :]
+        distance = torch.norm(obj_pos_w - ee_w, dim=1)
+        return 1.0 - torch.tanh(distance / std)
+
+    globals()["object_ee_distance"] = object_ee_distance
 
     AINEX_CFG = ArticulationCfg(
         prim_path="{ENV_REGEX_NS}/Robot",
@@ -268,7 +289,21 @@ def register():
     # near 0) so the robot reliably spawns facing a known direction, making a fixed object
     # placement in front of it meaningful for this first reach-task test.
     @configclass
+    class AiNexPickPlaceRewards(AiNexRewards):
+        # Disabled by default (weight=0.0), same pattern as bend_down_height -- only active
+        # when a curriculum experiment explicitly overrides the weight. std=0.1 means the
+        # reward reaches ~0.76 at 5cm distance, ~0.5 at 11cm -- reasonable for AiNex's small
+        # scale (object is a 4cm cube).
+        object_ee_distance = RewTerm(
+            func=object_ee_distance,
+            weight=0.0,
+            params={"std": 0.1},
+        )
+
+    @configclass
     class AiNexPickPlaceEnvCfg(AiNexFlatEnvCfg):
+        rewards: AiNexPickPlaceRewards = AiNexPickPlaceRewards()
+
         def __post_init__(self):
             super().__post_init__()
             self.events.reset_base.params = {
@@ -278,9 +313,28 @@ def register():
                     "roll": (0.0, 0.0), "pitch": (0.0, 0.0), "yaw": (0.0, 0.0),
                 },
             }
+            # Static support platform (2026-09-13): the object has gravity enabled and no
+            # support otherwise simply falls to the ground floor within ~20 steps (confirmed
+            # by direct measurement) -- not a bug, just an object with nothing under it.
+            # A small fixed platform (matching Isaac Lab's own convention of a support table
+            # in its stock lift task) keeps the object at a reachable height instead.
+            # Top surface at 0.20m, object center at 0.22m (0.20 + half the object's 0.04m
+            # size) -- a first guess near AiNex's observed natural gripper-resting height
+            # range (~0.30-0.35m world z), intentionally slightly below so the arm reaches
+            # down a little rather than fully extending; will be refined empirically once
+            # the actual reach reward is in place and training data shows what's achievable.
+            self.scene.object_platform = AssetBaseCfg(
+                prim_path="{ENV_REGEX_NS}/ObjectPlatform",
+                init_state=AssetBaseCfg.InitialStateCfg(pos=(0.15, 0.0, 0.10)),
+                spawn=CuboidCfg(
+                    size=(0.10, 0.10, 0.20),
+                    collision_props=CollisionPropertiesCfg(),
+                    visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=(0.3, 0.3, 0.35)),
+                ),
+            )
             self.scene.object = RigidObjectCfg(
                 prim_path="{ENV_REGEX_NS}/Object",
-                init_state=RigidObjectCfg.InitialStateCfg(pos=(0.15, 0.0, 0.28), rot=(1.0, 0.0, 0.0, 0.0)),
+                init_state=RigidObjectCfg.InitialStateCfg(pos=(0.15, 0.0, 0.22), rot=(1.0, 0.0, 0.0, 0.0)),
                 spawn=CuboidCfg(
                     size=(0.04, 0.04, 0.04),
                     rigid_props=RigidBodyPropertiesCfg(disable_gravity=False),
