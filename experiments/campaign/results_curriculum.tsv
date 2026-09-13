@@ -59,3 +59,4 @@ C056	lerobot_humanoid_register	Isaac-Velocity-Flat-LeRobotHumanoid-v0	4096	0	300
 C057	ainex_register	Isaac-Velocity-Flat-AiNex-PickPlace-v0	4096	0	3000	[0.5,2.0]	137	26	-87.36	0.8189	-0.0152
 C058	ainex_register	Isaac-Velocity-Flat-AiNex-PickPlace-v0	4096	0	3000	[0.5,2.0]	137	1942	-3.95	1.0000	-0.0004
 C059	ainex_register	Isaac-Velocity-Flat-AiNex-PickPlace-v0	4096	1	3000	[0.5,2.0]	137	1903	-3.91	1.0000	-0.0003
+C060	ainex_register	Isaac-Velocity-Flat-AiNex-PickPlace-v0	4096	0	3000	[0.5,2.0]	137	1278	-3.95	1.0000	-0.0004
