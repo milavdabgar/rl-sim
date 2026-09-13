@@ -533,3 +533,13 @@ arm-penalty-ablated baseline) as the first real test.
   queued C051, the first COMBINED walk+crouch test (default 0-0.3 m/s velocity range
   re-enabled, no isolation) -- testing whether the robot can do both simultaneously, which
   is more informative than continuing to refine the isolated skill further.
+- 2026-09-13 07:43: C051 (first combined walk+crouch test, seed 0) landed a genuinely strong
+  result: fall_rate 0.0059 (BETTER than the isolated-crouch C050's 0.0153), action_rate_l2
+  -0.0514 (comparable to C050's -0.0493), bend_down_height -0.0710 to -0.0722 (virtually
+  identical to C050's -0.0720/-0.0723 -- crouch tracking fully maintained while ALSO
+  walking, not degraded). Counter to the initial worry that combining skills would be
+  strictly harder, this suggests walking's forward momentum may actually help balance
+  during the crouch cycle rather than compete with it. Queued C052 (seed 1) to confirm
+  before declaring this validated, per this project's own hard-learned single-seed
+  discipline (misled twice already this session on the recurrent policy and gait-clock
+  reward, each looked good on one seed and didn't hold on a second).
