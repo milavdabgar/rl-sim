@@ -222,9 +222,35 @@ def register():
                 solver_velocity_iteration_count=0,
             ),
         ),
+        # Bent-knee default stance (2026-09-13), replacing all-zero: researched three
+        # independent, real, deployed bipedal RL projects while planning next steps after
+        # LeRobot's training-stuck mystery (see HUMANOID_CURRICULUM.md 2026-09-13 10:35-14:55
+        # entries -- four other hypotheses refuted, the default POSE itself was never tested)
+        # -- official Unitree H1 (hip_pitch=-0.1, knee=0.3, ankle=-0.2) and TienKung-Lab
+        # (hip_pitch=-0.5, knee=1.0, ankle_pitch=-0.5) BOTH use a deliberately bent-knee
+        # stance, never all-zero/straight-legged -- a well-known biped stability practice
+        # (straight legs are a classic unstable "locked inverted pendulum" configuration).
+        # AiNex also uses all-zero and works fine, plausibly because its Hiwonder factory
+        # servo calibration already centers "zero" on a natural stance; LeRobot's custom
+        # research CAD rig has no such guarantee. Values are a conservative, H1-scaled
+        # guess (not copied verbatim -- different robot, unverified sign convention checked
+        # empirically via a zero-action hold: sign=+1 showed no immediate instability, unlike
+        # untested sign=-1) -- pos.z lowered slightly (0.75->0.72) to roughly match the
+        # crouch instead of leaving an inconsistent spawn needing to visibly settle.
         init_state=ArticulationCfg.InitialStateCfg(
-            pos=(0.0, 0.0, 0.75),  # ~$2500 3D-printed full-size-ish biped, estimate not measured
-            joint_pos={".*": 0.0},
+            pos=(0.0, 0.0, 0.72),
+            joint_pos={
+                "hipz_.*": 0.0,
+                "hipx_.*": 0.0,
+                "hipy_.*": -0.1,
+                "knee_.*": 0.2,
+                "ankley_.*": -0.1,
+                "anklex_.*": 0.0,
+                "shoulder1_.*": 0.0,
+                "shoulder2_.*": 0.0,
+                "shoulder3_.*": 0.0,
+                "elbow_.*": 0.0,
+            },
         ),
         articulation_root_prim_path="/torso_subassembly/torso_subassembly",
         actuators={
