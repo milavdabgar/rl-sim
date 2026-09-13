@@ -475,3 +475,16 @@ arm-penalty-ablated baseline) as the first real test.
   underweighted-but-workable mechanism (tracking should visibly improve) from a structural
   problem (period too fast / crouch depth infeasible / conflicting with other reward terms
   like joint_deviation_hip) -- investigating before guessing a period/depth change blind.
+- 2026-09-13 05:43: C048 (bend-down diagnostic, weight=-100.0, 10x C047's weight) landed:
+  reward 22.23, fall_rate 0.0116 (up from C047's 0.0002, still small), action_rate_l2 -0.0709
+  (noisier than C047's -0.0181). KEY FINDING: comparing raw (unweighted) tracking error --
+  C047 plateaued at MSE~0.0114 (~10.7cm RMS, weight=-10, weighted value -0.1144) vs C048 at
+  MSE~0.0011 (~3.4cm RMS, weight=-100, weighted value -0.1123, nearly the SAME weighted
+  number but representing 10x better raw tracking) -- confirms the height-tracking mechanism
+  DOES work and is weight-sensitive: it was underweighted at -10, not structurally broken.
+  Trade-off: better tracking costs some stability/smoothness at this iteration budget.
+  Queued C049 (same weight=-100, 6000 iters = 2x budget) to test whether more training time
+  lets the policy reconcile height-tracking with stability, before concluding an intermediate
+  weight is needed -- following this project's own established "was it just undertrained"
+  pattern (validated twice before: AiNex's 0.9 m/s pace ceiling, the LSTM recurrent-policy
+  budget test).
