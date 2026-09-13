@@ -630,3 +630,10 @@ arm-penalty-ablated baseline) as the first real test.
   Redirecting GPU effort back to AiNex (Stage 4 jump scoping, or Stage 3 pick-and-place
   implementation), which doesn't have this confound, while this LeRobot issue awaits
   dedicated investigation.
+- 2026-09-13 10:00: C055 (AiNex bend-down+walk at 0.6 m/s, weight=-40) confirms generalization:
+  fall_rate 0.0037 (matching the validated 0.3 m/s baseline's 0.37-0.59%), bend_down_height
+  tracking -0.054 (even better than the slower pace's -0.071/-0.072), action_rate_l2 -0.0859
+  (noisier than the 0.3 m/s tests but expected given the faster, more dynamic walking).
+  MILESTONE CONFIRMED: AiNex's Stage 4 bend-down skill holds across its full validated
+  walking pace range (0.3-0.6 m/s), not just the conservative pace it was originally tuned
+  at. This sub-skill is considered done.
