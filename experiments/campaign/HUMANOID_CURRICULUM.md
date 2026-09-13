@@ -543,3 +543,21 @@ arm-penalty-ablated baseline) as the first real test.
   before declaring this validated, per this project's own hard-learned single-seed
   discipline (misled twice already this session on the recurrent policy and gait-clock
   reward, each looked good on one seed and didn't hold on a second).
+- 2026-09-13 08:14: C052 (seed 1) CONFIRMS C051: fall_rate 0.0037 (vs C051's 0.0059, both
+  low), action_rate_l2 -0.0481 (vs C051's -0.0514, consistent), bend_down_height tracking
+  maintained throughout training (~-0.07 to -0.08 range both seeds). MILESTONE: AiNex's
+  first Stage 4 skill -- walking combined with bend-down/crouch -- is VALIDATED across 2
+  seeds. Working config: ainex_register.py's bend_down_height reward, weight=-40.0, 4s
+  period, 0.28m standing / 0.20m crouch target, combined with AiNex's default 0-0.3 m/s
+  walking task, no isolation needed. This is the first fully-composed (not isolated) new
+  skill added on top of validated Stage 1b/2 walking in this entire campaign.
+- 2026-09-13 08:20: Ported the validated bend-down skill to LeRobot: added
+  bend_down_height_tracking to lerobot_humanoid_register.py, same periodic cosine target
+  mechanism as AiNex's proven config, but with parameters scaled for LeRobot's larger size --
+  crouch depth uses the SAME proportional ratio as AiNex (71.4% of standing height: 0.55m
+  crouch / 0.75m standing) rather than AiNex's absolute 8cm depth, and the starting weight is
+  a conservative -10 (not AiNex's tuned -40) since LeRobot's larger absolute crouch distance
+  would make the same weight produce ~6x larger raw error magnitude. Smoke-tested. Queued
+  C053: an isolation test (velocity frozen), mirroring AiNex's proven staged approach
+  (isolate first, tune weight, then combine with walking) rather than assuming the tuned
+  weight transfers across robots of very different scale.

@@ -176,6 +176,34 @@ def register():
     globals()["gait_feet_force_periodic"] = gait_feet_force_periodic
     globals()["gait_feet_speed_periodic"] = gait_feet_speed_periodic
 
+    # Stage 4 (bend-down) for LeRobot (2026-09-13): direct port of ainex_register.py's
+    # bend_down_height_tracking, validated there across 2 seeds combined with walking
+    # (fall_rate 0.0037-0.0059, see HUMANOID_CURRICULUM.md). Same periodic cosine
+    # stand<->crouch<->stand target, same additive-alongside-existing-rewards principle.
+    # crouch_height=0.55 uses the SAME proportional depth as AiNex's validated config
+    # (crouch/standing = 0.20/0.28 = 71.4% -- applied to LeRobot's 0.75m standing height:
+    # 0.75*0.714=0.536, rounded to 0.55) rather than reusing AiNex's absolute 0.08m depth,
+    # since LeRobot is a much larger robot (15.4kg vs 2.35kg). The reward WEIGHT is
+    # deliberately NOT ported at AiNex's tuned -40 -- LeRobot's larger absolute crouch depth
+    # (0.20m vs AiNex's 0.08m) means the same raw squared-error scale is ~6x larger, so
+    # AiNex's weight would likely overshoot; starting at a conservative -10 (AiNex's own
+    # starting point before its 4-experiment tuning process) rather than guessing the final
+    # weight blind.
+    def bend_down_height_tracking(
+        env,
+        asset_cfg: SceneEntityCfg,
+        standing_height: float = 0.75,
+        crouch_height: float = 0.55,
+        period: float = 4.0,
+    ):
+        asset = env.scene[asset_cfg.name]
+        t = env.episode_length_buf.float() * env.step_dt
+        blend = 0.5 * (1.0 + torch.cos(2.0 * math.pi * t / period))
+        target_h = crouch_height + blend * (standing_height - crouch_height)
+        return torch.square(asset.data.root_pos_w[:, 2] - target_h)
+
+    globals()["bend_down_height_tracking"] = bend_down_height_tracking
+
     LEROBOT_HUMANOID_CFG = ArticulationCfg(
         prim_path="{ENV_REGEX_NS}/Robot",
         spawn=sim_utils.UsdFileCfg(
@@ -299,6 +327,13 @@ def register():
                 "asset_cfg_right": SceneEntityCfg("robot", body_names="foot_subassembly"),
                 "asset_cfg_left": SceneEntityCfg("robot", body_names="foot_subassembly_2"),
             },
+        )
+        # Disabled by default (weight=0.0) -- Stage 4 (bend-down) for LeRobot, ported from
+        # AiNex's validated config. See function definition above for full rationale.
+        bend_down_height = RewTerm(
+            func=bend_down_height_tracking,
+            weight=0.0,
+            params={"asset_cfg": SceneEntityCfg("robot")},
         )
 
     @configclass
