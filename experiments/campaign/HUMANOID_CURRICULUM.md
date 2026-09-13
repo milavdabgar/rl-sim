@@ -1075,3 +1075,40 @@ arm-penalty-ablated baseline) as the first real test.
   average (reward ~25, fall_rate ~0.04, action_rate_l2 ~-0.26), with normal seed variance
   between them. 9000 iterations is now LeRobot's confirmed, validated default training
   budget going forward.
+
+## 2026-09-14 (overnight loop, ~04:29) -- AiNex Stage 3 retry queued; preventive PPO fix applied
+
+C070 (first genuine post-all-three-fixes bend-down seed-0 run) is running cleanly at
+iteration ~700/3000 with no crash, root_height fall_rate low (~0.01-0.03), reward tracking
+the same healthy trajectory as C066/C069. Will confirm/refute against C066 (reward 31.75,
+fall_rate 0.0069, action_rate_l2 -0.1123) once it lands.
+
+While C070 ran, reviewed AiNex's dropped Stage 3 (pick-and-place) thread and found two
+concrete, actionable things that had been sitting unaddressed:
+
+1. **The platform-collision bug fix was never confirmed.** ainex_register.py already
+   documents (in its own comments) that C057-C060's identical collapse (episode length
+   2.00, fall_rate 1.0, regardless of reach-reward weight 1.0/0.2/0.1 or isolation vs
+   combined-with-walking) was root-caused to the object support platform physically
+   colliding with AiNex's arm/leg swing envelope during every stride (0.26m tall platform,
+   only 10-15cm from the robot's body -- confirmed via a zero-reward-weight trace that
+   isolated pure physical collision, not reward-seeking, as the cause). The platform was
+   repositioned (0.30m forward, 0.15m tall, outside stride range) immediately after C060,
+   but the session pivoted to LeRobot's three bugs before ever queuing a confirming retry.
+   Queued as **C071** (seed 0) + **C072** (seed 1), matching C060's combined-with-walking
+   approach and weight=0.1 for a fair before/after comparison.
+
+2. **Applied tonight's noise_std_type=log fix to AiNex preventively.** Confirmed (via grep)
+   that AiNex's gym.register calls point at the exact same stock H1FlatPPORunnerCfg that
+   caused LeRobot's deterministic "std >= 0.0" crash -- same latent landmine, not a
+   different robot-specific risk. AiNex hasn't hit this crash in 79 completed campaign
+   experiments (lower iteration counts and dumb luck, not immunity), so this is a
+   preventive fix, not a response to an observed AiNex crash. Wrapped it in a new
+   `AiNexPPORunnerCfg(H1FlatPPORunnerCfg)` class (same pattern as
+   `LeRobotHumanoidPPORunnerCfg`), wired into both Isaac-Velocity-Flat-AiNex-v0 and
+   Isaac-Velocity-Flat-AiNex-PickPlace-v0. Verified with `py_compile` (syntax only, per
+   this project's discipline of not launching a competing heavy GPU job while C070 is
+   mid-training) -- real verification happens when C071 actually runs.
+
+Queue: C071/C072 queued behind C070. Standing plan once C070 resolves: confirm bend-down
+2-seed result, then let cron proceed into the AiNex PickPlace retry automatically.

@@ -257,15 +257,35 @@ def register():
 
     globals()["AiNexFlatEnvCfg"] = AiNexFlatEnvCfg
 
+    # PREVENTIVE FIX (2026-09-14): AiNex uses the exact same stock H1FlatPPORunnerCfg as
+    # LeRobot did before tonight's third bug fix -- its default noise_std_type="scalar"
+    # makes the policy's action-distribution std an unconstrained raw nn.Parameter with no
+    # positivity guarantee, which caused LeRobot's deterministic "normal expects all
+    # elements of std >= 0.0" crash (see lerobot_humanoid_register.py, confirmed via exact
+    # byte-identical crash reproduction and fixed by switching to the "log" parameterization,
+    # std=exp(log_std), mathematically always positive). AiNex hasn't hit this crash in 79
+    # completed campaign experiments, but it's the same latent landmine, not a different
+    # robot-specific risk -- applying the same proven fix preventively rather than waiting
+    # for AiNex to eventually hit it too.
+    from isaaclab_tasks.manager_based.locomotion.velocity.config.h1.agents.rsl_rl_ppo_cfg import (
+        H1FlatPPORunnerCfg,
+    )
+
+    @configclass
+    class AiNexPPORunnerCfg(H1FlatPPORunnerCfg):
+        def __post_init__(self):
+            super().__post_init__()
+            self.policy.noise_std_type = "log"
+
+    globals()["AiNexPPORunnerCfg"] = AiNexPPORunnerCfg
+
     gym.register(
         id="Isaac-Velocity-Flat-AiNex-v0",
         entry_point="isaaclab.envs:ManagerBasedRLEnv",
         disable_env_checker=True,
         kwargs={
             "env_cfg_entry_point": f"{__name__}:AiNexFlatEnvCfg",
-            "rsl_rl_cfg_entry_point": (
-                "isaaclab_tasks.manager_based.locomotion.velocity.config.h1.agents.rsl_rl_ppo_cfg:H1FlatPPORunnerCfg"
-            ),
+            "rsl_rl_cfg_entry_point": f"{__name__}:AiNexPPORunnerCfg",
         },
     )
 
@@ -374,8 +394,6 @@ def register():
         disable_env_checker=True,
         kwargs={
             "env_cfg_entry_point": f"{__name__}:AiNexPickPlaceEnvCfg",
-            "rsl_rl_cfg_entry_point": (
-                "isaaclab_tasks.manager_based.locomotion.velocity.config.h1.agents.rsl_rl_ppo_cfg:H1FlatPPORunnerCfg"
-            ),
+            "rsl_rl_cfg_entry_point": f"{__name__}:AiNexPPORunnerCfg",
         },
     )
