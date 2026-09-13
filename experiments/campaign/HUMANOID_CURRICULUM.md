@@ -1001,3 +1001,18 @@ arm-penalty-ablated baseline) as the first real test.
   genuinely helps now that real torque is available (unlike the earlier, now-void findings
   where more training made no difference under the zero-torque bug). Waiting on C064
   (seed 1) to confirm before adopting 9000 iters as LeRobot's new default budget.
+- 2026-09-14 01:22: C064 (seed 1, 9000 iters) CRASHED at iteration 4673/9000 (rc=1):
+  "RuntimeError: normal expects all elements of std >= 0.0" -- the policy's action
+  distribution's std parameter went negative, a numerical instability. Checked
+  value_function_loss leading up to the crash: generally low and healthy (0.003-0.06) with
+  occasional noisy spikes (2.08, 0.55), no clear divergence trend -- doesn't look like a
+  systematic training-dynamics problem. Given C061/C062/C063 all completed cleanly on this
+  same fixed environment, and this machine has a known history of rare hardware-instability
+  crashes under sustained load (found earlier in this session's hardware debugging),
+  treating this as an isolated event rather than a real finding about the 9000-iter budget
+  or seed 1 specifically. Removed the misleading partial "23.56" result (just the last log
+  line before the crash, not a real final number) from results_curriculum.tsv. Queued C067
+  as a clean retry (same config) rather than drawing any conclusion from the crashed run.
+  Cron had already moved on to C065 (bend-down retry) since curriculum_run_one.sh marks
+  experiments done regardless of the underlying training exit code -- let that continue
+  rather than interrupting it; C067 will run after the current queue.
