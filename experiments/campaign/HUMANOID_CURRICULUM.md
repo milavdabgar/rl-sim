@@ -488,3 +488,26 @@ arm-penalty-ablated baseline) as the first real test.
   weight is needed -- following this project's own established "was it just undertrained"
   pattern (validated twice before: AiNex's 0.9 m/s pace ceiling, the LSTM recurrent-policy
   budget test).
+- 2026-09-13 06:00: Scoped Stage 3 (pick-and-place) while C049 trained (GPU-idle-avoidance --
+  research doesn't need the GPU). Studied Isaac Lab's stock manipulation/lift task
+  (isaaclab_tasks/manager_based/manipulation/lift/mdp/rewards.py): a clean, minimal 3-term
+  reward design -- object_ee_distance (tanh-kernel reach reward), object_is_lifted (binary
+  threshold once above a minimal height), object_goal_distance (tanh-kernel, gated on being
+  lifted, tracks a commanded goal pose). Confirmed AiNex already has real gripper hardware
+  modeled: l_gripper_link/r_gripper_link end-effector bodies with actuated l_gripper/r_gripper
+  joints (found via direct URDF inspection, not guessed) -- the manipulator exists, just
+  unused by the current walking-only task.
+  REMAINING SCOPE (not yet built, substantial): (1) a graspable RigidObject in the scene
+  (e.g. a small cube) with proper reset randomization: (2) a FrameTransformer sensor tracking
+  the gripper link's pose, needed for object_ee_distance; (3) a goal-pose command generator
+  (UniformPoseCommand or similar) for object_goal_distance; (4) the real risk -- physical
+  grasping requires correctly tuned contact friction/gripper closing force, and AiNex's
+  gripper is a much simpler single-DOF open/close mechanism than Franka's parallel-finger
+  gripper the stock task was designed around, so robust physical grasping may need real
+  tuning work, not just copying the reward terms.
+  PROPOSED STAGED APPROACH (mirroring how bend-down was isolated from walking before
+  combining): start with a STATIONARY reach-and-touch task (robot standing still, object
+  placed within arm's reach, reward = object_ee_distance only, no lift/grasp yet) to validate
+  the arm-reaching capability in isolation before attempting the harder grasp+lift+place
+  composite skill. Not yet implemented -- this is a scoping/planning entry, next actual
+  engineering session should build the stationary reach task first.
