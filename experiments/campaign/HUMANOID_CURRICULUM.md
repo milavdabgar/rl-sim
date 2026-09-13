@@ -1112,3 +1112,20 @@ concrete, actionable things that had been sitting unaddressed:
 
 Queue: C071/C072 queued behind C070. Standing plan once C070 resolves: confirm bend-down
 2-seed result, then let cron proceed into the AiNex PickPlace retry automatically.
+
+## 2026-09-14 04:45 -- MILESTONE: LeRobot bend-down fully 2-seed validated
+
+C070 (seed 0, the first genuine post-all-three-fixes bend-down attempt) completed cleanly:
+reward=30.19, fall_rate=0.0090, action_rate_l2=-0.1324. Compare to C066 (seed 1, clean run):
+reward=31.75, fall_rate=0.0069, action_rate_l2=-0.1123. Consistent across both seeds (rewards
+within ~5%, fall rates both under 1%, action smoothness comparable) -- bend-down+walk is now
+a genuinely validated LeRobot skill on the fully-fixed foundation (fall-detection,
+actuator-torque, PPO noise_std_type all confirmed fixed tonight). LeRobot now has two
+confirmed skills: walking (C061/C062, 9000-iter ceiling C063/C069) and walking+bend-down
+(C065/C066/C070).
+
+C071 (AiNex PickPlace retry, seed 0, post platform-collision-fix + preventive noise_std
+fix) started 04:23, confirmed no registration/import errors (actor/critic networks built
+and printed normally, matching the standard startup sequence) -- the AiNexPPORunnerCfg
+wrapper works correctly at runtime, not just at syntax-check time. Awaiting training
+metrics.
