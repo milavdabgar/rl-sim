@@ -994,3 +994,10 @@ arm-penalty-ablated baseline) as the first real test.
   actuator torque) are confirmed fixed and the resulting policy is genuinely, consistently
   good -- positive reward, ~96% episode survival, small orientation/deviation costs, smooth
   actions. This closes out LeRobot's entire training-stuck investigation from tonight.
+- 2026-09-14 00:26: C063 (9000-iter ceiling test, seed 0) landed a genuine, coherent
+  improvement over the 3000-iter baseline (C061): reward 31.64 (vs 25.21, +25%), fall_rate
+  0.0154 (vs 0.0461, a 3x reduction in falls), action_rate_l2 -0.1570 (vs -0.2635, ~40%
+  smoother). Every metric improved together, not just one number -- more training time
+  genuinely helps now that real torque is available (unlike the earlier, now-void findings
+  where more training made no difference under the zero-torque bug). Waiting on C064
+  (seed 1) to confirm before adopting 9000 iters as LeRobot's new default budget.
