@@ -1,0 +1,2 @@
+- env.events.add_base_mass.params.mass_distribution_params=[0.5,2.0]
+- env.rewards.object_ee_distance.weight=0.0001
