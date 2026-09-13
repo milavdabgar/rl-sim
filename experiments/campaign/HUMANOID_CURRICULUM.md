@@ -1129,3 +1129,25 @@ fix) started 04:23, confirmed no registration/import errors (actor/critic networ
 and printed normally, matching the standard startup sequence) -- the AiNexPPORunnerCfg
 wrapper works correctly at runtime, not just at syntax-check time. Awaiting training
 metrics.
+
+## 2026-09-14 04:58 -- AiNex Stage 3 retry (C071) reproduces the identical collapse
+
+C071 (post platform-reposition + noise_std fix, weight=0.1) checked mid-run at iteration
+1649/3000: episode length pinned at exactly 2.00, base_contact fraction 1.0000, reward
+-3.95, object_ee_distance reward 0.0000 -- byte-for-byte the same signature as the
+pre-reposition C057-C060 collapse. The platform reposition (done after C060, moving it to
+0.30m forward / 0.15m tall, "well outside normal stride range") did NOT fix the underlying
+problem, contrary to the assumption baked into that comment -- it was applied but never
+actually re-tested until now.
+
+Redirected the still-queued C072 (which would have just been a same-config seed-1 repeat,
+uninformative given the collapse is already deterministic within one seed) into a fresh
+re-isolation diagnostic instead: weight=0.0001 (near-zero reach incentive), 150 iters,
+seed 0. This repeats the exact style of test that originally proved (pre-reposition) the
+collapse was physical-collision-driven, not reward-seeking -- if base_contact still ~1.0
+here, it confirms the CURRENT platform position is still physically colliding with the
+robot, meaning the reposition math needs re-deriving from AiNex's actual measured
+dimensions rather than an assumption. C071 was left running to completion for the
+full-budget record rather than killed, since it was already most of the way through and
+killing a healthy (if doomed) run mid-flight isn't worth it (the outcome is already known
+with high confidence from the pinned telemetry).
