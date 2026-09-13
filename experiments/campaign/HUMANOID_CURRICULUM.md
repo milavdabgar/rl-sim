@@ -637,3 +637,27 @@ arm-penalty-ablated baseline) as the first real test.
   MILESTONE CONFIRMED: AiNex's Stage 4 bend-down skill holds across its full validated
   walking pace range (0.3-0.6 m/s), not just the conservative pace it was originally tuned
   at. This sub-skill is considered done.
+- 2026-09-13 10:20: CORRECTION to the 09:25 entry's root-cause claim. Follow-up investigation:
+  wrote a standalone USD-inspection script (pxr/UsdPhysics, run via IsaacLab's AppLauncher,
+  properly cleaned up afterward) to check collision geometry directly. Initially found
+  torso_subassembly's "collisions" Xform folder empty (no mesh), seemingly confirming a
+  missing-collision hypothesis. But a follow-up check on foot_subassembly/foot_subassembly_2
+  showed the IDENTICAL empty-collisions-folder pattern -- yet feet-based contact rewards
+  (feet_slide, feet_air_time) have worked correctly and shown meaningful nonzero values
+  throughout this entire campaign, proving feet DO have working collision at runtime. This
+  means my standalone offline USD parse is NOT a reliable way to detect collision presence
+  for this asset (likely because collision approximation is generated/attached at Isaac Lab's
+  asset-processing/sim-initialization time, not statically present in the raw authored USD,
+  or a payload/reference isn't fully resolving in a standalone parse context) -- so I cannot
+  actually confirm "torso lacks collision" from this method. RETRACTING the specific
+  root-cause claim; the underlying ANOMALY remains fully confirmed and unchanged (root height
+  goes persistently negative, base_contact termination never fires, confirmed via runtime
+  debug hooks measuring env.scene["robot"].data.root_pos_w and env.scene["contact_forces"]
+  directly -- also confirmed the termination filter's body_names="torso_subassembly" does
+  correctly resolve to the same body root_pos_w tracks, ruling out a body-name-mismatch
+  explanation). The exact mechanism is still unresolved and would need proper RUNTIME PhysX
+  introspection (checking contact_forces.data.net_forces_w for torso_subassembly specifically
+  during an actual observed fall, comparing to a body known to register contact like feet)
+  rather than offline asset inspection. Keeping the practical conclusion unchanged: treat
+  LeRobot's fall_rate metric as UNVERIFIED, pause further bend-down work, flag for dedicated
+  future investigation with better tooling.
