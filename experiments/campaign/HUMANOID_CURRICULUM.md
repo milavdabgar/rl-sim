@@ -1403,3 +1403,24 @@ original bend-down search C047-C050 and the original reach-weight search C057-C0
 test whether a gentler incentive retains the newly-learnable signal without destabilizing
 walking as much. C088 (seed-1 of C087's config) was already running when this was
 diagnosed -- letting it finish for a clean 2-seed read of the trade-off before moving on.
+
+## 2026-09-14 09:02 -- not a weight trade-off after all: it's late-fine-tune drift
+
+C089 (weight=0.05, half of C087's) result: fall_rate=0.5895 -- WORSE than C087's 0.5288 at
+the higher weight, contradicting the "lower weight = less destabilizing" hypothesis. Its
+full log shows the exact same shape as C087: a genuine peak around iteration 3150-3300
+(fall_rate ~0.22-0.27, object_ee_distance ~0.005, both simultaneously good) followed by
+BOTH metrics degrading together for the rest of the 1000-iter budget (fall_rate back up to
+0.5-0.6, reach reward back down to ~0.001). Since halving the weight made things WORSE, not
+better, this isn't really a reach-vs-stability trade-off scaling with weight -- it's
+late-fine-tune drift/degradation that happens regardless of the reach weight, most likely
+from continuing to fine-tune well past a good local optimum with no learning-rate decay in
+this resume setup.
+
+This directly predicts that the peak seen at iteration offset +150 to +300 (i.e., a SHORT
+fine-tune, like C081's original 300-iter test which got fall_rate=0.3045 at the old
+std=0.1) is closer to the real sweet spot than the longer 1000-iter budgets I extended to.
+Queued C091/C092: C087's exact config (std=0.25, weight=0.1) truncated back to 300
+iterations, to land at that peak with the wider kernel's stronger reach signal instead of
+drifting into the later degradation. This is read directly from the existing runs' own
+trajectories, not a new guess.
