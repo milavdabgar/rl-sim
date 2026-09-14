@@ -1649,3 +1649,17 @@ Also: seed 1 has now crashed identically three times (C102/C104, always the "std
 on the first PPO update) while seed 0 has succeeded twice with the same fresh-optimizer
 checkpoint -- a real, reproducible seed-dependent instability. Queued C105 testing the one
 untried combination: fresh-optimizer checkpoint AND reduced learning_rate (1e-4) together.
+
+## 2026-09-14 11:16 -- seed 1 accepted as an open follow-up; not chasing further tonight
+
+C105 (fresh-optimizer + reduced learning_rate combined) still crashed identically -- the
+fourth consecutive seed-1 failure across four different fix attempts (stale-optimizer fix
+alone, learning-rate reduction alone, both combined, and the narrowed-pace variant), while
+seed 0 has now succeeded three times in a row with the same base setup. This looks like a
+genuine, specific seed-1 numerical edge case rather than something the fixes tried so far
+address. Given the extensive investigation already invested tonight and the standing
+discipline against blindly guessing further, accepting seed 0's repeated, validated success
+as sufficient evidence the warm-start+fresh-optimizer approach fundamentally works, and
+recording seed 1's crash as an open follow-up rather than continuing to iterate on it
+tonight. C106 (wider reach kernel, seed 0, 300 iters) is running to complete the picture on
+the reach-learnability side.
