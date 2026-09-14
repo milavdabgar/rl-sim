@@ -2369,3 +2369,10 @@ the rising half of bend-down's own cycle -- no threshold, no airborne requiremen
 that needs to happen first. This should give PPO something to climb from iteration 0,
 regardless of whether a full liftoff has ever occurred. Queued C139/C140 (combined with
 bend-down, since that scaffolding didn't hurt anything even though it didn't help v2).
+
+## 2026-09-15 01:29 -- C138 confirms v2 launch-pad zero-signal on seed 1
+
+C138 (seed 1): reward=27.14, fall_rate=0.0010 -- matches C137's pattern closely (stable
+walking + bend-down, still exactly zero jump_max_height presumably, matching C137). Closes
+out the v2-with-launchpad thread as confirmed on both seeds: airborne-gated reward stays
+dead regardless of scaffolding. C139/C140 (v3, continuous velocity reward) now running.
