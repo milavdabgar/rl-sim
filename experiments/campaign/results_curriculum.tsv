@@ -77,3 +77,5 @@ C081	ainex_register	Isaac-Velocity-Flat-AiNex-PickPlace-v0	4096	0	300	[0.5,2.0]	
 C082	ainex_register	Isaac-Velocity-Flat-AiNex-PickPlace-v0	4096	1	300	[0.5,2.0]	0	416	-17.38	0.3690	-0.1443
 C083	ainex_register	Isaac-Velocity-Flat-AiNex-PickPlace-v0	4096	0	1500	[0.5,2.0]	0	1784	-14.12	0.2601	-0.4092
 C084	ainex_register	Isaac-Velocity-Flat-AiNex-PickPlace-v0	4096	1	1500	[0.5,2.0]	0	1802	-13.66	0.2014	-0.4098
+C085	ainex_register	Isaac-Velocity-Flat-AiNex-PickPlace-v0	4096	0	300	[0.5,2.0]	0	416	-9.50	0.2240	-0.2033
+C086	ainex_register	Isaac-Velocity-Flat-AiNex-PickPlace-v0	4096	1	300	[0.5,2.0]	0	421	-16.92	0.3918	-0.1519

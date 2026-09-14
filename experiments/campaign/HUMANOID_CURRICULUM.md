@@ -1337,3 +1337,20 @@ collision from the closer placement, and that object_ee_distance finally shows a
 rising signal. C084 (seed-1 of the OLD-position 1500-iter test) was already running when
 this was diagnosed -- letting it finish for a clean 2-seed confirmation of the "reach
 reward is dead at the old position" finding.
+
+## 2026-09-14 07:53 -- reposition based on static rest pose didn't work either
+
+C085 (reposition test, object moved to (0.15,0.20,0.30)): fall_rate=0.2240, consistent with
+baseline (no new collision introduced -- good). But object_ee_distance is STILL dead
+(0.0000-0.0022 throughout, ending at 0.0000). Back-solving the tanh kernel (reward =
+1-tanh(d/0.1)) from the observed values implies an actual achieved gripper-object distance
+of roughly 0.30-0.38m -- barely different from the OLD position's estimated ~0.36m! The
+reposition, based on the gripper's STATIC resting-pose measurement (taken via
+env.reset() with default joint angles), apparently doesn't reflect where the gripper
+actually spends its time DURING active walking -- the arm swings dynamically for gait/
+balance, so a fixed object placed near the idle rest position may rarely or never be near
+the ACTUAL swinging arm's trajectory. Next step (not yet done, GPU busy with C086's
+seed-1 confirmation of C085): directly measure the gripper's actual 3D position
+distribution during a real walking rollout (using the warm-started competent policy, not
+zero actions or static reset) to place the object empirically where the gripper truly
+goes, rather than guessing again from a static measurement.
