@@ -1552,3 +1552,22 @@ rows from results_curriculum.tsv and requeued as C097/C098. This is a normal fir
 scaffolding bug (unrelated to any of tonight's AiNex-derived lessons, which were about
 training dynamics, not scene setup) -- the checkpoint-resume and warm-start plumbing itself
 showed no errors before hitting this prim-path issue.
+
+## 2026-09-14 10:17 -- LeRobot Stage 3 crash: stale optimizer state on resume, not the old std bug
+
+C097/C098 both crashed ~15-20s into training (not at load time) with the same
+"RuntimeError: normal expects all elements of std >= 0.0" that motivated tonight's earlier
+noise_std_type="log" fix -- but this is a DIFFERENT root cause, confirmed by checking: the
+crash happens during the very FIRST PPO gradient update (inside ppo.update() -> policy.act()
+recomputing the distribution), well after the checkpoint loaded cleanly (no state_dict key
+error, confirming C070's checkpoint is genuinely already "log"-format). RSL-RL's
+runner.load() also restores the OPTIMIZER state by default (Adam's per-parameter momentum/
+variance), which was tuned to the OLD walking-only reward's tiny gradient scale. The brand
+new reward terms (alive, object_ee_distance) give the value function a completely
+unfamiliar target, producing a large policy gradient on the first update; even with
+gradient clipping already in place (max_grad_norm=1.0), Adam's adaptive step size can still
+explode if the loaded per-parameter variance estimate is small, likely driving log_std to
+NaN/-inf on that single step. No in-repo way to skip loading just the optimizer state
+without touching vendored rsl_rl/train.py code, so fixed by overriding
+agent.algorithm.learning_rate down 10x (1.0e-3 -> 1.0e-4) for this resumed run via Hydra --
+shrinks the size of that first dangerous update. Queued C099/C100.
