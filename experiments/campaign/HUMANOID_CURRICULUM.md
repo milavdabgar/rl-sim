@@ -1831,3 +1831,21 @@ abrupt 0.9 m/s instability.
 C114 (num_envs=8192 A/B test, identical to C108 otherwise) is running -- VRAM at 8192 envs
 is ~5.2GB during startup (vs ~4.3GB total for C108's full 4096-env run), so scaling to 8192
 looks comfortably within budget, well under half the card's 16GB.
+
+## 2026-09-14 14:59 -- num_envs A/B test result: real but modest gain, at real cost
+
+C114 (num_envs=8192, otherwise identical to C108) vs C108 (num_envs=4096):
+- reward: 35.13 vs 33.63 (+4.5%)
+- fall_rate: 0.0031 vs 0.0027 (both near-zero, difference is noise-level)
+- action_rate_l2 (smoothness): -0.0772 vs -0.0894 (+13.6% smoother)
+- wall-clock: 2227s vs 1534s (+45% slower)
+
+Verdict (reported to user): a real, measurable smoothness improvement (~14%, short of the
+user's own ~20% illustrative threshold) and a modest reward gain (~4.5%), at a real 45%
+wall-clock cost. Not a dramatic enough win to make 8192 an obvious default everywhere.
+Recommended: use num_envs=8192 for final/production runs of already-validated configs
+(where the extra ~14% smoothness is worth the time, matching the user's "not in a hurry,
+prioritize quality" guidance), keep num_envs=4096 for exploratory/diagnostic experiments
+where iteration speed still matters more (still searching for the right config). Awaiting
+user confirmation on this policy before applying it project-wide, and awaiting a separate
+decision on the still-pending curriculum.sh 2-concurrent-experiments proposal.
