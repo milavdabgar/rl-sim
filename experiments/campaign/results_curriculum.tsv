@@ -127,3 +127,4 @@ C136	go2_jump_register	Isaac-Velocity-Flat-UnitreeGo2-Jump-v0	4096	0	3000	[0.7,1
 C137	ainex_register	Isaac-Velocity-Flat-AiNex-v0	4096	0	1500	[0.5,2.0]	0	853	27.59	0.0020	-0.0393
 C138	ainex_register	Isaac-Velocity-Flat-AiNex-v0	4096	1	1500	[0.5,2.0]	0	853	27.14	0.0010	-0.0407
 C139	ainex_register	Isaac-Velocity-Flat-AiNex-v0	4096	0	1500	[0.5,2.0]	0	1173	20.22	1.0000	-0.0409
+C140	ainex_register	Isaac-Velocity-Flat-AiNex-v0	4096	1	1500	[0.5,2.0]	0	1181	20.27	1.0000	-0.0387
