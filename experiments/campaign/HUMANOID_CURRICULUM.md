@@ -2234,3 +2234,26 @@ This closes out LeRobot's Stage 3 refinement for tonight, alongside AiNex's jump
 and LeRobot's pace ceiling (concluded at 1.5 m/s) -- three major investigation threads all
 reaching clear, well-documented stopping points. Shifting remaining attention to a
 consolidation review of tonight's very extensive work.
+
+## 2026-09-14 22:27 -- session checkpoint: natural stopping point reached
+
+Reviewed remaining candidates for further autonomous work rather than manufacturing
+busywork:
+- AiNex's own pick-and-place could in principle extend from "reach" to genuine "grasp and
+  lift" -- but this needs its own scoping pass (does the imported asset even have an
+  actuated gripper/finger mechanism? what does a grasp-success signal look like?), a
+  substantial new investigation similar in scope/risk to tonight's jump work, not
+  something to start casually at the tail end of an already very long session.
+- LeRobot's Stage 3 seed-1 crash has now been tried with 4 distinct fix combinations
+  (fresh-optimizer alone, fresh-optimizer + reduced learning_rate, each attempted twice)
+  without success, and no new angle has emerged tonight -- re-attempting would just repeat
+  already-refuted approaches.
+- No other single-seed results are hanging without an already-documented resolution or
+  accepted open-item status.
+
+Concluding: tonight's genuinely productive threads (LeRobot's three foundational bugs,
+AiNex's Stage 3 resolution, LeRobot's own Stage 3 partial resolution, both robots' pace
+exploration, the extensive jump investigation) have all reached clear, well-documented
+stopping points. Pausing the autonomous loop here rather than continuing with speculative
+work -- resuming requires either new direction or a fresh angle on one of the two
+documented open items (AiNex jump, LeRobot Stage 3 seed-1 crash).
