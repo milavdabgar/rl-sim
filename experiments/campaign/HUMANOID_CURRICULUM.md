@@ -1536,3 +1536,19 @@ the campaign directory instead of depending on whatever cwd happened to invoke t
 (cron's default vs a manual re-launch -- this ambiguity caused two of AiNex's warm-start
 attempts to fail outright tonight, and the checkpoint C095/C096 need to resume from only
 exists under the campaign-relative location). Queued C095/C096 (200 iters, both seeds).
+
+## 2026-09-14 10:07 -- LeRobot Stage 3 first attempt: prim-path bug, fixed and requeued
+
+C095/C096 (first-ever run of the new LeRobot PickPlace scaffolding) both crashed
+immediately, rc=1, before any training: `ValueError: While resolving expression
+'.../Robot/torso_subassembly' found a prim ... which is not a rigid body.` The
+FrameTransformer's source/root prim_path pointed at the MJCF-import wrapper Xform
+(Robot/torso_subassembly), which groups the actual rigid bodies but isn't one itself --
+confirmed by robot.data.body_names containing a DISTINCT 'torso_subassembly' entry one
+level deeper (the actual torso rigid link happens to share its wrapper's name, a genuinely
+confusing naming collision from the MJCF import). Fixed by pointing the source prim one
+level deeper (Robot/torso_subassembly/torso_subassembly). Cleaned up the misleading rc=1
+rows from results_curriculum.tsv and requeued as C097/C098. This is a normal first-attempt
+scaffolding bug (unrelated to any of tonight's AiNex-derived lessons, which were about
+training dynamics, not scene setup) -- the checkpoint-resume and warm-start plumbing itself
+showed no errors before hitting this prim-path issue.

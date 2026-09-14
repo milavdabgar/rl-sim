@@ -677,9 +677,16 @@ def register():
             )
             # The MJCF importer's extra nesting level (see LeRobotHumanoidFlatEnvCfg's
             # contact_forces comment above) applies here too -- forarm_subassembly sits
-            # under Robot/torso_subassembly/, not directly under Robot/.
+            # under Robot/torso_subassembly/, not directly under Robot/. FIXED after C095's
+            # crash: the source/root prim for a FrameTransformer must itself be a rigid
+            # body, but "Robot/torso_subassembly" (no further nesting) is just the
+            # MJCF-import wrapper Xform, not a rigid body -- confirmed by the error
+            # ("found a prim ... which is not a rigid body") and by robot.data.body_names
+            # containing 'torso_subassembly' as a DISTINCT rigid body one level deeper
+            # (the actual torso link happens to share its wrapper's name). Using that
+            # deeper path instead.
             self.scene.ee_frame = FrameTransformerCfg(
-                prim_path="{ENV_REGEX_NS}/Robot/torso_subassembly",
+                prim_path="{ENV_REGEX_NS}/Robot/torso_subassembly/torso_subassembly",
                 debug_vis=False,
                 target_frames=[
                     FrameTransformerCfg.FrameCfg(
