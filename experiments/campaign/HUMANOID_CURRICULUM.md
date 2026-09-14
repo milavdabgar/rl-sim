@@ -1287,3 +1287,28 @@ noise_std_type="log" change was only ever a PREVENTIVE fix for AiNex (it never a
 the crash it guards against, unlike LeRobot), and preserving the exact resumed std value
 doesn't matter for a fine-tuning scenario. Requeued as C081/C082 (removed C079/C080's
 misleading rc=1/NA rows from results_curriculum.tsv, same as the earlier path-bug cleanup).
+
+## 2026-09-14 06:37 -- MILESTONE: warm-starting breaks AiNex Stage 3's "die immediately" trap
+
+C081 (finally, after two infra-only failures on path/parameterization issues, actually
+trained): warm-starting from C052's validated bend-down+walk checkpoint instead of training
+PickPlace from scratch WORKS. Fall_rate dropped from every from-scratch attempt's pinned
+100pct down to 30.45pct; episode length recovered from a fixed 2.00 to 800+/1000 steps by
+the end of the 300-iteration fine-tune. The full trajectory shows an interesting shape: a
+brief near-total collapse in the first ~20-40 iterations after resuming (base_contact spiked
+to 0.99 -- the value function needing to re-learn for reward terms it never saw during pure
+walking training, namely alive and object_ee_distance) that then genuinely RECOVERED
+(episode length climbing 43 -> 126 -> 637 -> 891 through iteration 3220) rather than
+compounding into the same death spiral every from-scratch attempt hit. This is strong
+evidence the root-cause diagnosis was right: the problem was never about the platform, or
+about alive-bonus magnitude -- it was that a from-scratch policy can never accumulate
+enough per-step reward to make survival worthwhile before PPO finds the cheaper
+die-immediately alternative. Starting from an already-competent policy sidesteps that
+entirely.
+
+Caveat: object_ee_distance reward is still ~0.0005 (essentially unlearned) -- 300 iterations
+recovered stability but didn't leave room to also master reaching. Queued C083/C084 (both
+seeds, 1500 iters -- 5x the budget) to let the policy both keep improving fall_rate and
+actually start learning to reach, now that the fundamental blocker is gone. C082 (seed-1 of
+the original 300-iter test) was already running when this was written -- letting it
+complete for the record.
