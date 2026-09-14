@@ -2066,3 +2066,24 @@ jump_height's and airborne's params dicts in the CODE itself (matching how objec
 `std` is already overridable), rather than trying to override a Python function default
 argument that was never part of the params dict at all. Requeued as C127 with a normal
 override (no special prefix needed now).
+
+## 2026-09-14 19:35 -- period ruled out decisively; testing actuator torque directly
+
+Direct verification of C127 (period=2.5s) shows an essentially IDENTICAL static result to
+C124's 1.2s attempt: mean height 0.216, std 0.001, range only 0.005m across 190 sampled
+steps spanning multiple full 2.5s periods -- zero oscillation at either speed. This
+decisively rules out "period too fast" as the constraint (the original hypothesis from the
+1.2s-vs-4.0s bend-down comparison was wrong, or at least not the binding constraint).
+
+Checked AiNex's actuator config directly: no `effort_limit_sim` is set at all for its single
+"all_joints" ImplicitActuatorCfg group -- it falls back to the imported USD asset's own
+default, previously confirmed (during LeRobot's investigation earlier tonight) as a real,
+non-zero 6.0Nm for AiNex (unlike LeRobot's exact-zero bug). 6.0Nm may simply be insufficient
+for genuine explosive push-off even though it's enough for walking and bend-down -- bend-down's
+proven downward motion is gravity-assisted (relaxing into a crouch), while a real jump
+requires actively generating force that EXCEEDS body weight against gravity, a
+fundamentally different and much higher physical demand. Queued C128 testing
+effort_limit_sim=15.0 (2.5x higher) directly, reverting to the originally-intended faster
+1.2s period since slower speed made no measurable difference. If this unlocks genuine
+oscillation, it confirms actuator torque as the real root cause, mirroring LeRobot's own
+effort_limit=0 discovery pattern from earlier tonight.
