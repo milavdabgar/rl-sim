@@ -1381,3 +1381,25 @@ the WHOLE observed range instead of only the rare close tail -- a more robust fi
 chasing an exact position. Queued C087/C088 (1000 iters, both seeds) with the wider kernel
 at the same position, and a longer budget since 300 iterations may not have been enough
 time to discover and exploit even a real-but-sparse reward opportunity.
+
+## 2026-09-14 08:21 -- wider kernel works, but reveals a genuine reach-vs-stability trade-off
+
+C087 (std=0.25, weight=0.1, 1000 iters): the wider kernel DID work as intended --
+Episode_Reward/object_ee_distance rose from ~0.001 to a peak of ~0.0089 around iteration
+3150 (an order of magnitude above anything seen at std=0.1, confirming the reward is now
+genuinely learnable, not dead). But fall_rate tells a more complex story: it recovered
+nicely to ~0.20-0.27 around the same iterations (matching the warm-start baseline), then
+climbed steadily back up to a peak of 0.72 by iteration 3600 before settling at 0.53 by the
+end -- a real regression, not noise. This is the SAME "over-prioritizes reaching at the
+expense of stability once it associates the two" dynamic this project first documented
+(before tonight's session) in C058's original weight=0.2 reach-weight search -- recurring
+here even after fixing the platform-collision non-issue, warm-starting past the "die
+immediately" trap, and widening the kernel. The reward being MORE learnable (wider kernel)
+apparently also makes it more tempting to over-pursue at stability's expense.
+
+Halved the weight (0.1 -> 0.05, keeping std=0.25) for C089/C090 -- matching this project's
+own established weight-bracket-testing pattern (previously used successfully for both the
+original bend-down search C047-C050 and the original reach-weight search C057-C060) -- to
+test whether a gentler incentive retains the newly-learnable signal without destabilizing
+walking as much. C088 (seed-1 of C087's config) was already running when this was
+diagnosed -- letting it finish for a clean 2-seed read of the trade-off before moving on.
