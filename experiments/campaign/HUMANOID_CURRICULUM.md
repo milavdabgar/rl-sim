@@ -1628,3 +1628,24 @@ Also notes that C102 (seed-1, old config) crashed at offset +24 with fall_rate=0
 before crashing -- consistent with drifting toward the same "die immediately" trap AiNex
 hit, even with the fresh-optimizer fix in place; the narrower pace may help there too by
 keeping the task closer to LeRobot's already-robust bend-down+walk regime. Queued C103/C104.
+
+## 2026-09-14 11:07 -- placement was fine all along; real fix is kernel width (same as AiNex)
+
+Narrowing the pace (C103, 200 iters) trained beautifully (fall_rate=0.0763, episode length
+~940/1000) but object_ee_distance stayed dead, contradicting the "walking away" hypothesis
+-- a fresh direct measurement showed mean distance was similarly large EARLY in the episode
+(0.835m, steps 50-150) as LATE (0.903m, steps 150-300), ruling out drift as the cause.
+A second direct measurement of the actual end-effector position confirmed the object's
+coded placement (0.237,-0.087,0.825) is almost EXACTLY the measured mean EE position
+(0.241,-0.089,0.807, every axis within 0.02m) -- the placement was correct all along. The
+large mean distance despite a near-perfect mean-position match comes from genuine per-step
+variance (the arm's real swing spread, ~0.2 std per axis) combined with a heavy-tailed
+distribution (min=0.052 -- real close approaches exist -- but p10=0.662 -- most of the time
+it's far). This is the exact same "sparse, not dead" pattern already solved for AiNex by
+widening the reward kernel. Applied the same fix: std 0.2->0.5 (LeRobot's measured spread is
+roughly double AiNex's, so scaling the kernel proportionally). Queued C106 (300 iters).
+
+Also: seed 1 has now crashed identically three times (C102/C104, always the "std>=0.0" NaN
+on the first PPO update) while seed 0 has succeeded twice with the same fresh-optimizer
+checkpoint -- a real, reproducible seed-dependent instability. Queued C105 testing the one
+untried combination: fresh-optimizer checkpoint AND reduced learning_rate (1e-4) together.
