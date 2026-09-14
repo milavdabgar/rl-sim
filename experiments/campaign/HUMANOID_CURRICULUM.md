@@ -1207,3 +1207,34 @@ but redirected the next slot instead of blindly repeating: queued C075/C076 with
 alive.weight raised to 1.0 (matching the magnitude of track_lin_vel_xy_exp/
 track_ang_vel_z_exp, the terms that actually keep the base Flat task immune to this trap),
 rather than guessing another arbitrary small increment.
+
+## 2026-09-14 06:08 -- alive bonus abandoned; pivoting to warm-starting from a walking checkpoint
+
+C075 (alive.weight=1.0, ~7x H1's own tuned value) result: reward=-4.01, fall_rate=1.0000 --
+full log shows collapse at iteration ~110-130, actually EARLIER than weight=0.15's ~170
+(C073). The post-collapse reward floor is essentially identical (~-4.0 to -4.1) across
+weight=0, 0.15, and 1.0 -- the alive bonus isn't meaningfully shifting the incentive at
+all. Back-of-envelope why: during the "still trying" phase (iterations 10-100), mean reward
+runs around -50 to -110 per step-average across a ~50-80 step episode, meaning total
+accumulated penalty while struggling vastly exceeds what any plausible per-step alive bonus
+can offset (even +1.0/step over 60 steps is only +60, against a -3000 to -6000-scale total
+penalty). The base Flat task avoids this not because it has an alive bonus (it doesn't) but
+because ITS policy is already competent enough for per-step reward to be net-positive --
+PickPlace's from-scratch policy never gets there before PPO finds the cheaper "die
+immediately" alternative. Raising alive's weight further is very unlikely to change this
+qualitative picture -- abandoning that approach rather than trying yet another number.
+
+**New approach**: warm-start PickPlace training from AiNex's own validated Stage1b walking
+checkpoint (logs/rsl_rl/h1_flat/2026-09-11_23-44-12/model_2999.pt -- confirmed via its
+saved params/env.yaml to be the exact 0-0.3 m/s command range PickPlace inherits, fully
+trained to 2999/3000 iterations, architecture confirmed compatible: 84 obs / 24 actions,
+matching PickPlace exactly since obs/action space is unchanged). This is the standard fix
+for compound-skill curricula: starting from a policy that already walks well means per-step
+reward should stay net-positive from iteration 0, avoiding the region where PPO ever
+discovers that dying is cheaper. Queued C077 (seed 0) + C078 (seed 1) using
+`--resume --load_run 2026-09-11_23-44-12 --checkpoint model_2999.pt` (IsaacLab's stock
+rsl_rl train.py resume mechanism, confirmed supported via cli_args.py) on top of the
+weight=0.1 reach reward, keeping the default alive=0.15 bonus active too as free
+complementary insurance. C076 (seed-1 of the failed alive=1.0 test) was already running
+when this was diagnosed -- let it finish for a clean second-seed confirmation of the
+"alive bonus doesn't scale" finding before pivoting the queue.
