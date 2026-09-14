@@ -1685,3 +1685,90 @@ std=0.2 configuration (fall_rate 0.0763, episode length ~940/1000, sparse-but-re
 non-crashing reach signal) as LeRobot's accepted Stage 3 state for tonight, rather than
 continuing to chase a wider kernel indefinitely -- genuine, if imperfect, progress over
 LeRobot's total absence of pick-and-place capability before tonight.
+
+## 2026-09-14 11:33 -- LeRobot Stage 3 (pick-and-place): FINAL SUMMARY for tonight
+
+C107 (combined fix: fresh-optimizer + reduced LR + wide kernel) survived longer than C106
+(3 iterations vs 1) but still crashed identically -- confirms kernel-width-driven
+instability is real and not simply solved by the mitigations tried so far. Falling back to
+C103's already-validated configuration (std=0.2, narrowed pace 0-0.15 m/s, fresh-optimizer
+checkpoint, default learning_rate) as LeRobot's accepted Stage 3 state for tonight -- this
+is ALREADY the file's current code default, no revert needed. Full arc, for future
+reference:
+
+1. **Built from scratch, applying every AiNex lesson upfront**: warm-start from LeRobot's
+   own validated bend-down+walk checkpoint (C070) instead of training from scratch; measured
+   the actual end-effector (right forearm, forarm_subassembly -- no separate hand/gripper
+   link exists) trajectory in the robot's TORSO-RELATIVE frame before choosing any object
+   placement (critically NOT env-origin-relative, which is dominated by net walking
+   displacement); chose an appropriately-scaled kernel from that measurement; planned a
+   short ~200-iteration initial budget from the start.
+2. **New scaffolding bug (unrelated to AiNex's lessons)**: FrameTransformer source prim
+   pointed at a non-rigid-body MJCF-import wrapper Xform instead of the actual rigid torso
+   link one level deeper -- a normal first-attempt scene-setup bug, fixed immediately.
+3. **New infra bug, LeRobot-specific**: resuming a checkpoint also restores RSL-RL's
+   optimizer state (Adam momentum/variance) by default, tuned to the OLD walking-only
+   reward's small gradient scale. Brand-new reward terms (alive, object_ee_distance) then
+   produce a much larger first-update gradient, which can push log_std to NaN even under
+   the safe "log" parameterization and even with gradient clipping already in place.
+   Learning-rate reduction alone did NOT fix this (ruling out simple step-size scaling --
+   a genuinely NaN gradient isn't fixed by any LR multiplier). Fixed by preprocessing a
+   checkpoint copy with the optimizer's per-parameter state cleared while keeping model
+   weights intact -- confirmed working for seed 0 (C101, C103 both succeeded cleanly).
+4. **False lead, ruled out by direct measurement**: initially assumed the dead reach reward
+   was caused by the robot walking away from the fixed object (LeRobot's faster 0-0.5 m/s
+   pace vs AiNex's 0-0.3 m/s). Narrowed the pace to 0-0.15 m/s -- training stayed excellent
+   (fall_rate 0.0763, episode length ~940/1000) but the reach reward stayed dead. A second
+   direct measurement then showed the object's placement was actually correct all along
+   (matching the measured end-effector position within 0.02m on every axis) -- the real
+   cause was the same "sparse, heavy-tailed" reward pattern already solved for AiNex.
+5. **Kernel-width-vs-stability trade-off (open issue)**: widening the kernel (std 0.2->0.5)
+   to fix the sparse reward reintroduced the SAME first-update NaN crash on seed 0, which
+   had been stable at std=0.2. This reveals kernel width itself scales the "first-update
+   shock" -- a wider kernel makes the new reward term's value larger and more widely
+   distributed across environments, a bigger discontinuity from the pure-walking value
+   function's prior training. Neither reduced learning rate nor the fresh-optimizer fix
+   alone or combined fully absorbed this larger shock (C107 survived 3 iterations vs C106's
+   1, but still crashed).
+6. **Seed 1 (separate open issue)**: crashed identically 4 times across every fix
+   combination tried, while seed 0 succeeded repeatedly with the same setup -- a real,
+   reproducible seed-dependent sensitivity not yet resolved.
+
+**Bottom line**: LeRobot Stage 3 goes from "did not exist at all" to "trains stably with a
+warm-started, competent walking+bend-down policy (fall_rate ~0.08-0.17, seed 0) and a real,
+if sparse, learned reach signal at std=0.2" -- genuine, if less complete than AiNex's own
+resolution, progress. Two open follow-ups for a future session: (a) the kernel-width
+instability, likely solvable with a proper reward-curriculum ramp (gradually increasing
+object_ee_distance's weight/std over the first N iterations rather than switching it on at
+full strength immediately) rather than a single-step reward-scale jump; (b) seed 1's
+specific crash, not yet explained by any hypothesis tested tonight.
+
+## 2026-09-14 11:40 -- overall skill-set status and next-steps plan
+
+Taking stock across both robots against the full target skill set (stable smooth walking,
+running, jumping, pick-and-place):
+- **Walking**: validated for both robots, multiple seeds, multiple paces.
+- **Bend-down/crouch**: validated for both robots (AiNex: C047-C052; LeRobot: C065/C066/
+  C070, fixed tonight).
+- **Running (higher-pace walking)**: partially explored for AiNex only, well before
+  tonight -- 0.6 m/s solid (C007-C018), 0.75 m/s validated across 3 seeds (C025-027), 0.9
+  m/s unstable/seed-inconsistent (C021/C022). LeRobot has never been pushed past its
+  default 0.5 m/s ceiling. Not a "new skill" gap so much as an existing, partially-mapped
+  frontier -- genuinely pushing AiNex past 0.75 m/s, or giving LeRobot its own pace-ceiling
+  exploration, are both legitimate next steps whenever GPU time is available.
+- **Jumping**: genuinely unaddressed for both robots -- checked all four reference repos
+  (unitree_rl_gym, legged_gym, TienKung-Lab, humanoid-gym) tonight and found NO jump-specific
+  reward pattern in any of them (they're all velocity-tracking locomotion benchmarks, not
+  jump benchmarks) -- this needs original design work, not adaptation of an existing
+  pattern, unlike everything else built tonight. Rough scoping for a future session: likely
+  needs (a) a target vertical takeoff velocity or apex height reward, (b) an airborne-phase
+  detection (e.g., zero foot contact force, matching the same contact-sensor pattern
+  already used for fall detection), (c) probably a periodic/triggered structure similar to
+  bend_down_height_tracking's cosine target rather than a constant setpoint. Given no
+  reference implementation exists to adapt, this deserves dedicated, unhurried attention
+  (research + smoke-testing) in its own session rather than a rushed addition at the tail
+  end of tonight's already extensive pick-and-place investigation.
+
+Given jump requires substantial fresh design work poorly suited to being rushed, and
+running/pace exploration is a well-understood, lower-risk extension of already-validated
+work, prioritizing the latter for remaining tonight's GPU time.
