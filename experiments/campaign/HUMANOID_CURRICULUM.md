@@ -2202,3 +2202,13 @@ This closes out three major investigation threads for tonight: AiNex's jump (pau
 9 attempts, well-scoped for a future session), LeRobot's pace ceiling (concluded at 1.5
 m/s validated), and earlier AiNex/LeRobot Stage 3 pick-and-place work (both resolved with
 genuine, if partial for LeRobot, success).
+
+## 2026-09-14 21:50 -- LeRobot Stage 3 bracket test: std=0.35 survives, modest improvement
+
+C133 (std=0.35, seed 0) survived without crashing (fall_rate=0.0862, comparable to C103's
+0.0763 at std=0.2) and ended with a small but genuinely non-zero reach signal
+(object_ee_distance=0.0015), unlike C103's std=0.2 run which ended at exactly 0.0000 by the
+same point. A modest, not decisive, improvement -- the crash boundary appears to sit
+somewhere between 0.35 (safe) and 0.5 (crashes), and even at 0.35 the reach signal remains
+quite weak. Queued C134 (seed 1) to confirm before treating this as LeRobot's new working
+default for this reward.
