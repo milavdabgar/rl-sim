@@ -1354,3 +1354,30 @@ seed-1 confirmation of C085): directly measure the gripper's actual 3D position
 distribution during a real walking rollout (using the warm-started competent policy, not
 zero actions or static reset) to place the object empirically where the gripper truly
 goes, rather than guessing again from a static measurement.
+
+## 2026-09-14 08:05 -- direct measurement: gripper's natural gait swing vs object placement
+
+Rather than guess a third object position, measured directly: launched Isaac Sim standalone
+(no training, just inference), loaded the ACTUAL warm-started walking policy (C052's
+checkpoint), ran 256 envs x 300 real steps of genuine forward-walking gait, and logged the
+left gripper's world position (converted to env-local) every step. Result: mean position
+(x=-0.090, y=0.194, z=0.303), with a WIDE natural swing (x std=0.144, ranging -1.07 to
++0.55; y std=0.101; z std=0.092). Two findings:
+
+1. The arm's natural swing centroid sits slightly BEHIND the torso (negative x) during
+   forward walking, while the object sits FORWARD at x=0.15 -- a systematic direction
+   mismatch on top of any pure distance issue, likely a natural counter-balance swing
+   pattern.
+2. Distance from this natural (non-reaching) gait to the CURRENT object position: mean
+   0.274m, but p10=0.136m and min=0.013m -- meaningful close approaches DO happen roughly
+   10pct of the time just from incidental gait swing, so the reward signal isn't literally
+   zero everywhere, it's just sparse/tail-only under the tight std=0.1 kernel (which gives
+   near-zero reward for the other ~90pct of the time at the typical 0.27-0.5m range).
+
+Rather than attempt a 4th precise repositioning (which risks the same static-measurement
+trap that failed twice already), widened the reward kernel itself: `params.std=0.25`
+(matching the measured distance distribution's own scale) gives meaningful gradient across
+the WHOLE observed range instead of only the rare close tail -- a more robust fix than
+chasing an exact position. Queued C087/C088 (1000 iters, both seeds) with the wider kernel
+at the same position, and a longer budget since 300 iterations may not have been enough
+time to discover and exploit even a real-but-sparse reward opportunity.
