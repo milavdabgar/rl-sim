@@ -1571,3 +1571,19 @@ NaN/-inf on that single step. No in-repo way to skip loading just the optimizer 
 without touching vendored rsl_rl/train.py code, so fixed by overriding
 agent.algorithm.learning_rate down 10x (1.0e-3 -> 1.0e-4) for this resumed run via Hydra --
 shrinks the size of that first dangerous update. Queued C099/C100.
+
+## 2026-09-14 10:35 -- learning-rate reduction didn't help; stale Adam state confirmed as prime suspect
+
+C099/C100 (learning_rate=1e-4, 10x smaller) crashed identically to C097/C098 -- same exact
+failure point (std->NaN inside the first ppo.update()), ruling out simple step-size scaling
+as the fix: a genuinely NaN or exploding gradient isn't fixable by any learning-rate
+multiplier. Rollout collection itself remains clean (sane Mean reward/episode length
+logged before each crash), isolating the problem to the update step specifically.
+
+Since RSL-RL's runner.load() always restores the saved Adam optimizer state alongside model
+weights (no CLI flag to skip it, and no vendored-code changes allowed), preprocessed a copy
+of the checkpoint (model_2999_freshopt.pt) with the optimizer's per-parameter state cleared
+while keeping model weights and param_groups intact -- letting Adam reinitialize fresh
+(step=0) per parameter instead of resuming a variance estimate converged during the old,
+much-smaller-gradient walking-only phase. Reverted learning_rate to the default 1.0e-3 to
+isolate this as the one changed variable. Queued C101/C102.
