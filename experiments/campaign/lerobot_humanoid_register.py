@@ -650,6 +650,19 @@ def register():
                     "roll": (0.0, 0.0), "pitch": (0.0, 0.0), "yaw": (0.0, 0.0),
                 },
             }
+            # FIX (2026-09-14, after C101's dead reach reward): a direct measurement showed
+            # mean object-to-forearm distance was ~0.98m during real rollouts -- not a
+            # height error (the coded z=0.8248 nearly exactly matched the measured actual EE
+            # height, 0.813) but because LeRobot's normal 0-0.5 m/s pace lets the robot walk
+            # many meters from its spawn point over a long episode, while the object stays
+            # FIXED at its env-local init position. AiNex never hit this as severely (its
+            # slower 0-0.3 m/s pace keeps net drift much smaller, confirmed by its own much
+            # tighter env-origin-relative std ~0.14 vs LeRobot's ~0.49 measured here).
+            # Narrowing the commanded pace for this task variant specifically (not touching
+            # the validated base walking task) keeps the robot much closer to its spawn
+            # point -- and thus the fixed object -- throughout an episode.
+            self.commands.base_velocity.ranges.lin_vel_x = (0.0, 0.15)
+            self.commands.base_velocity.ranges.ang_vel_z = (-0.2, 0.2)
             # Object placed at the measured torso-frame forearm offset (0.232, -0.089, mid
             # of the 0.070-0.316 z range = ~0.19), added to the standing torso height (0.75,
             # matching this file's own bend_down_height_tracking standing_height default).

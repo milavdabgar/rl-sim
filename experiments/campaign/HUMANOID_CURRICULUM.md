@@ -1609,3 +1609,22 @@ before re-deriving by hand a second time (which already produced one error), pla
 directly re-measure the actual object-to-forearm distance during a real rollout at the
 object's CURRENT position (same direct-verification technique used for AiNex's own
 reposition), rather than guess a corrected height blind.
+
+## 2026-09-14 10:55 -- real cause of dead reach reward found: robot walks away from fixed object
+
+Direct measurement (standalone diagnostic, real warm-started rollout, object at its coded
+position) found the actual mean object-to-forearm distance is ~0.98m -- far beyond std=0.2's
+useful range. This is NOT a height placement error: the coded z=0.8248 nearly exactly
+matches the measured actual end-effector height (0.813). The real cause: LeRobot's normal
+0-0.5 m/s commanded pace lets the robot walk multiple meters from its spawn point over a
+long episode, while the object stays fixed at its env-local init position -- confirmed by
+the measured env-local EE position's large std (~0.49m in x/y), entirely explained by net
+walking displacement (AiNex's own equivalent measurement was ~0.14m, since its pace tops out
+at 0.3 m/s and this problem was proportionally much milder there).
+
+Fixed by narrowing the commanded pace for LeRobotPickPlaceEnvCfg specifically (lin_vel_x
+0-0.5 -> 0-0.15, ang_vel_z -0.5..0.5 -> -0.2..0.2), keeping the base walking task untouched.
+Also notes that C102 (seed-1, old config) crashed at offset +24 with fall_rate=0.9999 right
+before crashing -- consistent with drifting toward the same "die immediately" trap AiNex
+hit, even with the fresh-optimizer fix in place; the narrower pace may help there too by
+keeping the task closer to LeRobot's already-robust bend-down+walk regime. Queued C103/C104.
