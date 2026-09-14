@@ -2465,3 +2465,21 @@ C146 (seed 1 of weight=4.0) confirmed: jump_velocity plateaued at 0.0087 (virtua
 identical to C145's 0.0088), fall_rate=0.0014, track_lin_vel_xy_exp 0.90-0.91 at end.
 Weight=4.0 being timid is now a solid 2-seed finding. C147 (weight=6.0, seed 0) auto-started
 via curriculum.sh; C148 (seed 1) queued behind it.
+
+## 2026-09-15 04:05 -- cliff located between 4.0 and 6.0, narrower than expected
+
+C147 (jump_velocity=6.0, seed 0): ALSO reckless, not a middle ground. Full trajectory is
+visible in the log and is instructive: iteration 3000 (right after resume) starts unstable
+as usual, partially recovers to track_lin_vel_xy_exp=0.69 by iteration 3150, but by
+iteration 3300 jump_velocity has already reached 1.46 and base_contact 0.88 -- the reckless
+optimum takes over within ~300 iterations and fully locks in by ~3600 (episode length
+settles at ~25 steps, fall_rate=1.0, jump_velocity plateaus at 1.15, walking destroyed to
+0.017). This is qualitatively identical to weight=8.0's collapse (C139), just reaching it
+slightly more slowly.
+
+This means the cliff sits between 4.0 (confirmed timid on 2 seeds: C145/C146,
+jump_velocity~0.008) and 6.0 (confirmed reckless: C147, pending C148 for 2nd seed) --
+narrower than the original 4.0-8.0 bracket suggested. Queued C149/C150 at weight=5.0.
+Given how quickly 6.0 tips into collapse, it's worth keeping in mind that the survivable
+window, if one exists, may be quite narrow (possibly requiring finer granularity like 4.5
+or 5.5 if 5.0 doesn't land cleanly in between).
