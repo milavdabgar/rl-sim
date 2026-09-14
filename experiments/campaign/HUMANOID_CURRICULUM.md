@@ -2044,3 +2044,13 @@ SLOWER than jump_height's demanding 1.2s. This strongly suggests the constraint 
 between the proven-working 4.0s and the failed 1.2s) -- a direct, cheap test of the actual
 suspected constraint before escalating to an actuator-torque investigation (matching how
 LeRobot's effort_limit=0 was found earlier tonight).
+
+## 2026-09-14 19:00 -- C125 crash was a Hydra syntax issue, not a training result
+
+C125 crashed instantly (rc=1, before any training) with "Could not override
+'env.rewards.jump_height.params.period' ... Key 'period' is not in struct" -- `period`
+isn't already a key in jump_height's `params` dict (only `asset_cfg` is; `period`,
+`standing_height`, `peak_height` are Python function default arguments, not entries in the
+RewTerm params dict), so Hydra's strict struct schema needs the `+` prefix to add a new key
+rather than override an existing one. Removed the misleading NA row and requeued as C126
+with the corrected `+env.rewards.jump_height.params.period=2.5` syntax.
