@@ -1,0 +1,6 @@
+- env.events.add_base_mass.params.mass_distribution_params=[0.5,2.0]
+- env.rewards.jump_height.weight=-20.0
+- env.rewards.jump_height.params.period=1.2
+- env.rewards.airborne.weight=0.0
+- env.scene.robot.actuators.all_joints.effort_limit_sim=15.0
+- agent.policy.noise_std_type=scalar
