@@ -1817,3 +1817,17 @@ iteration pace was unaffected (0.46-0.58s/iter throughout, no slowdown during th
 concurrent window). Proposed updating curriculum.sh's single-flight lock to allow 2
 concurrent runs instead of 1 -- awaiting user confirmation before making that change, since
 it alters the overnight orchestration script's core concurrency behavior.
+
+## 2026-09-14 14:21 -- C113 tempers the 1.5 m/s "decline": more seed variance than a hard wall
+
+C113 (1.5 m/s, seed 1): reward=31.08, fall_rate=0.0058 -- much closer to the 0.8/1.1 m/s
+results than C112's seed-0 result (24.16/0.0320) suggested. This means 1.5 m/s isn't a
+clean quality wall so much as a pace where seed variance widens (consistent with a general
+pattern already seen elsewhere tonight: higher-difficulty settings tend to show more
+seed-to-seed spread before a true ceiling is reached). LeRobot's practical running range is
+at least 0.8-1.5 m/s validated, without a sharp cutoff yet identified -- unlike AiNex's more
+abrupt 0.9 m/s instability.
+
+C114 (num_envs=8192 A/B test, identical to C108 otherwise) is running -- VRAM at 8192 envs
+is ~5.2GB during startup (vs ~4.3GB total for C108's full 4096-env run), so scaling to 8192
+looks comfortably within budget, well under half the card's 16GB.
