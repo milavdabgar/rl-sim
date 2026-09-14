@@ -1238,3 +1238,33 @@ weight=0.1 reach reward, keeping the default alive=0.15 bonus active too as free
 complementary insurance. C076 (seed-1 of the failed alive=1.0 test) was already running
 when this was diagnosed -- let it finish for a clean second-seed confirmation of the
 "alive bonus doesn't scale" finding before pivoting the queue.
+
+## 2026-09-14 06:13 -- infra finding: cron-launched runs log checkpoints under $HOME, not campaign/
+
+C077/C078 (the warm-start test) both crashed immediately (rc=1): `ValueError: No runs
+present in the directory: '/home/milav/logs/rsl_rl/h1_flat' match: '2026-09-11_23-44-12'`.
+Root cause: `curriculum_run_one.sh` never `cd`s into the campaign directory before invoking
+`train_custom.py`, and IsaacLab's rsl_rl `train.py` computes its checkpoint log path as a
+path RELATIVE to the process's current working directory
+(`os.path.abspath(os.path.join("logs", "rsl_rl", experiment_name))`). Cron's inherited cwd
+is `$HOME`, so every cron-triggered run in this whole campaign -- the vast majority of all
+experiments -- has actually been logging its checkpoints to `~/logs/rsl_rl/h1_flat/...`,
+NOT `experiments/campaign/logs/rsl_rl/h1_flat/...` (confirmed: 38 subdirectories exist
+there, with timestamps matching cron-logged experiment start times exactly, e.g.
+`~/logs/rsl_rl/h1_flat/2026-09-13_07-45-05` is C052). Only MANUALLY-launched runs (from a
+shell already cd'd into `experiments/campaign`) land in the campaign-relative location --
+that's where I found the checkpoint C077 mistakenly pointed at. This has been silently true
+for the whole campaign; it was invisible until today because nothing before tonight ever
+needed to locate a specific PAST checkpoint by path (results/metrics are read from
+`curriculum_queue.tsv`/log files, not from the checkpoint directory). Not fixing
+`curriculum_run_one.sh` itself right now (out of scope for tonight, low urgency since
+training/logging itself works fine regardless of which root it lands under, and changing a
+working, load-bearing script's cwd behavior this late risks unrelated side effects) --
+just documenting the actual location so future checkpoint lookups go to the right place.
+
+Removed C077/C078's misleading rc=1/NA rows from results_curriculum.tsv (a config error,
+not a real result). Queued C079/C080 with the corrected path, resuming from
+`~/logs/rsl_rl/h1_flat/2026-09-13_07-45-05/model_2999.pt` -- which turns out to be C052
+itself, AiNex's validated bend-down+walk checkpoint (reward 24.62, fall_rate 0.0037), an
+even better warm-start than the original pure-walking pick since it already knows how to
+crouch, closer to what reaching toward an object needs.
