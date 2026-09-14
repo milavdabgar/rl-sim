@@ -276,6 +276,26 @@ def register():
 
     globals()["jump_velocity_reward"] = jump_velocity_reward
 
+    # Height-ceiling barrier (2026-09-15, added after C139/C140): jump_velocity_reward on
+    # its own produced REAL, dramatic learning for the first time in 13 attempts (rose from
+    # ~0 to a peak of 4.5) -- but the robot discovered that violently lurching upward,
+    # falling over immediately after, then resetting was a net-positive strategy, since even
+    # an uncontrolled lurch registers real upward velocity before the fall. fall_rate
+    # collapsed to 1.0 and stayed there. This exact failure mode -- unbounded velocity-
+    # seeking without a counterbalancing cap -- is why the cited hopping paper includes its
+    # own P_h height-barrier term (P_h = 1 - e^(x-x_d) for x >= x_d, weighted MORE heavily
+    # than the velocity reward itself in their own config). Direct port of that formula:
+    # zero penalty below the ceiling, exponentially growing penalty above it, bounding how
+    # high a "jump" is allowed to go so the policy can't keep exploiting ever-larger,
+    # ever-more-destabilizing lurches for ever-larger reward.
+    def jump_height_barrier(env, asset_cfg: SceneEntityCfg, height_ceiling: float = 0.40):
+        asset = env.scene[asset_cfg.name]
+        height = asset.data.root_pos_w[:, 2]
+        excess = torch.clamp(height - height_ceiling, min=0.0)
+        return torch.where(excess > 0.0, 1.0 - torch.exp(excess), torch.zeros_like(excess))
+
+    globals()["jump_height_barrier"] = jump_height_barrier
+
     # Stage 3 (pick-and-place) reach reward, step 2 of 3 (2026-09-13): direct port of Isaac
     # Lab's own stock lift-task reward (isaaclab_tasks/manager_based/manipulation/lift/mdp/
     # rewards.py:object_ee_distance) -- a tanh-kernel reward on the distance between the
@@ -439,6 +459,15 @@ def register():
             func=jump_velocity_reward,
             weight=0.0,
             params={"asset_cfg": SceneEntityCfg("robot")},
+        )
+        # Disabled by default (weight=0.0) -- see jump_height_barrier's own comment. Meant
+        # to be used ALONGSIDE jump_velocity, not instead of it, once velocity-seeking is
+        # active -- weight should generally exceed jump_velocity's own to keep the balance
+        # tilted toward "controlled" rather than "reckless".
+        jump_ceiling = RewTerm(
+            func=jump_height_barrier,
+            weight=0.0,
+            params={"asset_cfg": SceneEntityCfg("robot"), "height_ceiling": 0.40},
         )
 
     @configclass

@@ -2376,3 +2376,28 @@ C138 (seed 1): reward=27.14, fall_rate=0.0010 -- matches C137's pattern closely 
 walking + bend-down, still exactly zero jump_max_height presumably, matching C137). Closes
 out the v2-with-launchpad thread as confirmed on both seeds: airborne-gated reward stays
 dead regardless of scaffolding. C139/C140 (v3, continuous velocity reward) now running.
+
+## 2026-09-15 02:00 -- BREAKTHROUGH SIGNAL: v3 produces real learning, but reckless without a barrier
+
+C139 (v3, jump_velocity alone weight=8.0) is the first genuine learning signal in 13 jump
+attempts: Episode_Reward/jump_velocity rose from ~0.001 to a peak of 4.5 by iteration ~3600
+(offset +600), proving the robot discovered real, deliberate upward-velocity-generating
+motion -- something no prior design (v1 phase-locked, v2 airborne-gated, on either AiNex or
+Go2) ever achieved. However this came at a severe cost: base_contact rose in lockstep to
+0.93-1.0 and stayed there, episode length collapsing from a healthy ~580 down to a permanent
+~27-28 steps. The robot found that violently lurching upward and immediately falling nets
+positive reward (since even a reckless, uncontrolled lurch registers real upward velocity
+briefly, before the inevitable fall) -- a genuine local optimum, not a training failure.
+
+This exact failure mode is explicitly why the cited hopping paper ("End-to-End RL for
+Torque Based Variable Height Hopping") includes its own height-barrier term (P_h),
+weighted MORE HEAVILY than the velocity reward itself (their w2=2 vs w1=0.5 for the energy
+term) specifically to bound how far the velocity-seeking behavior is allowed to run before
+being penalized. Implemented `jump_height_barrier` -- a direct port of their P_h =
+1-e^(x-x_d) formula (zero penalty below a height ceiling, exponentially growing penalty
+above it) -- as a new `jump_ceiling` reward term. Queued C141/C142 with jump_ceiling
+weighted 15.0 (nearly 2x jump_velocity's 8.0, matching the paper's own relative weighting)
+to channel the now-proven-learnable velocity-seeking behavior into something controlled and
+survivable rather than reckless. C140 (seed 1 of the unbounded C139 config) was already
+running when this was diagnosed -- letting it finish for a clean 2-seed record of the
+failure mode before testing the fix.
