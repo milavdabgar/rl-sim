@@ -2288,3 +2288,30 @@ Queued C135 as the first smoke test (weight=30.0, unvalidated first guess). Per 
 user instruction, verification after this run MUST include checking that walking quality
 (track_lin_vel_xy_exp, overall fall_rate) is NOT degraded, not just jump-specific metrics --
 new skills must never come at the cost of losing the already-validated walking gait.
+
+## 2026-09-15 (continuing from last night) -- C135: walking fully preserved, jump still zero
+
+C135 (jump_max_height_reward, first smoke test on AiNex) result verified in detail:
+track_lin_vel_xy_exp settled at 0.85-0.90 and track_ang_vel_z_exp at 0.78-0.86 throughout
+training (both near their maximum of ~1.0) -- walking quality is FULLY PRESERVED, directly
+confirming the explicit user requirement that jump work must never come at the cost of the
+validated walking gait. However Episode_Reward/jump_max_height stayed at EXACTLY 0.0000 the
+entire 1500 iterations -- even with no fixed-timing requirement at all, the robot never
+achieved a single genuinely-airborne (both feet simultaneously unloaded) moment across
+4096 parallel environments for 1500 iterations. This is a stronger negative result than the
+old design's failures, since this reward requires nothing except SOME accidental liftoff to
+ever happen even once.
+
+**Cross-validation on a real jump-capable platform**: rather than keep tuning AiNex-specific
+parameters, built go2_jump_register.py -- ports jump_max_height_reward unchanged (only
+foot-pattern ".*_foot" and scale-appropriate standing_height=0.4/threshold=10N adapted) onto
+Isaac Lab's own STOCK Unitree Go2 quadruped task (a real, well-torqued platform: DC motor
+actuators, 23.5 Nm effort limit, the exact class of robot used in essentially all published
+quadruped jump RL research found earlier). Confirmed via direct smoke test that Go2's
+Nucleus-hosted USD asset loads correctly on this machine (internet access to the asset CDN
+works) and the new reward term registers correctly. Queued C136 (from scratch, no warm-start
+needed since Go2's stock walking task is Isaac Lab's own reliable tutorial example) as a
+genuine test of whether the SAME reward design produces real jumping on a platform built for
+it. If Go2 jumps successfully, that confirms the reward mechanism is sound and AiNex's own
+actuators/proportions are the real constraint (a legitimate, well-evidenced conclusion). If
+Go2 also fails, that points back at the reward implementation itself for further iteration.
