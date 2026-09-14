@@ -2099,3 +2099,57 @@ setting `effort_limit_sim=6.0` explicitly in code, and VERIFIED via direct PhysX
 introspection (get_dof_max_forces()) that this produces the exact same 6.0Nm-uniform result
 as before the change -- confirming no existing validated run's behavior is silently
 affected by this fix. Requeued as C129 with the actual intended override (15.0Nm).
+
+## 2026-09-14 20:16 -- AiNex jump: FINAL SUMMARY for tonight, pausing this thread
+
+C129 (effort_limit_sim=15.0, 2.5x higher torque) direct verification: STILL flat, mean
+height 0.221, std 0.001, range only 0.004m across 140 sampled steps -- essentially
+identical to every prior attempt regardless of torque, period, or reward structure. This
+rules out actuator torque as the (sole) constraint too, completing a systematic elimination
+across every mechanism tested tonight. Pausing this thread after 9 genuine attempts rather
+than continuing to guess further variables.
+
+**Full arc, all ruled out or refuted, each via direct physical verification (not aggregate
+reward numbers alone, several of which were actively misleading):**
+1. C117: baseline smoke test -- perfect stability, but airborne reward EXACTLY 0.0000 the
+   entire run (a dead reward term).
+2. C118: raised airborne's weight 10x -- byte-identical result, since 0 x any weight is
+   still 0. Confirmed the term was genuinely never firing, not under-weighted.
+3. C119: reset exploration noise to a fresh network's own default (std=1.0) -- still
+   EXACTLY 0.0000 from iteration 1. Ruled out exploration MAGNITUDE.
+4. C120: redesigned as a continuous force-based reward -- still exactly 0.0000, traced to a
+   normalization constant 8.5x too small (assumed static weight ~23N; real measured
+   dynamic contact force during walking is ~195N).
+5. C121/C122: rescaled correctly -- reward rose genuinely and monotonically, looked like a
+   breakthrough... until direct verification showed root height pinned at a CONSTANT
+   ~0.13-0.14m the whole time. The robot had found a static low-crouch reward-hack (passive
+   spring-loading reduces force without ever cycling), not real jumping. Corrected that
+   claim once better evidence came in.
+6. C123: phase-gated the reward to only pay out near the target peak, closing the
+   static-crouch loophole -- verified: STILL a flat, non-oscillating height (~0.132m),
+   just less total reward collectible from it.
+7. C124: isolated jump_height completely alone (zero competing terms) -- verified: STILL
+   flat (mean 0.217, std 0.001). Ruled out reward-term INTERACTION entirely.
+8. C127: tried a much slower, easier period (2.5s, vs bend-down's proven-working 4.0s) --
+   verified: essentially IDENTICAL flat result to the faster 1.2s attempt. Ruled out period
+   speed as the constraint.
+9. C129: raised actuator torque 2.5x (6.0Nm -> 15.0Nm) -- verified: essentially IDENTICAL
+   flat result again. Ruled out actuator torque too.
+
+**What remains unexplained**: the robot consistently converges to SOME flat, static
+compromise height (a different exact value each time, always with near-zero variance)
+regardless of every mechanism tested. Two remaining candidate explanations, neither tested
+tonight: (a) this is a warm-started, already highly-converged policy (thousands of prior
+walking/bend-down iterations) that may simply lack the plasticity to learn a qualitatively
+NEW dynamic behavior via short fine-tuning, regardless of reward shape -- would need either
+training from scratch (a much more expensive, different experiment) or drastically more
+iterations (10000+) to test; (b) an asymmetry between bend-down's proven-working DOWNWARD
+motion (passive, gravity-assisted) and jump's required UPWARD motion (active, must generate
+force exceeding body weight against gravity) that makes the up-direction qualitatively
+harder to discover via fine-tuning specifically, independent of torque sufficiency in
+principle. Both are legitimate, well-scoped starting points for a future session, backed by
+concrete evidence from tonight rather than speculation.
+
+Ending this thread here for tonight -- redirecting remaining time to reviewing/consolidating
+the extensive genuine progress made across both robots (LeRobot's foundational bugs,
+AiNex's and LeRobot's pick-and-place resolutions, both robots' pace-ceiling exploration).
