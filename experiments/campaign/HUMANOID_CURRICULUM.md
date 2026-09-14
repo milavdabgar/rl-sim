@@ -2483,3 +2483,7 @@ narrower than the original 4.0-8.0 bracket suggested. Queued C149/C150 at weight
 Given how quickly 6.0 tips into collapse, it's worth keeping in mind that the survivable
 window, if one exists, may be quite narrow (possibly requiring finer granularity like 4.5
 or 5.5 if 5.0 doesn't land cleanly in between).
+
+C148 (seed 1 of weight=6.0) confirmed: fall_rate=1.0000, matching C147 exactly. Weight=6.0
+being reckless is now a solid 2-seed finding. C149/C150 (weight=5.0) running to pin down
+the cliff between 4.0 (timid) and 6.0 (reckless).
