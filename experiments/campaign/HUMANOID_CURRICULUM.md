@@ -2518,3 +2518,76 @@ a weight where good behavior is far more durable (thousands of iterations, not h
 would be a much stronger candidate even if its peak jump_velocity is modest. Waiting on
 C150 (seed 1) to see if this same transient-good-then-reckless pattern replicates, which
 would confirm this isn't a seed-specific fluke.
+
+## 2026-09-15 05:10 -- ROOT CAUSE FOUND: the "reckless" regime is a vault/pivot exploit, not a jump
+
+Direct physical diagnostics (new script `diagnose_jump_checkpoint.py`, loading actual
+trained checkpoints and measuring raw root height / vertical velocity / foot contact force
+over real rollout steps -- the mandatory verification this project's history has repeatedly
+required) reveal something neither the aggregate reward numbers nor the earlier per-iteration
+log trends could show: **AiNex has never once achieved genuine free-flight liftoff, in ANY
+weight regime tested, timid or reckless.**
+
+**"Timid" checkpoint (C149's model_3600.pt, jump_velocity~0.03-0.05 in logs):** measured
+over 3200 rollout steps (8 envs x 400 steps): 0 airborne-like steps (foot force never below
+5N), peak height excess above own median maxes at 0.069m across all envs, 0% of envs exceed
+0.08m. The "real, slowly-rising jump_velocity signal" this whole weight-bracket was chasing
+is entirely normal bipedal gait vertical bounce -- not jumping at all.
+
+**"Reckless" checkpoint (C147's model_4498.pt, weight=6.0, fall_rate=1.0):** root height DOES
+reach genuinely large values (up to 1.12m, mean peak-above-median 0.82m) -- but a step-by-step
+trace of a single env reveals why: vertical velocity stays roughly CONSTANT at 3.5-4.6 m/s for
+~10 consecutive steps while climbing (real free-fall under gravity should decay by ~0.78 m/s
+per env-step -- it does not decay at all here), and ankle contact force stays elevated
+(150-900N, well above any "airborne" threshold) for the ENTIRE ascent, not just an initial
+push-off. Joint angle trace during this window shows all leg joints staying safely inside
+their soft position limits (max violation = 0.0000 throughout) -- so this is not a joint-limit
+or actuator-clamping bug. The most consistent explanation: the policy has learned a violent
+**vault/pivot maneuver** -- rotating the torso up and over while the feet stay planted and
+pivoting against the ground (ankle pitch swings through ~2 radians), generating large genuine
+root vertical velocity through body rotation around a low, ground-fixed pivot point, not
+through true ballistic flight. This is a real, physically legitimate motion (not a physics
+engine glitch) but it is fundamentally NOT a jump -- the feet never leave the ground even
+during this extreme maneuver (confirmed: 0 airborne-like steps here too), and the robot
+inevitably flips over and crashes shortly after (matching the observed fall_rate=1.0 and
+~25-step episode collapse).
+
+**This retroactively explains v2's exact-zero result** (jump_max_height_reward, gated on
+foot-force-based airborne detection, returned 0.0000 across every setup tested including
+Go2): it was not a measurement bug or an exploration-difficulty artifact alone -- for this
+robot morphology and torque limit, genuine simultaneous both-feet-off-ground liftoff appears
+to be essentially unreachable, even under the extreme, reward-maximizing vault maneuver that
+v3's ungated vz-squared reward eventually discovers. The vault maximizes root vz (which v3
+rewards) via rotation-around-a-planted-pivot instead of translation-via-liftoff (which v2
+required and never once observed).
+
+**Implication for the weight-bracketing campaign (C139-C150):** every experiment in this
+series was searching along a spectrum from "gait noise" (timid) to "vault-then-crash"
+(reckless) -- neither endpoint, nor anything in between, represents genuine jumping. Further
+weight bracketing (4.5, 5.5, etc.) is not a productive use of compute: it will only continue
+interpolating between two non-solutions. The fundamental reward design flaw is that raw root
+vertical velocity does not distinguish "real jump" from "vault/pivot on planted feet" -- a
+reward requiring genuine, sustained near-zero foot contact force (not just a high vz) is
+necessary, but v2 already tested exactly that condition and it appears essentially
+unreachable via undirected PPO exploration for this robot.
+
+**Recommended next steps (not yet executed, pending direction):**
+1. A "v4" combined design -- keep the continuous vz-shaping term (to keep giving gradient
+   signal) but multiply it by a soft, continuous "how airborne am I" term derived from
+   contact force (e.g. exp(-force/scale)) rather than a hard gate -- so partial credit is
+   possible for reducing contact force even without hitting exactly zero, potentially
+   escaping the "never fires" problem while still discouraging the vault exploit (which keeps
+   force high, not low). This has NOT been tried yet and is a reasonable, well-justified next
+   experiment given the diagnostic evidence above.
+2. Alternatively, accept that naive reward-shaping PPO may not be sufficient for this
+   skill on this platform and revisit the "Guided RL" structured-trajectory approach
+   (Bezier curves + ballistic prediction) noted in the original research phase -- a much
+   larger engineering investment (different action-space architecture), not a simple reward
+   tweak.
+3. Given the extensive, now-conclusive evidence, it may also be reasonable to deprioritize
+   jump for both robots and focus remaining compute on skills with clearer paths to success
+   (AiNex's own running-pace ceiling exploration, LeRobot's remaining pick-and-place work),
+   revisiting jump only if a fundamentally different method is adopted.
+
+Both diagnostic scripts (`diagnose_jump_checkpoint.py`, `diagnose_jump_trace.py`) are
+committed for reuse in any future jump-reward investigation.

@@ -49,8 +49,12 @@ contact_sensor = env.unwrapped.scene.sensors["contact_forces"]
 ank_body_ids, ank_names = contact_sensor.find_bodies(".*ank_roll_link")
 print(f"[TRACE] ankle body names matched: {ank_names}", flush=True)
 
+leg_joint_ids, leg_joint_names = asset.find_joints(".*(hip|knee|ank).*")
+print(f"[TRACE] leg joints tracked: {leg_joint_names}", flush=True)
+joint_limits = asset.data.soft_joint_pos_limits[0, leg_joint_ids]  # [n_joints, 2]
+
 obs = env.get_observations()
-print(f"[TRACE] step  height(env0)  vz(env0)  ankle_force(env0)  base_contact_term", flush=True)
+print(f"[TRACE] step  height(env0)  vz(env0)  ankle_force(env0)  done  max_joint_limit_violation", flush=True)
 
 with torch.inference_mode():
     for i in range(args_cli.steps):
@@ -61,8 +65,16 @@ with torch.inference_mode():
         f = contact_sensor.data.net_forces_w[0, ank_body_ids]
         total_force = torch.sum(torch.norm(f, dim=-1)).item()
         done0 = bool(dones[0].item())
+        jpos = asset.data.joint_pos[0, leg_joint_ids]
+        below = torch.clamp(joint_limits[:, 0] - jpos, min=0.0)
+        above = torch.clamp(jpos - joint_limits[:, 1], min=0.0)
+        max_violation = torch.max(below.max(), above.max()).item()
         if i % 2 == 0 or done0:
-            print(f"[TRACE] {i:4d}  {h:7.4f}  {vz:7.4f}  {total_force:9.3f}  done={done0}", flush=True)
+            print(f"[TRACE] {i:4d}  {h:7.4f}  {vz:7.4f}  {total_force:9.3f}  done={done0}  "
+                  f"joint_limit_violation={max_violation:.4f}", flush=True)
+        if i in (14, 16, 18, 20, 22, 24):
+            print(f"[TRACE]   -> joint_pos at step {i}: "
+                  f"{dict(zip(leg_joint_names, [round(v,3) for v in jpos.tolist()]))}", flush=True)
 
 env.close()
 simulation_app.close()
