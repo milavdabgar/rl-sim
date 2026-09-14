@@ -2004,3 +2004,24 @@ weight so it can't be indefinitely ignored by a low-crouch "cheat", or reworking
 to explicitly require RETURNING to standing height (not just avoiding it), or adding an
 explicit penalty for HOLDING low posture indefinitely (e.g. only reward force-reduction
 during the periodic target's "up" phase, not unconditionally at all times).
+
+## 2026-09-14 18:05 -- phase-gating alone didn't fix it; isolating jump_height in isolation
+
+Direct verification of C123's actual trained policy (standalone diagnostic, real rollout,
+env0 raw time-series over 60 steps) confirms the phase-gate fix did NOT solve the
+underlying problem: root height sits at a completely flat, non-oscillating ~0.132-0.135m
+(even lower than C122's 0.14), 0.00% of samples anywhere near liftoff at any threshold
+(5N/20N/50N), and foot force just fluctuates noisily 83-134N with no visible periodic
+structure at all. The phase gate reduced how much total reward a permanent crouch can
+collect (hence C123's lower total reward, 6.79 vs C122's 115.15) but didn't change the
+robot's underlying behavior -- it still never attempts to cycle back toward standing/peak
+height, meaning jump_height's own -10 weight isn't winning out over whatever makes the
+low-crouch basin attractive, even with airborne's contribution halved by the gate.
+
+Pivoting to isolate the variable: disabled airborne_bonus entirely (weight=0.0) and doubled
+jump_height's weight (-10->-20) for C124, testing whether pure height-tracking alone --
+with no competing or exploitable secondary term -- can produce genuine height oscillation
+on its own. This directly tests whether the height-tracking reward design itself is
+learnable in isolation, before attempting to reintroduce airborne as a secondary shaping
+term on top of an already-working height cycle (rather than trying to co-train both from
+scratch, which has now failed twice).
