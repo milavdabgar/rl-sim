@@ -1894,3 +1894,27 @@ airborne_bonus's weight (1.0) was far too weak relative to jump_height's magnitu
 to make that risk worth it. Raised airborne_bonus to weight=10.0 (matching jump_height's own
 magnitude) for C118 -- a more direct lever for the actual missing behavior (leaving the
 ground at all) than guessing at the height target next.
+
+## 2026-09-14 16:30 -- diagnosed why airborne stayed at zero: exploration noise, not weight balance
+
+C117 and C118 produced BYTE-IDENTICAL results despite airborne_bonus's weight genuinely
+changing 1.0->10.0 (confirmed in the printed active-reward-terms table) -- because
+Episode_Reward/airborne was EXACTLY 0.0000 in both runs, and 0 times any weight is still 0.
+Weight tuning can't fix a reward term that's never sampled even once.
+
+Root cause: this checkpoint's action-distribution std (per-joint, scalar parameterization,
+values ranging 0.03-0.73 with several joints already quite low) has converged to fairly
+confident/low-noise values after thousands of walking-convergence iterations -- far too
+small for random exploration to ever stumble onto a genuinely novel motor pattern
+(simultaneous bilateral explosive leg extension) that walking/bend-down never required.
+Without ever randomly sampling even one true airborne moment, PPO has literally nothing to
+reinforce, regardless of how strongly that moment would be rewarded if it occurred.
+
+Fixed the same way tonight's stale-optimizer-state issue was fixed: preprocessed a
+checkpoint copy (model_2999_highnoise.pt) with the "std" parameter reset uniformly to 1.0
+across all 24 joints (matching a fresh network's own default exploration level) plus the
+optimizer state cleared (needed here too, since a sudden large noise increase would also
+shock a stale-converged optimizer the same way a new reward term did for LeRobot tonight) --
+keeping all the learned walking/bend-down MLP weights intact, only resetting exploration
+entropy specifically. Queued C119 to test whether restored exploration finally produces a
+genuine, sampled airborne moment for PPO to learn from.
