@@ -150,11 +150,33 @@ def register():
     # normal contact, making the "continuous" reward behave like the very binary/saturated
     # signal it was meant to replace (confirmed: C120 showed EXACTLY 0.0000 throughout,
     # same as the original binary version). Rescaled to the measured baseline.
-    def airborne_bonus(env, sensor_cfg: SceneEntityCfg, weight_force: float = 195.0):
+    # PHASE-GATED (2026-09-14, after C121/C122): the unconditional version above let the
+    # robot collect this reward by simply crouching low and STAYING there permanently
+    # (bent joints passively reduce ground-reaction force) rather than actually cycling
+    # through a jump -- confirmed by direct measurement: root height sat at a constant
+    # ~0.14m the entire time (never near either the 0.28 standing or 0.34 peak target), and
+    # jump_height's own tracking got steadily WORSE as this reward rose, since the two
+    # terms were fighting rather than reinforcing. Gating this reward to only pay out
+    # during the "up" half of jump_height_tracking's own cycle (matching its phase/period
+    # exactly, reusing the same cosine blend) removes the permanent-crouch loophole: force
+    # reduction is now only worth something during the window the robot is ALSO supposed
+    # to be near the peak height, so a policy that never leaves a low crouch gets zero
+    # credit from this term during the "should be standing/peaking" phase and must
+    # actually cycle to collect both rewards.
+    def airborne_bonus(
+        env,
+        sensor_cfg: SceneEntityCfg,
+        weight_force: float = 195.0,
+        period: float = 1.2,
+    ):
         contact_sensor = env.scene.sensors[sensor_cfg.name]
         forces = contact_sensor.data.net_forces_w[:, sensor_cfg.body_ids]  # current step, not history
         total_force = torch.sum(torch.norm(forces, dim=-1), dim=-1)  # both feet summed
-        return 1.0 - torch.tanh(total_force / weight_force)
+        force_reward = 1.0 - torch.tanh(total_force / weight_force)
+        t = env.episode_length_buf.float() * env.step_dt
+        blend = 0.5 * (1.0 - torch.cos(2.0 * math.pi * t / period))  # matches jump_height_tracking's own phase
+        up_phase_gate = (blend > 0.5).float()  # only pays out in the back half of the cycle (near the target peak)
+        return force_reward * up_phase_gate
 
     globals()["airborne_bonus"] = airborne_bonus
 

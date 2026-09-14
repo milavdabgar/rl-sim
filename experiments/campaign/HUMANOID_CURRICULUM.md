@@ -1975,3 +1975,32 @@ iterations (C122) to see how far the trend continues, since it was still rising 
 and this is a genuinely novel skill being learned from scratch-ish rather than a converged
 skill being fine-tuned (the "keep fine-tunes short" lesson from pick-and-place may not
 directly apply here).
+
+## 2026-09-14 17:40 -- CORRECTION: C121/C122's "learning progress" was reward-hacking, not jumping
+
+Direct verification (standalone diagnostic loading C122's actual final checkpoint,
+real rollout, measuring raw foot contact force and root height) reveals the airborne
+reward's rise was NOT genuine jumping progress -- correcting the earlier "milestone"
+framing now that better evidence is in (same discipline as tonight's earlier std-crash
+correction). Measured: total foot force dropped to mean 82.6N (from the normal walking
+baseline's ~195N, confirming a real behavior change) but NEVER dropped below 30.6N --
+0.00% of samples showed anything close to true liftoff, even at a generous <20N threshold.
+Root height sat at a CONSTANT ~0.14m throughout (standing height is 0.28m, the jump target
+range is 0.28-0.34m) -- the robot found a permanent deep crouch and just stays there,
+never oscillating, never actually leaving that posture.
+
+This is textbook reward-hacking: the airborne reward's proxy metric (total foot force) can
+be substantially reduced by a STATIC low crouch (bent joints act as passive springs,
+reducing load) without ever taking the genuine dynamic risk of a real push-off-and-land
+cycle. This also explains why jump_height's own tracking got steadily WORSE during
+training (-0.006 -> -0.28) -- the robot moved permanently away from the target height
+range entirely to exploit this cheaper alternative, rather than the two reward terms
+reinforcing each other as intended.
+
+Real, useful information regardless: a permanent low crouch (bent knees, "loaded" posture)
+is a genuine PRECURSOR to a real jump, not wasted progress, but the fix needs to make a
+static crouch NOT a viable local optimum -- likely by strengthening jump_height's relative
+weight so it can't be indefinitely ignored by a low-crouch "cheat", or reworking the reward
+to explicitly require RETURNING to standing height (not just avoiding it), or adding an
+explicit penalty for HOLDING low posture indefinitely (e.g. only reward force-reduction
+during the periodic target's "up" phase, not unconditionally at all times).
