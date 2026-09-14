@@ -385,18 +385,32 @@ def register():
             # making it much shorter (0.15m tall, well below torso height) so it no longer
             # intrudes on the swing envelope, while remaining reachable via a deliberate
             # forward lean/reach rather than being brushed by ordinary walking motion.
+            # REPOSITIONED AGAIN (2026-09-14): the warm-start fix (see AiNexPickPlaceRewards'
+            # "alive" comment) resolved the stability collapse, but 1500 iterations of
+            # otherwise-successful training (C083/C084) left object_ee_distance reward
+            # stuck at ~0.0 the entire time -- genuinely unlearned, not just slow. Root
+            # cause: measured directly (a standalone diagnostic instantiating the real env)
+            # that the left gripper's natural resting position is env-local
+            # (~0.03-0.08, ~0.28-0.30, ~0.37), while this object sat at (0.30, 0.15, 0.17)
+            # -- about 0.36m away. With this reward's tanh kernel (std=0.1), the useful
+            # gradient basically vanishes past ~0.2m (1-tanh(2.0)=0.036, and falls further
+            # from there), so the policy had no meaningful signal to ever discover reaching
+            # was worth anything, regardless of training time. Moved much closer to the
+            # gripper's actual resting reach (x=0.15, y=0.20) and lower (z=0.30, below the
+            # resting arm's own z=0.367-0.387) to stay clear of the robot's own idle-pose
+            # links while landing well inside the reward's effective range.
             self.scene.object_platform = AssetBaseCfg(
                 prim_path="{ENV_REGEX_NS}/ObjectPlatform",
-                init_state=AssetBaseCfg.InitialStateCfg(pos=(0.30, 0.15, 0.075)),
+                init_state=AssetBaseCfg.InitialStateCfg(pos=(0.15, 0.20, 0.14)),
                 spawn=CuboidCfg(
-                    size=(0.08, 0.08, 0.15),
+                    size=(0.08, 0.08, 0.28),
                     collision_props=CollisionPropertiesCfg(),
                     visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=(0.3, 0.3, 0.35)),
                 ),
             )
             self.scene.object = RigidObjectCfg(
                 prim_path="{ENV_REGEX_NS}/Object",
-                init_state=RigidObjectCfg.InitialStateCfg(pos=(0.30, 0.15, 0.17), rot=(1.0, 0.0, 0.0, 0.0)),
+                init_state=RigidObjectCfg.InitialStateCfg(pos=(0.15, 0.20, 0.30), rot=(1.0, 0.0, 0.0, 0.0)),
                 spawn=CuboidCfg(
                     size=(0.04, 0.04, 0.04),
                     rigid_props=RigidBodyPropertiesCfg(disable_gravity=False),
