@@ -222,10 +222,21 @@ def register():
             joint_pos={".*": 0.0},
         ),
         actuators={
+            # effort_limit_sim made explicit (2026-09-14, during jump investigation): was
+            # never set here, silently falling back to the imported USD asset's own default
+            # (confirmed via direct PhysX introspection earlier tonight to be a real,
+            # non-zero 6.0 Nm for AiNex -- unlike LeRobot's exact-zero asset-conversion bug,
+            # this one isn't broken, just implicit). Also needed for Hydra overridability:
+            # IsaacLab's config-application step enforces strict type matching, and a field
+            # left at its dataclass default of None cannot be overridden with a float via
+            # Hydra CLI overrides (confirmed: a plain override attempt raised "Expected:
+            # NoneType, Received: float"). Setting it explicitly to the same 6.0 Nm changes
+            # no existing validated behavior, only makes it overridable going forward.
             "all_joints": ImplicitActuatorCfg(
                 joint_names_expr=[".*"],
                 stiffness=20.0,
                 damping=1.0,
+                effort_limit_sim=6.0,
             ),
         },
     )

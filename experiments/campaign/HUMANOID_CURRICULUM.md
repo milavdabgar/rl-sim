@@ -2087,3 +2087,15 @@ effort_limit_sim=15.0 (2.5x higher) directly, reverting to the originally-intend
 1.2s period since slower speed made no measurable difference. If this unlocks genuine
 oscillation, it confirms actuator torque as the real root cause, mirroring LeRobot's own
 effort_limit=0 discovery pattern from earlier tonight.
+
+## 2026-09-14 20:00 -- third Hydra crash, actually fixed and verified this time
+
+C128 crashed with a NEW variant of the same class of issue: `effort_limit_sim` had never
+been explicitly set in code (left at the ImplicitActuatorCfg dataclass's own `None`
+default), and IsaacLab's config-application step enforces strict type matching -- it
+refuses to override a `None`-typed field with a `float` via Hydra CLI ("Expected: NoneType,
+Received: float"), a stricter check than the earlier missing-dict-key issues. Fixed by
+setting `effort_limit_sim=6.0` explicitly in code, and VERIFIED via direct PhysX
+introspection (get_dof_max_forces()) that this produces the exact same 6.0Nm-uniform result
+as before the change -- confirming no existing validated run's behavior is silently
+affected by this fix. Requeued as C129 with the actual intended override (15.0Nm).
