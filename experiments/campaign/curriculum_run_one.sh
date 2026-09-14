@@ -8,6 +8,17 @@ PY="$HOME/code/rl-sim/venv-isaac/bin/python"
 LOGDIR="$C/logs_curriculum"
 mkdir -p "$LOGDIR"
 
+# Fix (2026-09-14): IsaacLab's rsl_rl train.py resolves its checkpoint log directory as a
+# path RELATIVE TO THE PROCESS'S CWD ("logs/rsl_rl/<experiment_name>"), not relative to
+# this script. This script never used to cd anywhere, so the actual resolved location
+# depended entirely on whatever cwd the invoking shell happened to have -- cron's default
+# (typically $HOME, giving ~/logs/rsl_rl/...) vs a manual `bash curriculum.sh` run from a
+# shell already cd'd into $C (giving $C/logs/rsl_rl/...). This silently split checkpoints
+# across two locations for the whole campaign's history, discovered tonight while trying to
+# resume training from a specific past checkpoint by path (see HUMANOID_CURRICULUM.md).
+# Standardizing on $C from here on so future checkpoint lookups are predictable.
+cd "$C" || exit 1
+
 ID="$1" REGISTER="$2" TASK="$3" ENVS="$4" SEED="$5" ITERS="$6" MASS_LO="$7" MASS_HI="$8" EXTRA="${9:-}"
 
 export LD_LIBRARY_PATH="$HOME/code/rl-sim/compat-libs:${LD_LIBRARY_PATH:-}"

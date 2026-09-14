@@ -1506,3 +1506,33 @@ fine-tune duration. Not a fully mastered pick-and-place skill yet (reach reward 
 modest, no grasp/lift behavior attempted), but a genuine, reproducible resolution of the
 mystery that blocked all prior progress -- worth carrying these five techniques forward to
 LeRobot's own Stage 3 attempt next, applied from the start rather than rediscovered slowly.
+
+## 2026-09-14 09:55 -- LeRobot Stage 3 scaffolding built; checkpoint-location bug actually fixed
+
+Built LeRobot's pick-and-place scaffolding in lerobot_humanoid_register.py
+(LeRobotPickPlaceRewards/LeRobotPickPlaceEnvCfg, task id
+Isaac-Velocity-Flat-LeRobotHumanoid-PickPlace-v0), applying every lesson from tonight's
+AiNex investigation from the start:
+- Warm-starts from LeRobot's own validated bend-down+walk checkpoint (C070, reward 30.19,
+  fall_rate 0.0090) instead of training from scratch.
+- Measured the actual end-effector trajectory directly (standalone diagnostic, warm-started
+  policy, real walking rollout) in the robot's TORSO-RELATIVE frame, not env-origin-relative
+  -- the latter was dominated by net walking displacement (std ~0.8m, meaningless for
+  placement) once corrected to torso-frame the real picture emerged: LeRobot's right
+  forearm (forarm_subassembly, no separate hand/gripper link exists) stays almost
+  perfectly still relative to the torso during gait (mean offset (0.232,-0.089,0.187),
+  std only 0.009-0.034) -- unlike AiNex's widely-swinging arm. Object placed at that
+  measured offset (env-local (0.23,-0.09,0.82), added to LeRobot's own standing height 0.75).
+- Reward kernel std=0.2, chosen from the measurement's own scale, not an unmeasured guess
+  (AiNex's first attempt used an unmeasured std=0.1 and got a fully dead reward for an
+  entire training run before this was diagnosed).
+- Planned a short 200-iteration initial budget from the start, matching the sweet-spot
+  duration found for AiNex (C090 showed longer fine-tunes catastrophically relapse into the
+  original "die immediately" trap).
+
+Also fixed the checkpoint-location split at its root: added `cd "$C"` to the top of
+curriculum_run_one.sh, so all future runs resolve "logs/rsl_rl/..." consistently against
+the campaign directory instead of depending on whatever cwd happened to invoke the script
+(cron's default vs a manual re-launch -- this ambiguity caused two of AiNex's warm-start
+attempts to fail outright tonight, and the checkpoint C095/C096 need to resume from only
+exists under the campaign-relative location). Queued C095/C096 (200 iters, both seeds).

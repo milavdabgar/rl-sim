@@ -41,6 +41,16 @@ def register():
         TerminationsCfg,
     )
 
+    from isaaclab.assets import AssetBaseCfg, RigidObjectCfg
+    from isaaclab.sensors import FrameTransformerCfg
+    from isaaclab.sensors.frame_transformer.frame_transformer_cfg import OffsetCfg
+    from isaaclab.sim.schemas.schemas_cfg import (
+        CollisionPropertiesCfg,
+        MassPropertiesCfg,
+        RigidBodyPropertiesCfg,
+    )
+    from isaaclab.sim.spawners.shapes.shapes_cfg import CuboidCfg
+
     robot_usd = os.path.expanduser(
         "~/code/rl-sim/references/lerobot-humanoid-model/models/lerobot_humanoide/mjcf/robot_stable.usd"
     )
@@ -561,5 +571,133 @@ def register():
         kwargs={
             "env_cfg_entry_point": f"{__name__}:LeRobotHumanoidFlatEnvCfg",
             "rsl_rl_cfg_entry_point": f"{__name__}:LeRobotHumanoidRecurrentPPORunnerCfg",
+        },
+    )
+
+    # Stage 3 (pick-and-place), 2026-09-14: built AFTER fully resolving AiNex's own Stage 3
+    # mystery tonight (see ainex_register.py's "FINAL SUMMARY" comment and
+    # HUMANOID_CURRICULUM.md) -- applying every lesson learned there from the start instead
+    # of repeating the same multi-hour debugging arc:
+    #  (1) warm-start from a validated walking/bend-down checkpoint instead of training
+    #      pick-and-place from scratch, to avoid ever discovering the "die immediately,
+    #      eat the one-time termination penalty" PPO local optimum in the first place;
+    #  (2) measure the actual end-effector trajectory during real walking BEFORE choosing
+    #      any object placement or reward kernel width, in the robot's own TORSO-RELATIVE
+    #      frame (not env-origin-relative, which is dominated by net walking displacement
+    #      once a robot's commanded speed/episode length let it travel meters from spawn --
+    #      confirmed necessary here: LeRobot's env-origin-relative std was ~0.8m yet its
+    #      torso-frame-relative std was ~0.01-0.03m, a completely different picture);
+    #  (3) plan for a short (~200-300 iteration) initial fine-tune from the start, since
+    #      AiNex's own longer fine-tunes were found to relapse catastrophically back into
+    #      the original trap given enough iterations (confirmed in C090, full details in
+    #      HUMANOID_CURRICULUM.md).
+    #
+    # Direct measurement (standalone diagnostic: warm-started C070 checkpoint -- LeRobot's
+    # own validated bend-down+walk skill, reward 30.19, fall_rate 0.0090 -- real walking
+    # rollout, 256 envs x 300 steps): the RIGHT forearm (forarm_subassembly, the terminal
+    # arm link past elbow_right -- LeRobot's asset has no separate hand/gripper link) stays
+    # remarkably STILL relative to the torso during gait (torso-frame offset mean
+    # (0.232, -0.089, 0.187), std only (0.009, 0.018, 0.034) for x/y/z) -- unlike AiNex's
+    # widely-swinging arm, LeRobot's arms barely move during walking, so a FIXED object
+    # placed at that offset should land almost exactly where the forearm consistently sits,
+    # across nearly the whole gait cycle. The z std (0.034, range 0.070-0.316) reflects this
+    # checkpoint's own bend-down capability (crouching lowers the whole arm) -- using the
+    # midpoint of that range for object height covers both standing and crouched reach.
+    def le_robot_object_ee_distance(
+        env,
+        std: float,
+        object_cfg: SceneEntityCfg = SceneEntityCfg("object"),
+        ee_frame_cfg: SceneEntityCfg = SceneEntityCfg("ee_frame"),
+    ):
+        obj = env.scene[object_cfg.name]
+        ee_frame = env.scene[ee_frame_cfg.name]
+        obj_pos_w = obj.data.root_pos_w
+        ee_w = ee_frame.data.target_pos_w[:, 0, :]
+        distance = torch.norm(obj_pos_w - ee_w, dim=1)
+        return 1.0 - torch.tanh(distance / std)
+
+    globals()["le_robot_object_ee_distance"] = le_robot_object_ee_distance
+
+    @configclass
+    class LeRobotPickPlaceRewards(LeRobotHumanoidRewards):
+        # std=0.2 (vs AiNex's eventual 0.25) -- picked from this measurement's own z std
+        # (0.034) times a safety margin, and from AiNex's own lesson that the FIRST guess
+        # (a small, un-measured std) left the reward dead for an entire training run;
+        # starting wider here since the measurement is available up front this time.
+        object_ee_distance = RewTerm(
+            func=le_robot_object_ee_distance,
+            weight=0.1,
+            params={"std": 0.2},
+        )
+        # Cheap complementary insurance (see ainex_register.py's "alive" comment for the
+        # full rationale) -- wasn't the fix for AiNex's fundamental collapse (warm-starting
+        # was), but costs nothing and stacks with it.
+        alive = RewTerm(func=mdp.is_alive, weight=0.15)
+
+    @configclass
+    class LeRobotPickPlaceEnvCfg(LeRobotHumanoidFlatEnvCfg):
+        rewards: LeRobotPickPlaceRewards = LeRobotPickPlaceRewards()
+
+        def __post_init__(self):
+            super().__post_init__()
+            # Narrow yaw at reset (matching AiNex's PickPlace adaptation) -- LeRobot's normal
+            # walking task randomizes full +/-180 degrees, which would make a fixed-position
+            # object meaningless relative to a randomly-facing robot.
+            self.events.reset_base.params = {
+                "pose_range": {"x": (-0.2, 0.2), "y": (-0.2, 0.2), "yaw": (-0.1, 0.1)},
+                "velocity_range": {
+                    "x": (0.0, 0.0), "y": (0.0, 0.0), "z": (0.0, 0.0),
+                    "roll": (0.0, 0.0), "pitch": (0.0, 0.0), "yaw": (0.0, 0.0),
+                },
+            }
+            # Object placed at the measured torso-frame forearm offset (0.232, -0.089, mid
+            # of the 0.070-0.316 z range = ~0.19), added to the standing torso height (0.75,
+            # matching this file's own bend_down_height_tracking standing_height default).
+            # Platform (static support) sized/positioned so its top surface meets the
+            # object's bottom face, same pattern as AiNex's fix.
+            self.scene.object_platform = AssetBaseCfg(
+                prim_path="{ENV_REGEX_NS}/ObjectPlatform",
+                init_state=AssetBaseCfg.InitialStateCfg(pos=(0.23, -0.09, 0.47)),
+                spawn=CuboidCfg(
+                    size=(0.08, 0.08, 0.66),
+                    collision_props=CollisionPropertiesCfg(),
+                    visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=(0.3, 0.3, 0.35)),
+                ),
+            )
+            self.scene.object = RigidObjectCfg(
+                prim_path="{ENV_REGEX_NS}/Object",
+                init_state=RigidObjectCfg.InitialStateCfg(pos=(0.23, -0.09, 0.82), rot=(1.0, 0.0, 0.0, 0.0)),
+                spawn=CuboidCfg(
+                    size=(0.04, 0.04, 0.04),
+                    rigid_props=RigidBodyPropertiesCfg(disable_gravity=False),
+                    mass_props=MassPropertiesCfg(mass=0.05),
+                    collision_props=CollisionPropertiesCfg(),
+                    visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=(0.8, 0.1, 0.1)),
+                ),
+            )
+            # The MJCF importer's extra nesting level (see LeRobotHumanoidFlatEnvCfg's
+            # contact_forces comment above) applies here too -- forarm_subassembly sits
+            # under Robot/torso_subassembly/, not directly under Robot/.
+            self.scene.ee_frame = FrameTransformerCfg(
+                prim_path="{ENV_REGEX_NS}/Robot/torso_subassembly",
+                debug_vis=False,
+                target_frames=[
+                    FrameTransformerCfg.FrameCfg(
+                        prim_path="{ENV_REGEX_NS}/Robot/torso_subassembly/forarm_subassembly",
+                        name="forearm",
+                        offset=OffsetCfg(pos=(0.0, 0.0, 0.0)),
+                    ),
+                ],
+            )
+
+    globals()["LeRobotPickPlaceEnvCfg"] = LeRobotPickPlaceEnvCfg
+
+    gym.register(
+        id="Isaac-Velocity-Flat-LeRobotHumanoid-PickPlace-v0",
+        entry_point="isaaclab.envs:ManagerBasedRLEnv",
+        disable_env_checker=True,
+        kwargs={
+            "env_cfg_entry_point": f"{__name__}:LeRobotPickPlaceEnvCfg",
+            "rsl_rl_cfg_entry_point": f"{__name__}:LeRobotHumanoidPPORunnerCfg",
         },
     )
