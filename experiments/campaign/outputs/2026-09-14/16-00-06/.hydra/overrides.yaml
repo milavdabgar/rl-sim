@@ -1,0 +1,4 @@
+- env.events.add_base_mass.params.mass_distribution_params=[0.5,2.0]
+- env.rewards.jump_height.weight=-10.0
+- env.rewards.airborne.weight=1.0
+- agent.policy.noise_std_type=scalar
