@@ -2401,3 +2401,23 @@ to channel the now-proven-learnable velocity-seeking behavior into something con
 survivable rather than reckless. C140 (seed 1 of the unbounded C139 config) was already
 running when this was diagnosed -- letting it finish for a clean 2-seed record of the
 failure mode before testing the fix.
+
+## 2026-09-15 02:38 -- height ceiling triggered correctly but didn't prevent collapse
+
+C141 (jump_velocity=8.0 + jump_ceiling=15.0): the ceiling term DID engage as designed
+(peaked at -0.256 around iteration 3400, confirming the robot genuinely exceeded the 0.40m
+height ceiling at some point and was correctly penalized) -- but fall_rate still collapsed
+to 1.0 and stayed there. Critically, jump_velocity kept RISING even after the episode-length
+collapse to ~26 steps (0.005 -> 1.5 across the run) -- the robot learned to keep its bursts
+UNDER the ceiling (avoiding that specific penalty) while still finding that a smaller,
+sub-ceiling velocity burst followed by falling nets more total reward than a long, stable
+episode. The height barrier solved the "wild ceiling-breaking overshoot" problem it was
+designed for, but not the underlying "cheap death is still profitable" problem, since even
+a modest, sub-ceiling burst is apparently valuable enough at weight=8.0 to outweigh dying
+shortly after.
+
+This reframes the fix: the lever is the RELATIVE size of jump_velocity's own weight, not
+the presence/absence of a ceiling. Queued C143/C144 with jump_velocity reduced 4x (8.0 ->
+2.0), keeping jump_ceiling at 15.0 (now a much stronger ~7.5x ratio) to test whether a
+gentler base incentive avoids making the reckless trade-off worthwhile at all, rather than
+trying to bound an already-too-strong incentive after the fact.
