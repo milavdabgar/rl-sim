@@ -2461,5 +2461,7 @@ the cliff sits, rather than a broad comfortable range -- worth keeping in mind i
 turns out to be reckless, in which case the next probe should move closer to 4.0-5.0 rather
 than continuing to bisect symmetrically.
 
-C146 (seed 1 of weight=4.0) still running at time of writing; will confirm this reading
-with a second seed once complete.
+C146 (seed 1 of weight=4.0) confirmed: jump_velocity plateaued at 0.0087 (virtually
+identical to C145's 0.0088), fall_rate=0.0014, track_lin_vel_xy_exp 0.90-0.91 at end.
+Weight=4.0 being timid is now a solid 2-seed finding. C147 (weight=6.0, seed 0) auto-started
+via curriculum.sh; C148 (seed 1) queued behind it.
