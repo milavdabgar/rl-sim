@@ -180,6 +180,77 @@ def register():
 
     globals()["airborne_bonus"] = airborne_bonus
 
+    # Jump v2 (2026-09-14): after 9 attempts, jump_height_tracking + airborne_bonus never
+    # produced genuine oscillation regardless of reward weight, exploration noise,
+    # phase-gating, period, or actuator torque -- all ruled out by direct verification (see
+    # HUMANOID_CURRICULUM.md's "FINAL SUMMARY" entry). Researched published quadruped-jump
+    # RL work (papers + francescovezzi/quadruped-springs, a working open-source
+    # implementation) before guessing further: NONE of them track a fixed-time phase target
+    # the way jump_height_tracking did. Instead they track a RUNNING MAXIMUM height gained
+    # above standing since the last landing, and reward INCREASES in that maximum -- no
+    # timing/phase requirement at all, which is why it doesn't suffer the same
+    # near-zero-probability exploration problem as matching an exact height at an exact
+    # instant (the standing-only-a-plausible-explanation for why period/torque/noise fixes
+    # all failed: none of them address a policy that would need to randomly land on the
+    # right height AND the right time simultaneously to ever see a reward gradient).
+    #
+    # This reward: (1) tracks height above standing, but ONLY credits it while genuinely
+    # airborne (both feet unloaded, reusing the same contact-force check as airborne_bonus)
+    # -- so standing on tiptoes with feet still planted (the C121/C122 static-crouch
+    # reward-hack, and the inverse "stand tall" version of it) earns nothing, since that
+    # never satisfies the airborne condition; (2) rewards only the INCREASE in the running
+    # per-attempt max, not the max itself, so a robot that reaches a given height once and
+    # holds it doesn't collect the reward repeatedly -- it must keep going higher; (3)
+    # resets the running max on landing (transition from airborne back to grounded), so
+    # this rewards EVERY jump attempt across a long episode, not just a single best one, to
+    # fit this project's continuous walking+skill-cycling task structure rather than the
+    # published work's single-attempt episodic tasks.
+    #
+    # Per-env persistent state is kept directly on `env` (this project's own established
+    # pattern for stateful reward computation, e.g. the diagnostic trace counters used
+    # earlier tonight) since IsaacLab reward terms are otherwise stateless per-call.
+    def jump_max_height_reward(
+        env,
+        asset_cfg: SceneEntityCfg,
+        sensor_cfg: SceneEntityCfg,
+        standing_height: float = 0.28,
+        contact_force_threshold: float = 5.0,
+    ):
+        asset = env.scene[asset_cfg.name]
+        contact_sensor = env.scene.sensors[sensor_cfg.name]
+
+        if not hasattr(env, "_jump_running_max_height"):
+            env._jump_running_max_height = torch.zeros(env.num_envs, device=env.device)
+            env._jump_was_airborne = torch.zeros(env.num_envs, dtype=torch.bool, device=env.device)
+
+        # zero the running max for envs that just reset (new episode, fresh attempt)
+        just_reset = env.episode_length_buf == 0
+        env._jump_running_max_height[just_reset] = 0.0
+        env._jump_was_airborne[just_reset] = False
+
+        forces = contact_sensor.data.net_forces_w[:, sensor_cfg.body_ids]
+        total_force = torch.sum(torch.norm(forces, dim=-1), dim=-1)
+        is_airborne = total_force < contact_force_threshold
+
+        height_above_standing = torch.clamp(asset.data.root_pos_w[:, 2] - standing_height, min=0.0)
+
+        # only genuinely-airborne height counts toward the running max -- standing tall
+        # with feet still planted contributes nothing, closing the static-posture loophole
+        candidate_max = torch.where(is_airborne, height_above_standing, env._jump_running_max_height)
+        new_max = torch.maximum(env._jump_running_max_height, candidate_max)
+        reward = new_max - env._jump_running_max_height
+        env._jump_running_max_height = new_max
+
+        # landing (was airborne, now grounded) resets the running max so the NEXT jump
+        # attempt can earn fresh reward instead of only ever needing to beat a lifetime peak
+        landed = env._jump_was_airborne & (~is_airborne)
+        env._jump_running_max_height[landed] = 0.0
+        env._jump_was_airborne = is_airborne.clone()
+
+        return reward
+
+    globals()["jump_max_height_reward"] = jump_max_height_reward
+
     # Stage 3 (pick-and-place) reach reward, step 2 of 3 (2026-09-13): direct port of Isaac
     # Lab's own stock lift-task reward (isaaclab_tasks/manager_based/manipulation/lift/mdp/
     # rewards.py:object_ee_distance) -- a tanh-kernel reward on the distance between the
@@ -317,6 +388,22 @@ def register():
             params={
                 "sensor_cfg": SceneEntityCfg("contact_forces", body_names=".*ank_roll_link"),
                 "period": 1.2,
+            },
+        )
+        # Disabled by default (weight=0.0) -- see jump_max_height_reward's own comment for
+        # the full rationale (replaces jump_height/airborne's phase-locked approach with a
+        # running-max-height, no-timing-required design after researching published
+        # quadruped-jump RL work). standing_height/contact_force_threshold made explicit
+        # params-dict entries (not Python defaults) for the same Hydra-overridability
+        # reason established during the earlier period-override crashes tonight.
+        jump_max_height = RewTerm(
+            func=jump_max_height_reward,
+            weight=0.0,
+            params={
+                "asset_cfg": SceneEntityCfg("robot"),
+                "sensor_cfg": SceneEntityCfg("contact_forces", body_names=".*ank_roll_link"),
+                "standing_height": 0.28,
+                "contact_force_threshold": 5.0,
             },
         )
 

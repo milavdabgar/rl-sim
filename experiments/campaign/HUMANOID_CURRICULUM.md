@@ -2257,3 +2257,34 @@ exploration, the extensive jump investigation) have all reached clear, well-docu
 stopping points. Pausing the autonomous loop here rather than continuing with speculative
 work -- resuming requires either new direction or a fresh angle on one of the two
 documented open items (AiNex jump, LeRobot Stage 3 seed-1 crash).
+
+## 2026-09-14 22:45 -- Jump attempt #10: fresh design from published RL research
+
+Per explicit user direction ("forget the context, take help from other repos, do a bit of
+web search"), researched published quadruped-jump RL work rather than continuing to guess
+weight/period/torque variations on the same phase-locked design. Key finding: NONE of the
+successful published approaches (multiple papers + francescovezzi/quadruped-springs, a
+working open-source implementation) track a fixed-time phase target the way
+jump_height_tracking did. Instead they universally track a RUNNING MAXIMUM height/energy
+gained since the last landing, and reward INCREASES in that running max -- no timing
+requirement at all. This plausibly explains why all 9 of tonight's earlier attempts failed
+regardless of what was tuned: jump_height_tracking required the robot to land on the
+correct height AND the correct time simultaneously purely by chance to ever see a reward
+gradient, an exploration problem that no amount of noise, period, or torque tuning
+addresses, since none of those change the fundamental "right answer at the right instant"
+requirement.
+
+Implemented `jump_max_height_reward`, replacing the old phase-locked design: tracks height
+above standing while genuinely airborne (both feet unloaded, reusing the existing
+contact-force check), rewards only the INCREASE in a per-attempt running max (so holding a
+height doesn't pay repeatedly -- must keep improving), and resets the running max on
+landing so every jump attempt across a long episode earns fresh credit (adapted from the
+published single-attempt episodic pattern to fit this project's continuous
+walking+skill-cycling task structure). Naturally immune to the C121/122 static-crouch
+reward-hack, since crouching goes below standing height (clamped to zero contribution) and
+standing-tall-with-feet-planted never satisfies the airborne condition.
+
+Queued C135 as the first smoke test (weight=30.0, unvalidated first guess). Per explicit
+user instruction, verification after this run MUST include checking that walking quality
+(track_lin_vel_xy_exp, overall fall_rate) is NOT degraded, not just jump-specific metrics --
+new skills must never come at the cost of losing the already-validated walking gait.
