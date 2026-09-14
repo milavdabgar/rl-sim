@@ -1803,3 +1803,17 @@ pace tolerance is turning out to be notably higher than AiNex's own ~0.75-0.9 m/
 (likely reflecting real differences: 15.4kg vs AiNex's 2.35kg, different leg proportions).
 C111 (seed 1) confirming; queued C112/C113 pushing to 1.5 m/s (3x LeRobot's original
 default) to keep mapping how far this genuinely extends before quality drops.
+
+## 2026-09-14 13:55 -- LeRobot's pace ceiling: quality genuinely declines at 1.5 m/s
+
+C112 (1.5 m/s, seed 0): reward=24.16, fall_rate=0.0320 -- still stable and usable, but a
+real step down from 0.8 m/s (33.63/0.0027) and 1.1 m/s (32.18/0.0060). This looks like
+where LeRobot's pace ceiling genuinely starts to bite, not a catastrophic wall like AiNex's
+0.9 m/s instability -- more of a gradual quality decline. C113 (seed-1) confirming.
+Also: confirmed via direct empirical testing tonight (launching a concurrent AiNex process
+alongside this exact C112 run) that this GPU has real spare capacity for TWO simultaneous
+training processes -- GPU utilization went 34%->96%, VRAM 8.9/16.3GB, and LeRobot's own
+iteration pace was unaffected (0.46-0.58s/iter throughout, no slowdown during the
+concurrent window). Proposed updating curriculum.sh's single-flight lock to allow 2
+concurrent runs instead of 1 -- awaiting user confirmation before making that change, since
+it alters the overnight orchestration script's core concurrency behavior.
