@@ -2025,3 +2025,22 @@ on its own. This directly tests whether the height-tracking reward design itself
 learnable in isolation, before attempting to reintroduce airborne as a secondary shaping
 term on top of an already-working height cycle (rather than trying to co-train both from
 scratch, which has now failed twice).
+
+## 2026-09-14 18:35 -- decisive: isolated jump_height still doesn't oscillate; testing period, not weights
+
+Direct verification of C124 (jump_height alone, no competing term, weight=-20) confirms:
+STILL a completely flat, non-oscillating height (env0 time-series over 150 steps: mean
+0.217, std=0.001) -- just a different fixed compromise value than C121-123's crouches, not
+genuine tracking. This rules out reward-term INTERACTION as the cause entirely (this run
+had no second term to fight with). Settling at roughly the midpoint of the 0.28-0.34 target
+range is actually the mathematically RATIONAL strategy for minimizing squared tracking
+error if the robot genuinely cannot achieve the required dynamic response at all -- not
+necessarily a training failure, but a real physical/actuator-speed limit.
+
+Key comparison: AiNex's own validated bend-down skill proves it CAN change height by a
+comparable-or-larger amount (0.28->0.20, a 0.08m swing) -- but at a 4.0s period, 3.3x
+SLOWER than jump_height's demanding 1.2s. This strongly suggests the constraint is speed
+(period), not amplitude or reward design. Queued C125 testing period=2.5s (roughly midway
+between the proven-working 4.0s and the failed 1.2s) -- a direct, cheap test of the actual
+suspected constraint before escalating to an actuator-torque investigation (matching how
+LeRobot's effort_limit=0 was found earlier tonight).
