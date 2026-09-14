@@ -2153,3 +2153,18 @@ concrete evidence from tonight rather than speculation.
 Ending this thread here for tonight -- redirecting remaining time to reviewing/consolidating
 the extensive genuine progress made across both robots (LeRobot's foundational bugs,
 AiNex's and LeRobot's pick-and-place resolutions, both robots' pace-ceiling exploration).
+
+## 2026-09-14 21:05 -- possible ceiling found: LeRobot crashes at 2.0 m/s
+
+C130 (LeRobot, seed 0, 2.0 m/s) crashed at iteration ~1990/3000 with the same "std >= 0.0"
+NaN error class from earlier tonight -- but this task already runs under the
+noise_std_type="log" fix, so std=exp(log_std) should be mathematically always positive,
+meaning this is a genuine NEW upstream NaN/Inf (gradient instability), not the original
+scalar-parameterization bug recurring. Training was healthy right up to the crash (reward
+24.47, fall_rate 0.0221 at the last logged point) -- consistent with 2.0 m/s being a
+genuinely harder regime that can destabilize, a possible LeRobot ceiling analogous to
+AiNex's own ~0.9 m/s breakdown (though AiNex's failure mode was a quality decline, not an
+outright crash). C131 (seed 1) is running independently; queued C132 as a same-seed retry
+of C130 to test whether this is a deterministic breakdown point or a rarer,
+trajectory-dependent instability, using the same technique that resolved the ambiguity for
+an earlier LeRobot crash tonight.
