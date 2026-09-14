@@ -2433,3 +2433,33 @@ clean, well-defined bracket: weight=8.0 too reckless (fall_rate 1.0), weight=2.0
 letting it finish for the 2-seed record. Queued C145/C146 testing the midpoint (4.0) as the
 next evidence-based bracket point, matching this project's established weight-bracketing
 technique used successfully elsewhere tonight and earlier in the campaign.
+
+## 2026-09-15 03:45 -- midpoint (4.0) lands at the timid extreme, not a real middle ground
+
+C145 (jump_velocity=4.0, jump_ceiling=15.0, seed 0): fall_rate stayed 0.0002-0.002
+throughout (fully stable) and walking quality was preserved end-to-end
+(track_lin_vel_xy_exp 0.89-0.90 at iteration 4499, matching every prior healthy run --
+confirmed jump work has NOT degraded walking, per the standing requirement to never lose
+that capability while chasing jump). But jump_velocity itself plateaued at only ~0.008 --
+barely above C143's 0.003-0.007 at weight=2.0, and nowhere close to a genuine middle ground
+between "no learning" and C139's reckless 1.68 at weight=8.0.
+
+The real shape of this landscape only became clear by comparing all three points together:
+weight 2.0 -> jump_velocity ~0.003-0.007 (timid)
+weight 4.0 -> jump_velocity ~0.008 (still timid -- barely moved despite doubling the weight)
+weight 8.0 -> jump_velocity ~1.68, fall_rate 1.0 (reckless collapse)
+
+Doubling the weight again (4.0 -> 8.0) produced a ~200x jump in jump_velocity and a full
+stability collapse, while the first doubling (2.0 -> 4.0) barely moved the needle at all.
+This is a sharp threshold/cliff somewhere between 4.0 and 8.0, not a smooth, bisectable
+gradient -- the standard weight-bracketing technique (which assumes roughly monotonic,
+continuous response) needs to narrow specifically on the upper half of the original
+bracket, not the arithmetic midpoint. Queued C147/C148 at weight=6.0 to locate the cliff
+more precisely. Given the magnitude of the jump between 4.0 and 8.0, it's plausible the
+survivable "sweet spot" (if one exists at all) may be a narrow window just below wherever
+the cliff sits, rather than a broad comfortable range -- worth keeping in mind if 6.0 also
+turns out to be reckless, in which case the next probe should move closer to 4.0-5.0 rather
+than continuing to bisect symmetrically.
+
+C146 (seed 1 of weight=4.0) still running at time of writing; will confirm this reading
+with a second seed once complete.
