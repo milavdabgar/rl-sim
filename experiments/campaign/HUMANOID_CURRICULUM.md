@@ -2421,3 +2421,15 @@ the presence/absence of a ceiling. Queued C143/C144 with jump_velocity reduced 4
 2.0), keeping jump_ceiling at 15.0 (now a much stronger ~7.5x ratio) to test whether a
 gentler base incentive avoids making the reckless trade-off worthwhile at all, rather than
 trying to bound an already-too-strong incentive after the fact.
+
+## 2026-09-15 03:17 -- clean bracket confirmed: weight=2.0 is too timid, testing midpoint
+
+C143 (jump_velocity=2.0, jump_ceiling=15.0): fall_rate=0.0007 -- fully stable, no collapse,
+confirming the rebalance genuinely fixed the reckless local optimum. But jump_velocity
+itself settled at a negligible 0.003-0.007 throughout -- essentially no real learning,
+over-corrected from weight=8.0's reckless-but-genuinely-learning result. This is now a
+clean, well-defined bracket: weight=8.0 too reckless (fall_rate 1.0), weight=2.0 too timid
+(jump_velocity ~0). C144 (seed 1 of weight=2.0) already running when this was diagnosed --
+letting it finish for the 2-seed record. Queued C145/C146 testing the midpoint (4.0) as the
+next evidence-based bracket point, matching this project's established weight-bracketing
+technique used successfully elsewhere tonight and earlier in the campaign.
