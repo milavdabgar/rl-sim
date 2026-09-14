@@ -1794,3 +1794,12 @@ confirmation, though noticeably more seed variance than seed 0's 33.63/0.0027 (s
 within the healthy range, comparable to the original 0.5 m/s baseline's own seed spread).
 0.8 m/s is now a validated, 2-seed-confirmed pace for LeRobot. C110/C111 (1.1 m/s) running
 to continue mapping the ceiling.
+
+## 2026-09-14 13:02 -- LeRobot's pace ceiling continues to hold at 1.1 m/s
+
+C110 (1.1 m/s, seed 0): reward=32.18, fall_rate=0.0060, action_rate_l2=-0.1142 -- still
+excellent, comparable to 0.8 m/s and well above the original 0.5 m/s baseline. LeRobot's
+pace tolerance is turning out to be notably higher than AiNex's own ~0.75-0.9 m/s ceiling
+(likely reflecting real differences: 15.4kg vs AiNex's 2.35kg, different leg proportions).
+C111 (seed 1) confirming; queued C112/C113 pushing to 1.5 m/s (3x LeRobot's original
+default) to keep mapping how far this genuinely extends before quality drops.
