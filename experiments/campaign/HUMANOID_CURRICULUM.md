@@ -1849,3 +1849,10 @@ prioritize quality" guidance), keep num_envs=4096 for exploratory/diagnostic exp
 where iteration speed still matters more (still searching for the right config). Awaiting
 user confirmation on this policy before applying it project-wide, and awaiting a separate
 decision on the still-pending curriculum.sh 2-concurrent-experiments proposal.
+
+## 2026-09-14 15:27 -- LeRobot's bend-down+walk generalizes well to 0.8 m/s
+
+C115 (seed 0): reward=32.59, fall_rate=0.0143, action_rate_l2=-0.1110 -- comparable to the
+established 0-0.5 m/s baseline (C066/C070: reward ~30-32, fall_rate 0.007-0.009). fall_rate
+is somewhat higher (0.0143 vs 0.007-0.009) but still healthy/low. Confirms bend-down+walk
+generalizes reasonably to the faster pace. C116 (seed 1) confirming.
