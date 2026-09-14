@@ -1772,3 +1772,17 @@ running, jumping, pick-and-place):
 Given jump requires substantial fresh design work poorly suited to being rushed, and
 running/pace exploration is a well-understood, lower-risk extension of already-validated
 work, prioritizing the latter for remaining tonight's GPU time.
+
+## 2026-09-14 12:11 -- LeRobot's own running pace: 0.8 m/s exceeds the 0.5 m/s baseline
+
+C108 (0.8 m/s, 1.6x LeRobot's default pace, seed 0) succeeded strongly: reward=33.63,
+fall_rate=0.0027, action_rate_l2=-0.0894 -- not just stable, but genuinely BETTER than
+LeRobot's own established 0.5 m/s baseline (C061: 25.21, C063's 9000-iter ceiling: 31.64).
+This makes sense in hindsight: LeRobot's foundation was only fixed TONIGHT (actuator
+torque, fall-detection, PPO parameterization), so its 0.5 m/s "baseline" numbers were
+themselves early post-fix results, not a fully-optimized ceiling -- a faster commanded pace
+apparently gives the policy a clearer, stronger training signal (matching a similar
+dynamic seen in AiNex's own pace history) rather than being harder to achieve. C109 (seed
+1) is confirming. Pushing further to 1.1 m/s (C110/C111) to find LeRobot's actual limit,
+following AiNex's own iterative pace-ceiling-search pattern rather than stopping at the
+first successful data point.
