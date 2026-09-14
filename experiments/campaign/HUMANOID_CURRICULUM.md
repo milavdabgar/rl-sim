@@ -1312,3 +1312,28 @@ seeds, 1500 iters -- 5x the budget) to let the policy both keep improving fall_r
 actually start learning to reach, now that the fundamental blocker is gone. C082 (seed-1 of
 the original 300-iter test) was already running when this was written -- letting it
 complete for the record.
+
+## 2026-09-14 07:20 -- reach reward is dead weight: object too far from gripper's reach
+
+C083 (1500-iter extended warm-start test) full log confirms: fall_rate plateaus healthily
+around 15-30pct from iteration ~3200 onward (episode length stabilizing 780-915/1000
+steps) -- the warm-start fix holds up over a much longer budget, not just the initial 300
+iterations. But `Episode_Reward/object_ee_distance` stays at 0.0001-0.0013 for the ENTIRE
+1500 iterations, with no rising trend whatsoever -- genuinely unlearned, not slow to learn.
+
+Root cause: the object sits at env-local (0.30, 0.15, 0.17), while the left gripper's
+actual resting position (measured directly via a standalone diagnostic earlier tonight)
+is roughly (0.03-0.08, 0.28-0.30, 0.37) -- about 0.36m apart. The reward's tanh kernel
+(std=0.1) has essentially no usable gradient past ~0.2m (1-tanh(2.0)=0.036 and falling), so
+the policy has never had a meaningful incentive to move toward the object regardless of how
+long it trains. This isn't a training-budget problem; it's a dead reward signal.
+
+**Fix**: moved the object/platform to (0.15, 0.20, 0.30) -- within ~0.15-0.2m of the
+gripper's measured resting reach, and lower (z=0.30, below the resting arm's z=0.367-0.387)
+to reduce the chance of colliding with the robot's own idle-pose arm links while landing
+solidly inside the reward's effective range. Queued C085/C086 (300-iter smoke test, same
+warm-start checkpoint) to check both that this doesn't reintroduce a new physical
+collision from the closer placement, and that object_ee_distance finally shows a real,
+rising signal. C084 (seed-1 of the OLD-position 1500-iter test) was already running when
+this was diagnosed -- letting it finish for a clean 2-seed confirmation of the "reach
+reward is dead at the old position" finding.
