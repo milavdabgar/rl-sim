@@ -1879,3 +1879,18 @@ scratch, agent.policy.noise_std_type=scalar to match its pre-log-fix format, and
 after fixing curriculum_run_one.sh's cd behavior tonight, since this checkpoint predates
 that fix and lived under $HOME). Queued C117 as a single-seed exploratory smoke test --
 reward weights are unvalidated first guesses, real tuning expected to follow.
+
+## 2026-09-14 16:11 -- first jump attempt: stable, but zero genuine airborne behavior
+
+C117 (jump_height weight=-10, airborne weight=1.0, 300 iters, warm-started): fall_rate
+0.0020, episode length hits the full 1000-step cap -- excellent stability, no crash, no
+instability. But Episode_Reward/airborne stayed at EXACTLY 0.0000 the entire run -- the
+robot never once achieved a true zero-contact moment. jump_height itself also settled at
+-0.1166 to -0.1175 (notably worse than a well-tracked bend-down's typical -0.05 to -0.09),
+suggesting the height target isn't being closely tracked either -- consistent with the
+robot finding some cheap posture adjustment that partially reduces the height-tracking
+penalty without ever taking the destabilizing risk of a genuine push-off, since
+airborne_bonus's weight (1.0) was far too weak relative to jump_height's magnitude (-10.0)
+to make that risk worth it. Raised airborne_bonus to weight=10.0 (matching jump_height's own
+magnitude) for C118 -- a more direct lever for the actual missing behavior (leaving the
+ground at all) than guessing at the height target next.
