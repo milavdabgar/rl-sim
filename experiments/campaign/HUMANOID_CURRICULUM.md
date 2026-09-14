@@ -1151,3 +1151,42 @@ dimensions rather than an assumption. C071 was left running to completion for th
 full-budget record rather than killed, since it was already most of the way through and
 killing a healthy (if doomed) run mid-flight isn't worth it (the outcome is already known
 with high confidence from the pinned telemetry).
+
+## 2026-09-14 05:37 -- AiNex Stage 3 mystery: real root cause found (not the platform)
+
+Deep-dived C072's re-isolation result (weight=0.0001, still fall_rate 1.0/episode length
+2.00) with a standalone diagnostic script (Isaac Sim launched directly, no training) rather
+than guessing another platform position:
+
+1. **Directly measured robot/platform clearance** -- confirmed the platform reposition from
+   earlier tonight was NOT the problem after all: the robot's own links extend to x=0.079m
+   at rest, the platform's near face sits at x=0.26m, a full 0.18m of real clearance. The
+   platform-collision hypothesis (from the original pre-reposition investigation) is
+   refuted for the CURRENT position.
+2. **Stepped the exact untrained RSL-RL actor** (same architecture, same env, same mass
+   randomization, 4096 envs, no policy updates) for 400 raw steps -- episode lengths
+   converge to a healthy ~45-55 steps, matching ordinary early-training behavior. No
+   instant collapse exists at all with a fresh/untrained policy.
+3. **Re-read C072's FULL log, not just its tail** -- this is what actually cracked it.
+   Episode length GROWS at first (23 -> 42 -> 57 -> 80 over iterations 0-19), matching
+   point 2 above, then collapses smoothly to ~2 by iteration ~70, with
+   value_function_loss falling steadily throughout (250 -> 0.3 as it collapses -- a
+   converging, self-consistent solution, not a numerical divergence).
+
+Conclusion: this is a genuine late-training PPO convergence to a bad local optimum ("fall
+immediately, eat the one-time termination_penalty=-200, reset") -- not a physics/asset bug,
+not an infra bug, not random seed noise. The plain Flat walking task (79 successful runs)
+never falls into this trap because track_lin_vel_xy_exp/track_ang_vel_z_exp give strong
+ongoing positive reward that dominates accumulated per-step penalties across a long
+episode; PickPlace's added reach term doesn't change that balance, so once rollout
+variance nudges a batch toward earlier terminations, "die cheap" can out-compete
+"keep struggling." This retroactively explains C058/C059's similar collapse pattern too
+(pre-dates tonight's platform reposition entirely).
+
+**Fix applied**: added Isaac Lab's stock `mdp.is_alive` reward term (weight=0.15, matching
+official Unitree H1's own config -- researched from unitree_rl_gym earlier tonight) to
+`AiNexPickPlaceRewards` only (not the base Flat task, which doesn't need it). This gives
+every additional step of survival its own small reward, directly countering the "cheap
+death" incentive. Queued C073 (seed 0) + C074 (seed 1), 300 iters each -- chosen to run
+well past the ~70-iteration point where C072 (without the fix) had already fully
+collapsed, so a healthy episode length at the end would be real evidence, not luck.

@@ -320,6 +320,37 @@ def register():
             params={"std": 0.1},
         )
 
+        # ROOT CAUSE FOUND (2026-09-14): C057-C060's and C071/C072's identical collapse
+        # (episode length pinned at 2.00, base_contact 1.0000) was NOT caused by the
+        # support platform physically colliding with the robot -- confirmed false via
+        # direct measurement (a standalone diagnostic instantiating the real env: the
+        # robot's own links only extend to x=0.079m at rest, the platform's near face is
+        # at x=0.26m, a full 0.18m of clearance) and via stepping the exact untrained
+        # RSL-RL actor for hundreds of steps (episode lengths converge to a healthy ~45-55
+        # steps, matching ordinary early-training behavior, not an instant fall). Reading
+        # C072's full log (not just its tail) instead of only the final iteration showed
+        # the real shape: episode length actually GROWS at first (23 -> 42 -> 57 -> 80 over
+        # iterations 0-19), then collapses smoothly to ~2 by iteration ~70, with
+        # value_function_loss falling steadily throughout the collapse (250 -> 0.3) -- a
+        # textbook PPO convergence to a self-consistent bad local optimum ("fall
+        # immediately, eat the one-time termination_penalty=-200, reset"), not a numerical
+        # divergence or a physical/infra bug. This matches the pattern already seen (before
+        # this session) in C058/C059. The plain Flat walking task never falls into this
+        # trap in 79 successful runs because track_lin_vel_xy_exp/track_ang_vel_z_exp give
+        # strong ongoing positive reward that dominates the accumulated per-step penalties
+        # over a long episode -- PickPlace's added reach term doesn't change that reward
+        # structure, so the difference must be that "keep going" isn't valued highly enough
+        # per step relative to "die once, cheaply" once random policy variance nudges a
+        # rollout toward early termination. Adding an explicit per-step alive bonus
+        # (Isaac Lab's own stock mdp.is_alive, weight=0.15 -- matching official Unitree H1's
+        # own config, researched from unitree_rl_gym earlier this session) directly
+        # counteracts that incentive by making every additional step of survival its own
+        # small reward, independent of whether the robot is walking well or reaching
+        # accurately yet. Scoped to PickPlace only (not the base Flat task, which doesn't
+        # need it) per this project's principle that new-skill reward changes must not
+        # touch the already-validated walking gait.
+        alive = RewTerm(func=mdp.is_alive, weight=0.15)
+
     @configclass
     class AiNexPickPlaceEnvCfg(AiNexFlatEnvCfg):
         rewards: AiNexPickPlaceRewards = AiNexPickPlaceRewards()
