@@ -1663,3 +1663,25 @@ as sufficient evidence the warm-start+fresh-optimizer approach fundamentally wor
 recording seed 1's crash as an open follow-up rather than continuing to iterate on it
 tonight. C106 (wider reach kernel, seed 0, 300 iters) is running to complete the picture on
 the reach-learnability side.
+
+## 2026-09-14 11:35 -- kernel width scales the first-update shock: new insight
+
+C106 (std=0.5, seed 0 -- previously stable twice at std=0.2) crashed identically to seed
+1's repeated failures (std>=0.0 NaN, first PPO update). This reveals kernel width itself
+scales the "first-update shock": a wider kernel makes 1-tanh(d/std) meaningfully positive
+across many more environments simultaneously (not just rare close approaches), a bigger
+discontinuity from what the walking-only value function was trained on than the narrow/
+sparse std=0.2 kernel produced -- even with the stale-optimizer-state issue already fixed
+via the fresh-optimizer checkpoint. This reframes seed 1's earlier, still-unexplained
+failures too: perhaps seed 1 is simply more sensitive to the SAME shock-magnitude issue,
+not a fundamentally different problem.
+
+Queued C107: fresh-optimizer checkpoint + reduced learning_rate (1e-4) + the wide kernel
+(std=0.5) together -- testing whether reducing the update's step size handles the larger
+reward-scale shock, since LR reduction alone was previously tested only against the
+OLD stale-optimizer+narrow-kernel failure (where it did nothing), not this new,
+larger-magnitude shock. If this also fails, falling back to C103's already-validated
+std=0.2 configuration (fall_rate 0.0763, episode length ~940/1000, sparse-but-real,
+non-crashing reach signal) as LeRobot's accepted Stage 3 state for tonight, rather than
+continuing to chase a wider kernel indefinitely -- genuine, if imperfect, progress over
+LeRobot's total absence of pick-and-place capability before tonight.
