@@ -1786,3 +1786,11 @@ dynamic seen in AiNex's own pace history) rather than being harder to achieve. C
 1) is confirming. Pushing further to 1.1 m/s (C110/C111) to find LeRobot's actual limit,
 following AiNex's own iterative pace-ceiling-search pattern rather than stopping at the
 first successful data point.
+
+## 2026-09-14 12:35 -- C109 confirms 0.8 m/s on seed 1
+
+C109 (seed 1, 0.8 m/s): reward=26.53, fall_rate=0.0248, action_rate_l2=-0.2179 -- solid
+confirmation, though noticeably more seed variance than seed 0's 33.63/0.0027 (still well
+within the healthy range, comparable to the original 0.5 m/s baseline's own seed spread).
+0.8 m/s is now a validated, 2-seed-confirmed pace for LeRobot. C110/C111 (1.1 m/s) running
+to continue mapping the ceiling.
