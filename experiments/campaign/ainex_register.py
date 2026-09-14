@@ -91,6 +91,46 @@ def register():
 
     globals()["bend_down_height_tracking"] = bend_down_height_tracking
 
+    # Jump (Stage 5) starting point (2026-09-14): genuinely unaddressed skill -- checked all
+    # four reference repos tonight (unitree_rl_gym, legged_gym, TienKung-Lab, humanoid-gym)
+    # and found no jump-specific reward pattern in any of them (they're all velocity-
+    # tracking locomotion benchmarks). This is original design work, not an adaptation.
+    # Two-part design, matching this project's "keep new skills additive, don't touch the
+    # validated gait" principle (same as bend_down_height/leg_gait_phase):
+    #   1. jump_height_tracking: a periodic root-height target ABOVE standing (unlike
+    #      bend-down's target BELOW standing), same cosine-blend structure as
+    #      bend_down_height_tracking but with a much shorter period -- a slow oscillation
+    #      could be satisfied by just standing on tiptoes without ever leaving the ground,
+    #      which wouldn't be a real jump. A fast period demands genuine push-off dynamics.
+    #   2. airborne_bonus: directly rewards BOTH feet simultaneously reporting ~zero contact
+    #      force, using the same contact_forces sensor already validated for fall-detection
+    #      and feet_air_time/feet_slide -- this is the actual "did it leave the ground"
+    #      signal that a height target alone can't guarantee (a robot could reach the target
+    #      height by leaning/extending without a true flight phase).
+    def jump_height_tracking(
+        env,
+        asset_cfg: SceneEntityCfg,
+        standing_height: float = 0.28,
+        peak_height: float = 0.34,
+        period: float = 1.2,
+    ):
+        asset = env.scene[asset_cfg.name]
+        t = env.episode_length_buf.float() * env.step_dt
+        blend = 0.5 * (1.0 - torch.cos(2.0 * math.pi * t / period))  # 0.0 at t=0 (standing), 1.0 at half period (peak)
+        target_h = standing_height + blend * (peak_height - standing_height)
+        return torch.square(asset.data.root_pos_w[:, 2] - target_h)
+
+    globals()["jump_height_tracking"] = jump_height_tracking
+
+    def airborne_bonus(env, sensor_cfg: SceneEntityCfg, threshold: float = 1.0):
+        contact_sensor = env.scene.sensors[sensor_cfg.name]
+        forces = contact_sensor.data.net_forces_w_history[:, :, sensor_cfg.body_ids]
+        max_force = torch.max(torch.norm(forces, dim=-1), dim=1)[0]  # per foot, max over history window
+        both_feet_off = torch.all(max_force < threshold, dim=-1)
+        return both_feet_off.float()
+
+    globals()["airborne_bonus"] = airborne_bonus
+
     # Stage 3 (pick-and-place) reach reward, step 2 of 3 (2026-09-13): direct port of Isaac
     # Lab's own stock lift-task reward (isaaclab_tasks/manager_based/manipulation/lift/mdp/
     # rewards.py:object_ee_distance) -- a tanh-kernel reward on the distance between the
@@ -195,6 +235,19 @@ def register():
             func=bend_down_height_tracking,
             weight=0.0,
             params={"asset_cfg": SceneEntityCfg("robot")},
+        )
+        # Disabled by default (weight=0.0) -- Stage 5 (jump) starting point, only active
+        # when a curriculum experiment explicitly overrides the weight. See the function
+        # definitions above for full rationale.
+        jump_height = RewTerm(
+            func=jump_height_tracking,
+            weight=0.0,
+            params={"asset_cfg": SceneEntityCfg("robot")},
+        )
+        airborne = RewTerm(
+            func=airborne_bonus,
+            weight=0.0,
+            params={"sensor_cfg": SceneEntityCfg("contact_forces", body_names=".*ank_roll_link")},
         )
 
     @configclass

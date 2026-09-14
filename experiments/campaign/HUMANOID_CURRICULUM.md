@@ -1856,3 +1856,26 @@ C115 (seed 0): reward=32.59, fall_rate=0.0143, action_rate_l2=-0.1110 -- compara
 established 0-0.5 m/s baseline (C066/C070: reward ~30-32, fall_rate 0.007-0.009). fall_rate
 is somewhat higher (0.0143 vs 0.007-0.009) but still healthy/low. Confirms bend-down+walk
 generalizes reasonably to the faster pace. C116 (seed 1) confirming.
+
+## 2026-09-14 15:56 -- LeRobot bend-down+walk generalization confirmed; starting jump exploration
+
+C116 (seed 1, 0.8 m/s bend-down+walk): reward=33.91, fall_rate=0.0071 -- matches C115's
+pattern (32.59/0.0143) closely, confirming LeRobot's bend-down+walk skill generalizes well
+to the faster pace on both seeds. This thread is closed out.
+
+Per explicit user direction (num_envs scaling is a polish lever for later, not a capability
+lever -- default stays 4096 during this exploration phase; prioritize breadth of skills
+working in sim over depth/tuning right now), pivoted to starting jump -- the last genuinely
+unaddressed skill for either robot. Designed two new reward terms for AiNex (checked all
+four reference repos again tonight, confirmed none have any jump pattern to adapt -- this
+is original design work): `jump_height_tracking` (periodic root-height target ABOVE
+standing, fast 1.2s period specifically to demand real push-off dynamics rather than
+tiptoe-standing satisfying a slow target) and `airborne_bonus` (direct reward for both feet
+simultaneously reporting near-zero contact force, the actual "did it leave the ground"
+signal a height target alone can't guarantee). Applied tonight's Stage 3 lessons upfront:
+warm-starting from AiNex's validated bend-down+walk checkpoint (C052) rather than from
+scratch, agent.policy.noise_std_type=scalar to match its pre-log-fix format, and a short
+300-iteration budget. Copied C052's checkpoint to the campaign-relative logs path (needed
+after fixing curriculum_run_one.sh's cd behavior tonight, since this checkpoint predates
+that fix and lived under $HOME). Queued C117 as a single-seed exploratory smoke test --
+reward weights are unvalidated first guesses, real tuning expected to follow.
