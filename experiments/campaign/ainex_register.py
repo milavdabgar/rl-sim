@@ -122,12 +122,29 @@ def register():
 
     globals()["jump_height_tracking"] = jump_height_tracking
 
-    def airborne_bonus(env, sensor_cfg: SceneEntityCfg, threshold: float = 1.0):
+    # REDESIGNED (2026-09-14, after C117/C118/C119): the original binary "both feet fully
+    # off the ground" version gave EXACTLY 0.0000 reward for the entire duration of three
+    # separate attempts -- including C119, which reset exploration noise to std=1.0 (a
+    # fresh network's own default) specifically to test whether low exploration, not reward
+    # design, was the blocker. It wasn't: even at full reset noise, airborne stayed at
+    # 0.0000 from iteration 1. Root cause is exploration STRUCTURE, not magnitude --
+    # independent per-joint Gaussian action noise essentially never produces the
+    # COORDINATED, simultaneous multi-joint pattern (both legs extending together) needed
+    # for a true liftoff purely by chance, no matter how large each joint's individual
+    # variance is. A binary all-or-nothing reward gives PPO nothing to reinforce until that
+    # low-probability coordinated event happens at least once. Replaced with a continuous
+    # kernel on TOTAL foot force (summed across both feet, normalized by AiNex's own
+    # standing weight, ~23N for its 2.35kg mass) -- this gives smooth, always-present
+    # gradient signal for PARTIAL unweighting (e.g. crouching to load up, or shifting
+    # weight during an attempted push) even before any full airborne moment occurs, the
+    # same "continuous beats sparse/binary" lesson already learned from tonight's
+    # pick-and-place reward work (object_ee_distance's tanh kernel vs an early
+    # threshold-based attempt).
+    def airborne_bonus(env, sensor_cfg: SceneEntityCfg, weight_force: float = 23.0):
         contact_sensor = env.scene.sensors[sensor_cfg.name]
-        forces = contact_sensor.data.net_forces_w_history[:, :, sensor_cfg.body_ids]
-        max_force = torch.max(torch.norm(forces, dim=-1), dim=1)[0]  # per foot, max over history window
-        both_feet_off = torch.all(max_force < threshold, dim=-1)
-        return both_feet_off.float()
+        forces = contact_sensor.data.net_forces_w[:, sensor_cfg.body_ids]  # current step, not history
+        total_force = torch.sum(torch.norm(forces, dim=-1), dim=-1)  # both feet summed
+        return 1.0 - torch.tanh(total_force / weight_force)
 
     globals()["airborne_bonus"] = airborne_bonus
 

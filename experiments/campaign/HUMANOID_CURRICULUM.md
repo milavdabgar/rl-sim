@@ -1918,3 +1918,23 @@ shock a stale-converged optimizer the same way a new reward term did for LeRobot
 keeping all the learned walking/bend-down MLP weights intact, only resetting exploration
 entropy specifically. Queued C119 to test whether restored exploration finally produces a
 genuine, sampled airborne moment for PPO to learn from.
+
+## 2026-09-14 16:45 -- decisive: exploration MAGNITUDE wasn't the blocker, redesigning the reward
+
+C119 (noise reset to std=1.0, same continuous binary reward) still showed
+Episode_Reward/airborne EXACTLY 0.0000 from iteration 1 onward, even at peak reset noise
+(before PPO's own entropy-reducing dynamics shrank it back down over the 300 iterations).
+This rules out exploration magnitude as the blocker -- the real issue is exploration
+STRUCTURE: independent per-joint Gaussian action noise essentially never produces the
+coordinated, simultaneous bilateral leg-extension needed for a true liftoff purely by
+chance, no matter how large each joint's individual variance is. A binary "fully airborne
+or nothing" reward gives PPO literally nothing to reinforce until that low-probability
+coordinated event happens at least once -- structurally similar to (though more severe
+than) the sparse-reward problem already solved twice tonight for pick-and-place.
+
+Redesigned airborne_bonus from a binary, history-windowed "both feet fully off" indicator
+into a continuous tanh-kernel reward on TOTAL current foot force (normalized by AiNex's own
+~23N standing weight, current single-step reading not a history window) -- this rewards
+PARTIAL unweighting (crouching to load up, shifting weight, however small) continuously,
+giving PPO real gradient signal to climb well before any full airborne moment ever occurs.
+Queued C120 using this redesigned reward on the same reset-noise checkpoint.
