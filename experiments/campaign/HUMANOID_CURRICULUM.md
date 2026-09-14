@@ -2054,3 +2054,15 @@ isn't already a key in jump_height's `params` dict (only `asset_cfg` is; `period
 RewTerm params dict), so Hydra's strict struct schema needs the `+` prefix to add a new key
 rather than override an existing one. Removed the misleading NA row and requeued as C126
 with the corrected `+env.rewards.jump_height.params.period=2.5` syntax.
+
+## 2026-09-14 19:15 -- second Hydra crash, actually fixed at the source this time
+
+C126 crashed differently than C125: the "+" prefix got Hydra's own CLI parsing to accept
+the new key, but IsaacLab's own config-application step (update_class_from_dict) then
+rejected it too -- "KeyError: Key not found under namespace" -- since that function also
+requires the key to already exist in the target dataclass structure, regardless of Hydra's
+own override syntax. Fixed properly this time: made `period` an explicit entry in both
+jump_height's and airborne's params dicts in the CODE itself (matching how object_ee_distance's
+`std` is already overridable), rather than trying to override a Python function default
+argument that was never part of the params dict at all. Requeued as C127 with a normal
+override (no special prefix needed now).

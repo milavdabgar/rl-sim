@@ -291,12 +291,22 @@ def register():
         jump_height = RewTerm(
             func=jump_height_tracking,
             weight=0.0,
-            params={"asset_cfg": SceneEntityCfg("robot")},
+            # period made an explicit params-dict entry (not just a Python default arg) so
+            # it's Hydra-overridable the normal way, matching object_ee_distance's std --
+            # a plain override (without Hydra's "+" prefix) fails with a KeyError deep in
+            # IsaacLab's own config-application step for any key that isn't already an
+            # explicit dict entry, even if Hydra's own CLI parsing accepts "+" to add it.
+            params={"asset_cfg": SceneEntityCfg("robot"), "period": 1.2},
         )
         airborne = RewTerm(
             func=airborne_bonus,
             weight=0.0,
-            params={"sensor_cfg": SceneEntityCfg("contact_forces", body_names=".*ank_roll_link")},
+            # period explicit for the same Hydra-overridability reason as jump_height's own
+            # (see that RewTerm's comment) -- keep these two in sync if either is overridden.
+            params={
+                "sensor_cfg": SceneEntityCfg("contact_forces", body_names=".*ank_roll_link"),
+                "period": 1.2,
+            },
         )
 
     @configclass
