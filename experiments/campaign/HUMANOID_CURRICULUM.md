@@ -1954,3 +1954,24 @@ measured baseline), so tanh now sits genuinely in its responsive middle range. Q
 as the first real test of the continuous-reward design now that its scale is actually
 calibrated to this robot's measured dynamics rather than a plausible-sounding but wrong
 static estimate.
+
+## 2026-09-14 17:23 -- MILESTONE: genuine jump-related learning progress, first time tonight
+
+C121 (weight_force correctly calibrated to 195N) shows real, unambiguous learning: airborne
+reward rises monotonically 0.01 -> 0.14 -> 0.83 -> 3.17 -> 3.99 -> 4.51 -> 4.79 -> 4.91 ->
+5.06 -> 5.10 -> 5.17 -> 5.28 -> 5.40 across the 300 iterations (out of a theoretical max
+~10 at this weight), with episode length staying near the full 1000-step cap the entire
+time (fall_rate stayed low, 0.0034 final) -- the robot is learning genuine, progressive
+foot-unweighting behavior WITHOUT sacrificing overall stability, and the trend hadn't
+plateaued by the end. This is the first genuinely encouraging signal across five jump
+attempts tonight (C117-C121), following: stability-only baseline (C117) -> weight scaling
+had no effect since the term was dead (C118) -> exploration-magnitude fix ruled out as the
+blocker (C119) -> reward redesign still saturated due to a bad normalization constant
+(C120) -> correctly-calibrated reward finally shows real learning (C121). jump_height's own
+tracking got WORSE as airborne improved (-0.006 -> -0.26), suggesting the emerging behavior
+is more general foot-unweighting/bouncing than a phase-locked jump matching the exact
+height target yet -- plausible and not concerning at this early stage. Extended to 1500
+iterations (C122) to see how far the trend continues, since it was still rising at the cutoff
+and this is a genuinely novel skill being learned from scratch-ish rather than a converged
+skill being fine-tuned (the "keep fine-tunes short" lesson from pick-and-place may not
+directly apply here).
