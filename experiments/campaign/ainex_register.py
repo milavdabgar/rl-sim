@@ -134,13 +134,23 @@ def register():
     # variance is. A binary all-or-nothing reward gives PPO nothing to reinforce until that
     # low-probability coordinated event happens at least once. Replaced with a continuous
     # kernel on TOTAL foot force (summed across both feet, normalized by AiNex's own
-    # standing weight, ~23N for its 2.35kg mass) -- this gives smooth, always-present
+    # standing weight -- see the C120 fix note below for the real measured scale) -- this
+    # gives smooth, always-present
     # gradient signal for PARTIAL unweighting (e.g. crouching to load up, or shifting
     # weight during an attempted push) even before any full airborne moment occurs, the
     # same "continuous beats sparse/binary" lesson already learned from tonight's
     # pick-and-place reward work (object_ee_distance's tanh kernel vs an early
     # threshold-based attempt).
-    def airborne_bonus(env, sensor_cfg: SceneEntityCfg, weight_force: float = 23.0):
+    # weight_force default FIXED (2026-09-14, after C120): the naive static estimate
+    # (mass * g = 2.35kg * 9.81 = ~23N) badly underestimated real contact loading -- a
+    # direct measurement (standalone diagnostic, real walking rollout) found actual total
+    # foot force during normal walking averages ~195N (min 126N, max 368N), roughly 8.5x
+    # the static estimate, from PD control and impact dynamics, not just static
+    # weight-bearing. At the old 23N scale, tanh saturated to ~1.0 for essentially all
+    # normal contact, making the "continuous" reward behave like the very binary/saturated
+    # signal it was meant to replace (confirmed: C120 showed EXACTLY 0.0000 throughout,
+    # same as the original binary version). Rescaled to the measured baseline.
+    def airborne_bonus(env, sensor_cfg: SceneEntityCfg, weight_force: float = 195.0):
         contact_sensor = env.scene.sensors[sensor_cfg.name]
         forces = contact_sensor.data.net_forces_w[:, sensor_cfg.body_ids]  # current step, not history
         total_force = torch.sum(torch.norm(forces, dim=-1), dim=-1)  # both feet summed

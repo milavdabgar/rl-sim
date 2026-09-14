@@ -1938,3 +1938,19 @@ into a continuous tanh-kernel reward on TOTAL current foot force (normalized by 
 PARTIAL unweighting (crouching to load up, shifting weight, however small) continuously,
 giving PPO real gradient signal to climb well before any full airborne moment ever occurs.
 Queued C120 using this redesigned reward on the same reset-noise checkpoint.
+
+## 2026-09-14 17:05 -- traced C120's still-zero result: normalization scale was ~8.5x too small
+
+C120's redesigned continuous reward STILL showed EXACTLY 0.0000 throughout -- a red flag
+since a genuine tanh kernel should almost never land on exactly zero. Directly measured
+(standalone diagnostic, loading the actual validated walking policy, real rollout) AiNex's
+true total foot force during normal walking: mean 194.64N, min 125.72N, max 368.09N -- the
+naive static estimate used (mass*g = 2.35kg*9.81 = ~23N) was off by roughly 8.5x, since real
+contact loading during active walking is dominated by PD control and impact dynamics, not
+static weight-bearing. At the wrong 23N scale, tanh(195/23)=tanh(8.5) saturates to ~1.0 for
+essentially all normal contact -- the "continuous" reward was silently behaving exactly
+like the binary version it was designed to replace. Rescaled weight_force to 195 (the
+measured baseline), so tanh now sits genuinely in its responsive middle range. Queued C121
+as the first real test of the continuous-reward design now that its scale is actually
+calibrated to this robot's measured dynamics rather than a plausible-sounding but wrong
+static estimate.
