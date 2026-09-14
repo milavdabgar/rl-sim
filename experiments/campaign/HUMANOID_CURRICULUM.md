@@ -2487,3 +2487,34 @@ or 5.5 if 5.0 doesn't land cleanly in between).
 C148 (seed 1 of weight=6.0) confirmed: fall_rate=1.0000, matching C147 exactly. Weight=6.0
 being reckless is now a solid 2-seed finding. C149/C150 (weight=5.0) running to pin down
 the cliff between 4.0 (timid) and 6.0 (reckless).
+
+## 2026-09-15 04:40 -- weight=5.0 reveals a DECAYING equilibrium, not a stable middle ground
+
+C149 (jump_velocity=5.0, seed 0) is qualitatively different from every prior bracket point,
+and the full trajectory matters more than the final numbers here:
+
+- iterations 3000-3600: GENUINELY GOOD. track_lin_vel_xy_exp stays 0.85-0.91 (walking
+  fully healthy), episode length ~960-1000 (near-max, barely any falls), base_contact
+  (fall_rate) stays 0.001-0.013, and jump_velocity is real and *slowly rising* (0.024 ->
+  0.046) -- exactly the kind of controlled, non-destructive signal this whole
+  weight-bracketing search has been trying to find.
+- iterations 3700-4100: the reckless trade-off is discovered and starts taking over --
+  jump_velocity jumps 0.23 -> 1.62, base_contact rises 0.09 -> 0.96, episode length
+  collapses 987 -> 303, walking degrades 0.89 -> 0.15.
+- iterations 4200-4499: fully locked into the reckless regime, indistinguishable in
+  end-state from weight=6.0/8.0 (fall_rate=1.0, episode length ~22, walking ~0.014).
+
+The final aggregate numbers (fall_rate=1.0000) look identical to C147/C148's clean
+reckless collapse, but the underlying dynamics are different: 6.0/8.0 tip into the reckless
+regime almost immediately, while 5.0 sustains ~600 iterations of good behavior first. This
+means weight=5.0 is not "safely timid" or "cleanly reckless" -- it's a genuinely unstable
+equilibrium where the good behavior is a local optimum PPO eventually escapes given enough
+exploration/training time, not a stable attractor. Simply picking a weight is not enough on
+its own; the good behavior's fragility under continued training is itself the problem.
+
+This changes the framing for the remaining search: rather than only asking "does this
+weight avoid collapse by iteration 4499", also check *how long* good behavior survives --
+a weight where good behavior is far more durable (thousands of iterations, not hundreds)
+would be a much stronger candidate even if its peak jump_velocity is modest. Waiting on
+C150 (seed 1) to see if this same transient-good-then-reckless pattern replicates, which
+would confirm this isn't a seed-specific fluke.
