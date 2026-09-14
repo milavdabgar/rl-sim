@@ -2168,3 +2168,11 @@ outright crash). C131 (seed 1) is running independently; queued C132 as a same-s
 of C130 to test whether this is a deterministic breakdown point or a rarer,
 trajectory-dependent instability, using the same technique that resolved the ambiguity for
 an earlier LeRobot crash tonight.
+
+## 2026-09-14 21:14 -- C131 succeeded cleanly: crash isn't universal at 2.0 m/s
+
+C131 (seed 1, 2.0 m/s): reward=29.35, fall_rate=0.0139 -- completed cleanly, no crash. This
+means C130's crash isn't a deterministic property of the 2.0 m/s regime itself; it may be
+specific to seed 0's particular training trajectory. C132 (same-seed retry of C130) is
+running to test whether seed 0 crashes deterministically at the same point (a genuine,
+reproducible seed-specific instability) or whether that too was a one-off.
