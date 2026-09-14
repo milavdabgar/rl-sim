@@ -2212,3 +2212,25 @@ same point. A modest, not decisive, improvement -- the crash boundary appears to
 somewhere between 0.35 (safe) and 0.5 (crashes), and even at 0.35 the reach signal remains
 quite weak. Queued C134 (seed 1) to confirm before treating this as LeRobot's new working
 default for this reward.
+
+## 2026-09-14 22:06 -- LeRobot Stage 3 bracket search: FINAL, std=0.2 remains the safe default
+
+C134 (std=0.35, seed 1) crashed with the same first-PPO-update "std >= 0.0" NaN as the
+std=0.5 attempts -- confirming std=0.35 sits right at LeRobot's instability boundary too
+(safe for seed 0/C133, not seed 1/C134), the same seed-dependent pattern already seen for
+the 2.0 m/s pace ceiling. This narrows the genuinely reliable range to std<=0.2 for this
+reward on this checkpoint/setup.
+
+**Concluding this bracket search**: std=0.2 remains LeRobot's safe, 2-seed-validated default
+for the reach reward (fall_rate 0.08-0.17, stable on both seeds every time tested tonight).
+Widening to 0.35 gives a marginally stronger but still weak signal at genuine crash risk
+(1 of 2 seeds); 0.5 reliably crashes. Not pursuing this further tonight -- the underlying
+cause (a resumed value function experiencing too large a "shock" from a wider, more
+impactful new reward term) would need a more fundamental fix (e.g. a reward-weight ramp-up
+schedule over the first N iterations) rather than further kernel-width bracketing to
+meaningfully improve on this.
+
+This closes out LeRobot's Stage 3 refinement for tonight, alongside AiNex's jump (paused)
+and LeRobot's pace ceiling (concluded at 1.5 m/s) -- three major investigation threads all
+reaching clear, well-documented stopping points. Shifting remaining attention to a
+consolidation review of tonight's very extensive work.
