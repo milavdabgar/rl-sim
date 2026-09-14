@@ -1443,3 +1443,66 @@ This makes short-duration fine-tuning not just a nice-to-have but the ACTUAL fix
 training in the ~150-300 iteration window where all four 1000-iter runs peaked, well before
 the observed collapse onset (~350-450). C091/C092 (300 iters, exact same std=0.25/weight=0.1
 config) directly test landing safely in that window.
+
+## 2026-09-14 09:47 -- AiNex Stage 3 (pick-and-place): FINAL SUMMARY, meaningfully resolved
+
+C093 (200-iter fine-tune, std=0.25/weight=0.1, warm-started from C052) lands almost exactly
+at the identified peak: fall_rate=0.2096, object_ee_distance=0.0065. This confirms 200
+iterations is a genuinely good, reproducible operating point (not a lucky one-off read from
+a longer run's trajectory). Full arc of tonight's investigation, for future reference:
+
+1. **Platform-collision hypothesis (inherited from before tonight) -- REFUTED.** C071/C072
+   reproduced the exact same collapse (episode length 2.00, fall_rate 1.0) that motivated an
+   earlier platform reposition, proving that reposition never actually fixed anything (it
+   was applied but never re-tested). A standalone diagnostic directly measuring robot/
+   platform clearance and stepping the real untrained actor for hundreds of steps confirmed
+   no physical collision exists at rest, and generic action noise doesn't reproduce the
+   100%-in-2-steps signature either.
+2. **Real root cause -- late-training PPO convergence to a "die immediately" local
+   optimum.** Reading C072's FULL log (not just its tail) showed episode length actually
+   GROWS for the first ~20 iterations before collapsing smoothly (value_function_loss
+   falling to near-zero as it converges) -- a genuine, self-consistent bad optimum, not a
+   crash or divergence. The base Flat walking task never falls into this trap because its
+   ongoing velocity-tracking reward dominates per-step penalties once trained; PickPlace's
+   from-scratch policy never gets there before finding the cheaper alternative.
+3. **Alive-bonus reward shaping -- tried and abandoned.** weight=0.15 (matching H1's own
+   config) only delayed the collapse (iteration ~70 -> ~170); weight=1.0 collapsed even
+   earlier (~110-130) -- non-monotonic, and the post-collapse reward floor stayed ~-4.0
+   regardless of weight. A from-scratch policy's accumulated per-step penalties while
+   genuinely struggling vastly exceed what any plausible survival bonus can offset.
+4. **Warm-starting -- the actual fix for the fundamental collapse.** Resuming from AiNex's
+   own validated bend-down+walk checkpoint (C052) instead of training from scratch dropped
+   fall_rate from a pinned 100pct to 20-40pct immediately, with episode length recovering
+   to 800+/1000 steps. Two infra bugs found and fixed along the way: (a) cron-launched runs
+   log/resolve checkpoints relative to $HOME, not experiments/campaign (curriculum_run_one.sh
+   never cds), a previously-invisible split true for the whole campaign; (b) tonight's
+   preventive noise_std_type="log" fix on AiNexPPORunnerCfg made old "scalar"-format
+   checkpoints unloadable (state_dict key mismatch) -- fixed via a per-run
+   agent.policy.noise_std_type=scalar override.
+5. **Reach reward was sparse, not dead.** A direct measurement (loading the actual
+   warm-started policy, real walking gait, 256 envs x 300 steps) showed the gripper's
+   natural swing brings it within 0.136m of the object (p10) about 10pct of the time, but
+   the tight std=0.1 kernel gave near-zero reward the other 90pct (mean distance 0.274m).
+   Also revealed the arm's natural swing centroid sits slightly BEHIND the torso during
+   forward walking, not where a naive static-rest-pose measurement would suggest -- direct
+   in-motion measurement matters, not just reset-pose geometry.
+6. **Widening the kernel (std 0.1->0.25) made reach genuinely learnable** -- reward rose an
+   order of magnitude (0.001 -> 0.009 peak) -- but extended fine-tuning (1000 iters)
+   relapses into the SAME original "die immediately" trap (C090 caught this catastrophically:
+   peak at offset +150-250, full collapse to episode-length-2.00 by offset +400-450). This
+   wasn't a reach-vs-stability weight trade-off (halving the weight made C089 WORSE, not
+   better) -- it's late-fine-tune drift/relapse, independent of reach weight, most likely
+   from continuing well past a good local optimum with no learning-rate decay in this
+   resume setup.
+7. **Short fine-tune duration is the actual fix for the relapse.** ~200 iterations
+   (identified by reading C091's own trajectory, not guessed) reliably lands at the peak:
+   fall_rate ~0.21, object_ee_distance ~0.0065 -- confirmed reproducible via C093.
+
+**Bottom line**: AiNex Stage 3 (pick-and-place) goes from "completely and mysteriously
+broken across the entire project's history" to "stable walking with genuine, measurable,
+learned reaching behavior" via: warm-start from a validated checkpoint + appropriately-
+scaled reward kernel (informed by direct measurement, not guesswork) + short (~200-iter)
+fine-tune duration. Not a fully mastered pick-and-place skill yet (reach reward is real but
+modest, no grasp/lift behavior attempted), but a genuine, reproducible resolution of the
+mystery that blocked all prior progress -- worth carrying these five techniques forward to
+LeRobot's own Stage 3 attempt next, applied from the start rather than rediscovered slowly.
