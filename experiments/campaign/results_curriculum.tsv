@@ -91,3 +91,5 @@ C097	lerobot_humanoid_register	Isaac-Velocity-Flat-LeRobotHumanoid-PickPlace-v0	
 C098	lerobot_humanoid_register	Isaac-Velocity-Flat-LeRobotHumanoid-PickPlace-v0	4096	1	200	[0.7,1.5]	1	24	-6.46	0.3276	-0.0173
 C099	lerobot_humanoid_register	Isaac-Velocity-Flat-LeRobotHumanoid-PickPlace-v0	4096	0	200	[0.7,1.5]	1	21	-0.13	0.0000	-0.0031
 C100	lerobot_humanoid_register	Isaac-Velocity-Flat-LeRobotHumanoid-PickPlace-v0	4096	1	200	[0.7,1.5]	1	69	-6.52	0.6515	-0.1166
+C101	lerobot_humanoid_register	Isaac-Velocity-Flat-LeRobotHumanoid-PickPlace-v0	4096	0	200	[0.7,1.5]	0	226	10.83	0.1698	-0.2236
+C102	lerobot_humanoid_register	Isaac-Velocity-Flat-LeRobotHumanoid-PickPlace-v0	4096	1	200	[0.7,1.5]	1	45	-6.73	0.9999	-0.0202

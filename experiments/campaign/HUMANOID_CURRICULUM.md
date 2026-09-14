@@ -1587,3 +1587,25 @@ while keeping model weights and param_groups intact -- letting Adam reinitialize
 (step=0) per parameter instead of resuming a variance estimate converged during the old,
 much-smaller-gradient walking-only phase. Reverted learning_rate to the default 1.0e-3 to
 isolate this as the one changed variable. Queued C101/C102.
+
+## 2026-09-14 10:48 -- fresh-optimizer-state fix CONFIRMED working; reach reward still dead
+
+C101 (fresh-optimizer checkpoint, default learning_rate) is training successfully past
+iteration offset +165 with no crash -- confirms the stale-Adam-state diagnosis was correct.
+Stability is excellent: base_contact=0.0000, root_height fall_rate only ~0.156, episode
+length 820-920/1000 -- notably better than AiNex ever achieved at this stage, likely
+because LeRobot's arms barely move during gait (per tonight's measurement) so the new
+reach-related reward terms disturb its established walking gait less than AiNex's more
+dynamic arm swing did.
+
+However Episode_Reward/object_ee_distance is completely flat at ~0.0000-0.0002 for the
+entire run so far -- genuinely dead, not slow. Rechecking the placement math: the object
+was coded at env-local z=0.82, but the measured torso-frame forearm offset (z=+0.187 above
+torso) combined with LeRobot's standing torso height (~0.72-0.75) implies the forearm
+actually sits around z=0.91-0.94 -- roughly 0.09-0.12m higher than where the object was
+placed, an arithmetic slip made when translating the measurement into scene coordinates.
+This alone likely doesn't fully explain a fully-dead reward at std=0.2 kernel width, so
+before re-deriving by hand a second time (which already produced one error), plan is to
+directly re-measure the actual object-to-forearm distance during a real rollout at the
+object's CURRENT position (same direct-verification technique used for AiNex's own
+reposition), rather than guess a corrected height blind.
