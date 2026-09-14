@@ -1424,3 +1424,22 @@ Queued C091/C092: C087's exact config (std=0.25, weight=0.1) truncated back to 3
 iterations, to land at that peak with the wider kernel's stronger reach signal instead of
 drifting into the later degradation. This is read directly from the existing runs' own
 trajectories, not a new guess.
+
+## 2026-09-14 09:39 -- decisive confirmation: extended fine-tuning relapses into the original trap
+
+C090 (seed-1, weight=0.05, std=0.25, 1000 iters) makes the drift finding unambiguous: it
+peaks at iteration offset +150-250 (fall_rate ~0.24, object_ee_distance ~0.0046, matching
+C087/C089's seed-0 peaks almost exactly), then CATASTROPHICALLY collapses -- not just
+degrades -- back into the exact original "die immediately" trap by offset +400-450
+(base_contact hits 1.0000, episode length pins at 2.00, object_ee_distance goes to
+0.0000 -- byte-identical signature to every from-scratch failure tonight) and stays there
+for the remaining ~550 iterations. This proves the underlying bad attractor in this reward
+landscape never actually went away -- warm-starting only gives the policy initial
+DISTANCE from it, not immunity. Enough continued fine-tuning steps let PPO wander back into
+its basin regardless of exact reach weight (0.05 here, 0.1 in C087/C088 -- both eventually
+degrade, just C090's seed happened to fully relapse rather than partially).
+
+This makes short-duration fine-tuning not just a nice-to-have but the ACTUAL fix: stop
+training in the ~150-300 iteration window where all four 1000-iter runs peaked, well before
+the observed collapse onset (~350-450). C091/C092 (300 iters, exact same std=0.25/weight=0.1
+config) directly test landing safely in that window.
