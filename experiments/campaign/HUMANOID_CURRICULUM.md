@@ -2315,3 +2315,34 @@ genuine test of whether the SAME reward design produces real jumping on a platfo
 it. If Go2 jumps successfully, that confirms the reward mechanism is sound and AiNex's own
 actuators/proportions are the real constraint (a legitimate, well-evidenced conclusion). If
 Go2 also fails, that points back at the reward implementation itself for further iteration.
+
+## 2026-09-15 -- C136 (Go2 cross-check): decisive, jump is a general exploration problem
+
+C136 (Go2, jump_max_height_reward, from scratch, 3000 iters): walking trained excellently
+(track_lin_vel_xy_exp reached 1.44-1.45 out of a max 1.5, exactly as expected for Isaac
+Lab's own reliable stock Go2 task) but Episode_Reward/jump_max_height stayed at EXACTLY
+0.0000 for the entire run -- even on a real, well-torqued, jump-capable quadruped platform
+explicitly used in published jump RL research. This decisively rules out AiNex's own
+actuators/proportions as the (sole) explanation -- the same failure occurs on a platform
+that can genuinely jump in real life.
+
+Re-examined the earlier research more carefully: the "Guided Reinforcement Learning for
+Omnidirectional 3D Jumping" paper's own description says its "guided parameterization
+(Bezier curves + ballistic prediction) enables this simplification" -- meaning it does NOT
+use raw per-timestep joint-level PPO with independent Gaussian action noise the way this
+project's whole approach has. This points to a genuinely fundamental issue: independent
+per-joint random exploration noise essentially never produces a COORDINATED, simultaneous
+whole-body extension across many joints purely by chance, regardless of platform -- the
+probability of enough joints aligning in the same beneficial direction at the same instant
+shrinks fast with joint count, and no amount of reward shaping fixes an exploration problem
+where the target behavior is never even randomly sampled once.
+
+**Next approach (logical combination, not a new guess)**: rather than a full action-space
+redesign (structured trajectory generators, much larger engineering effort), combine
+jump_max_height_reward with AiNex's ALREADY-VALIDATED bend_down_height_tracking (proven
+working, oscillates 0.20<->0.28m reliably) as a launch pad. Since the robot would already
+be cycling crouch<->stand with real dynamics from bend-down, jump only needs to push the
+EXISTING upward phase further into a genuine liftoff, rather than discovering the entire
+crouch-load-extend-liftoff motion from a static neutral standing pose with no existing
+dynamics to build on. This directly reuses a proven sub-skill as scaffolding rather than
+asking exploration to solve the whole problem from nothing.
