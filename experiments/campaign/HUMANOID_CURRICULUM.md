@@ -1190,3 +1190,20 @@ every additional step of survival its own small reward, directly countering the 
 death" incentive. Queued C073 (seed 0) + C074 (seed 1), 300 iters each -- chosen to run
 well past the ~70-iteration point where C072 (without the fix) had already fully
 collapsed, so a healthy episode length at the end would be real evidence, not luck.
+
+## 2026-09-14 06:00 -- alive bonus (weight=0.15) delays but doesn't prevent the collapse
+
+C073 (alive bonus weight=0.15, 300 iters) result: reward=-4.02, fall_rate=1.0000 -- same
+degenerate endpoint as before, but the FULL log shows a genuinely different trajectory
+shape than C072: episode length grows healthily through iteration ~40 (peak ~78), then
+declines more gradually than before, crossing into full collapse (length ~2, value_function
+loss near 0) by iteration ~170 instead of ~70. So the fix is directionally correct (it
+measurably delayed the collapse by ~100 iterations) but the magnitude (0.15, copied
+directly from H1's own tuned config) isn't enough to counteract whatever accumulates
+against survival in this reward mix once the policy is deep into the episode. C074 (seed-1
+of the same weight=0.15 config) was already running when this was diagnosed -- let it
+finish for a legitimate second-seed confirmation rather than kill a barely-started run,
+but redirected the next slot instead of blindly repeating: queued C075/C076 with
+alive.weight raised to 1.0 (matching the magnitude of track_lin_vel_xy_exp/
+track_ang_vel_z_exp, the terms that actually keep the base Flat task immune to this trap),
+rather than guessing another arbitrary small increment.
