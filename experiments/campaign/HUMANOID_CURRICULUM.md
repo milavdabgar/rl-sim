@@ -2346,3 +2346,26 @@ EXISTING upward phase further into a genuine liftoff, rather than discovering th
 crouch-load-extend-liftoff motion from a static neutral standing pose with no existing
 dynamics to build on. This directly reuses a proven sub-skill as scaffolding rather than
 asking exploration to solve the whole problem from nothing.
+
+## 2026-09-15 01:16 -- launch-pad scaffolding also produced zero; moving to v3 (continuous velocity reward)
+
+C137 (bend-down + jump_max_height combined, seed 0): walking preserved (track_lin_vel_xy_exp
+0.87-0.90) and bend-down tracking healthy (-0.06 to -0.09, matching the established C051/052
+range), but Episode_Reward/jump_max_height stayed at EXACTLY 0.0000 the entire run -- even
+with proven crouch<->stand dynamics already active as a launch pad. C138 (seed 1) running to
+confirm the same pattern.
+
+Three different setups now all show exactly zero for the airborne-gated v2 design: AiNex
+alone (C135), Go2 cross-check (C136), and AiNex+bend-down-launchpad (C137/C138). This
+confirms the core problem: v2's reward requires a coordinated liftoff EVENT to occur at
+least once before any gradient exists, and independent per-joint action noise apparently
+essentially never produces that event by chance, regardless of platform or existing
+dynamics scaffolding.
+
+**v3 implemented**: `jump_velocity_reward` -- a continuous, UNGATED energy-shaping reward
+(`clamp(vz, 0)^2`, adapted from the hopping paper's G_e formulation) that gives non-zero
+gradient any time the root is moving upward even slightly, including ordinary gait bounce or
+the rising half of bend-down's own cycle -- no threshold, no airborne requirement, no event
+that needs to happen first. This should give PPO something to climb from iteration 0,
+regardless of whether a full liftoff has ever occurred. Queued C139/C140 (combined with
+bend-down, since that scaffolding didn't hurt anything even though it didn't help v2).

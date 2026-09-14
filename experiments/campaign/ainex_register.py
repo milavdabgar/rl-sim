@@ -251,6 +251,31 @@ def register():
 
     globals()["jump_max_height_reward"] = jump_max_height_reward
 
+    # Jump v3 (2026-09-15): jump_max_height_reward (v2) was cross-validated on Isaac Lab's
+    # own stock Unitree Go2 quadruped (C136) and STILL stayed at exactly 0.0000 across 3000
+    # iterations despite Go2 being a real, well-torqued, jump-capable platform -- and
+    # combining it with AiNex's already-validated bend-down oscillation as scaffolding
+    # (C137/C138) also produced zero signal. This points at a more fundamental issue than
+    # platform or scaffolding: v2's reward is GATED on the airborne condition (both feet
+    # simultaneously below the contact-force threshold) actually occurring at least once,
+    # and independent per-joint action noise apparently essentially never produces that
+    # coordinated an event by chance, on any platform tried. This v3 removes the gate
+    # entirely: an energy-shaping design (adapted from "End-to-End RL for Torque Based
+    # Variable Height Hopping") that rewards UPWARD VERTICAL VELOCITY directly and
+    # continuously, with no threshold or airborne requirement at all -- this has a
+    # non-zero, non-gated gradient any time the root is moving upward even slightly
+    # (including during ordinary gait bounce or the rising half of a bend-down cycle),
+    # giving PPO something to climb from the very first iteration rather than needing a
+    # rare/never-occurring event to happen first. Squared (energy-like, vz^2) rather than
+    # linear so genuinely fast upward pushes are rewarded much more than slow drift,
+    # matching the cited paper's own G_e = v^2 formulation.
+    def jump_velocity_reward(env, asset_cfg: SceneEntityCfg):
+        asset = env.scene[asset_cfg.name]
+        vz = asset.data.root_lin_vel_w[:, 2]
+        return torch.clamp(vz, min=0.0) ** 2
+
+    globals()["jump_velocity_reward"] = jump_velocity_reward
+
     # Stage 3 (pick-and-place) reach reward, step 2 of 3 (2026-09-13): direct port of Isaac
     # Lab's own stock lift-task reward (isaaclab_tasks/manager_based/manipulation/lift/mdp/
     # rewards.py:object_ee_distance) -- a tanh-kernel reward on the distance between the
@@ -405,6 +430,15 @@ def register():
                 "standing_height": 0.28,
                 "contact_force_threshold": 5.0,
             },
+        )
+        # Disabled by default (weight=0.0) -- see jump_velocity_reward's own comment for
+        # the full rationale (v3: continuous, ungated vertical-velocity reward, after v2's
+        # airborne-gated design stayed at exactly zero on both AiNex and a cross-check on
+        # Isaac Lab's own stock Go2 quadruped).
+        jump_velocity = RewTerm(
+            func=jump_velocity_reward,
+            weight=0.0,
+            params={"asset_cfg": SceneEntityCfg("robot")},
         )
 
     @configclass
