@@ -296,6 +296,40 @@ def register():
 
     globals()["jump_height_barrier"] = jump_height_barrier
 
+    # v4 (2026-09-15, after direct physical diagnosis of C139-C150): standalone rollout
+    # diagnostics (diagnose_jump_checkpoint.py / diagnose_jump_trace.py) loading actual
+    # trained checkpoints proved that v3's "reckless" regime (weight>=6.0) never achieves
+    # genuine free-flight liftoff either -- it's a violent vault/pivot maneuver where the
+    # torso rotates up and over while the feet stay planted and pivoting (ankle contact
+    # force stays elevated 150-900N throughout the whole ~1m "ascent", vz never decays
+    # under gravity as true ballistic flight would, joint angles stay safely within limits
+    # throughout so it isn't a joint-limit bug). This generates large genuine root vz
+    # (which v3's reward rewards) without ever meeting v2's airborne condition (foot force
+    # < 5N), which is why v2 always returned exactly 0.0 even under this extreme maneuver.
+    # v4 keeps v3's continuous, ungated vz^2 shaping (needed for a non-zero gradient from
+    # iteration 0) but multiplies it by a SOFT, continuous "how airborne am I" factor
+    # (exp(-total_foot_force / force_scale)) instead of v2's hard all-or-nothing gate --
+    # this gives partial credit for reducing contact force even short of reaching exactly
+    # zero (unlike v2, which never fires at all), while specifically penalizing the vault
+    # exploit (which keeps contact force HIGH, not low, throughout its "ascent") rather
+    # than just bounding peak height (which v139-142's ceiling barrier already tried and
+    # found insufficient).
+    def jump_velocity_gated_reward(
+        env,
+        asset_cfg: SceneEntityCfg,
+        sensor_cfg: SceneEntityCfg,
+        force_scale: float = 50.0,
+    ):
+        asset = env.scene[asset_cfg.name]
+        contact_sensor = env.scene.sensors[sensor_cfg.name]
+        vz = asset.data.root_lin_vel_w[:, 2]
+        forces = contact_sensor.data.net_forces_w[:, sensor_cfg.body_ids]
+        total_force = torch.sum(torch.norm(forces, dim=-1), dim=-1)
+        airborne_factor = torch.exp(-total_force / force_scale)
+        return torch.clamp(vz, min=0.0) ** 2 * airborne_factor
+
+    globals()["jump_velocity_gated_reward"] = jump_velocity_gated_reward
+
     # Stage 3 (pick-and-place) reach reward, step 2 of 3 (2026-09-13): direct port of Isaac
     # Lab's own stock lift-task reward (isaaclab_tasks/manager_based/manipulation/lift/mdp/
     # rewards.py:object_ee_distance) -- a tanh-kernel reward on the distance between the
@@ -468,6 +502,26 @@ def register():
             func=jump_height_barrier,
             weight=0.0,
             params={"asset_cfg": SceneEntityCfg("robot"), "height_ceiling": 0.40},
+        )
+        # Disabled by default (weight=0.0) -- see jump_velocity_gated_reward's own comment
+        # (v4: soft contact-force-based airborne multiplier, added after direct physical
+        # diagnostics proved v3's "reckless" regime is a vault/pivot exploit that keeps
+        # foot contact force elevated throughout, not genuine free-flight liftoff).
+        # force_scale=50.0: airborne_factor = exp(-force/50) is already down to ~0.05 at
+        # the ~150N minimum contact force observed throughout the vault maneuver (and
+        # during ordinary standing/walking stance, which the diagnostics showed sits in
+        # the same 150-900N range) -- so the vault exploit gets almost no credit despite
+        # its large vz. The factor only approaches 1.0 when force is genuinely near zero
+        # (true liftoff), which per the diagnostics has never yet been observed but is
+        # exactly the physical state this term is meant to reward if the robot ever finds it.
+        jump_velocity_gated = RewTerm(
+            func=jump_velocity_gated_reward,
+            weight=0.0,
+            params={
+                "asset_cfg": SceneEntityCfg("robot"),
+                "sensor_cfg": SceneEntityCfg("contact_forces", body_names=".*ank_roll_link"),
+                "force_scale": 50.0,
+            },
         )
 
     @configclass
