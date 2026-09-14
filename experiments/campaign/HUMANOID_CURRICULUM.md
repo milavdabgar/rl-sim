@@ -2176,3 +2176,29 @@ means C130's crash isn't a deterministic property of the 2.0 m/s regime itself; 
 specific to seed 0's particular training trajectory. C132 (same-seed retry of C130) is
 running to test whether seed 0 crashes deterministically at the same point (a genuine,
 reproducible seed-specific instability) or whether that too was a one-off.
+
+## 2026-09-14 21:43 -- FINAL: LeRobot's pace ceiling is 1.5 m/s, 2.0 m/s is seed-dependent
+
+C132 (same-seed retry of C130) crashed with BYTE-IDENTICAL values (reward=24.47,
+fall_rate=0.0221, action_rate_l2=-0.2393) at the same point -- confirms this is a genuine,
+deterministic, seed-0-specific instability at 2.0 m/s, not random hardware noise (same
+determinism-proof technique used earlier tonight for a different LeRobot crash). Combined
+with C131's clean success on seed 1 (reward=29.35, fall_rate=0.0139), the picture is clear:
+2.0 m/s sits right at the edge of stability for LeRobot -- some seeds/trajectories handle it
+fine, others deterministically hit a numerical edge case (a new NaN pathway distinct from
+the original scalar-parameterization bug, since this task already runs under the
+noise_std_type=log fix).
+
+**Concluding LeRobot's pace-ceiling exploration for tonight**: 0.8, 1.1, and 1.5 m/s are all
+solidly validated across both seeds (reward 24-36, fall_rate under 3.2%, no crashes). 2.0
+m/s is right at the instability boundary -- workable for some seeds but not reliable enough
+to call validated. Recommending 1.5 m/s as LeRobot's practical upper running speed for now,
+with 2.0 m/s noted as an open frontier (would need further investigation of this new
+seed-0-specific NaN pathway to use reliably, not pursued further tonight given diminishing
+returns after already resolving three major LeRobot bugs and mapping this pace range
+thoroughly).
+
+This closes out three major investigation threads for tonight: AiNex's jump (paused,
+9 attempts, well-scoped for a future session), LeRobot's pace ceiling (concluded at 1.5
+m/s validated), and earlier AiNex/LeRobot Stage 3 pick-and-place work (both resolved with
+genuine, if partial for LeRobot, success).
