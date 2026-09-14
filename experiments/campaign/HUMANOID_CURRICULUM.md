@@ -1268,3 +1268,22 @@ not a real result). Queued C079/C080 with the corrected path, resuming from
 itself, AiNex's validated bend-down+walk checkpoint (reward 24.62, fall_rate 0.0037), an
 even better warm-start than the original pure-walking pick since it already knows how to
 crouch, closer to what reaching toward an object needs.
+
+## 2026-09-14 06:16 -- warm-start attempt #2 failure: noise_std_type parameterization mismatch
+
+C079/C080 (corrected checkpoint path) both crashed immediately, rc=1, before any training:
+`RuntimeError: Error(s) in loading state_dict for ActorCritic: Missing key(s): "log_std".
+Unexpected key(s): "std".` The checkpoint (C052) was saved under the OLD
+noise_std_type="scalar" parameterization; AiNexPPORunnerCfg now defaults to "log" after
+tonight's preventive fix (applied earlier this session, before AiNex's Stage 3 collapse
+investigation even began). RSL-RL's `OnPolicyRunner.load()` calls `load_state_dict` with no
+`strict=False` escape hatch, so any parameterization mismatch is a hard failure, not a
+partial/best-effort load.
+
+Fixed by overriding `agent.policy.noise_std_type=scalar` for just this resumed run
+(confirmed via hydra.py that agent-config overrides use the "agent." prefix, parallel to
+"env." for env overrides) -- matches the checkpoint's saved format. This is safe: the
+noise_std_type="log" change was only ever a PREVENTIVE fix for AiNex (it never actually hit
+the crash it guards against, unlike LeRobot), and preserving the exact resumed std value
+doesn't matter for a fine-tuning scenario. Requeued as C081/C082 (removed C079/C080's
+misleading rc=1/NA rows from results_curriculum.tsv, same as the earlier path-bug cleanup).
