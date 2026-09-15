@@ -152,7 +152,7 @@ gripper_joint_positions, gripper_contact_forces = [], []
 # threshold, LOCK the IK target at the current ee position for a fixed dwell window while
 # closing, instead of continuing to chase the object's live position every step.
 PHASE_APPROACH, PHASE_DWELL, PHASE_LIFT = 0, 1, 2
-DWELL_STEPS = 100
+DWELL_STEPS = 30
 LIFT_HEIGHT = 0.10
 phase = torch.zeros(args_cli.num_envs, dtype=torch.long, device=device)
 phase_counter = torch.zeros(args_cli.num_envs, dtype=torch.long, device=device)
