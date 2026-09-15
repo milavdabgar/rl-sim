@@ -759,7 +759,12 @@ def register():
         gripper_close_near_object = RewTerm(
             func=gripper_close_near_object,
             weight=0.0,
-            params={"proximity_threshold": 0.08},
+            params={
+                "proximity_threshold": 0.08,
+                "asset_cfg": SceneEntityCfg("robot", joint_names=["l_gripper"]),
+                "object_cfg": SceneEntityCfg("object"),
+                "ee_frame_cfg": SceneEntityCfg("ee_frame"),
+            },
         )
 
     @configclass
