@@ -2591,3 +2591,52 @@ unreachable via undirected PPO exploration for this robot.
 
 Both diagnostic scripts (`diagnose_jump_checkpoint.py`, `diagnose_jump_trace.py`) are
 committed for reuse in any future jump-reward investigation.
+
+## 2026-09-15 05:35 -- v4 also fails to produce liftoff; concluding this investigation phase
+
+C151 (jump_velocity_gated, weight=100, single seed): jump_velocity_gated rose to a real,
+substantial 4.6-5.4 by the end -- but direct diagnostics on the actual trained checkpoint
+(32 envs x 400 steps = 12,800 samples) show **zero airborne-like steps** (foot force never
+below 5N), same as every prior design. Root height reaches a real but modest 0.54m peak
+(vs 0.28m baseline), vertical velocity oscillates with high variance (std=1.33, swinging
++2.9/-2.3), foot force stays elevated (mean 175N) throughout. This is a milder, bouncier
+variant of the same underlying phenomenon as the v3 vault exploit -- vigorous pogo-like
+bouncing that keeps the feet planted the entire time -- not genuine liftoff. Walking also
+degraded substantially in this run (track_lin_vel_xy_exp fell from 0.89 to ~0.24, fall_rate
+0.88), so this specific weight is not a usable result even setting the "not a real jump"
+finding aside.
+
+**This is now the fourth consecutive reward-design generation to fail at producing genuine
+free-flight liftoff for AiNex**, following an exhaustive, well-documented investigation:
+- v1 (9 phase-locked/cosine variants): all ruled out early in the session.
+- v2 (airborne-gated max-height, hard threshold): exactly 0.0 reward on 3 separate setups
+  (AiNex alone, AiNex+bend-down scaffolding, and a cross-platform check on Isaac Lab's own
+  stock, well-torqued Unitree Go2 quadruped) -- never fired even once.
+- v3 (continuous, ungated vz^2): real learning for the first time, but every point on a
+  5-value weight bracket (2.0, 4.0, 5.0, 6.0, 8.0, each on 2 seeds) lands on either pure
+  gait-noise (timid) or a vault/pivot exploit (reckless) -- confirmed via direct checkpoint
+  diagnostics, never genuine liftoff.
+- v4 (vz^2 * soft contact-force airborne multiplier): still zero airborne-like steps even
+  with continuous partial credit for reducing contact force, across a much larger 12,800-
+  sample diagnostic.
+
+**Conclusion:** the evidence base is now large enough (4 reward-design generations, a full
+weight-bracket search, single- and multi-platform validation, and direct physical
+verification via standalone diagnostics at every step) to conclude this is very likely a
+structural limitation of naive per-timestep reward-shaping PPO for this robot's morphology/
+torque envelope, not a reward-design detail still waiting to be found. Recommending pausing
+further weight/scale tuning on this family of rewards. Two directions remain open for a
+future attempt, neither pursued yet: (1) a fundamentally different action-space
+architecture (structured trajectory / Bezier-curve + ballistic-prediction "Guided RL", from
+the original research phase) rather than raw per-joint PPO; (2) imitation learning from a
+reference jump trajectory, if one can be sourced or hand-authored, to bypass the
+exploration problem entirely rather than trying to shape it away. Both are substantial
+engineering investments, not simple reward tweaks, and are being left for a deliberate
+future decision rather than started speculatively.
+
+Redirecting autonomous effort to the other open, evidence-supported fronts: AiNex's own
+running-pace ceiling (0.75 m/s validated, 0.9 m/s unstable -- room to investigate the
+boundary more precisely) and LeRobot's remaining pick-and-place work (seed 0 stable,
+seed 1 and kernel-width instability still open). Jump remains explicitly unaddressed for
+both robots, honestly reflected in the skill checklist, pending a future decision on which
+of the two harder approaches above to invest in.
