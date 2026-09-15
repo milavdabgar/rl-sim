@@ -80,6 +80,8 @@ print(f"[DECOUPLED] all_joint_names order: {all_joint_names}", flush=True)
 print(f"[DECOUPLED] arm_joint_ids: {arm_joint_ids} ({arm_joint_names})", flush=True)
 print(f"[DECOUPLED] gripper_joint_ids: {gripper_joint_ids}", flush=True)
 print(f"[DECOUPLED] ee_body_idx: {ee_body_idx} ({ee_body_names})", flush=True)
+print(f"[DECOUPLED] l_gripper soft_joint_pos_limits: {robot.data.soft_joint_pos_limits[0, gripper_joint_ids]}", flush=True)
+print(f"[DECOUPLED] l_gripper effort_limit: {robot.root_physx_view.get_dof_max_forces()[0, gripper_joint_ids]}", flush=True)
 
 # index of arm/gripper joints WITHIN the action vector's own joint ordering (all_joint_ids)
 arm_action_idx = [all_joint_ids.index(j) for j in arm_joint_ids]
@@ -121,8 +123,29 @@ def mask_arm_from_obs(obs_tensor):
     return masked
 
 
+contact_sensor = env.unwrapped.scene.sensors["contact_forces"]
+gripper_body_ids, _ = contact_sensor.find_bodies(["l_gripper_link"])
+
 obs = wrapped_env.get_observations()
 heights, obj_heights, ee_obj_dists = [], [], []
+gripper_joint_positions, gripper_contact_forces = [], []
+
+# Per-env grasp state machine (2026-09-15, after finding the gripper never physically
+# finishes closing before the arm drifts on): the earlier pure-reactive heuristic
+# ("close whenever currently within threshold") caught the gripper mid-open (mean -0.96
+# out of -1.5 open/+1.5 closed) at each env's own closest approach -- the gripper motor
+# simply needs more than one step to close, and the continuously-re-targeted IK doesn't
+# hold still long enough for it to catch up. Matches the reference scripted controller's
+# own explicit phase structure (lerobot_mujoco_sim/controllers/scripted_fsm_controller.py:
+# "grip" phase holds position with a fixed timeout while closing) -- once within
+# threshold, LOCK the IK target at the current ee position for a fixed dwell window while
+# closing, instead of continuing to chase the object's live position every step.
+PHASE_APPROACH, PHASE_DWELL, PHASE_LIFT = 0, 1, 2
+DWELL_STEPS = 100
+LIFT_HEIGHT = 0.10
+phase = torch.zeros(args_cli.num_envs, dtype=torch.long, device=device)
+phase_counter = torch.zeros(args_cli.num_envs, dtype=torch.long, device=device)
+locked_target = torch.zeros(args_cli.num_envs, 3, device=device)
 
 print(f"[DECOUPLED] Rolling out {args_cli.steps} steps across {args_cli.num_envs} envs...", flush=True)
 with torch.inference_mode():
@@ -131,7 +154,33 @@ with torch.inference_mode():
 
         ee_pos = robot.data.body_pos_w[:, ee_body_idx]
         ee_quat = robot.data.body_quat_w[:, ee_body_idx]
-        target_pos = obj.data.root_pos_w.clone()
+        obj_pos = obj.data.root_pos_w.clone()
+        ee_obj_dist_live = torch.norm(obj_pos - ee_pos, dim=1)
+
+        entering_dwell = (phase == PHASE_APPROACH) & (ee_obj_dist_live < args_cli.grasp_threshold)
+        locked_target[entering_dwell] = ee_pos[entering_dwell].clone()
+        phase[entering_dwell] = PHASE_DWELL
+        phase_counter[entering_dwell] = 0
+
+        dwell_done = (phase == PHASE_DWELL) & (phase_counter >= DWELL_STEPS)
+        phase[dwell_done] = PHASE_LIFT
+
+        target_pos = torch.where(
+            phase.unsqueeze(-1) == PHASE_APPROACH,
+            obj_pos,
+            torch.where(
+                phase.unsqueeze(-1) == PHASE_DWELL,
+                locked_target,
+                locked_target + torch.tensor([0.0, 0.0, LIFT_HEIGHT], device=device),
+            ),
+        )
+        phase_counter += 1
+        gripper_closed_phase = phase != PHASE_APPROACH
+        if phase[0] == PHASE_DWELL and phase_counter[0] % 10 == 0:
+            print(f"[DECOUPLED] env0 dwell tick={phase_counter[0].item()} "
+                  f"gripper_pos={robot.data.joint_pos[0, gripper_joint_ids].item():.4f} "
+                  f"gripper_force={contact_sensor.data.net_forces_w[0, gripper_body_ids].norm().item():.4f}N",
+                  flush=True)
 
         jacobian_full = robot.root_physx_view.get_jacobians()
         jacobian_pos = jacobian_full[:, ee_body_idx, 0:3, :][:, :, jacobi_arm_joint_ids]
@@ -152,10 +201,12 @@ with torch.inference_mode():
         arm_delta = torch.clamp(arm_joint_pos_des_raw - arm_joint_pos_curr, min=-MAX_ARM_DQ, max=MAX_ARM_DQ)
         arm_joint_pos_des = arm_joint_pos_curr + arm_delta
 
-        ee_obj_dist = torch.norm(target_pos - ee_pos, dim=1)
-        gripper_closed = (ee_obj_dist < args_cli.grasp_threshold).float()
-        # gripper joint: -1.5 (open) to +1.5 (closed), per arm_poses.py's own named poses
-        gripper_target = gripper_closed * 1.5 + (1.0 - gripper_closed) * (-1.5)
+        ee_obj_dist = ee_obj_dist_live
+        # gripper joint: -1.5 (open) to +1.5 (closed), per arm_poses.py's own named poses.
+        # Closed for the whole dwell+lift phase (not just the instant within threshold) so
+        # the gripper motor has the full dwell window to actually reach closed, per the
+        # phase-machine rationale above.
+        gripper_target = gripper_closed_phase.float() * 1.5 + (~gripper_closed_phase).float() * (-1.5)
 
         final_actions = policy_actions.clone()
         arm_action = (arm_joint_pos_des - default_joint_pos[:, arm_joint_ids]) / ACTION_SCALE
@@ -167,9 +218,18 @@ with torch.inference_mode():
 
         obs, _, dones, _ = wrapped_env.step(final_actions)
 
+        # Reset the grasp state machine for envs whose episode just ended.
+        done_ids = dones.nonzero(as_tuple=True)[0]
+        if len(done_ids) > 0:
+            phase[done_ids] = PHASE_APPROACH
+            phase_counter[done_ids] = 0
+
         heights.append(robot.data.root_pos_w[:, 2].clone().cpu())
         obj_heights.append(obj.data.root_pos_w[:, 2].clone().cpu())
         ee_obj_dists.append(ee_obj_dist.clone().cpu())
+        gripper_joint_positions.append(robot.data.joint_pos[:, gripper_joint_ids].squeeze(-1).clone().cpu())
+        gforce = contact_sensor.data.net_forces_w[:, gripper_body_ids]
+        gripper_contact_forces.append(torch.sum(torch.norm(gforce, dim=-1), dim=-1).clone().cpu())
 
         if dones.any():
             done_ids = dones.nonzero(as_tuple=True)[0]
@@ -185,6 +245,19 @@ with torch.inference_mode():
 heights = torch.stack(heights)
 obj_heights = torch.stack(obj_heights)
 ee_obj_dists = torch.stack(ee_obj_dists)
+gripper_joint_positions = torch.stack(gripper_joint_positions)
+gripper_contact_forces = torch.stack(gripper_contact_forces)
+
+# At each env's own closest approach, what was the gripper doing?
+closest_step = ee_obj_dists.argmin(dim=0)  # [num_envs]
+env_idx = torch.arange(ee_obj_dists.shape[1])
+gripper_pos_at_closest = gripper_joint_positions[closest_step, env_idx]
+gripper_force_at_closest = gripper_contact_forces[closest_step, env_idx]
+print(f"\n[DECOUPLED] At each env's closest approach: gripper_pos mean={gripper_pos_at_closest.mean():.4f}"
+      f" (range -1.5 open/+1.5 closed), gripper_contact_force mean={gripper_force_at_closest.mean():.4f}N", flush=True)
+print(f"Max gripper contact force observed anywhere: {gripper_contact_forces.max():.4f}N", flush=True)
+print(f"Fraction of all steps with gripper contact force > 0.5N: "
+      f"{(gripper_contact_forces > 0.5).float().mean()*100:.2f}%", flush=True)
 
 print("\n[DECOUPLED] === Results over rollout ===", flush=True)
 print(f"Root height     -- mean: {heights.mean():.4f}  std: {heights.std():.4f}", flush=True)
@@ -193,8 +266,10 @@ print(f"Object height   -- mean: {obj_heights.mean():.4f}  max: {obj_heights.max
 print(f"EE-object dist  -- mean: {ee_obj_dists.mean():.4f}  min: {ee_obj_dists.min():.4f}"
       f"  p10: {ee_obj_dists.flatten().kthvalue(int(0.1*ee_obj_dists.numel())).values:.4f}", flush=True)
 
-obj_start_h = obj_heights[0].unsqueeze(0)
-lifted = (obj_heights > obj_start_h + 0.03).any(dim=0)
+# Fixed absolute threshold (0.30m resting height, confirmed via done-event logging to be
+# what the object always resets to) rather than each env's own obj_heights[0], since a
+# mid-rollout reset would otherwise use a stale pre-reset reference.
+lifted = (obj_heights > 0.33).any(dim=0)
 print(f"Envs with object lifted >3cm above its own start height at any point:"
       f" {lifted.float().mean()*100:.2f}%  ({int(lifted.sum())}/{args_cli.num_envs})", flush=True)
 
