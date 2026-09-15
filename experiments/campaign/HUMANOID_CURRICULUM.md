@@ -2885,3 +2885,41 @@ condition it requires and that round 1's own reach signal took 1000+ iterations 
 (deliberate grasp-and-lift) to develop -- extending to 1000 iterations (matching round 1's
 own C087 budget, which is what first showed real reach learning) as the next step, same
 config otherwise.
+
+## 2026-09-15 12:50 -- C160 (1000 iters) reproduces round 1's late-drift pattern; grasp still unproven
+
+C160 (1000 iters, same config as C159): recovers to the same ~0.21-0.22 fall_rate "sweet
+spot" around iteration offset +200-300 (object_ee_distance 0.0035-0.0054, closely matching
+C159's own ending values) -- but then progressively degrades for the remaining ~700
+iterations, oscillating and trending toward fall_rate=0.61 by the end, with
+track_lin_vel_xy_exp also declining (0.79 -> 0.45-0.55). This is the SAME late-fine-tune
+drift pattern C091 already documented for round 1 (reach reward and stability both peak
+together around iteration offset +150-300, then degrade together afterward) -- round 2's
+reward fixes (removing joint_deviation_arms, adding object_is_lifted/
+gripper_close_near_object) have NOT changed this underlying dynamic, only shifted the
+peak's exact values slightly. `object_is_lifted` stayed at exactly 0.0000 for the entire
+1000 iterations -- across both the 300-iter (C159) and 1000-iter (C160) tests, genuine
+lifting has never once been detected.
+
+**This means the "sweet spot" is a genuine, reproducible, narrow window around iteration
+offset +200-300 from the warm-start checkpoint, not something more training resolves** --
+both round 1 (C093) and round 2 (C159/C160) land there and drift away from it in the same
+direction given more time. Two consistent findings point toward the same conclusion:
+(1) a fixed number of iterations near this window (matching C093/C094's own 200-iteration
+choice) is the practical way to capture this reward design's actual best-case behavior,
+not a duration to train past; (2) genuine grasping (object_is_lifted ever firing) has never
+been observed under ANY tested budget or reward variant so far -- this is now showing the
+same "essentially unreachable by undirected exploration" signature that was eventually
+diagnosed conclusively for jump's genuine-liftoff problem, though pick-and-place hasn't had
+anywhere near jump's depth of direct physical verification yet.
+
+**Decision point:** rather than keep extending duration (which has now been shown to make
+things worse, not better) or guessing more reward weights blindly, the well-evidenced next
+steps from tonight's research are: (a) build a richer, more staged reward chain matching
+Isaac Lab's own cabinet-task structure more closely (separate alignment/orientation reward,
+a distance-gated approach-to-grasp-pose term, finer proximity falloff instead of a hard
+8cm cutoff) before concluding grasping itself is unreachable, or (b) if that doesn't move
+the needle either, treat this as evidence-supported grounds to consider the decoupled
+frozen-locomotion + IK-driven-arm architecture that Isaac Lab's own flagship G1 loco-
+manipulation task and every named humanoid paper researched tonight actually use, rather
+than continuing single-policy joint RL.
