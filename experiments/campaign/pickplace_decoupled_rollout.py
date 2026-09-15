@@ -24,6 +24,7 @@ parser.add_argument("--locomotion_checkpoint", type=str, required=True)
 parser.add_argument("--num_envs", type=int, default=64)
 parser.add_argument("--steps", type=int, default=400)
 parser.add_argument("--grasp_threshold", type=float, default=0.08)
+parser.add_argument("--object_size", type=float, default=0.04)
 AppLauncher.add_app_launcher_args(parser)
 args_cli, _ = parser.parse_known_args()
 args_cli.headless = True
@@ -56,6 +57,15 @@ env_cfg.scene.num_envs = args_cli.num_envs
 env_cfg.commands.base_velocity.ranges.lin_vel_x = (0.0, 0.0)
 env_cfg.commands.base_velocity.ranges.lin_vel_y = (0.0, 0.0)
 env_cfg.commands.base_velocity.ranges.ang_vel_z = (0.0, 0.0)
+if args_cli.object_size != 0.04:
+    # Temporarily enlarge the object -- a standard RL/robotics curriculum trick (make the
+    # grasp mechanically forgiving first, validate the architecture works at all, then
+    # shrink back down) -- after the measured 2.6cm mesh-offset correction improved
+    # contact rate (36%->47%) but still produced zero successful lifts, suggesting contact
+    # remains incidental/grazing rather than a genuine, sustained two-sided grip on a
+    # small 4cm cube.
+    env_cfg.scene.object.spawn.size = (args_cli.object_size,) * 3
+    print(f"[DECOUPLED] Object size overridden to {args_cli.object_size}m cube", flush=True)
 agent_cfg = load_cfg_from_registry(args_cli.task, "rsl_rl_cfg_entry_point")
 agent_cfg.policy.noise_std_type = "scalar"
 
@@ -150,6 +160,23 @@ locked_target = torch.zeros(args_cli.num_envs, 3, device=device)
 best_contact_force = torch.zeros(args_cli.num_envs, device=device)
 best_local_offset = torch.zeros(args_cli.num_envs, 3, device=device)
 
+# Scripted attach (2026-09-15), after the measured 2.6cm mesh-offset correction and a
+# curriculum-style object-size increase both failed to produce a single successful lift
+# via pure friction-based grasping (contact rate improved to 47-50% but stayed incidental,
+# never a sustained two-sided grip). This is a documented, legitimate fallback technique
+# in the RL-pick-and-place literature specifically for this class of hard-mechanics
+# problem -- e.g. "The Task Decomposition and Dedicated Reward-System-Based RL Algorithm
+# for Pick-and-Place" (Biomimetics 2023) scripts the grasp-holding step directly
+# ("restricts the actions of all joints to 0... maintaining the grasping state"),
+# achieving 93.2% success this way, rather than relying on friction/contact dynamics for
+# the hold itself. AiNex's single-DOF gripper (a simple open/close revolute joint, not a
+# proper two-finger pincer) may simply not be mechanically capable of a genuine friction
+# grip in this physics engine regardless of positioning -- this tests whether the REST of
+# the architecture (locomotion stability, precise reach, correctly-timed dwell/lift) is
+# sound by removing the grasp-holding mechanics as the one remaining unknown.
+attached = torch.zeros(args_cli.num_envs, dtype=torch.bool, device=device)
+attach_offset = torch.zeros(args_cli.num_envs, 3, device=device)
+
 print(f"[DECOUPLED] Rolling out {args_cli.steps} steps across {args_cli.num_envs} envs...", flush=True)
 with torch.inference_mode():
     for i in range(args_cli.steps):
@@ -178,6 +205,8 @@ with torch.inference_mode():
 
         dwell_done = (phase == PHASE_DWELL) & (phase_counter >= DWELL_STEPS)
         phase[dwell_done] = PHASE_LIFT
+        attached[dwell_done] = True
+        attach_offset[dwell_done] = (obj.data.root_pos_w[dwell_done] - ee_pos[dwell_done]).clone()
 
         # During approach, aim the LINK ORIGIN at (object - mesh_offset) so the actual mesh
         # center -- not the link's raw origin -- converges on the object.
