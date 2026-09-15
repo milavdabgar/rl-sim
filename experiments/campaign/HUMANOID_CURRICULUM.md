@@ -2640,3 +2640,21 @@ boundary more precisely) and LeRobot's remaining pick-and-place work (seed 0 sta
 seed 1 and kernel-width instability still open). Jump remains explicitly unaddressed for
 both robots, honestly reflected in the skill checklist, pending a future decision on which
 of the two harder approaches above to invest in.
+
+## 2026-09-15 06:15 -- 0.8 m/s pace test: looks like it's already in the degraded regime
+
+C152 (0.8 m/s, seed 0, 3000 iters): reward=10.08, fall_rate=0.0139,
+track_lin_vel_xy_exp=0.83, action_rate_l2=-0.1261. Comparing directly against the two
+previously-established reference points:
+- 0.75 m/s (C025/C026/C027, clean/validated): reward 18.4-19.3, fall_rate 0.004-0.011,
+  track_lin_vel_xy_exp 0.87-0.93, action_rate_l2 -0.06 to -0.08 (smooth).
+- 0.9 m/s (C019/C020/C021/C022, previously called "unstable"): reward 7.5-13.77, fall_rate
+  0.005-0.014, action_rate_l2 -0.12 to -0.15.
+
+C152's numbers sit squarely in the 0.9 m/s range, not the 0.75 m/s range -- roughly 2x
+worse reward and 3.7x higher fall_rate than 0.75 m/s, and action_rate_l2 (a smoothness
+proxy) nearly matches 0.9 m/s's jerkier gait rather than 0.75 m/s's smooth one. If this
+holds across C153/C154 (seeds 1/2, still running/queued), it means the real breakdown
+point sits somewhere between 0.75 and 0.8 m/s -- a narrower clean pace range than hoped,
+not a gradual ceiling extending toward 0.9. Waiting for both remaining seeds before
+concluding (single-seed reward numbers have repeatedly misled earlier in this project).
