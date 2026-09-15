@@ -2736,3 +2736,45 @@ already-identified best-known config (200 iters, std=0.25, weight=0.1, from chec
 2026-09-13_07-45-05/model_2999.pt) to solidify the C093/C094 reading with a 3rd
 data point, matching this project's established 2-3 seed confirmation discipline, before
 deciding whether to invest in the learning-rate-decay idea C091 flagged but never tested.
+
+## 2026-09-15 07:45 -- C156 confirms the pick-and-place plateau on a 3rd seed; concluding tonight's active fronts
+
+C156 (seed 2 of the best-known PickPlace config): fall_rate=0.2401, object_ee_distance
+0.0057-0.0066, track_lin_vel_xy_exp 0.74-0.77 -- closely matching C093/C094 (fall_rate
+0.2095-0.2096, object_ee_distance 0.005-0.007, track_lin_vel_xy_exp 0.71-0.79). Confirmed
+across 3 seeds: AiNex's pick-and-place plateau (fall_rate ~0.21-0.24, modest but real
+reach signal, walking quality reduced from pure-walking's 0.9+ but not collapsed) is a
+genuine, stable local optimum, not seed noise.
+
+Checked feasibility of C091's "no learning-rate decay" hypothesis before queuing it: rsl_rl's
+PPO already runs with schedule="adaptive" by default (KL-divergence-triggered learning-rate
+adjustment, not a fixed schedule) -- so the plateau is not simply a missing decay mechanism,
+and testing a fixed decay schedule would require first understanding why the ALREADY-adaptive
+mechanism isn't escaping this optimum, a bigger diagnostic investment than currently
+justified. Not pursuing this further tonight without a clearer diagnosis.
+
+**Summary of tonight's three concluded investigations:**
+1. **Jump** (AiNex): 4 reward-design generations (v1-v4), a full weight-bracket search, and
+   a cross-platform Go2 validation all confirm genuine free-flight liftoff is not achieved by
+   naive per-timestep reward-shaping PPO for this robot. Two substantial-investment paths
+   remain open (structured-trajectory/Guided RL, or imitation learning) for a future,
+   deliberate decision -- not pursued speculatively.
+2. **Running pace ceiling** (AiNex): a smooth, well-characterized quality-vs-pace tradeoff
+   curve across 0.75/0.8/0.9 m/s (3 seeds each). 0.75 m/s recommended for reliable
+   deployment; 0.8 m/s usable but seed-variable; further narrowing wouldn't add new
+   information.
+3. **Pick-and-place** (AiNex): confirmed 3-seed plateau (fall_rate ~0.21-0.24,
+   object_ee_distance ~0.005-0.007) -- a genuine partial success, comparable to LeRobot's
+   own pick-and-place maturity, with no clear, well-justified next lever identified tonight.
+
+**Updated skill checklist (both robots):**
+| Skill | AiNex | LeRobot |
+|---|---|---|
+| Standing | Done | Done |
+| Walking | Done (smooth, 0.75 m/s recommended pace) | Done |
+| Running/faster pace | Partial (0.75 m/s reliable, 0.8-0.9 m/s usable but noisier) | Partial (0.8-1.5 m/s validated, 2.0 m/s occasionally unstable) |
+| Jumping | Blocked -- needs a new architectural approach, not more reward tuning | Not attempted |
+| Pick-and-place | Partial (fall_rate ~0.21-0.24, modest reach signal, 3-seed confirmed plateau) | Partial (seed 0 stable; seed 1 has a confirmed deterministic crash, low priority) |
+
+No further well-evidenced, non-speculative next step is queued as of this entry across
+either robot's open fronts. Concluding tonight's autonomous session here.
