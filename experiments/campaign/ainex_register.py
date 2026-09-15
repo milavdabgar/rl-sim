@@ -351,6 +351,58 @@ def register():
 
     globals()["object_ee_distance"] = object_ee_distance
 
+    # Stage 3 pick-and-place, round 2 (2026-09-15): after research into how other Isaac Lab
+    # stock tasks and published humanoid loco-manipulation work structure this reward (see
+    # HUMANOID_CURRICULUM.md), two concrete gaps were found in round 1's object_ee_distance-
+    # only design: (1) object_is_lifted/object_goal_distance -- the other two terms in Isaac
+    # Lab's own stock 3-term lift reward -- were never added, so there was never any reward
+    # for actually picking anything up, only for approaching it; (2) a proximity-gated
+    # gripper-closure reward (matching the cabinet task's approach_gripper_handle/
+    # grasp_handle pattern -- reward closing the gripper specifically when near the object,
+    # not unconditionally) was also missing, so the policy had no direct incentive to ever
+    # close the gripper at the right moment. Direct measurement of the actual reward log
+    # separately found a third, more fundamental issue (see AiNexPickPlaceRewards' own
+    # comment on the joint_deviation_arms override below).
+    #
+    # object_is_lifted: direct port of Isaac Lab's own stock lift-task reward
+    # (isaaclab_tasks/manager_based/manipulation/lift/mdp/rewards.py:object_is_lifted) --
+    # a sparse binary reward for the object's world-frame height exceeding a threshold.
+    # minimal_height=0.35 chosen from this task's own measured object placement (object
+    # resets to z=0.30 resting on its platform; +0.05m is a clear, unambiguous lift, not
+    # measurement noise or the object merely settling/bouncing on first contact).
+    def object_is_lifted(env, minimal_height: float = 0.35, object_cfg: SceneEntityCfg = SceneEntityCfg("object")):
+        obj = env.scene[object_cfg.name]
+        return torch.where(obj.data.root_pos_w[:, 2] > minimal_height, 1.0, 0.0)
+
+    globals()["object_is_lifted"] = object_is_lifted
+
+    # gripper_close_near_object: matches Isaac Lab's own cabinet-task pattern (mdp/rewards.py
+    # grasp_handle/approach_gripper_handle) of gating a gripper-closure reward on proximity,
+    # rather than rewarding gripper closure unconditionally (which would just teach the
+    # policy to keep the gripper closed at all times for free reward, unrelated to actually
+    # grasping anything). l_gripper's joint range is empirically -1.5 (open) to +1.5
+    # (closed) (measured from ainex-robot-code/training/mujoco/arm_poses.py's own named
+    # "grippers_open"/"grippers_closed" poses); normalized to [0, 1] "closedness" and
+    # multiplied by a hard proximity gate (within 8cm of the object, matching this task's
+    # own object_ee_distance kernel scale) so closing the gripper only pays off when doing
+    # so could plausibly result in an actual grasp.
+    def gripper_close_near_object(
+        env,
+        proximity_threshold: float = 0.08,
+        asset_cfg: SceneEntityCfg = SceneEntityCfg("robot", joint_names=["l_gripper"]),
+        object_cfg: SceneEntityCfg = SceneEntityCfg("object"),
+        ee_frame_cfg: SceneEntityCfg = SceneEntityCfg("ee_frame"),
+    ):
+        asset = env.scene[asset_cfg.name]
+        obj = env.scene[object_cfg.name]
+        ee_frame = env.scene[ee_frame_cfg.name]
+        distance = torch.norm(obj.data.root_pos_w - ee_frame.data.target_pos_w[:, 0, :], dim=1)
+        gripper_pos = asset.data.joint_pos[:, asset_cfg.joint_ids[0]]
+        closedness = torch.clamp((gripper_pos + 1.5) / 3.0, min=0.0, max=1.0)
+        return torch.where(distance < proximity_threshold, closedness, torch.zeros_like(closedness))
+
+    globals()["gripper_close_near_object"] = gripper_close_near_object
+
     AINEX_CFG = ArticulationCfg(
         prim_path="{ENV_REGEX_NS}/Robot",
         spawn=sim_utils.UsdFileCfg(
@@ -677,6 +729,38 @@ def register():
         # need it) per this project's principle that new-skill reward changes must not
         # touch the already-validated walking gait.
         alive = RewTerm(func=mdp.is_alive, weight=0.15)
+
+        # ROOT CAUSE FOUND (2026-09-15, round 2): direct log inspection (C093/C094, the
+        # best-known round-1 result) showed joint_deviation_arms -- inherited unchanged
+        # from AiNexRewards, designed to keep the arms STILL during pure walking -- costing
+        # -0.17 to -0.19 per step, roughly 25-35x LARGER in magnitude than the entire
+        # object_ee_distance reward (+0.005 to +0.007) it was supposedly competing against.
+        # This penalty directly fights the one thing PickPlace needs the arm to do: move
+        # away from its resting pose to reach/grasp. Disabling it for PickPlace specifically
+        # (the base Flat walking task keeps it at -0.2, unchanged) -- there is no walking-
+        # gait reason to penalize arm motion once reaching is the actual objective.
+        joint_deviation_arms = RewTerm(
+            func=mdp.joint_deviation_l1,
+            weight=0.0,
+            params={"asset_cfg": SceneEntityCfg("robot", joint_names=[".*sho_.*", ".*el_.*", ".*gripper"])},
+        )
+
+        # object_is_lifted and gripper_close_near_object (2026-09-15, round 2): see their
+        # own function-level comments above for the full rationale -- added after
+        # researching Isaac Lab's own stock lift/cabinet task reward structures and finding
+        # round 1 only ever implemented the "reach" term, never anything that could detect
+        # or encourage an actual grasp/lift. Both disabled by default (weight=0.0), matching
+        # this project's additive/opt-in convention.
+        object_is_lifted = RewTerm(
+            func=object_is_lifted,
+            weight=0.0,
+            params={"minimal_height": 0.35, "object_cfg": SceneEntityCfg("object")},
+        )
+        gripper_close_near_object = RewTerm(
+            func=gripper_close_near_object,
+            weight=0.0,
+            params={"proximity_threshold": 0.08},
+        )
 
     @configclass
     class AiNexPickPlaceEnvCfg(AiNexFlatEnvCfg):
