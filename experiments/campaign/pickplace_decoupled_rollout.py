@@ -158,7 +158,18 @@ with torch.inference_mode():
         ee_pos = robot.data.body_pos_w[:, ee_body_idx]
         ee_quat = robot.data.body_quat_w[:, ee_body_idx]
         obj_pos = obj.data.root_pos_w.clone()
-        ee_obj_dist_live = torch.norm(obj_pos - ee_pos, dim=1)
+        # GEOMETRY FIX (2026-09-15, after finding the gripper closes on empty air despite
+        # reaching within 5cm): measured directly via inspect_gripper_geometry.py -- the
+        # l_gripper_link's own physx origin sits ~2.6cm away from its actual visual/
+        # collision mesh center (local-frame offset [-0.0192, 0.0185, -0.0040], converted
+        # from a world-frame USD bounding-box query at the reset pose so it stays valid as
+        # the arm reorients). IK was targeting the object with the LINK ORIGIN, not the
+        # mesh's actual center -- correcting so the true geometric center lands on the
+        # object instead.
+        GRIPPER_MESH_OFFSET_LOCAL = torch.tensor([-0.0192, 0.0185, -0.0040], device=device)
+        mesh_offset_world = math_utils.quat_apply(ee_quat, GRIPPER_MESH_OFFSET_LOCAL.expand(args_cli.num_envs, 3))
+        ee_mesh_center = ee_pos + mesh_offset_world
+        ee_obj_dist_live = torch.norm(obj_pos - ee_mesh_center, dim=1)
 
         entering_dwell = (phase == PHASE_APPROACH) & (ee_obj_dist_live < args_cli.grasp_threshold)
         locked_target[entering_dwell] = ee_pos[entering_dwell].clone()
@@ -168,9 +179,11 @@ with torch.inference_mode():
         dwell_done = (phase == PHASE_DWELL) & (phase_counter >= DWELL_STEPS)
         phase[dwell_done] = PHASE_LIFT
 
+        # During approach, aim the LINK ORIGIN at (object - mesh_offset) so the actual mesh
+        # center -- not the link's raw origin -- converges on the object.
         target_pos = torch.where(
             phase.unsqueeze(-1) == PHASE_APPROACH,
-            obj_pos,
+            obj_pos - mesh_offset_world,
             torch.where(
                 phase.unsqueeze(-1) == PHASE_DWELL,
                 locked_target,

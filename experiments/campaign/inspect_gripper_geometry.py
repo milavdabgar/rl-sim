@@ -30,6 +30,11 @@ env_cfg = load_cfg_from_registry(args_cli.task, "env_cfg_entry_point")
 env_cfg.scene.num_envs = 1
 env = gym.make(args_cli.task, cfg=env_cfg)
 
+robot = env.unwrapped.scene["robot"]
+ee_body_ids, ee_body_names = robot.find_bodies(["l_gripper_link"])
+link_world_pos = robot.data.body_pos_w[0, ee_body_ids[0]].cpu().numpy()
+print(f"[GEOM] l_gripper_link world position (physx, from robot.data.body_pos_w): {link_world_pos}", flush=True)
+
 stage = omni.usd.get_context().get_stage()
 gripper_prim_path = "/World/envs/env_0/Robot/l_gripper_link"
 gripper_prim = stage.GetPrimAtPath(gripper_prim_path)
@@ -39,20 +44,25 @@ print("[GEOM] children of l_gripper_link:", flush=True)
 for child in gripper_prim.GetChildren():
     print(f"  {child.GetPath()} ({child.GetTypeName()})", flush=True)
 
+# WORLD-frame bounding box -- unambiguous, since we compare directly against the
+# independently-measured world position of the link's own physx origin above (avoids any
+# confusion about what "local" means for a USD prim with its own non-identity xformOps).
 cache = UsdGeom.BBoxCache(Usd.TimeCode.Default(), [UsdGeom.Tokens.default_])
-bbox = cache.ComputeLocalBound(gripper_prim)
-range_ = bbox.GetRange()
-print(f"[GEOM] l_gripper_link LOCAL bounding box: min={range_.GetMin()} max={range_.GetMax()}", flush=True)
-print(f"[GEOM] local bbox center: {range_.GetMidpoint()}", flush=True)
+world_bbox = cache.ComputeWorldBound(gripper_prim)
+wrange = world_bbox.GetRange()
+wcenter = wrange.GetMidpoint()
+print(f"[GEOM] l_gripper_link WORLD bounding box: min={wrange.GetMin()} max={wrange.GetMax()}", flush=True)
+print(f"[GEOM] WORLD bbox center: {wcenter}", flush=True)
+offset = [wcenter[i] - link_world_pos[i] for i in range(3)]
+print(f"[GEOM] Offset (mesh center - physx link origin), WORLD frame: {offset}", flush=True)
 
-# also check any mesh children directly for their own local extents
-for child in gripper_prim.GetChildren():
-    if child.IsA(UsdGeom.Mesh) or child.IsA(UsdGeom.Xformable):
-        child_bbox = cache.ComputeLocalBound(child)
-        r = child_bbox.GetRange()
-        if not r.IsEmpty():
-            print(f"[GEOM] child {child.GetPath()} local bbox: min={r.GetMin()} max={r.GetMax()}"
-                  f" center={r.GetMidpoint()}", flush=True)
+import torch
+import isaaclab.utils.math as math_utils
+link_quat = robot.data.body_quat_w[0, ee_body_ids[0]].unsqueeze(0)
+offset_world_t = torch.tensor([offset], dtype=torch.float32, device=link_quat.device)
+offset_local = math_utils.quat_apply_inverse(link_quat, offset_world_t)
+print(f"[GEOM] Offset converted to l_gripper_link's LOCAL frame (stable across arm poses): "
+      f"{offset_local[0].cpu().numpy()}", flush=True)
 
 env.close()
 simulation_app.close()
