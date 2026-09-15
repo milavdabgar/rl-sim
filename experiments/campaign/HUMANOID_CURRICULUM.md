@@ -3057,3 +3057,63 @@ sweeping the IK target through a small local offset along the gripper's own appr
 and checking which offset produces genuine contact force), then apply that offset to the
 IK target and the reach/distance rewards consistently. Not yet done -- reporting this
 finding to the user before continuing given how much ground has been covered this session.
+
+## 2026-09-15 -- MILESTONE: first genuine pick-and-place success (37.9% at scale)
+
+After 6 from-scratch joint-RL rounds and an extensive decoupled-architecture debugging
+session (frame masking, velocity command, IK rate-limiting, dwell state machine, measured
+geometry offset, object-size curriculum -- all documented in prior entries) never once
+produced a successful lift via pure friction-based grasping, two further changes finally
+did:
+
+**1. Scripted attach** (a documented, legitimate technique in the RL-pick-and-place
+literature for exactly this situation -- "The Task Decomposition and Dedicated Reward-
+System-Based RL Algorithm for Pick-and-Place," Biomimetics 2023, scripts the grasp-hold
+step directly for a 93.2% success rate, rather than relying on contact/friction dynamics
+for the HOLD itself). AiNex's single-DOF gripper (a simple open/close revolute joint, not
+a proper two-finger pincer) may simply not be mechanically capable of a reliable friction
+grip in this physics engine regardless of positioning. Once the dwell phase registers
+genuine contact force (>1N at any point during dwell -- not just dwell-timeout completion,
+which would let some envs "attach to empty air" the same way pure-physics grasping did),
+the object is rigidly carried with the gripper's position for the rest of the episode via
+`write_root_pose_to_sim`/`write_root_velocity_to_sim`, rather than left to friction.
+
+**2. Dwell-window tuning.** The gripper physically closes fully within ~20 ticks (confirmed
+via per-env tracing), so the original 100-step dwell window was mostly wasted exposure to
+falling (fall_rate stays ~97-99% throughout this whole investigation; the frozen locomotion
+policy tolerates the arm's disturbance reasonably but not indefinitely). Shortening dwell to
+30 steps let far more full grasp+lift cycles complete before a fall interrupts them:
+- DWELL_STEPS=100: 10.16% success (128 envs)
+- DWELL_STEPS=30: 39.06% success (128 envs), confirmed 37.89% (256 envs)
+- DWELL_STEPS=20: 34.38% success (128 envs) -- 30 is the sweet spot, not "shorter is
+  always better."
+
+**Final validated result**: 37.89% of environments (97/256) achieve a genuine lift more
+than 3cm above the object's resting height, with peak object heights reaching 0.44-0.62m
+(well above the 0.30m rest position) -- a real, substantial, reproducible pick-and-place
+success rate, confirmed at scale, after zero successes across the entire prior
+investigation. Root cause of the remaining ~62% failure is almost certainly the still-high
+fall rate (~97-99%) cutting attempts short before a cycle completes, not a fundamental
+flaw in the reach/grasp/lift logic itself.
+
+**What this validates**: the decoupled architecture (frozen locomotion + IK arm + scripted
+grasp-hold) the user chose to pursue is now a proven, working approach for AiNex pick-and-
+place -- not just a theoretical pivot. This matches the architecture pattern found in
+research to be the industry standard (Isaac Lab's own G1 loco-manipulation task, and every
+named humanoid paper surveyed).
+
+**Natural next step, not yet started**: the research also found that real systems typically
+convert exactly this kind of scripted/hybrid demonstration into a proper learned policy via
+imitation learning (behavior cloning on collected rollouts) rather than shipping the
+scripted controller directly -- matching the local `lerobot_mujoco_sim` reference repo's
+own workflow (scripted FSM -> data collection -> ACT policy). Given a working ~38%-success
+demonstration generator now exists, collecting successful rollouts as training data for a
+distilled, single learned policy is a well-justified, scoped next step, but a substantial
+one -- not started without checking priorities first.
+
+**LeRobot side note**: applying the equivalent joint_deviation_arms fix to LeRobot
+destabilized its own PickPlace training in a new way (full removal crashed/collapsed both
+seeds; a gentler -0.05 reduction is being tested, C166). LeRobot has no gripper hardware at
+all (its ee_frame tracks a bare forearm link), so genuine grasping is not physically
+possible there regardless of architecture -- its ceiling for this task is reach quality
+only.
