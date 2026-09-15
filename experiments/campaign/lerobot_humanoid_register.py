@@ -634,6 +634,23 @@ def register():
         # was), but costs nothing and stacks with it.
         alive = RewTerm(func=mdp.is_alive, weight=0.15)
 
+        # ROOT CAUSE FOUND (2026-09-15), applying the exact same fix already validated for
+        # AiNex's PickPlace round 2: joint_deviation_arms is inherited unchanged from
+        # LeRobotHumanoidRewards (designed to keep arms still during pure walking) and
+        # directly fights reaching. Direct log inspection of LeRobot's own best-known
+        # PickPlace attempt (C103) shows it costing -0.54 to -0.61 per step -- even more
+        # severe than AiNex's -0.17 to -0.19, and completely swamping object_ee_distance
+        # (0.0000 the entire run). Note: LeRobot's asset has no separate hand/gripper link
+        # (see this file's own earlier comment on the ee_frame using "forarm_subassembly"),
+        # so genuine grasping/lifting is not physically possible here regardless of reward
+        # design -- this fix targets reach quality only, LeRobot's actual ceiling for this
+        # task given its hardware.
+        joint_deviation_arms = RewTerm(
+            func=mdp.joint_deviation_l1,
+            weight=0.0,
+            params={"asset_cfg": SceneEntityCfg("robot", joint_names=["shoulder.*", "elbow.*"])},
+        )
+
     @configclass
     class LeRobotPickPlaceEnvCfg(LeRobotHumanoidFlatEnvCfg):
         rewards: LeRobotPickPlaceRewards = LeRobotPickPlaceRewards()
