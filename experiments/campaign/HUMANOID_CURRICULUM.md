@@ -2984,3 +2984,27 @@ motion. Also simplified the grasp gate to XY-only at a measured threshold (0.10m
 never actually the limiting factor.
 
 Queued C162 (300-iter smoke test, same weights/budget as C159/C161) to test this fix.
+
+## 2026-09-15 17:20 -- C162 confirms round 3's fix didn't change the qualitative outcome
+
+C162 (round 3, fixed closedness formula + measured XY-only gate): same destabilize ->
+recover (~0.23 around offset +180-240) -> re-drift (ending at 0.4348) cycle as every prior
+round-2/3 run. object_ee_distance peaked at 0.0095 (statistically the same as C159/C161's
+0.0094-0.0101 peaks). gripper_close_near_object peaked at 0.0011 (raw closedness ~0.0037
+at its best moment -- confirming the gripper DOES move slightly toward closed now, unlike
+before, but only barely). object_is_lifted: 0.0000 for the entire run, again.
+
+**Honest read: the closedness-formula fix was a real bug fix, but it did not change the
+qualitative outcome.** Across now 6 experiments (round 1: C093/C094/C156; round 2/3:
+C159/C161/C162) spanning two different grasp-reward designs, 3-4 seeds, and training
+budgets from 200 to 1000 iterations, every single one shows the same signature: a modest
+reach peak (~0.009-0.010) that has never grown further regardless of reward redesign, a
+fragile grasp-attempt signal that appears briefly then decays, and object_is_lifted at
+exactly 0.0000 without exception. This is a genuinely well-replicated null result for the
+"enrich the reward chain" path, not a one-off unlucky run.
+
+This changes the calculus on the earlier fork-in-the-road decision: the user chose the
+lower-cost reward-enrichment path first, which has now had a real, well-diagnosed attempt
+(not just another guess) and shown its limits. Reporting this back to the user with the
+strengthened case for the decoupled frozen-locomotion + IK-arm architecture as the
+next option, rather than continuing to iterate on the same reward family further.
