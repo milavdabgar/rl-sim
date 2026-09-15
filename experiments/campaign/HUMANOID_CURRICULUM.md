@@ -2700,3 +2700,39 @@ reach signal, seed 1 unresolved crash currently being reproduced as C155). Given
 own PickPlace task infrastructure already exists in ainex_register.py (object_ee_distance
 reward, Stage 3 scaffolding from earlier work) but has never been trained to completion,
 this is a clearer skill-completeness gap than further pace refinement.
+
+## 2026-09-15 07:20 -- correction: AiNex pick-and-place was already attempted; C155 crash confirmed deterministic
+
+**Correction to the previous entry:** it incorrectly stated "AiNex has never attempted
+pick-and-place at all." In fact an extensive investigation already happened earlier in
+this project (C079-C094, 28 queue rows): warm-starting from the validated walking
+checkpoint broke an initial "die immediately" trap, object placement and reward-kernel
+width were tuned via direct measurement (not guesswork), and a late-fine-tune drift
+pattern was diagnosed (reach reward and stability both peak together around iteration
+offset +200 into the fine-tune, then degrade together afterward, most likely from
+continuing without learning-rate decay). The best known state (C093/C094, 200 iters,
+std=0.25, weight=0.1, 2 seeds): fall_rate~0.21 (down from earlier 100pct collapse, but
+still meaningfully worse than pure walking's <1-2pct), object_ee_distance~0.005-0.007
+(real but modest signal), track_lin_vel_xy_exp~0.71-0.79 (below pure walking's 0.9+). This
+is a genuine partial success, not a null result -- correcting the skill checklist
+accordingly: AiNex pick-and-place is PARTIAL (comparable in maturity to LeRobot's own
+partial pick-and-place state), not unstarted.
+
+**C155 (LeRobot PickPlace seed-1 crash reproduction):** reproduced EXACTLY (rc=1,
+reward=-0.07, identical "RuntimeError: normal expects all elements of std >= 0.0" at the
+same early point). This confirms the crash is deterministic for this specific
+checkpoint+seed=1 combination, not a rare nondeterministic GPU event -- log_std reliably
+explodes to NaN within the first ~20-24 iterations of fine-tuning from
+model_2999_freshopt.pt with seed=1. LeRobotHumanoidPPORunnerCfg has no explicit
+max_grad_norm override (inherits H1's default), so gradient clipping is a plausible,
+not-yet-tried fix direction. Given seed 0 already demonstrates the mechanism works
+(reward=15.64, stable), and LeRobot's pick-and-place work is already a lower current
+priority than AiNex's own skill gaps, this is being left as a confirmed, well-diagnosed,
+low-priority open item rather than pursued further right now.
+
+**Next step:** rather than starting AiNex pick-and-place from scratch (as the previous,
+now-corrected entry implied), the well-justified continuation is a 3rd seed at the
+already-identified best-known config (200 iters, std=0.25, weight=0.1, from checkpoint
+2026-09-13_07-45-05/model_2999.pt) to solidify the C093/C094 reading with a 3rd
+data point, matching this project's established 2-3 seed confirmation discipline, before
+deciding whether to invest in the learning-rate-decay idea C091 flagged but never tested.
