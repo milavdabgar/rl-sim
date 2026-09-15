@@ -2851,3 +2851,37 @@ Queued C157 (300-iter smoke test, same warm-start checkpoint as round 1's best r
 test this combination. If joint_deviation_arms alone unlocks meaningfully more reach/grasp
 attempts, or if object_is_lifted ever registers non-zero (a genuine first), that is the
 headline result to look for.
+
+## 2026-09-15 12:15 -- round 2 smoke test (C157-C159): two bugs fixed, real signal still forming
+
+Two implementation bugs found and fixed on the way to a clean run:
+- C157: `TypeError: 'slice' object is not subscriptable` in `gripper_close_near_object` --
+  `asset_cfg.joint_ids[0]` failed because `joint_ids` is a slice, not a list.
+- C158 (after a naive fix): `RuntimeError: size of tensor a (4096) must match tensor b (24)`
+  -- the REAL root cause: `asset_cfg` was only a Python function default on
+  `gripper_close_near_object`, never an explicit key in the RewTerm's `params` dict, so
+  IsaacLab's manager never resolved its `joint_ids` against `l_gripper` specifically -- it
+  stayed the unresolved default (effectively all 24 joints), producing a (4096,24) tensor
+  instead of (4096,). This is the exact same class of bug already documented tonight for
+  the jump reward work (a SceneEntityCfg must be an explicit params-dict entry to be
+  resolved, not just a function default) recurring in a new reward. Fixed by adding
+  asset_cfg/object_cfg/ee_frame_cfg as explicit params entries.
+
+C159 (clean run, 300 iters): confirms `joint_deviation_arms` is exactly 0.0000 throughout
+(the fix is active). A temporary near-total-collapse blip occurs at iteration offset
++30-120 (fall_rate spikes to 0.95-0.99) before recovering to ~0.21-0.24 by the end -- this
+matches the previously-documented warm-start value-function-relearning pattern (C081's own
+history) rather than a new problem, but is a real, if transient, extra destabilization
+likely from the arms now being free to move without the old constraint. `object_ee_distance`
+peaked at 0.0101 around the same iteration (higher than round 1's best of ~0.009) before
+settling back to 0.0037-0.0052 by the end -- comparable to, maybe marginally better than,
+round 1. `gripper_close_near_object` showed a tiny, fleeting non-zero blip (peak 0.0012)
+at the same iteration, then decayed back toward ~0.0000-0.0002 -- some signal exists but
+hasn't stabilized into real learning. `object_is_lifted` stayed at exactly 0.0000 the
+entire run -- no evidence of a genuine lift yet, unsurprising given how sparse/compound a
+condition it requires and that round 1's own reach signal took 1000+ iterations to mature.
+
+300 iterations is very likely too short for these harder, more compound behaviors
+(deliberate grasp-and-lift) to develop -- extending to 1000 iterations (matching round 1's
+own C087 budget, which is what first showed real reach learning) as the next step, same
+config otherwise.
