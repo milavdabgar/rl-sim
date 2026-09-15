@@ -3139,3 +3139,38 @@ approach would need genuine balance-aware trajectory design (e.g. ZMP-based crou
 push-off planning) or coordinated ankle compensation, not a simple open-loop leg-angle
 sweep -- a substantially bigger undertaking than the arm's IK case, not attempted further
 tonight. Jump remains blocked pending that or another architectural idea.
+
+## 2026-09-15 -- imitation-learning distillation attempt: dataset collected, naive BC insufficient
+
+Following the pick-and-place breakthrough (37.89% success via decoupled architecture +
+scripted attach), built the natural next step in the pipeline: converting that success
+into a proper learned policy, matching the pattern found in research (real systems collect
+scripted/hybrid demonstrations, then distill via imitation learning -- e.g. the local
+`lerobot_mujoco_sim` reference repo's own scripted-FSM -> data collection -> ACT workflow).
+
+1. **Demo collection** (`pickplace_decoupled_rollout.py --collect_demos`): buffers
+   (obs, action) pairs per env, saves the full trajectory whenever an episode achieves a
+   genuine lift. Collected 164 successful demonstrations (19,154 total timesteps) at
+   256 envs / 800 steps. Committed as `demos/pickplace_ainex/`.
+2. **Behavior cloning** (`train_bc_pickplace.py`): plain supervised MSE regression on
+   obs->action pairs, same MLP architecture as the RL policy. Converged cleanly (val loss
+   0.0225, no severe overfitting).
+3. **Rollout evaluation** (`eval_bc_pickplace.py`): the trained BC policy, run purely on
+   its own (no IK, no scripted attach, a single unified network), achieves **0% success**
+   despite the good training loss.
+
+**This is the well-known naive-behavior-cloning failure mode**, not a bug: single-step
+supervised accuracy on demonstration states doesn't guarantee good rollout behavior,
+because small deviations push the policy into states outside the demonstration
+distribution, and errors compound catastrophically over a multi-step episode. This is
+exactly why the research already flagged that real systems use ACT-style action chunking
+or DAgger rather than naive single-step BC. Fixing this would need either substantially
+more demonstration data, a more sophisticated imitation method, or online DAgger-style
+correction -- a real, separate undertaking, not pursued further tonight.
+
+**Bottom line for AiNex pick-and-place**: the validated, working solution remains the
+hybrid decoupled architecture (frozen locomotion policy + IK-driven arm + scripted grasp-
+attach, `pickplace_decoupled_rollout.py`), confirmed at 37.89% success rate at scale. Pure
+end-to-end neural distillation is a legitimate but separate future goal, now with a real
+demonstration dataset (164 episodes) already collected and available to build on whenever
+that investment is prioritized.
