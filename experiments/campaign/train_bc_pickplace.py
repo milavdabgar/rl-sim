@@ -25,7 +25,16 @@ parser.add_argument("--epochs", type=int, default=100)
 parser.add_argument("--batch_size", type=int, default=256)
 parser.add_argument("--lr", type=float, default=1e-3)
 parser.add_argument("--out", type=str, default="demos/pickplace_bc_policy.pt")
+parser.add_argument("--arm_only", action="store_true",
+                     help="Train BC only on the arm+gripper action dims (indices [2,7,11,15,19] in "
+                          "AiNex's 24-joint action ordering) instead of all 24 -- the legs are already "
+                          "a solved, working frozen policy, so asking the network to also relearn "
+                          "balance/locomotion just adds unnecessary distribution-shift risk. This "
+                          "mirrors the hybrid architecture's own division of labor (frozen legs + "
+                          "learned/IK-driven arm) rather than distilling the whole body end-to-end.")
 args = parser.parse_args()
+
+ARM_GRIPPER_IDX = [2, 7, 11, 15, 19]
 
 device = "cuda" if torch.cuda.is_available() else "cpu"
 
@@ -44,6 +53,8 @@ class DemoDataset(Dataset):
             self.actions.append(d["actions"])
         self.obs = torch.cat(self.obs, dim=0)
         self.actions = torch.cat(self.actions, dim=0)
+        if args.arm_only:
+            self.actions = self.actions[:, ARM_GRIPPER_IDX]
         print(f"[BC] Loaded {len(files)} demos, {self.obs.shape[0]} total (obs, action) pairs", flush=True)
         print(f"[BC] obs dim: {self.obs.shape[1]}  action dim: {self.actions.shape[1]}", flush=True)
 
@@ -114,7 +125,8 @@ def main():
         if val_loss < best_val_loss:
             best_val_loss = val_loss
             torch.save({"model_state_dict": policy.state_dict(), "obs_dim": obs_dim,
-                        "action_dim": action_dim, "epoch": epoch, "val_loss": val_loss}, args.out)
+                        "action_dim": action_dim, "epoch": epoch, "val_loss": val_loss,
+                        "arm_only": args.arm_only, "arm_gripper_idx": ARM_GRIPPER_IDX}, args.out)
 
         if epoch % 10 == 0 or epoch == args.epochs - 1:
             print(f"[BC] epoch {epoch:4d}  train_loss={train_loss:.6f}  val_loss={val_loss:.6f}"
