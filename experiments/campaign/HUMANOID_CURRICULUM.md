@@ -2959,3 +2959,28 @@ not-yet-tried next increment), or treat tonight's research as sufficient grounds
 the decoupled frozen-locomotion + IK-driven-arm architecture that is the actual standard
 approach everywhere it was found. Not deciding this alone given the second option is a
 substantially larger engineering investment.
+
+## 2026-09-15 13:35 -- round 3: measured geometry, fixed a real "free reward" bug
+
+User chose to enrich the reward chain rather than pivot architectures. Instead of guessing
+new thresholds, ran a direct standalone diagnostic (new script `diagnose_pickplace_geometry.py`)
+against round 2's own trained checkpoint (C161's model_3200.pt) to measure the actual
+gripper-to-object geometry over a real rollout (64 envs x 300 steps):
+
+- Full 3D distance: mean 0.144m, min 0.039m (does get genuinely close sometimes).
+- XY distance: mean 0.140m -- the real gap.
+- Z difference: mean 0.021m, p10 0.0019m -- **already excellent, never the bottleneck**.
+- Gripper joint position: mean 0.070, range only -0.084 to +0.231 (out of the full
+  -1.5 open / +1.5 closed range) -- the joint essentially never moves at all.
+
+This directly falsified the assumption that Z-alignment needed gating and revealed a
+genuine, previously-unnoticed bug: the old `closedness` formula ((pos+1.5)/3.0) evaluates
+to ~0.5 even at this near-zero rest position, since rest sits exactly halfway between open
+and closed -- meaning the policy was getting roughly half credit for doing nothing to the
+gripper at all, diluting whatever incentive existed to actually close it. Fixed to
+`clamp(pos/1.5, 0, 1)`, which is exactly 0.0 at rest and only grows with genuine closing
+motion. Also simplified the grasp gate to XY-only at a measured threshold (0.10m, achieved
+~16% of steps per the diagnostic) rather than requiring the full 3D distance, since Z was
+never actually the limiting factor.
+
+Queued C162 (300-iter smoke test, same weights/budget as C159/C161) to test this fix.
