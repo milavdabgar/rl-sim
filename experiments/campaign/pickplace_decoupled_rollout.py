@@ -176,6 +176,7 @@ best_local_offset = torch.zeros(args_cli.num_envs, 3, device=device)
 # sound by removing the grasp-holding mechanics as the one remaining unknown.
 attached = torch.zeros(args_cli.num_envs, dtype=torch.bool, device=device)
 attach_offset = torch.zeros(args_cli.num_envs, 3, device=device)
+dwell_max_contact = torch.zeros(args_cli.num_envs, device=device)
 
 print(f"[DECOUPLED] Rolling out {args_cli.steps} steps across {args_cli.num_envs} envs...", flush=True)
 with torch.inference_mode():
@@ -202,11 +203,31 @@ with torch.inference_mode():
         locked_target[entering_dwell] = ee_pos[entering_dwell].clone()
         phase[entering_dwell] = PHASE_DWELL
         phase_counter[entering_dwell] = 0
+        dwell_max_contact[entering_dwell] = 0.0
+
+        # Track the max contact force seen at any point DURING dwell (not just the exact
+        # instant dwell completes) -- the gripper can briefly lose/regain contact due to
+        # settling, so a single-instant check right at the timeout would miss genuine
+        # contact that happened moments earlier in the same dwell window.
+        gforce_now = torch.sum(torch.norm(contact_sensor.data.net_forces_w[:, gripper_body_ids], dim=-1), dim=-1)
+        in_dwell = phase == PHASE_DWELL
+        dwell_max_contact[in_dwell] = torch.maximum(dwell_max_contact[in_dwell], gforce_now[in_dwell])
 
         dwell_done = (phase == PHASE_DWELL) & (phase_counter >= DWELL_STEPS)
-        phase[dwell_done] = PHASE_LIFT
-        attached[dwell_done] = True
-        attach_offset[dwell_done] = (obj.data.root_pos_w[dwell_done] - ee_pos[dwell_done]).clone()
+        # CONTACT-VERIFIED attach (refinement after the first breakthrough run showed only
+        # 12.5% success): only attach envs whose dwell window registered genuine contact
+        # force at some point -- attaching unconditionally on dwell-timeout alone (the
+        # first version) let some envs "attach to empty air" just like the pure-physics
+        # grasp attempts did, since dwell completing is necessary but not sufficient
+        # evidence of real contact.
+        genuine_grasp = dwell_done & (dwell_max_contact > 1.0)
+        failed_grasp = dwell_done & ~genuine_grasp
+        phase[genuine_grasp] = PHASE_LIFT
+        attached[genuine_grasp] = True
+        attach_offset[genuine_grasp] = (obj.data.root_pos_w[genuine_grasp] - ee_pos[genuine_grasp]).clone()
+        # No genuine contact after a full dwell window -- retry the approach rather than
+        # wasting the rest of the episode lifting nothing.
+        phase[failed_grasp] = PHASE_APPROACH
 
         # During approach, aim the LINK ORIGIN at (object - mesh_offset) so the actual mesh
         # center -- not the link's raw origin -- converges on the object.
