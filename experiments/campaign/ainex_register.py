@@ -386,9 +386,27 @@ def register():
     # multiplied by a hard proximity gate (within 8cm of the object, matching this task's
     # own object_ee_distance kernel scale) so closing the gripper only pays off when doing
     # so could plausibly result in an actual grasp.
+    # Round 3 (2026-09-15), after a direct standalone-diagnostic measurement of round 2's
+    # own trained checkpoint (diagnose_pickplace_geometry.py) found two concrete issues with
+    # this reward's original design, replacing guesses with measured numbers:
+    # (1) Z-height alignment between gripper and object was ALREADY excellent (mean 0.021m,
+    # p10 0.0019m) throughout the rollout -- never the bottleneck, so gating on full 3D
+    # distance was needlessly conflating an already-solved dimension (Z) with the real gap
+    # (XY, mean 0.14m). Adapting Isaac Lab's cabinet-task pattern of decomposing a
+    # "graspable pose" into separate geometric checks (rather than porting its literal
+    # two-fingertip logic, which AiNex's single-DOF gripper has no equivalent frames for),
+    # the gate is now XY-distance-only.
+    # (2) The measured gripper joint position (mean 0.070, range only -0.084 to +0.231, out
+    # of the full -1.5 open to +1.5 closed range) confirmed the joint essentially never
+    # moves at all -- and the OLD closedness formula ((pos+1.5)/3.0) gave ~0.5 "closedness"
+    # credit even at this near-zero rest position, since rest sits exactly halfway between
+    # open and closed. That is free reward for doing nothing, diluting any real incentive to
+    # deliberately close. Fixed: closedness now measures genuine movement AWAY from rest
+    # TOWARD closed (clamp(pos/1.5, 0, 1)), which is exactly 0.0 at rest and only grows with
+    # real closing motion.
     def gripper_close_near_object(
         env,
-        proximity_threshold: float = 0.08,
+        xy_threshold: float = 0.10,
         asset_cfg: SceneEntityCfg = SceneEntityCfg("robot", joint_names=["l_gripper"]),
         object_cfg: SceneEntityCfg = SceneEntityCfg("object"),
         ee_frame_cfg: SceneEntityCfg = SceneEntityCfg("ee_frame"),
@@ -396,10 +414,11 @@ def register():
         asset = env.scene[asset_cfg.name]
         obj = env.scene[object_cfg.name]
         ee_frame = env.scene[ee_frame_cfg.name]
-        distance = torch.norm(obj.data.root_pos_w - ee_frame.data.target_pos_w[:, 0, :], dim=1)
+        ee_pos = ee_frame.data.target_pos_w[:, 0, :]
+        xy_distance = torch.norm(obj.data.root_pos_w[:, :2] - ee_pos[:, :2], dim=1)
         gripper_pos = asset.data.joint_pos[:, asset_cfg.joint_ids].squeeze(-1)
-        closedness = torch.clamp((gripper_pos + 1.5) / 3.0, min=0.0, max=1.0)
-        return torch.where(distance < proximity_threshold, closedness, torch.zeros_like(closedness))
+        closedness = torch.clamp(gripper_pos / 1.5, min=0.0, max=1.0)
+        return torch.where(xy_distance < xy_threshold, closedness, torch.zeros_like(closedness))
 
     globals()["gripper_close_near_object"] = gripper_close_near_object
 
@@ -745,12 +764,17 @@ def register():
             params={"asset_cfg": SceneEntityCfg("robot", joint_names=[".*sho_.*", ".*el_.*", ".*gripper"])},
         )
 
-        # object_is_lifted and gripper_close_near_object (2026-09-15, round 2): see their
-        # own function-level comments above for the full rationale -- added after
-        # researching Isaac Lab's own stock lift/cabinet task reward structures and finding
-        # round 1 only ever implemented the "reach" term, never anything that could detect
-        # or encourage an actual grasp/lift. Both disabled by default (weight=0.0), matching
-        # this project's additive/opt-in convention.
+        # object_is_lifted and gripper_close_near_object (2026-09-15, round 2, refined round
+        # 3): see their own function-level comments above for the full rationale -- added
+        # after researching Isaac Lab's own stock lift/cabinet task reward structures and
+        # finding round 1 only ever implemented the "reach" term, never anything that could
+        # detect or encourage an actual grasp/lift. Round 3 fixed two concrete issues found
+        # via direct measurement of round 2's own trained checkpoint (see
+        # gripper_close_near_object's comment): the gate is now XY-only (Z was already fine)
+        # at a measured, not guessed, threshold (0.10m, achieved ~16pct of the time per the
+        # diagnostic), and the closedness formula no longer gives free credit for sitting at
+        # the resting joint position. Both disabled by default (weight=0.0), matching this
+        # project's additive/opt-in convention.
         object_is_lifted = RewTerm(
             func=object_is_lifted,
             weight=0.0,
@@ -760,7 +784,7 @@ def register():
             func=gripper_close_near_object,
             weight=0.0,
             params={
-                "proximity_threshold": 0.08,
+                "xy_threshold": 0.10,
                 "asset_cfg": SceneEntityCfg("robot", joint_names=["l_gripper"]),
                 "object_cfg": SceneEntityCfg("object"),
                 "ee_frame_cfg": SceneEntityCfg("ee_frame"),
