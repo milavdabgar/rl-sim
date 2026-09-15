@@ -1,0 +1,3 @@
+- env.events.add_base_mass.params.mass_distribution_params=[0.7,1.5]
+- env.rewards.object_ee_distance.params.std=0.5
+- env.rewards.joint_deviation_arms.weight=-0.05
