@@ -25,6 +25,12 @@ parser.add_argument("--num_envs", type=int, default=64)
 parser.add_argument("--steps", type=int, default=400)
 parser.add_argument("--grasp_threshold", type=float, default=0.08)
 parser.add_argument("--object_size", type=float, default=0.04)
+parser.add_argument("--collect_demos", type=str, default=None,
+                     help="If set, save (obs, action) trajectories for episodes that achieve a genuine "
+                          "lift to this directory, as a first demonstration dataset toward imitation "
+                          "learning (matching the real-systems pattern found in research: scripted/"
+                          "hybrid success -> collected demos -> distilled learned policy, e.g. the local "
+                          "lerobot_mujoco_sim reference repo's own scripted-FSM-then-ACT workflow).")
 AppLauncher.add_app_launcher_args(parser)
 args_cli, _ = parser.parse_known_args()
 args_cli.headless = True
@@ -140,6 +146,18 @@ gripper_body_ids, _ = contact_sensor.find_bodies(["l_gripper_link"])
 obs = wrapped_env.get_observations()
 heights, obj_heights, ee_obj_dists = [], [], []
 gripper_joint_positions, gripper_contact_forces = [], []
+
+# Demo collection (2026-09-15): per-env rolling buffer of (obs, final_action) pairs since
+# that env's last reset. Flushed to disk on episode end ONLY if that episode achieved a
+# genuine lift (>3cm) -- building a first demonstration dataset toward imitation learning,
+# matching the real-systems pattern found in research (scripted/hybrid success -> collected
+# demos -> distilled learned policy).
+demo_buffers = [[] for _ in range(args_cli.num_envs)]
+episode_had_lift = torch.zeros(args_cli.num_envs, dtype=torch.bool, device=device)
+saved_demo_count = 0
+if args_cli.collect_demos:
+    os.makedirs(args_cli.collect_demos, exist_ok=True)
+    print(f"[DECOUPLED] Collecting successful demonstrations to {args_cli.collect_demos}", flush=True)
 
 # Per-env grasp state machine (2026-09-15, after finding the gripper never physically
 # finishes closing before the arm drifts on): the earlier pure-reactive heuristic
@@ -282,6 +300,15 @@ with torch.inference_mode():
         final_actions[:, arm_action_idx] = arm_action
         final_actions[:, gripper_action_idx] = gripper_action
 
+        if args_cli.collect_demos:
+            # obs is a TensorDict (RSL-RL's multi-observation-group format) -- extract the
+            # raw "policy" tensor so saved demos hold plain tensors, directly usable for
+            # imitation learning without a tensordict dependency.
+            obs_policy_cpu = (obs["policy"] if hasattr(obs, "keys") else obs).cpu()
+            action_cpu = final_actions.cpu()
+            for e in range(args_cli.num_envs):
+                demo_buffers[e].append((obs_policy_cpu[e].clone(), action_cpu[e].clone()))
+
         obs, _, dones, _ = wrapped_env.step(final_actions)
 
         # Scripted attach: for envs that just completed a real dwell (gripper closed near
@@ -294,12 +321,28 @@ with torch.inference_mode():
             obj.write_root_pose_to_sim(torch.cat([new_obj_pos, new_obj_quat], dim=-1), env_ids=attach_ids)
             obj.write_root_velocity_to_sim(torch.zeros(len(attach_ids), 6, device=device), env_ids=attach_ids)
 
+        if args_cli.collect_demos:
+            episode_had_lift |= obj.data.root_pos_w[:, 2] > 0.33
+
         # Reset the grasp state machine for envs whose episode just ended.
         done_ids = dones.nonzero(as_tuple=True)[0]
         if len(done_ids) > 0:
             phase[done_ids] = PHASE_APPROACH
             phase_counter[done_ids] = 0
             attached[done_ids] = False
+
+            if args_cli.collect_demos:
+                for e in done_ids.tolist():
+                    if episode_had_lift[e] and len(demo_buffers[e]) > 0:
+                        obs_traj = torch.stack([o for o, a in demo_buffers[e]])
+                        action_traj = torch.stack([a for o, a in demo_buffers[e]])
+                        torch.save(
+                            {"obs": obs_traj, "actions": action_traj},
+                            os.path.join(args_cli.collect_demos, f"demo_{saved_demo_count:05d}.pt"),
+                        )
+                        saved_demo_count += 1
+                    demo_buffers[e] = []
+                episode_had_lift[done_ids] = False
 
         heights.append(robot.data.root_pos_w[:, 2].clone().cpu())
         obj_heights.append(obj.data.root_pos_w[:, 2].clone().cpu())
@@ -379,6 +422,10 @@ print(f"Envs with object lifted >3cm above its own start height at any point:"
 
 fell = (heights < 0.15).any(dim=0)
 print(f"Envs that fell (root height < 0.15m) at any point: {fell.float().mean()*100:.2f}%", flush=True)
+
+if args_cli.collect_demos:
+    print(f"\n[DECOUPLED] Saved {saved_demo_count} successful demonstration trajectories "
+          f"to {args_cli.collect_demos}", flush=True)
 
 env.close()
 simulation_app.close()
