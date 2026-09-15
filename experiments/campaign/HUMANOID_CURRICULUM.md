@@ -2778,3 +2778,76 @@ justified. Not pursuing this further tonight without a clearer diagnosis.
 
 No further well-evidenced, non-speculative next step is queued as of this entry across
 either robot's open fronts. Concluding tonight's autonomous session here.
+
+## 2026-09-15 08:00 -- pick-and-place round 2: research-driven redesign
+
+User asked to shift focus back to pick-and-place and "refer other repos on how to improve
+it," matching the same research-first approach used for the jump investigation. Findings:
+
+**Local code inspection found two concrete, well-quantified bugs in round 1's design:**
+1. `joint_deviation_arms` (weight=-0.2, inherited unchanged from the pure-walking
+   `AiNexRewards` base class, meant to keep arms still during walking) was still active
+   during PickPlace training and, per direct log inspection of C093 (round 1's best-known
+   result), cost -0.17 to -0.19 per step -- 25-35x larger in magnitude than the entire
+   `object_ee_distance` reward (+0.005 to +0.007) it was implicitly competing against. This
+   penalty directly fights the one thing PickPlace needs the arm to do. Confirmed the same
+   bug exists in `lerobot_humanoid_register.py`'s `LeRobotPickPlaceRewards` (inherits the
+   identical, unmodified term).
+2. Only `object_ee_distance` (reach) was ever implemented, for either robot. Isaac Lab's
+   own stock lift-task reward (`isaaclab_tasks/manager_based/manipulation/lift/mdp/
+   rewards.py`) has two more terms neither robot ever got: `object_is_lifted` (binary
+   reward for the object actually leaving the surface) and `object_goal_distance`
+   (transport-to-target). There was never any reward that could even detect a successful
+   grasp, only proximity.
+
+**Local reference repo (`lerobot_mujoco_sim/controllers/scripted_fsm_controller.py`)**: a
+working, non-RL, IK+FSM pick-and-place controller for a real LeRobot-family arm (SO-101).
+Confirmed it uses genuine friction-based grasping (grepped for weld/attach/equality
+constraints in its MuJoCo scene XMLs -- none found), validated via a real object-height-
+delta check (`cube_lifted`, min_z_delta=0.01). Its 7-phase structure (approach -> descend
+-> grip -> lift -> transport -> place) is a clean template for how a staged reward/
+curriculum should decompose the task.
+
+**Web research (via a dedicated research agent) confirmed a striking, consistent pattern**:
+no major open-source humanoid loco-manipulation project (HumanPlus, OmniH2O, HOVER,
+ExBody2) trains "balance + reach + grasp" as a single joint PPO reward from scratch.
+Most decouple: an RL-trained whole-body motion-tracking policy handles balance, while the
+actual manipulation skill comes from imitation learning on teleoperated demonstrations, not
+reward engineering. Most strikingly, **Isaac Lab's own flagship humanoid loco-manipulation
+task** (`isaaclab_tasks/manager_based/locomanipulation/pick_place/
+locomanipulation_g1_env_cfg.py`, Unitree G1) explicitly sets `rewards = None` -- it freezes
+a pretrained locomotion policy as a black-box low-level controller and drives the arm with
+classical inverse kinematics (the Pink IK controller), sourcing "manipulation" from
+teleoperated demos via Isaac Lab Mimic + robomimic, not RL at all. Isaac Lab's `cabinet`
+task (drawer-opening, still single joint-RL, useful as a nearer analog) uses a **gated
+reward chain** (approach -> align -> grasp-pose bonus -> gripper-closure gated on
+proximity -> task-progress) rather than a single distance term -- directly informing
+`gripper_close_near_object`'s design below. The `assemble_trocar` task locks/caches each
+stage's reward once achieved, to avoid punishing the policy for later drifting out of a
+fragile intermediate condition -- a good idea for a future increment if the gated design
+below proves too brittle. The Deep Whole-Body Control paper's "Advantage Mixing" (splitting
+PPO's advantage estimation across leg vs. arm action-space partitions) is the most directly
+relevant documented fix for joint locomotion+manipulation training instability, but is an
+RSL-RL algorithm-level change, held in reserve as a bigger lever if reward fixes alone
+don't resolve the fall-rate plateau.
+
+**Round 2 implementation** (staying with the current single-policy architecture as the
+cheaper first thing to try, per the research's own "lowest-effort, highest-leverage" framing):
+1. Zeroed `joint_deviation_arms` for PickPlace (fixes bug #1 above).
+2. Added `object_is_lifted` (weight=1.5, minimal_height=0.35 -- object rests at z=0.30,
+   +0.05m is an unambiguous lift) -- matches Isaac Lab's own 15:1 lifted:reach weight ratio
+   applied to our existing 0.1 reach weight.
+3. Added `gripper_close_near_object` (weight=0.3) -- a proximity-gated (8cm) reward for
+   closing the l_gripper joint (empirically -1.5=open, +1.5=closed, from
+   ainex-robot-code/training/mujoco/arm_poses.py's own named poses), matching the cabinet
+   task's gated grasp-closure pattern rather than an unconditional closure reward (which
+   would just teach "always keep the gripper shut" for free reward).
+4. Deferred `object_goal_distance` (place) until lifting is confirmed working at all --
+   matches this project's own incremental-skill-addition discipline (reach before lift,
+   lift before place), and Isaac Lab's own version already gates it on `object_is_lifted`
+   anyway, so it can't pay off before lifting works regardless.
+
+Queued C157 (300-iter smoke test, same warm-start checkpoint as round 1's best result) to
+test this combination. If joint_deviation_arms alone unlocks meaningfully more reach/grasp
+attempts, or if object_is_lifted ever registers non-zero (a genuine first), that is the
+headline result to look for.
