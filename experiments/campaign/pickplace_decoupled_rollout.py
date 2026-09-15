@@ -263,11 +263,22 @@ with torch.inference_mode():
 
         obs, _, dones, _ = wrapped_env.step(final_actions)
 
+        # Scripted attach: for envs that just completed a real dwell (gripper closed near
+        # the object), rigidly carry the object with the gripper's current position for as
+        # long as it stays attached, rather than relying on friction/contact to hold it.
+        if attached.any():
+            attach_ids = attached.nonzero(as_tuple=True)[0]
+            new_obj_pos = robot.data.body_pos_w[attach_ids, ee_body_idx] + attach_offset[attach_ids]
+            new_obj_quat = obj.data.root_quat_w[attach_ids]
+            obj.write_root_pose_to_sim(torch.cat([new_obj_pos, new_obj_quat], dim=-1), env_ids=attach_ids)
+            obj.write_root_velocity_to_sim(torch.zeros(len(attach_ids), 6, device=device), env_ids=attach_ids)
+
         # Reset the grasp state machine for envs whose episode just ended.
         done_ids = dones.nonzero(as_tuple=True)[0]
         if len(done_ids) > 0:
             phase[done_ids] = PHASE_APPROACH
             phase_counter[done_ids] = 0
+            attached[done_ids] = False
 
         heights.append(robot.data.root_pos_w[:, 2].clone().cpu())
         obj_heights.append(obj.data.root_pos_w[:, 2].clone().cpu())
