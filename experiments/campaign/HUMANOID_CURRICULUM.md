@@ -2658,3 +2658,45 @@ holds across C153/C154 (seeds 1/2, still running/queued), it means the real brea
 point sits somewhere between 0.75 and 0.8 m/s -- a narrower clean pace range than hoped,
 not a gradual ceiling extending toward 0.9. Waiting for both remaining seeds before
 concluding (single-seed reward numbers have repeatedly misled earlier in this project).
+
+## 2026-09-15 07:15 -- AiNex pace ceiling: a gradual tradeoff curve, not a hard cliff
+
+Full 3-seed picture for 0.8 m/s (C152/C153/C154), compared against the existing 0.75 m/s
+(C025-27) and 0.9 m/s (C019-22) reference points:
+
+| Pace    | Seed | Reward | Fall_rate | Action_rate_l2 |
+|---------|------|--------|-----------|-----------------|
+| 0.75 m/s| 0    | 18.43  | 0.0037    | -0.0755         |
+| 0.75 m/s| 1    | 18.72  | 0.0055    | -0.0768         |
+| 0.75 m/s| 2    | 14.10  | 0.0109    | -0.1027         |
+| 0.8 m/s | 0    | 10.08  | 0.0139    | -0.1261         |
+| 0.8 m/s | 1    | 15.71  | 0.0097    | -0.0996         |
+| 0.8 m/s | 2    | 18.20  | 0.0037    | -0.0747         |
+| 0.9 m/s | 0    | 7.50   | 0.0125    | -0.1463         |
+| 0.9 m/s | 1    | 8.66   | 0.0053    | -0.1274         |
+
+**This is a continuous quality-vs-pace tradeoff, not a sharp cliff.** 0.8 m/s's best seed
+(C154: 18.20) essentially matches 0.75 m/s's best seed (C025: 18.43) -- the same walking
+quality IS achievable at 0.8 m/s. But 0.8 m/s's worst seed (C152: 10.08) is clearly worse
+than any 0.75 m/s seed, and its spread (10.08-18.20, a 1.8x range) is much wider than
+0.75 m/s's (14.10-18.72, a 1.3x range). 0.9 m/s is worse again on average but with a
+narrower observed spread so far (only 2 seeds). The pattern across all three paces: as
+commanded speed increases, both the AVERAGE quality drops and the SEED-TO-SEED VARIANCE
+grows -- faster paces make training outcomes less reliable, not just uniformly worse.
+
+**Recommendation:** 0.75 m/s remains the best already-validated choice for AiNex's
+practical running pace -- it has the highest reliable floor (worst seed still reward=14.10,
+all 3 seeds land in a tight, good range) even though its ceiling is barely different from
+0.8 m/s's best case. 0.8 m/s is usable if a specific application needs the extra speed and
+can tolerate re-running a few seeds to find a good one (not a "train once and deploy"
+guarantee the way 0.75 m/s is). Concluding this pace-ceiling investigation here -- the
+tradeoff curve is now well-characterized across three points, and further narrowing (e.g.
+0.775, 0.85) would only refine a smooth curve whose shape is already clear, not reveal a
+qualitatively new finding.
+
+Redirecting queue capacity to the next-most-valuable open item: AiNex has never attempted
+pick-and-place at all (LeRobot has partial progress -- seed 0 stable with a real if sparse
+reach signal, seed 1 unresolved crash currently being reproduced as C155). Given AiNex's
+own PickPlace task infrastructure already exists in ainex_register.py (object_ee_distance
+reward, Stage 3 scaffolding from earlier work) but has never been trained to completion,
+this is a clearer skill-completeness gap than further pace refinement.
