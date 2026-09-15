@@ -2923,3 +2923,39 @@ the needle either, treat this as evidence-supported grounds to consider the deco
 frozen-locomotion + IK-driven-arm architecture that Isaac Lab's own flagship G1 loco-
 manipulation task and every named humanoid paper researched tonight actually use, rather
 than continuing single-policy joint RL.
+
+## 2026-09-15 13:15 -- C161 (2nd seed) confirms the magnitude, not the timing
+
+C161 (seed 1, 300 iters, same config as C159): shows the same qualitative shape as
+C159/C160 -- a destabilization blip (fall_rate 0.95-0.99, iteration offset +30-90),
+recovery to a trough (~0.23-0.25 around offset +210-240, object_ee_distance peaking at
+0.0094 -- close to C159's 0.0101 peak), then partial re-drift by the end (fall_rate back
+up to 0.42 by offset +299). gripper_close_near_object peaks at 0.0014 (matching C159's
+0.0012), then decays. object_is_lifted: 0.0000 throughout, again.
+
+**2-seed read:** the underlying signal magnitude is reproducible (~0.009-0.010 reach peak,
+~0.0012-0.0014 fleeting grasp-attempt peak, zero lifts) but the exact iteration at which
+each seed's own recover-then-drift cycle bottoms out is NOT aligned -- C159 happened to
+end near its trough (0.2086), C161 was caught mid-re-drift (0.4189) at the same fixed
+300-iteration cutoff. This mirrors the seed-dependent timing variance already seen
+elsewhere in this project (AiNex's 0.8 m/s pace ceiling test). A fixed iteration count is
+not a reliable way to capture "the best state" across seeds when the underlying dynamic is
+itself a per-seed cycle, not a stable convergence point.
+
+**Combined evidence across 4 experiments (C159/C160/C161 plus round 1's C093/C094/C156):**
+object_is_lifted has never once been non-zero, across 300, 1000, and 200-iteration budgets,
+3 different seeds, and 2 different reward designs (round 1: reach-only; round 2: reach +
+sparse lift bonus + gated grasp-closure). This is now a reasonably well-evidenced, if not
+exhaustively diagnosed the way jump's failure was, sign that this reward family alone is
+not going to produce a genuine grasp -- consistent with tonight's research finding that
+Isaac Lab's own cabinet task (which DOES achieve joint-RL grasping) uses a substantially
+richer staged chain (separate approach/alignment/pose-correctness-gated/closure terms)
+than the single proximity-gated closure term implemented here, and that no named humanoid
+loco-manipulation project trains joint balance+grasp from scratch at all.
+
+**Decision point, presented to the user rather than resolved autonomously**: continue
+enriching the reward chain toward Isaac Lab's fuller cabinet-task template (a genuine,
+not-yet-tried next increment), or treat tonight's research as sufficient grounds to pursue
+the decoupled frozen-locomotion + IK-driven-arm architecture that is the actual standard
+approach everywhere it was found. Not deciding this alone given the second option is a
+substantially larger engineering investment.
