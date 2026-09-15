@@ -43,6 +43,7 @@ _reg.register()
 from isaaclab_tasks.utils.parse_cfg import load_cfg_from_registry
 from isaaclab_rl.rsl_rl import RslRlVecEnvWrapper
 from isaaclab.controllers import DifferentialIKController, DifferentialIKControllerCfg
+import isaaclab.utils.math as math_utils
 
 env_cfg = load_cfg_from_registry(args_cli.task, "env_cfg_entry_point")
 env_cfg.scene.num_envs = args_cli.num_envs
@@ -146,6 +147,8 @@ LIFT_HEIGHT = 0.10
 phase = torch.zeros(args_cli.num_envs, dtype=torch.long, device=device)
 phase_counter = torch.zeros(args_cli.num_envs, dtype=torch.long, device=device)
 locked_target = torch.zeros(args_cli.num_envs, 3, device=device)
+best_contact_force = torch.zeros(args_cli.num_envs, device=device)
+best_local_offset = torch.zeros(args_cli.num_envs, 3, device=device)
 
 print(f"[DECOUPLED] Rolling out {args_cli.steps} steps across {args_cli.num_envs} envs...", flush=True)
 with torch.inference_mode():
@@ -229,7 +232,22 @@ with torch.inference_mode():
         ee_obj_dists.append(ee_obj_dist.clone().cpu())
         gripper_joint_positions.append(robot.data.joint_pos[:, gripper_joint_ids].squeeze(-1).clone().cpu())
         gforce = contact_sensor.data.net_forces_w[:, gripper_body_ids]
-        gripper_contact_forces.append(torch.sum(torch.norm(gforce, dim=-1), dim=-1).clone().cpu())
+        gripper_force_now = torch.sum(torch.norm(gforce, dim=-1), dim=-1)
+        gripper_contact_forces.append(gripper_force_now.clone().cpu())
+
+        # Track, per env, the local-frame offset from l_gripper_link's origin to the
+        # object at the moment of that env's OWN highest-ever contact force -- this
+        # measures where genuine contact actually happens relative to the tracked frame,
+        # to correct the IK target/reach-reward frame that both this script and every
+        # round 1-3 RL reward used (the link's raw origin, which the dwell-phase tracing
+        # showed the gripper can close on without ever touching the object).
+        better = gripper_force_now > best_contact_force
+        if better.any():
+            best_contact_force[better] = gripper_force_now[better]
+            obj_local = math_utils.quat_apply_inverse(
+                ee_quat[better], obj_pos[better] - ee_pos[better]
+            )
+            best_local_offset[better] = obj_local
 
         if dones.any():
             done_ids = dones.nonzero(as_tuple=True)[0]
@@ -258,6 +276,18 @@ print(f"\n[DECOUPLED] At each env's closest approach: gripper_pos mean={gripper_
 print(f"Max gripper contact force observed anywhere: {gripper_contact_forces.max():.4f}N", flush=True)
 print(f"Fraction of all steps with gripper contact force > 0.5N: "
       f"{(gripper_contact_forces > 0.5).float().mean()*100:.2f}%", flush=True)
+
+envs_with_real_contact = best_contact_force > 1.0
+print(f"\n[DECOUPLED] Envs with a genuine contact event (>1N) at some point: "
+      f"{envs_with_real_contact.float().mean()*100:.1f}% ({int(envs_with_real_contact.sum())}/{args_cli.num_envs})",
+      flush=True)
+if envs_with_real_contact.any():
+    offsets = best_local_offset[envs_with_real_contact]
+    print(f"Measured local-frame offset (l_gripper_link origin -> object at moment of "
+          f"highest contact), mean over {int(envs_with_real_contact.sum())} envs: "
+          f"x={offsets[:, 0].mean():.4f}  y={offsets[:, 1].mean():.4f}  z={offsets[:, 2].mean():.4f}"
+          f"  (std: x={offsets[:, 0].std():.4f} y={offsets[:, 1].std():.4f} z={offsets[:, 2].std():.4f})",
+          flush=True)
 
 print("\n[DECOUPLED] === Results over rollout ===", flush=True)
 print(f"Root height     -- mean: {heights.mean():.4f}  std: {heights.std():.4f}", flush=True)
