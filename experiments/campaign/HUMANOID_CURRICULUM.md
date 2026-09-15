@@ -3008,3 +3008,52 @@ lower-cost reward-enrichment path first, which has now had a real, well-diagnose
 (not just another guess) and shown its limits. Reporting this back to the user with the
 strengthened case for the decoupled frozen-locomotion + IK-arm architecture as the
 next option, rather than continuing to iterate on the same reward family further.
+
+## 2026-09-15 -- decoupled architecture (frozen locomotion + IK arm): real progress, one concrete blocker left
+
+Per the user's decision to pivot architectures after 6 from-scratch joint-RL experiments
+plateaued (see prior entries), built `pickplace_decoupled_rollout.py`: freezes AiNex's
+validated walking checkpoint for legs+head, drives the arm via Isaac Lab's own
+`DifferentialIKController` (position mode, DLS method) toward the object, with a proximity-
+gated grasp-and-lift state machine. Matches the architecture confirmed via research to be
+Isaac Lab's own flagship approach (locomanipulation/pick_place, Unitree G1) and consistent
+with every named humanoid loco-manipulation paper surveyed.
+
+**Bugs found and fixed en route, each via direct measurement, not guessing:**
+1. The frozen locomotion policy's own observations include joint_pos_rel/joint_vel_rel/
+   last_action for ALL 24 joints (confirmed via Isaac Lab's stock ObservationsCfg: 3+3+3+3+
+   24+24+24=84), so it perceived the arm's IK-driven state -- never seen during its own
+   walking-only training. Fixed by masking the arm+gripper observation slots to always read
+   as "at rest," matching Isaac Lab's own G1 task's separate-observation-group approach.
+2. The default velocity command range (0-0.3 m/s) had the frozen policy trying to walk away
+   from the stationary object. Forced to exactly zero.
+3. The DLS IK solve computed large, sudden one-shot joint targets (e.g. from the arm's
+   tucked rest pose straight to reaching), causing violent torque transients -- average
+   episode length was only ~15 steps before this fix. Rate-limited the arm's per-step joint
+   change (matching the reference scripted controller's own MAX_DQ_STEP pattern) -- episode
+   length recovered to ~52 steps average, and the object stopped getting knocked off its
+   platform (stays exactly at 0.30m, its resting height, throughout).
+4. A reactive "close whenever currently within threshold" gripper heuristic caught the
+   gripper mid-open at each env's closest approach (a single instantaneous check doesn't
+   give the gripper motor time to actually move). Fixed with an explicit approach -> dwell
+   -> lift state machine (matching the reference scripted controller's own phase structure)
+   that locks the IK target in place once close enough and holds there while closing.
+
+**Key finding after the state machine fix**: per-env dwell-phase tracing shows the gripper
+joint actually closes completely and quickly (reaches fully closed, +1.5 out of -1.5 open/
++1.5 closed, within ~20 ticks) and holds there reliably -- torque/mechanism/dwell-time are
+NOT the problem. But the contact-force sensor on `l_gripper_link` reads exactly 0.0000N
+the entire time this happens. **The gripper is closing completely, correctly, and on
+schedule -- around empty air, not the object.** This points to a geometric offset between
+the `l_gripper_link` frame (what IK targets and what `object_ee_distance` measures against
+throughout this whole investigation, rounds 1-3 included) and the gripper's actual physical
+jaws/contact surface -- not a torque, timing, or mechanical-limit problem as earlier
+hypothesized during this same debugging session.
+
+**This is a well-scoped, concrete next problem, not a re-opening of the whole
+investigation**: measure the actual offset between `l_gripper_link`'s frame and the
+gripper's real contact point (e.g. via the FrameTransformer's own offset parameter, or by
+sweeping the IK target through a small local offset along the gripper's own approach axis
+and checking which offset produces genuine contact force), then apply that offset to the
+IK target and the reach/distance rewards consistently. Not yet done -- reporting this
+finding to the user before continuing given how much ground has been covered this session.
