@@ -3117,3 +3117,25 @@ seeds; a gentler -0.05 reduction is being tested, C166). LeRobot has no gripper 
 all (its ee_frame tracks a bare forearm link), so genuine grasping is not physically
 possible there regardless of architecture -- its ceiling for this task is reach quality
 only.
+
+## 2026-09-15 -- tested whether "decouple and script" transfers to jump: it doesn't, and why
+
+Given pick-and-place's breakthrough came from decoupling the hard sub-skill (grasping)
+from RL and scripting it directly, tested the same philosophy on jump: a pure open-loop
+crouch (direct joint-position targets on hip_pitch/knee, no policy, no balance feedback)
+to see if AiNex's hardware can physically achieve a controlled crouch at all, independent
+of RL. Result: every sign/magnitude combination tested (hip_pitch, knee in
+{+-0.3, +-0.6}) collapsed the root height to 0.05-0.11m (standing is 0.28m) -- a fall, not
+a controlled crouch.
+
+**This is a genuine structural disanalogy, not a failed shortcut**: pick-and-place's arm is
+naturally decoupled from locomotion (a biped walks fine with arms tucked, freeing them for
+independent IK control while the frozen policy handles legs/balance entirely). Jumping has
+no such decoupled sub-system -- the SAME legs are simultaneously the balance mechanism and
+the jump mechanism, so overriding leg targets directly conflicts with whatever is
+supposed to keep the robot upright, unlike overriding arm targets (which the walking
+policy was never relying on for balance in the first place). A viable scripted-jump
+approach would need genuine balance-aware trajectory design (e.g. ZMP-based crouch/
+push-off planning) or coordinated ankle compensation, not a simple open-loop leg-angle
+sweep -- a substantially bigger undertaking than the arm's IK case, not attempted further
+tonight. Jump remains blocked pending that or another architectural idea.
