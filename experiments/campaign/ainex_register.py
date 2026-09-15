@@ -397,7 +397,7 @@ def register():
         obj = env.scene[object_cfg.name]
         ee_frame = env.scene[ee_frame_cfg.name]
         distance = torch.norm(obj.data.root_pos_w - ee_frame.data.target_pos_w[:, 0, :], dim=1)
-        gripper_pos = asset.data.joint_pos[:, asset_cfg.joint_ids[0]]
+        gripper_pos = asset.data.joint_pos[:, asset_cfg.joint_ids].squeeze(-1)
         closedness = torch.clamp((gripper_pos + 1.5) / 3.0, min=0.0, max=1.0)
         return torch.where(distance < proximity_threshold, closedness, torch.zeros_like(closedness))
 
