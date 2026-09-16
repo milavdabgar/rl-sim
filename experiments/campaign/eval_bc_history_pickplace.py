@@ -70,6 +70,20 @@ else:
 robot = env.unwrapped.scene["robot"]
 obj = env.unwrapped.scene["object"]
 
+ee_body_ids, ee_body_names = robot.find_bodies(["l_gripper_link"])
+ee_body_idx = ee_body_ids[0]
+try:
+    contact_sensor = env.unwrapped.scene.sensors["contact_forces"]
+    gripper_body_ids, _ = contact_sensor.find_bodies(["l_gripper_link"])
+except KeyError:
+    print("Warning: contact_forces sensor not found.")
+    contact_sensor = None
+
+import isaaclab.utils.math as math_utils
+attached = torch.zeros(args_cli.num_envs, dtype=torch.bool, device=device)
+attach_offset = torch.zeros(args_cli.num_envs, 3, device=device)
+
+
 def mask_arm_from_obs(obs_tensor, idx_list):
     masked = obs_tensor.clone()
     for idx in idx_list:
@@ -92,10 +106,41 @@ with torch.inference_mode():
             masked_dict["policy"] = mask_arm_from_obs(obs_plain, arm_gripper_idx)
             actions = locomotion_policy(masked_dict)
             actions[:, arm_gripper_idx] = policy(flat_hist)
-            obs_dict, _, dones, _ = wrapped_env.step(actions)
         else:
             actions = policy(flat_hist)
+            
+
+        if use_hybrid:
+            obs_dict, _, dones, _ = wrapped_env.step(actions)
+        else:
             obs_dict, _, terminated, truncated, _ = env.step(actions)
+            dones = terminated | truncated
+
+        ee_pos = robot.data.body_pos_w[:, ee_body_idx]
+        ee_quat = robot.data.body_quat_w[:, ee_body_idx]
+        obj_pos = obj.data.root_pos_w.clone()
+
+        GRIPPER_MESH_OFFSET_LOCAL = torch.tensor([-0.0192, 0.0185, -0.0040], device=device)
+        mesh_offset_world = math_utils.quat_apply(ee_quat, GRIPPER_MESH_OFFSET_LOCAL.expand(args_cli.num_envs, 3))
+        ee_obj_dist = torch.norm(ee_pos + mesh_offset_world - obj_pos, dim=-1)
+
+        if contact_sensor is not None:
+            gripper_force_now = torch.sum(torch.norm(contact_sensor.data.net_forces_w[:, gripper_body_ids], dim=-1), dim=-1)
+            newly_attached = (ee_obj_dist < 0.1) & (gripper_force_now > 1.0) & ~attached
+            attached[newly_attached] = True
+            attach_offset[newly_attached] = (obj.data.root_pos_w[newly_attached] - ee_pos[newly_attached]).clone()
+
+        if attached.any():
+            attach_ids = attached.nonzero(as_tuple=True)[0]
+            new_obj_pos = robot.data.body_pos_w[attach_ids, ee_body_idx] + attach_offset[attach_ids]
+            new_obj_quat = obj.data.root_quat_w[attach_ids]
+            obj.write_root_pose_to_sim(torch.cat([new_obj_pos, new_obj_quat], dim=-1), env_ids=attach_ids)
+            obj.write_root_velocity_to_sim(torch.zeros(len(attach_ids), 6, device=device), env_ids=attach_ids)
+
+        done_ids = dones.nonzero(as_tuple=True)[0]
+        if len(done_ids) > 0:
+            attached[done_ids] = False
+
             
         obs_plain = obs_dict["policy"] if hasattr(obs_dict, "keys") else obs_dict
         history_buffer = torch.cat([history_buffer[:, 1:, :], obs_plain.unsqueeze(1)], dim=1)
