@@ -82,6 +82,7 @@ except KeyError:
 import isaaclab.utils.math as math_utils
 attached = torch.zeros(args_cli.num_envs, dtype=torch.bool, device=device)
 attach_offset = torch.zeros(args_cli.num_envs, 3, device=device)
+dwell_max_contact = torch.zeros(args_cli.num_envs, device=device)
 
 
 def mask_arm_from_obs(obs_tensor, idx_list):
@@ -126,7 +127,11 @@ with torch.inference_mode():
 
         if contact_sensor is not None:
             gripper_force_now = torch.sum(torch.norm(contact_sensor.data.net_forces_w[:, gripper_body_ids], dim=-1), dim=-1)
-            newly_attached = (ee_obj_dist < 0.1) & (gripper_force_now > 1.0) & ~attached
+            # Dwell phase proxy: ee is near the object
+            near_obj = ee_obj_dist < 0.1
+            dwell_max_contact = torch.where(near_obj, torch.maximum(dwell_max_contact, gripper_force_now), torch.zeros_like(dwell_max_contact))
+            
+            newly_attached = near_obj & (dwell_max_contact > 1.0) & ~attached
             attached[newly_attached] = True
             attach_offset[newly_attached] = (obj.data.root_pos_w[newly_attached] - ee_pos[newly_attached]).clone()
 
