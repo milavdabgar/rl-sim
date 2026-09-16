@@ -3174,3 +3174,5 @@ attach, `pickplace_decoupled_rollout.py`), confirmed at 37.89% success rate at s
 end-to-end neural distillation is a legitimate but separate future goal, now with a real
 demonstration dataset (164 episodes) already collected and available to build on whenever
 that investment is prioritized.
+
+**Update 2026-09-16**: C167 (seed 2, weight 0.0) finished with a 100% fall rate. This confirms that ANY change to the arm joint deviation penalty destabilizes the LeRobot checkpoint regardless of seed, exposing a pre-existing numerical fragility. As planned, we conclude this fix doesn't transfer cleanly to LeRobot and will deprioritize further work on LeRobot pick-and-place, given its lower ceiling (no gripper, reach-only) compared to AiNex.
