@@ -63,3 +63,14 @@ register(
     entry_point='maml_rl.envs.navigation:Navigation2DEnv',
     max_episode_steps=100
 )
+
+# Metaworld ML1 (ADDED 2026-09-09)
+# ----------------------------------------
+# See maml_rl/envs/metaworld_ml.py's module docstring: this is Metaworld's
+# actual train/test meta-RL benchmark split (ML1), not the MT1 single/multi
+# -task API this repo's Milestone 4 and Tier-3 work already used.
+
+register(
+    'MetaWorldML1-v0',
+    entry_point='maml_rl.envs.metaworld_ml:metaworld_ml1_wrapper',
+)

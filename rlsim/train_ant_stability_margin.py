@@ -87,14 +87,26 @@ def main():
     parser.add_argument("--timesteps", type=int, default=1_000_000)
     parser.add_argument("--n-envs", type=int, default=4)
     parser.add_argument("--seed", type=int, required=True)
+    # ADDED (2026-09-09): default unchanged (preserves old invocations'
+    # meaning) -- but SB3 itself warns this small-MLP PPO setup runs poorly
+    # on GPU (confirmed directly: "primarily intended to run on the CPU
+    # when not using a CNN policy"), and the R9700 this was designed for
+    # is physically out of the machine right now (swapped for the RTX 5080
+    # yesterday), so this run needs an explicit device choice rather than
+    # a hardcoded assert on GPU presence.
+    parser.add_argument("--device", type=str, default="cuda", choices=["cuda", "cpu"])
     args = parser.parse_args()
 
     healthy_z_range = MARGINS[args.margin]
     run_name = f"ppo_ant_stability_{args.margin}_{args.variant}_seed{args.seed}"
 
-    assert torch.cuda.is_available(), "GPU not available - check LD_PRELOAD fix"
-    device = "cuda"
-    print(f"Using device: {device} ({torch.cuda.get_device_name(0)}), "
+    device = args.device
+    if device == "cuda":
+        assert torch.cuda.is_available(), "GPU not available - check LD_PRELOAD fix"
+        device_name = torch.cuda.get_device_name(0)
+    else:
+        device_name = "CPU"
+    print(f"Using device: {device} ({device_name}), "
           f"margin={args.margin} (healthy_z_range={healthy_z_range}), "
           f"variant={args.variant}, seed={args.seed}", flush=True)
 

@@ -29,7 +29,9 @@ def main(args):
         # so the reward curve can be independently verified after the fact,
         # not just eyeballed off the tqdm bar.
         metrics_filename = os.path.join(args.output_folder, 'metrics.jsonl')
-        metrics_file = open(metrics_filename, 'w')
+        # ADDED (2026-09-10): append when resuming so a later analysis pass
+        # sees the full history, not just batches from this invocation.
+        metrics_file = open(metrics_filename, 'a' if args.resume is not None else 'w')
 
         with open(config_filename, 'w') as f:
             config.update(vars(args))
@@ -46,6 +48,21 @@ def main(args):
     policy = get_policy_for_env(env,
                                 hidden_sizes=config['hidden-sizes'],
                                 nonlinearity=config['nonlinearity'])
+    # ADDED (2026-09-10): upstream has no resume support at all -- every
+    # invocation starts a fresh random policy and a batch counter at 0,
+    # so stopping a long run (e.g. for a hardware swap) throws away
+    # everything trained so far. --resume loads a previously-saved
+    # policy.th (see the "Save policy" block below -- it's overwritten
+    # after every batch, so any completed batch's weights are safe to
+    # resume from) and continues the batch numbering in metrics.jsonl so
+    # a later analysis pass can tell resumed batches from a fresh run.
+    start_batch = 0
+    if args.resume is not None:
+        with open(args.resume, 'rb') as f:
+            policy.load_state_dict(torch.load(f, map_location='cpu'))
+        print(f'Resumed policy from {args.resume}')
+        if args.resume_batch is not None:
+            start_batch = args.resume_batch
     policy.share_memory()
 
     # Baseline
@@ -67,7 +84,7 @@ def main(args):
                            device=args.device)
 
     num_iterations = 0
-    for batch in trange(config['num-batches']):
+    for batch in trange(start_batch, config['num-batches']):
         tasks = sampler.sample_tasks(num_tasks=config['meta-batch-size'])
         futures = sampler.sample_async(tasks,
                                        num_steps=config['num-steps'],
@@ -143,6 +160,18 @@ if __name__ == '__main__':
     misc = parser.add_argument_group('Miscellaneous')
     misc.add_argument('--output-folder', type=str,
         help='name of the output folder')
+    misc.add_argument('--resume', type=str, default=None,
+        help='ADDED (2026-09-10): path to a policy.th checkpoint to resume '
+        'training from (e.g. <old-output-folder>/policy.th). Loads the '
+        'policy weights only -- the sampler/baseline/optimizer state is '
+        'reinitialized fresh, which is fine for MAML-TRPO since it has no '
+        'persistent optimizer momentum across batches. Pair with '
+        '--resume-batch to continue the batch count/metrics.jsonl history '
+        'correctly instead of restarting numbering at 0.')
+    misc.add_argument('--resume-batch', type=int, default=None,
+        help='batch number to resume counting from (typically the last '
+        'completed batch + 1 from the run being resumed, i.e. the line '
+        'count of its metrics.jsonl). Only meaningful with --resume.')
     misc.add_argument('--seed', type=int, default=None,
         help='random seed')
     misc.add_argument('--num-workers', type=int, default=mp.cpu_count() - 1,
