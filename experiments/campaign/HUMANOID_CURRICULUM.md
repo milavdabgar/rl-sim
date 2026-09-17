@@ -3176,3 +3176,9 @@ demonstration dataset (164 episodes) already collected and available to build on
 that investment is prioritized.
 
 **Update 2026-09-16**: C167 (seed 2, weight 0.0) finished with a 100% fall rate. This confirms that ANY change to the arm joint deviation penalty destabilizes the LeRobot checkpoint regardless of seed, exposing a pre-existing numerical fragility. As planned, we conclude this fix doesn't transfer cleanly to LeRobot and will deprioritize further work on LeRobot pick-and-place, given its lower ceiling (no gripper, reach-only) compared to AiNex.
+
+### 2026-09-17: ACT Evaluation and PPO Launch
+* **Pick-and-Place ACT Evaluation:** Evaluated overnight ACT models. The `h20_c25` configuration achieved a **53.12% grasp success rate** across 128 parallel environments. This is a massive improvement over the 37.89% hybrid baseline! The extra temporal history (20 frames) helped it plan the intricate approach.
+* **Jump ACT Evaluation:** Evaluated overnight ACT models. Initial results with Temporal Ensembling showed poor performance (~5%). Discovered that **Temporal Ensembling averages and smooths out the explosive torque spike needed for liftoff.** 
+* **Jump Breakthrough:** By bypassing ensembling and forcing raw open-loop chunk execution (`--no_ensemble`), the `h20_c15` model achieved a **17.19% aerial jump success rate!** 
+* **Next Steps (Current Run):** Pure Imitation Learning hits a ceiling for dynamic acrobatics due to covariate shift (100% fall rate after landing). Launched a massive 4,096-env **PPO Reinforcement Learning run** (`train_ppo_jump.py`) using `skrl` / `rsl_rl` with heavily weighted jump rewards (`jump_height=10.0`, `airborne=10.0`) to train an active balancing jump policy from scratch. RTX 5080 is currently at 100% utilization.
