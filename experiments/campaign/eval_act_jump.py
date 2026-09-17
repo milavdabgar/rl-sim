@@ -68,15 +68,17 @@ with torch.inference_mode():
         flat_hist = history_buffer.view(args_cli.num_envs, -1)
         pred_chunk = policy(flat_hist)
         
-        ensemble_buffer += pred_chunk
-        ensemble_counts += 1.0
-        
-        curr_action = ensemble_buffer[:, 0, :] / ensemble_counts[:, 0, :]
-        
-        ensemble_buffer = torch.roll(ensemble_buffer, shifts=-1, dims=1)
-        ensemble_counts = torch.roll(ensemble_counts, shifts=-1, dims=1)
-        ensemble_buffer[:, -1, :] = 0.0
-        ensemble_counts[:, -1, :] = 0.0
+        if getattr(args_cli, "no_ensemble", False):
+            curr_action = pred_chunk[:, 0, :]
+        else:
+            ensemble_buffer += pred_chunk
+            ensemble_counts += 1.0
+            curr_action = ensemble_buffer[:, 0, :] / ensemble_counts[:, 0, :]
+            
+            ensemble_buffer = torch.roll(ensemble_buffer, shifts=-1, dims=1)
+            ensemble_counts = torch.roll(ensemble_counts, shifts=-1, dims=1)
+            ensemble_buffer[:, -1, :] = 0.0
+            ensemble_counts[:, -1, :] = 0.0
 
         obs_dict, _, terminated, truncated, _ = env.step(curr_action)
         dones = terminated | truncated
