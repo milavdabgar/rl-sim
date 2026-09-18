@@ -3317,3 +3317,28 @@ variance question for 0.8 m/s (C170-172) can't be answered until those runs comp
 still several cycles away. Not queuing additional work yet -- letting the current batch
 finish before deciding next steps, per the standing "don't queue speculative work beyond
 current evidence" discipline.
+
+## 2026-09-18 -- C169 hung after a CUDA crash; added an automated watchdog
+
+C169 (seed 1) crashed ~70 minutes in with a real GPU-level fault ("CUDA error: the launch
+timed out and was terminated", "Failed to get DOF velocities from backend") but the Python
+process did not cleanly exit -- it sat at 0% GPU utilization with no new log output for
+12+ minutes while curriculum.sh's own loop stayed blocked waiting on it (its single-flight
+lock meant no fresh cron tick could even inspect the situation, since acquiring the lock
+itself would fail). Manually killed it; curriculum_run_one.sh recorded rc=137 with
+whatever partial result had accumulated (reward=19.77, fall_rate=0.0076 -- still better
+than any exploration-phase 0.75 m/s result at num_envs=4096, just not from a completed
+20000-iteration run) and curriculum.sh correctly moved on to C170 automatically. Note:
+curriculum.sh marks an experiment ID "done" unconditionally once curriculum_run_one.sh
+returns, regardless of exit code -- C169 will not be retried/resumed, its partial result
+stands as final. Given this is a genuine, if modest, one-off improvement over the
+exploration-phase baseline, not worth manually re-queuing for a redo.
+
+Added `watchdog_stale_training.sh` (cron, every 5 minutes) to automate this detection:
+if a train_custom.py process is running but its log hasn't been updated in 15+ minutes,
+kill it so curriculum.sh's own loop can notice and move on -- without this, a hung
+process (vs. a clean crash) would otherwise block the queue for up to its full timeout
+(41800s = ~11.6hr for a 20000-iteration run) before the blunt `timeout` wrapper finally
+fires. Verified it correctly leaves a healthy, actively-logging run (C170) untouched.
+This is separate from and complementary to the power-cut auto-resume fix (which handles
+the machine losing power entirely) -- this handles the process staying alive but stuck.
