@@ -3259,3 +3259,36 @@ The last independently-verified, trustworthy state of the project remains: AiNex
 place at 37.89% success via the decoupled architecture + scripted attach
 (`pickplace_decoupled_rollout.py`), and jump genuinely blocked pending a real architectural
 idea -- unchanged by anything in this handoff.
+
+## 2026-09-18 -- entering polish phase; long-horizon, low-touch plan (user has tight usage limits)
+
+User asked for minimal involvement going forward (checking in roughly every 4 hours, not
+every 15-25 minutes as this session has been doing) given tight Claude usage limits.
+Queued a long-horizon batch (C168-C173) using the existing curriculum.sh cron automation
+(runs every 15 min, sequences the queue, restarts on reboot, auto-commits progress) --
+this infrastructure was specifically designed for exactly this kind of unattended
+operation, so no new mechanism was needed.
+
+**Plan**: apply the user's own "polish phase" framework (num_envs 4096->8192+ for a
+smoother final policy on already-working skills, established 2026-09-14) to AiNex's and
+LeRobot's validated walking/pace results, now that jump is blocked and pick-and-place has
+a working (if scripted) solution -- both are good candidates for "let it cook for hours"
+rather than needing active reward-design iteration.
+
+- C168/C169: AiNex 0.75 m/s (the recommended reliable pace) at num_envs=8192, 20000
+  iterations, 2 seeds. Sanity-checked 8192 doesn't OOM for AiNex first (5-iter smoke test,
+  rc=0) -- only LeRobot's 8192 case (C114) was previously validated.
+- C170/C171/C172: AiNex 0.8 m/s at num_envs=8192, 20000 iterations, 3 seeds -- re-testing
+  whether more capacity/smoother training resolves the seed-inconsistency found in the
+  exploration-phase version of this same pace (C152-154 at num_envs=4096).
+- C173: LeRobot 1.5 m/s at num_envs=8192, 20000 iterations -- same polish treatment on its
+  own already-validated pace.
+
+These are deliberately long (20000 iterations vs the usual 3000) so a single check-in
+covers many hours of unattended progress. Runs execute strictly sequentially (one Isaac Sim
+process at a time, per this project's own established practice) via cron with zero
+supervision needed -- if one finishes early, the next queued row starts automatically.
+
+**Review cadence going forward**: checking in roughly every 4 hours. Between real reviews,
+brief wakeups will just confirm nothing crashed and re-arm, without deep investigation,
+to keep involvement minimal as requested.
