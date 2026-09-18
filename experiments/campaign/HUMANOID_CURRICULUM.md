@@ -3292,3 +3292,13 @@ supervision needed -- if one finishes early, the next queued row starts automati
 **Review cadence going forward**: checking in roughly every 4 hours. Between real reviews,
 brief wakeups will just confirm nothing crashed and re-arm, without deep investigation,
 to keep involvement minimal as requested.
+
+## 2026-09-18 -- C168 (polish phase, seed 0) confirms the scaling hypothesis
+
+C168 (AiNex 0.75 m/s, num_envs=8192, 20000 iterations, ~4.8hr wall clock) finished:
+reward=25.11, fall_rate=0.0034, action_rate_l2=-0.0904. Compared to the exploration-phase
+version of this same pace at num_envs=4096 (C025-27: reward 14.10-18.72, fall_rate
+0.0037-0.0109): reward is ~34% higher than the best exploration-phase seed, while
+fall_rate matches the best exploration-phase result. Confirms the polish-phase framework
+(more envs + more iterations -> meaningfully better final policy on an already-working
+skill) is working as expected. C169 (seed 1) auto-started; C170-173 queued behind it.
