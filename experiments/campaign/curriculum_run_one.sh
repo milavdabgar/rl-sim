@@ -32,11 +32,32 @@ START=$(date +%s)
 # 1800s floor/margin, so longer-budget experiments (e.g. C041's 9000 iters)
 # aren't killed mid-run by a fixed timeout sized for the earlier 3000-iter batches.
 TIMEOUT_S=$(( ITERS * 2 + 1800 ))
+
+# Power-cut resilience (2026-09-18): this machine loses power unpredictably (confirmed
+# recurring, not a one-off), which kills long unattended runs mid-training -- cron's own
+# @reboot trigger restarts curriculum.sh fine, but curriculum_run_one.sh itself always
+# launched a FRESH train_custom.py with no memory of prior progress, discarding however
+# many iterations had already completed on a long (e.g. 20000-iteration) polish-phase run.
+# Tagging each run with a predictable run_name (agent.run_name=$ID, appended to rsl_rl's
+# own "{timestamp}_{run_name}" folder convention) makes it possible to find and resume
+# this exact experiment's own last checkpoint on a retry, rather than always restarting
+# from iteration 0.
+RESUME_ARGS=""
+LATEST_CKPT=$(find "$C"/logs/rsl_rl/*/*"_${ID}" -maxdepth 1 -name "model_*.pt" 2>/dev/null \
+  | grep -oE 'model_[0-9]+\.pt$' | sed -E 's/model_([0-9]+)\.pt/\1 &/' | sort -rn | head -1 | awk '{print $2}')
+if [ -n "$LATEST_CKPT" ]; then
+  LATEST_RUN_DIR=$(find "$C"/logs/rsl_rl/*/*"_${ID}" -maxdepth 0 2>/dev/null | head -1)
+  LATEST_RUN_NAME=$(basename "$LATEST_RUN_DIR")
+  RESUME_ARGS="--resume --load_run $LATEST_RUN_NAME --checkpoint $LATEST_CKPT"
+  echo "[RESUME] Found existing checkpoint for $ID: $LATEST_RUN_NAME/$LATEST_CKPT -- resuming instead of restarting from scratch" >> "$LOG"
+fi
+
 # shellcheck disable=SC2086
 timeout "$TIMEOUT_S" "$PY" -u "$C/train_custom.py" \
   --task "$TASK" --headless --num_envs "$ENVS" --seed "$SEED" --max_iterations "$ITERS" \
-  env.events.add_base_mass.params.mass_distribution_params="[$MASS_LO,$MASS_HI]" $EXTRA \
-  > "$LOG" 2>&1
+  env.events.add_base_mass.params.mass_distribution_params="[$MASS_LO,$MASS_HI]" \
+  "agent.run_name=$ID" $EXTRA $RESUME_ARGS \
+  >> "$LOG" 2>&1
 RC=$?
 END=$(date +%s)
 
