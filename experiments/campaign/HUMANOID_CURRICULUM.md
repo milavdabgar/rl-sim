@@ -3342,3 +3342,27 @@ process (vs. a clean crash) would otherwise block the queue for up to its full t
 fires. Verified it correctly leaves a healthy, actively-logging run (C170) untouched.
 This is separate from and complementary to the power-cut auto-resume fix (which handles
 the machine losing power entirely) -- this handles the process staying alive but stuck.
+
+## 2026-09-19 02:xx -- 4-hour review: C170 result, 0.8 m/s polish-phase progress
+
+C170 (AiNex 0.8 m/s, seed 0, num_envs=8192, 20000 iters) finished clean: reward=23.98,
+fall_rate=0.0033, wall_s=16418 (~4.6hr). Compared against the exploration-phase 0.8 m/s
+baselines (num_envs=4096, 3000 iters):
+
+| id   | seed | envs | reward | fall_rate |
+|------|------|------|--------|-----------|
+| C152 | 0    | 4096 | 10.08  | 0.0139    |
+| C153 | 1    | 4096 | 15.71  | 0.0097    |
+| C154 | 2    | 4096 | 18.20  | 0.0037    |
+| C170 | 0    | 8192 | 23.98  | 0.0033    |
+
+C170 alone already beats the best exploration-phase seed (18.20) by ~32%, and its
+fall_rate (0.0033) matches the best exploration-phase seed's fall_rate rather than the
+worse ones -- consistent with the same polish-phase improvement seen at 0.75 m/s
+(C168: 25.11 vs old best 18.72). Full answer to the original motivating question (does
+num_envs=8192 reduce SEED VARIANCE at this pace, not just raise the mean) needs C171
+(seed 1, running, started 02:00) and C172 (seed 2, queued) to finish before drawing a
+conclusion -- one data point can't speak to variance. Revisiting once both land.
+
+Health check: C171 running normally (78% GPU util, PID 225661/225662 since 02:00, no
+watchdog activity, no power-cut interruption since C170). Queue remaining: C172, C173.
