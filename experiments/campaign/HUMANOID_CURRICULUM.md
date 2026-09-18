@@ -3302,3 +3302,18 @@ version of this same pace at num_envs=4096 (C025-27: reward 14.10-18.72, fall_ra
 fall_rate matches the best exploration-phase result. Confirms the polish-phase framework
 (more envs + more iterations -> meaningfully better final policy on an already-working
 skill) is working as expected. C169 (seed 1) auto-started; C170-173 queued behind it.
+
+## 2026-09-18 -- 4-hour review: batch progressing as planned, timeline estimate
+
+Only C168 has finished so far (documented above: reward=25.11 vs exploration-phase best
+18.72, confirms the polish-phase hypothesis). C169 (seed 1) is in progress, iteration
+1252/20000, no resume/interruption needed (clean run). C170-173 haven't started yet.
+
+Each 20000-iteration run at num_envs=8192 takes ~4.8 hours wall clock (C168's actual
+time). With 6 runs queued sequentially (this project's established one-Isaac-Sim-process-
+at-a-time practice), the full C168-173 batch will take roughly 29 hours total. This
+matches the intended long-horizon, low-touch design -- no adjustment needed. The seed-
+variance question for 0.8 m/s (C170-172) can't be answered until those runs complete,
+still several cycles away. Not queuing additional work yet -- letting the current batch
+finish before deciding next steps, per the standing "don't queue speculative work beyond
+current evidence" discipline.
