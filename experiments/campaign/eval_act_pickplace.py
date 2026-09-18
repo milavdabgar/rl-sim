@@ -57,6 +57,8 @@ env = gym.make(args_cli.task, cfg=env_cfg)
 if use_hybrid:
     agent_cfg = load_cfg_from_registry(args_cli.task, "rsl_rl_cfg_entry_point")
     agent_cfg.policy.noise_std_type = "scalar"
+    agent_cfg.policy.actor_hidden_dims = [512, 256, 128]
+    agent_cfg.policy.critic_hidden_dims = [512, 256, 128]
     wrapped_env = RslRlVecEnvWrapper(env, clip_actions=agent_cfg.clip_actions)
     runner = OnPolicyRunner(wrapped_env, agent_cfg.to_dict(), log_dir=None, device=agent_cfg.device)
     runner.load(args_cli.locomotion_checkpoint)
@@ -126,7 +128,7 @@ with torch.inference_mode():
             masked_dict = obs_dict.clone() if hasattr(obs_dict, "clone") else obs_dict.copy()
             masked_dict["policy"] = mask_arm_from_obs(obs_plain, arm_gripper_idx)
             actions = locomotion_policy(masked_dict)
-            actions[:, arm_gripper_idx] = curr_action
+            actions[:, arm_gripper_idx] = curr_action[:, arm_gripper_idx] if curr_action.shape[1] == 24 else curr_action
             obs_dict, _, dones, _ = wrapped_env.step(actions)
         else:
             obs_dict, _, terminated, truncated, _ = env.step(curr_action)
