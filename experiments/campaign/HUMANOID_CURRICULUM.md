@@ -3536,3 +3536,20 @@ env count rather than guessing blind, unlike how 1.5 m/s was chosen (which only 
 num_envs=4096 precedent before its own 8192 test immediately crashed 3/3). Same
 runner config (noise_std_type="log") as the pace that crashed, so risk isn't fully
 eliminated -- watching for a recurrence over the full 20000-iteration horizon.
+
+## 2026-09-19 22:54 -- BREAKTHROUGH: C182 completed the full 20000 iterations clean -- LeRobot's crash is pace-specific, not universal
+
+C182 (LeRobot 0.8 m/s, seed 0, num_envs=8192, 20000 iters) finished with rc=0 --
+LeRobot's FIRST fully-completed long-horizon polish run this campaign. Result:
+reward=36.78, fall_rate=0.0013 -- exceeds even C114's short-run precedent (35.13) and
+is LeRobot's best-ever result at any pace. Ran ~5h54m (19:00-22:54) with zero sign of
+the PPO policy-std divergence that killed all 3 seeds of the 1.5 m/s batch.
+
+This settles the open question from the 18:54 entry: LeRobot's long-horizon (20000-
+iteration) polish phase at num_envs=8192 IS viable -- the earlier 3/3 crash was
+specific to the 1.5 m/s pace/config combination, not a universal property of
+LeRobot's runner config (noise_std_type="log" is shared across both configs, so that
+alone isn't sufficient to cause the crash -- something about the higher pace/velocity
+target itself, or its interaction with num_envs=8192 over a long horizon, is the
+likely trigger, though not root-caused further per the standing minimal-involvement
+directive). C183 (seed 1) is running now as confirmation; C184 (seed 2) queued after.
