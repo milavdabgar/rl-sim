@@ -3394,3 +3394,28 @@ the queue will be empty and needs new long-horizon work planned (candidate: a Le
 polish-phase batch mirroring AiNex's, scaling num_envs=4096->8192 on LeRobot's own
 already-working paces) -- deferring that decision until C173's own result is in, since
 LeRobot's locomotion baseline quality should inform what pace(s) are worth polishing.
+
+## 2026-09-19 11:27 -- 0.8 m/s seed-variance question SETTLED (3/3 seeds); queue extended with LeRobot polish batch
+
+C172 (seed 2, num_envs=8192) finished: reward=23.54, fall_rate=0.0021 -- completing the
+3-seed polish-phase set. Final comparison:
+
+| envs | seeds (reward)      | range | pstdev | mean  |
+|------|---------------------|-------|--------|-------|
+| 4096 | 10.08, 15.71, 18.20 | 8.12  | 3.40   | 14.66 |
+| 8192 | 23.98, 22.85, 23.54 | 1.13  | 0.47   | 23.46 |
+
+Conclusion: num_envs=8192 both raises the mean (+60%) AND collapses the seed spread
+by ~7x (range 8.12 -> 1.13, stdev 3.40 -> 0.47) at the 0.8 m/s pace. This settles the
+original motivating question from the exploration-phase results -- the earlier
+high-variance outcome (C152-154) was a num_envs artifact, not something inherent to
+this pace/task. Same qualitative pattern now confirmed at both 0.75 m/s (C168 vs
+old-best) and 0.8 m/s (this entry) for AiNex.
+
+Queue was down to just C173 (LeRobot 1.5 m/s, seed 0, already running as of 11:27,
+started automatically) after C172. Given the AiNex finding above, queued two more
+seeds (C174, C175) as companions to C173 to run the same 3-seed check on LeRobot's own
+best pace (1.5 m/s, exploration-phase best was C112: reward=32.18 at num_envs=4096) --
+mirrors the AiNex treatment exactly (num_envs=8192, 20000 iters/seed). This gives the
+machine ~14hr of further unattended work (C173 in progress + 2 more full runs), keeping
+with the long-horizon/minimal-involvement approach.
