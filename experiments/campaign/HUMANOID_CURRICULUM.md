@@ -3506,3 +3506,33 @@ C175 -- queued C176-181 instead: pushing AiNex's own pace curriculum higher (0.9
 above 0.8 m/s (the only prior 0.9 m/s attempt, C019-022, used a much older/worse reward
 config and scored 7.5-13.77). This gives ~3-5hr of quick, informative unattended work
 and sets up the next polish-phase decision once results are in.
+
+## 2026-09-19 18:54 -- AiNex pace curriculum topped out at 0.8 m/s; pivoting to LeRobot's 0.8 m/s pace
+
+C176-181 (AiNex 0.9 and 1.0 m/s exploration, 3 seeds each, num_envs=4096, 3000 iters,
+current mature reward config) all finished clean (rc=0) but with consistently low,
+monotonically-decreasing rewards as pace increased:
+
+| pace     | seed 0 | seed 1 | seed 2 |
+|----------|--------|--------|--------|
+| 0.9 m/s  | 7.90   | 6.65   | 5.23   |
+| 1.0 m/s  | 5.06   | 3.50   | 3.83   |
+
+Compare to established paces: 0.75 m/s polished (num_envs=8192) reward=25.11; 0.8 m/s
+polished reward~23.5. Neither 0.9 nor 1.0 m/s is remotely close -- this isn't a
+seed-variance or under-tuning problem (the current reward config already got 0.75/0.8
+m/s to ~24-25), it's a genuine capability ceiling for AiNex at this reward/mass config.
+Settled: NOT worth a polish-phase commitment. AiNex's pace curriculum stays at 0.8 m/s
+as the practical ceiling for now.
+
+Queue was empty after C181. Pivoted to LeRobot instead of retrying AiNex: checked
+LeRobot's own exploration history (Isaac-Velocity-Flat-LeRobotHumanoid-v0, not
+PickPlace) across all prior paces at num_envs=4096, and separately confirmed C114
+already ran a short (3000-iter) num_envs=8192 validation at 0.8 m/s with reward=35.13,
+fall_rate=0.0031, clean finish -- the strongest signal available for the pace's
+stability at high env count. Queued C182-184: LeRobot 0.8 m/s polish phase (num_envs=
+8192, 20000 iters, 3 seeds), deliberately choosing a pace with SOME precedent at this
+env count rather than guessing blind, unlike how 1.5 m/s was chosen (which only had
+num_envs=4096 precedent before its own 8192 test immediately crashed 3/3). Same
+runner config (noise_std_type="log") as the pace that crashed, so risk isn't fully
+eliminated -- watching for a recurrence over the full 20000-iteration horizon.
