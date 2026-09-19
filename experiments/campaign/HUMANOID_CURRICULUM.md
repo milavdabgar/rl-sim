@@ -3446,3 +3446,29 @@ Queue self-healed immediately to C174 (seed 1, same config) -- watching whether 
 recurs. If it does on C174 or C175 too, worth considering whether this pace/reward
 config combination (env.rewards.joint_deviation_arms.weight=0.0 override) is more prone
 to policy-std blowups than others; not chasing further right now, single occurrence.
+
+## 2026-09-19 14:51 -- CONFIRMED: PPO std-divergence crash is systemic to this config (2/2 seeds)
+
+C174 (seed 1) hit the IDENTICAL crash as C173 (seed 0): "RuntimeError: normal expects
+all elements of std >= 0.0" in rsl_rl's actor_critic.act(), this time at ~1h elapsed
+(iteration ~9000 based on total_timesteps, vs C173's 2h22m/iter 12491) -- different
+iteration, same exact traceback. Two independent seeds hitting the same numerical
+failure on the same config (LeRobot 1.5 m/s, num_envs=8192, mass_range=[0.7,1.5],
+env.rewards.joint_deviation_arms.weight=0.0) is no longer plausibly bad luck -- this
+config combination reliably diverges before reaching 20000 iterations.
+
+Both crashes still produced usable, good results before dying (C173: reward=34.26,
+C174: reward=33.15, fall_rate 0.0031/0.0054) -- comparable to or better than the
+exploration-phase seeds (24.16-33.52) despite not completing. So the runs aren't a
+total loss, but ~40-50% of the compute budget is being wasted per run past the crash
+point, and it's not clear the policy is actually BETTER at iteration 20000 than at the
+iteration it happened to crash at (could be catching it near a peak before further
+instability, or could be worse).
+
+C175 (seed 2) is running now as the tiebreaker -- if it also crashes the same way,
+this is 3/3 and squarely points at something in this specific config (candidates,
+NOT yet investigated: num_envs=8192 interacting badly with this task's PPO
+hyperparameters/entropy coefficient at long horizons; the joint_deviation_arms.weight=0
+override changing the reward landscape late in training; no gradient/std clipping in
+this runner config). Deferring a fix decision to the next full review once C175's
+outcome is known, per minimal-involvement -- not diagnosing root cause proactively.
