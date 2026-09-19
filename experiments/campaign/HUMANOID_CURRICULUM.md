@@ -3419,3 +3419,30 @@ best pace (1.5 m/s, exploration-phase best was C112: reward=32.18 at num_envs=40
 mirrors the AiNex treatment exactly (num_envs=8192, 20000 iters/seed). This gives the
 machine ~14hr of further unattended work (C173 in progress + 2 more full runs), keeping
 with the long-horizon/minimal-involvement approach.
+
+## 2026-09-19 13:50 -- C173 hit a NEW failure mode: PPO policy std diverged (not a power cut, not a hang)
+
+C173 (LeRobot 1.5 m/s, seed 0, num_envs=8192) crashed at iteration 12491/20000 (~62%
+through, 2h22m in) with:
+
+    RuntimeError: normal expects all elements of std >= 0.0
+    (rsl_rl/modules/actor_critic.py -> self.distribution.sample())
+
+This is a genuine PPO numerical-instability crash, not a power cut or a hung process --
+the policy's action-std parameter apparently drifted to a negative/invalid value during
+an update, which is a known failure class for on-policy RL when an update step is too
+aggressive (no gradient clipping catching it, or an unlucky combination of a large KL /
+adaptive-LR jump). Distinct from every prior failure mode seen this campaign (power cuts,
+CUDA launch timeouts) -- worth tracking separately if it recurs.
+
+The crash happened late enough that the logged "Mean reward" from iteration 12491 is a
+legitimate result and was captured normally by curriculum_run_one.sh: reward=34.26,
+fall_rate=0.0031 -- this is LeRobot's best-ever 1.5 m/s reward, beating every
+exploration-phase seed (C110-113: 24.16-33.52) despite not finishing all 20000
+iterations. curriculum_run_one.sh flags this rc=1 (traceback detected) rather than rc=0,
+which is correct and distinguishes it from a clean finish in results_curriculum.tsv.
+
+Queue self-healed immediately to C174 (seed 1, same config) -- watching whether this
+recurs. If it does on C174 or C175 too, worth considering whether this pace/reward
+config combination (env.rewards.joint_deviation_arms.weight=0.0 override) is more prone
+to policy-std blowups than others; not chasing further right now, single occurrence.
