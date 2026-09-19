@@ -3366,3 +3366,31 @@ conclusion -- one data point can't speak to variance. Revisiting once both land.
 
 Health check: C171 running normally (78% GPU util, PID 225661/225662 since 02:00, no
 watchdog activity, no power-cut interruption since C170). Queue remaining: C172, C173.
+
+## 2026-09-19 06:46 -- C171 result: 0.8 m/s seed variance looks resolved (2/3 seeds in)
+
+C171 (seed 1, num_envs=8192) also finished clean: reward=22.85, fall_rate=0.0041,
+wall_s=17183. Updated comparison table:
+
+| id   | seed | envs | reward | fall_rate |
+|------|------|------|--------|-----------|
+| C152 | 0    | 4096 | 10.08  | 0.0139    |
+| C153 | 1    | 4096 | 15.71  | 0.0097    |
+| C154 | 2    | 4096 | 18.20  | 0.0037    |
+| C170 | 0    | 8192 | 23.98  | 0.0033    |
+| C171 | 1    | 8192 | 22.85  | 0.0041    |
+
+Exploration-phase (num_envs=4096) spread across 3 seeds: 10.08-18.20, a range of 8.12
+(the worst seed was 44% below the best). Polish-phase (num_envs=8192) spread across the
+first 2 seeds: 22.85-23.98, a range of only 1.13 -- both seeds land within ~5% of each
+other, and both clear the old best seed by ~26-32%. This is a preliminary but strong
+answer to the original motivating question: yes, num_envs=8192 appears to resolve the
+0.8 m/s seed-variance problem, not just raise the mean -- consistent with more envs
+giving a lower-variance gradient estimate each PPO update. Will confirm with C172
+(seed 2, started 06:46) before treating this as settled.
+
+Queue after C172: C173 (LeRobot 1.5 m/s) is the last queued item. Once that finishes,
+the queue will be empty and needs new long-horizon work planned (candidate: a LeRobot
+polish-phase batch mirroring AiNex's, scaling num_envs=4096->8192 on LeRobot's own
+already-working paces) -- deferring that decision until C173's own result is in, since
+LeRobot's locomotion baseline quality should inform what pace(s) are worth polishing.
