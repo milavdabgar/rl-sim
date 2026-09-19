@@ -3472,3 +3472,37 @@ hyperparameters/entropy coefficient at long horizons; the joint_deviation_arms.w
 override changing the reward landscape late in training; no gradient/std clipping in
 this runner config). Deferring a fix decision to the next full review once C175's
 outcome is known, per minimal-involvement -- not diagnosing root cause proactively.
+
+## 2026-09-19 15:39 -- LeRobot 1.5 m/s batch done (3/3 crashed identically); decided not to chase it, pushing AiNex pace curriculum instead
+
+C175 (seed 2) crashed with the exact same "RuntimeError: normal expects all elements
+of std >= 0.0" as C173/C174 -- 3/3 seeds, confirming this config (LeRobot 1.5 m/s,
+num_envs=8192, mass=[0.7,1.5], joint_deviation_arms.weight=0, noise_std_type="log")
+reliably diverges before 20000 iterations, at inconsistent points (47min/1h/2h22m --
+not deterministic timing, but deterministic outcome). Despite the crash, all 3 partial
+results are good and low-variance:
+
+| envs | seeds (reward)      | range | pstdev | mean  |
+|------|---------------------|-------|--------|-------|
+| 4096 (exploration) | 24.16, 31.08, 32.18, 33.52 | 9.36 | -    | 30.24 |
+| 8192 (crashed early) | 34.26, 33.15, 33.38 | 1.11 | 0.48 | 33.60 |
+
+Even truncated by the crash, the 8192-env runs still beat every exploration-phase seed
+and show the same tight-variance pattern as AiNex's 0.8 m/s polish batch. Checked for
+an easy fix: LeRobot's runner cfg already inherits IsaacLab's stock max_grad_norm=1.0
+(same as AiNex's, which has never crashed this way in 5/5 clean runs) -- the difference
+is LeRobot's own noise_std_type="log" override (AiNex uses the RslRlPpoActorCriticCfg
+default). Root-causing further (why log-parameterized std occasionally overflows/NaNs
+under sustained num_envs=8192 training) would mean modifying rsl_rl/isaaclab internals
+or guessing at untested hyperparameter changes -- decided against it per the standing
+minimal-involvement directive; blind hyperparameter retries on an unattended 20hr budget
+risk wasting compute without a person watching to catch a second bad guess quickly.
+
+Decision: accept the 3 partial LeRobot 1.5 m/s results as the final answer for this pace
+(reward ~33.6, better than anything at num_envs=4096) and move on. Queue was empty after
+C175 -- queued C176-181 instead: pushing AiNex's own pace curriculum higher (0.9 and
+1.0 m/s, 3 seeds each, cheap 3000-iter/num_envs=4096 EXPLORATION runs first, not a blind
+20000-iter commitment) since AiNex's current mature reward config has never been tested
+above 0.8 m/s (the only prior 0.9 m/s attempt, C019-022, used a much older/worse reward
+config and scored 7.5-13.77). This gives ~3-5hr of quick, informative unattended work
+and sets up the next polish-phase decision once results are in.
