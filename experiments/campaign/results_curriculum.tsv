@@ -161,3 +161,4 @@ C169	ainex_register	Isaac-Velocity-Flat-AiNex-v0	8192	1	20000	[0.5,2.0]	137	4835
 C170	ainex_register	Isaac-Velocity-Flat-AiNex-v0	8192	0	20000	[0.5,2.0]	0	16418	23.98	0.0033	-0.0687
 C171	ainex_register	Isaac-Velocity-Flat-AiNex-v0	8192	1	20000	[0.5,2.0]	0	17183	22.85	0.0041	-0.0674
 C172	ainex_register	Isaac-Velocity-Flat-AiNex-v0	8192	2	20000	[0.5,2.0]	0	16867	23.54	0.0021	-0.0619
+C173	lerobot_humanoid_register	Isaac-Velocity-Flat-LeRobotHumanoid-v0	8192	0	20000	[0.7,1.5]	1	8596	34.26	0.0031	-0.0906
