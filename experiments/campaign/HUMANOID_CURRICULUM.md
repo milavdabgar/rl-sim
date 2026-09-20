@@ -3656,3 +3656,17 @@ quality (~36 for LeRobot, ~25 for AiNex)? If so, future polish-phase batches can
 shorter, cheaper budget. This is a modest, well-justified addition (~2.3hr each) rather
 than another large speculative batch, since the locomotion curriculum's main open
 questions have been answered.
+
+## 2026-09-21 00:38 -- Shorter-budget test (LeRobot): captures most, not all, of the full-budget quality
+
+C189 (LeRobot 0.8 m/s, seed 3, 10000 iters -- half the usual 20000-iter budget)
+finished clean: reward=34.18, fall_rate=0.0048. Compared to the three full-budget
+0.8 m/s results (36.78, 36.17, 36.07 -- mean 36.34), this is 5.9% lower. Partial
+confirmation of the "quality plateaus early" hypothesis from the 19:24 entry: most
+of the polish-phase gain IS captured in the first half of training, but the full
+20000-iteration budget still adds a modest (~6%) further improvement, not nothing.
+Practical takeaway: a 10000-iteration budget is a reasonable cheaper alternative when
+crash-avoidance or turnaround time matters more than squeezing out the last few
+percent, but the full 20000-iteration budget remains the better choice for a final
+"best" checkpoint. C190 (same test on AiNex's 0.75 m/s pace) running now as a second
+data point on whether this pattern generalizes to a robot without the crash issue.
