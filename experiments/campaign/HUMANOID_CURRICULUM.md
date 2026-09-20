@@ -3617,3 +3617,42 @@ pattern repeats: a shorter iteration budget (e.g. 8000-10000) might capture most
 value with less crash exposure.
 
 C187 (1.1 m/s seed 1) running now; C188 (seed 2) queued after.
+
+## 2026-09-20 19:24 -- LeRobot pace curriculum: 0.8 m/s confirmed best; diminishing returns above it
+
+C187 (1.1 m/s, seed 1) finished clean: reward=34.80, fall_rate=0.0037. Full picture
+across all three LeRobot paces tested at num_envs=8192/20000 iters (using each seed's
+best/only legitimate result, crashed-but-late-stage counts same as clean per the
+15:44 entry):
+
+| pace     | n | mean  | range | exploration-phase (4096) mean |
+|----------|---|-------|-------|-------------------------------|
+| 0.8 m/s  | 3 | 36.34 | 0.71  | ~24 (C108 etc.)               |
+| 1.1 m/s  | 2 | 33.59 | 2.42  | 32.85 (C110/C111)             |
+| 1.5 m/s  | 3 | 33.60 | 1.11  | ~29 (C061-070 era)            |
+
+0.8 m/s is clearly LeRobot's best pace and shows the largest polish-phase gain over
+its exploration-phase baseline (~24 -> 36.34, +51%). 1.1 m/s barely improved over its
+own exploration-phase baseline (32.85 -> 33.59, +2%) -- diminishing returns from
+scaling envs at this pace, unlike 0.8 m/s. Conclusion: LeRobot's locomotion pace
+curriculum is now reasonably explored -- 0.8 m/s is the practical best, higher paces
+work but don't meaningfully improve with more compute, and 1.5 m/s carries a real
+(if tolerable) crash risk for modest reward. Not planning further pace sweeps for
+LeRobot locomotion.
+
+Combined with AiNex's own settled ceiling (0.8 m/s best, 0.9/1.0 m/s non-viable, see
+2026-09-19 18:54 entry), both robots' basic locomotion curricula are at a reasonable
+stopping point for now. The two clearly unresolved fronts remaining are (a) whether a
+shorter iteration budget captures most of the polish-phase gain with less wasted
+compute/crash exposure (testable cheaply) and (b) pick-and-place for either robot,
+which has a troubled history this campaign (reward-hack failures, a failed BC
+distillation attempt) and would benefit from fresh ideas rather than another blind
+unattended attempt -- deferring that to an explicit conversation with the user rather
+than launching it autonomously.
+
+Queued C189 (LeRobot 0.8 m/s, seed 3, 10000 iters) and C190 (AiNex 0.75 m/s, seed 3,
+10000 iters) to test (a) cheaply: does half the iteration budget land near the same
+quality (~36 for LeRobot, ~25 for AiNex)? If so, future polish-phase batches can use a
+shorter, cheaper budget. This is a modest, well-justified addition (~2.3hr each) rather
+than another large speculative batch, since the locomotion curriculum's main open
+questions have been answered.
