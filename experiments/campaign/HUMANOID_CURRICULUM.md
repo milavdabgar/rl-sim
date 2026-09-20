@@ -3586,3 +3586,34 @@ has a strong exploration-phase precedent (C110: 32.18, C111: 33.52 at num_envs=4
 making it a more conservative step up from 0.8 m/s than the 1.5 m/s pace that crashed
 3/3 times, and a useful data point for whether the crash is specifically tied to how
 demanding the velocity target is. ~4 runs x ~4.6-4.8hr = ~18-19hr of queued work.
+
+## 2026-09-20 15:44 -- Correction: the PPO std-divergence crash is stochastic, NOT pace-specific
+
+Two results overturn the earlier "1.5 m/s specifically is unstable" hypothesis:
+
+1. **C185** (0.8 m/s redo of the corrupted C183, same pace as C182/C184 which both
+   finished clean) crashed with the IDENTICAL "RuntimeError: normal expects all
+   elements of std >= 0.0" error, at 1h29m in (~37% through). This is the same exact
+   pace that produced two clean 20000-iteration finishes.
+2. **C186** (1.1 m/s, the deliberately "more conservative" pace chosen specifically to
+   test whether backing off from 1.5 m/s would avoid the crash) crashed with the same
+   error in only 29 minutes -- faster than any previous crash.
+
+Revised understanding: this is a stochastic PPO training instability that can hit any
+run regardless of pace -- higher pace may increase its likelihood (1.5 m/s crashed
+3/3, 0.8 m/s crashed 1/3, 1.1 m/s crashed 1/1 so far) but it is not deterministic or
+tied to a specific "unsafe" velocity target the way the 18:54 entry assumed. The
+earlier plan to find a "safe" pace by testing progressively more conservative targets
+doesn't apply -- there may be no fully safe pace with this runner config, only
+different crash probabilities.
+
+Also notable: C185's crashed-but-partial reward (36.17 at ~37% progress) is nearly
+identical to both clean finishes (36.78, 36.07) -- range 0.71 across all three. This
+suggests the policy converges to near-final quality well before 20000 iterations, and
+most of the remaining budget is just additional exposure to crash risk without much
+additional quality gain. Not changing the iteration budget for now (no strong evidence
+either way from a single data point), but noting it as a candidate optimization if this
+pattern repeats: a shorter iteration budget (e.g. 8000-10000) might capture most of the
+value with less crash exposure.
+
+C187 (1.1 m/s seed 1) running now; C188 (seed 2) queued after.
