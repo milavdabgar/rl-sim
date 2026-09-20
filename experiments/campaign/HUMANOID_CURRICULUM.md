@@ -3553,3 +3553,36 @@ alone isn't sufficient to cause the crash -- something about the higher pace/vel
 target itself, or its interaction with num_envs=8192 over a long horizon, is the
 likely trigger, though not root-caused further per the standing minimal-involvement
 directive). C183 (seed 1) is running now as confirmation; C184 (seed 2) queued after.
+
+## 2026-09-20 13:22 -- LeRobot 0.8 m/s confirmed viable (2/3 clean); found+fixed a checkpoint-corruption bug; queue was idle ~10hr
+
+C184 (seed 2) also completed the full 20000 iterations clean: reward=36.07,
+fall_rate=0.0045 -- consistent with C182 (36.78, fall_rate=0.0013). Both comfortably
+exceed every other LeRobot result at any pace. C183 (seed 1), however, never produced
+a legitimate result:
+
+Root cause (confirmed): a power cut hit exactly while train.py was writing
+model_1900.pt, leaving a 0-byte file on disk. When curriculum.sh restarted C183, its
+auto-resume logic (added 2026-09-18) picked model_1900.pt anyway -- it's the newest
+checkpoint by filename, but the file selection never checked whether it was actually
+complete. torch.load then failed immediately with "EOFError: Ran out of input",
+crashing the run at rc=1/wall_s=32 with only ~1914/20000 iterations of real progress
+(the checkpoint corruption bug meant it could never resume past this point --
+curriculum.sh's queue marks an ID done regardless of exit code, so this failure was
+permanent, not just a delay).
+
+Fixed in curriculum_run_one.sh: the checkpoint-selection `find` now excludes 0-byte
+files (`-size +0c`), so a resume falls back to the last checkpoint that finished
+writing (model_1850.pt in this case) instead of a truncated one. This doesn't catch a
+non-zero-but-truncated checkpoint (not yet observed, and verifying via an actual
+torch.load-and-catch pass felt like more machinery than the observed failure mode
+warranted) -- watching for that if it ever shows up.
+
+Also noticed: the curriculum queue had been sitting idle since 03:45 (~10 hours) once
+C182-184 all finished -- nothing was queued to follow them, so the GPU sat unused
+overnight. Queued C185 (a proper redo of the corrupted C183 run) plus C186-188:
+LeRobot 1.1 m/s polish phase (3 seeds, num_envs=8192, 20000 iters) -- 1.1 m/s already
+has a strong exploration-phase precedent (C110: 32.18, C111: 33.52 at num_envs=4096),
+making it a more conservative step up from 0.8 m/s than the 1.5 m/s pace that crashed
+3/3 times, and a useful data point for whether the crash is specifically tied to how
+demanding the velocity target is. ~4 runs x ~4.6-4.8hr = ~18-19hr of queued work.

@@ -42,8 +42,18 @@ TIMEOUT_S=$(( ITERS * 2 + 1800 ))
 # own "{timestamp}_{run_name}" folder convention) makes it possible to find and resume
 # this exact experiment's own last checkpoint on a retry, rather than always restarting
 # from iteration 0.
+#
+# Fix (2026-09-20): a power cut can land mid-write of a checkpoint file itself, leaving
+# a 0-byte model_*.pt on disk (confirmed on C183: model_1900.pt was 0 bytes, torch.load
+# died with "EOFError: Ran out of input" on the resume attempt, permanently killing the
+# run at ~10% progress since curriculum.sh marks it done regardless of exit code). Filter
+# these out with `-size +0c` so resume falls back to the last checkpoint that actually
+# finished writing (e.g. model_1850.pt) instead of the newest-by-name one, which may be
+# garbage. Doesn't catch a non-zero but truncated file (rarer -- torch.save's default
+# pickle writer buffers most of the tensor data before flushing) -- not worth the added
+# complexity of an actual load-and-verify pass for a case that hasn't been observed yet.
 RESUME_ARGS=""
-LATEST_CKPT=$(find "$C"/logs/rsl_rl/*/*"_${ID}" -maxdepth 1 -name "model_*.pt" 2>/dev/null \
+LATEST_CKPT=$(find "$C"/logs/rsl_rl/*/*"_${ID}" -maxdepth 1 -name "model_*.pt" -size +0c 2>/dev/null \
   | grep -oE 'model_[0-9]+\.pt$' | sed -E 's/model_([0-9]+)\.pt/\1 &/' | sort -rn | head -1 | awk '{print $2}')
 if [ -n "$LATEST_CKPT" ]; then
   LATEST_RUN_DIR=$(find "$C"/logs/rsl_rl/*/*"_${ID}" -maxdepth 0 2>/dev/null | head -1)
