@@ -3670,3 +3670,34 @@ crash-avoidance or turnaround time matters more than squeezing out the last few
 percent, but the full 20000-iteration budget remains the better choice for a final
 "best" checkpoint. C190 (same test on AiNex's 0.75 m/s pace) running now as a second
 data point on whether this pattern generalizes to a robot without the crash issue.
+
+## 2026-09-21 02:58 -- Shorter-budget test (AiNex) confirms the pattern; locomotion curriculum batch closed out
+
+C190 (AiNex 0.75 m/s, seed 3, 10000 iters) finished clean: reward=24.52, fall_rate=
+0.0013 -- only 2.3% below the full-budget result (C168: 25.11), even closer than
+LeRobot's half-budget gap (5.9% below its full-budget mean, see 00:38 entry). This
+confirms the "quality plateaus early" pattern generalizes across both robots, and
+is not an artifact of LeRobot's crash dynamics: AiNex has no crash risk at all, yet
+still shows the same shape (most of the gain captured early, a small additional
+polish from finishing the full budget). Practical guidance for future experiment
+design: a half-length (10000-iteration) budget is a reasonable default for quick
+iteration/validation, reserving the full 20000-iteration budget for final "best"
+checkpoints where the last few percent matters.
+
+**This closes out the current locomotion curriculum batch.** Summary of where both
+robots stand:
+- **AiNex**: best/ceiling pace is 0.8 m/s (reward ~24, num_envs=8192/20000 iters);
+  0.9 m/s and 1.0 m/s confirmed non-viable with the current reward config (2026-09-19
+  18:54 entry). No crash issues at any pace tested.
+- **LeRobot**: best pace is 0.8 m/s (reward ~36, the campaign's best locomotion
+  result overall); 1.1 m/s viable but with diminishing polish-phase returns (~34
+  mean); 1.5 m/s viable but with a stochastic PPO policy-std divergence crash
+  (~1/3 of runs, though partial results are still usable, reward ~33-34).
+- Both robots' pace curricula are now considered reasonably explored. Not planning
+  further pace sweeps without a new reason to revisit.
+
+Queue is empty as of 02:58. Not queuing further speculative locomotion work --
+pick-and-place remains the main open front for either robot and has a troubled
+history this campaign (reward-hacking failures, a failed BC-distillation attempt);
+deferring that to an explicit conversation with the user rather than another
+autonomous attempt.
