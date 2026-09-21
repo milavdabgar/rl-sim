@@ -30,6 +30,16 @@ parser.add_argument("--locomotion_checkpoint", type=str, required=True)
 parser.add_argument("--num_envs", type=int, default=256)
 parser.add_argument("--steps", type=int, default=600)
 parser.add_argument("--reach_threshold", type=float, default=0.08)
+parser.add_argument("--controller_mode", type=str, default="chase", choices=["chase", "dwell_lock"],
+                     help="'chase': continuously re-target the object's live position every step "
+                          "(original behavior). 'dwell_lock': once within reach_threshold, freeze the "
+                          "IK target at the current ee position and hold it there for the rest of the "
+                          "episode instead of continuing to re-solve toward the live object position -- "
+                          "matches AiNex's own approach/dwell state machine, which avoids the small "
+                          "jitter/overshoot a continuously-live IK target can cause right at the "
+                          "threshold boundary. A/B'd 2026-09-21 to test whether this improves sustained "
+                          "close+upright time (the identified remaining gap: ~85% ever-reach but only "
+                          "~13% sustained with 'chase').")
 AppLauncher.add_app_launcher_args(parser)
 args_cli, _ = parser.parse_known_args()
 args_cli.headless = True
@@ -115,12 +125,16 @@ def mask_arm_from_obs(obs_tensor):
 obs = wrapped_env.get_observations()
 heights, ee_obj_dists = [], []
 
-# Reach-only state: no grasp, no attach, no lift. Just approach and hold -- track how
-# long each env has been within reach_threshold (for reporting a dwell-quality metric),
-# but there's no state MACHINE transition needed since the arm always just chases the
-# object; "success" is evaluated from the logged distance/height time series afterward.
+# dwell_lock state (2026-09-21 A/B, see --controller_mode help): PHASE_APPROACH chases
+# the live object position (same as 'chase'); once within reach_threshold, switch to
+# PHASE_LOCK and freeze the IK target at the ee position AT THAT MOMENT, holding it for
+# the rest of the episode -- matches AiNex's own approach/dwell pattern.
+PHASE_APPROACH, PHASE_LOCK = 0, 1
+phase = torch.zeros(args_cli.num_envs, dtype=torch.long, device=device)
+locked_target = torch.zeros(args_cli.num_envs, 3, device=device)
+
 print(f"[LEROBOT-DECOUPLED] Rolling out {args_cli.steps} steps across {args_cli.num_envs} envs "
-      f"(reach-only, no gripper)...", flush=True)
+      f"(reach-only, no gripper, controller_mode={args_cli.controller_mode})...", flush=True)
 with torch.inference_mode():
     for i in range(args_cli.steps):
         policy_actions = policy(mask_arm_from_obs(obs))
@@ -130,17 +144,25 @@ with torch.inference_mode():
         obj_pos = obj.data.root_pos_w.clone()
         ee_obj_dist = torch.norm(obj_pos - ee_pos, dim=1)
 
+        if args_cli.controller_mode == "dwell_lock":
+            entering_lock = (phase == PHASE_APPROACH) & (ee_obj_dist < args_cli.reach_threshold)
+            locked_target[entering_lock] = ee_pos[entering_lock].clone()
+            phase[entering_lock] = PHASE_LOCK
+            target_pos = torch.where(phase.unsqueeze(-1) == PHASE_APPROACH, obj_pos, locked_target)
+        else:
+            target_pos = obj_pos
+
         jacobian_full = robot.root_physx_view.get_jacobians()
         jacobian_pos = jacobian_full[:, ee_body_idx, 0:3, :][:, :, jacobi_arm_joint_ids]
 
         arm_joint_pos_curr = robot.data.joint_pos[:, arm_joint_ids]
-        ik_controller.set_command(obj_pos, ee_pos=ee_pos, ee_quat=ee_quat)
+        ik_controller.set_command(target_pos, ee_pos=ee_pos, ee_quat=ee_quat)
         arm_joint_pos_des_raw = ik_controller.compute(ee_pos, ee_quat, jacobian_pos, arm_joint_pos_curr)
         # Same rate-limiting AiNex's script needed -- a one-shot IK solve toward the full
         # position error can demand a sudden joint reconfiguration a torque-limited PD
         # controller can't track smoothly, destabilizing the frozen locomotion policy's
         # balance.
-        MAX_ARM_DQ = 0.08  # rad per control step (raised from 0.03 -- 2026-09-21, short 200-step episodes need faster closing)
+        MAX_ARM_DQ = 0.08  # rad per control step (2026-09-21: tested 0.03->0.08->0.15; 0.08 best, see HUMANOID_CURRICULUM.md)
         arm_delta = torch.clamp(arm_joint_pos_des_raw - arm_joint_pos_curr, min=-MAX_ARM_DQ, max=MAX_ARM_DQ)
         arm_joint_pos_des = arm_joint_pos_curr + arm_delta
 
@@ -150,12 +172,17 @@ with torch.inference_mode():
 
         obs, _, dones, _ = wrapped_env.step(final_actions)
 
+        done_ids = dones.nonzero(as_tuple=True)[0]
+        if len(done_ids) > 0:
+            phase[done_ids] = PHASE_APPROACH
+
         heights.append(robot.data.root_pos_w[:, 2].clone().cpu())
         ee_obj_dists.append(ee_obj_dist.clone().cpu())
 
         if i % 100 == 0:
             print(f"[LEROBOT-DECOUPLED] step {i}  mean_ee_obj_dist={ee_obj_dist.mean():.4f}"
-                  f"  mean_root_h={robot.data.root_pos_w[:, 2].mean():.4f}", flush=True)
+                  f"  mean_root_h={robot.data.root_pos_w[:, 2].mean():.4f}"
+                  f"  frac_locked={(phase == PHASE_LOCK).float().mean():.4f}", flush=True)
 
 heights = torch.stack(heights)
 ee_obj_dists = torch.stack(ee_obj_dists)
