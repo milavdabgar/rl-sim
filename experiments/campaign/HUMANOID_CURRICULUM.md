@@ -4240,3 +4240,21 @@ campaign). Confirmed healthy at iteration ~700 (reward/entropy/termination stats
 finite and reasonable) before this entry was written. RTX 5080 only throughout every
 attempt; AMD R9700/Beamer/ollama untouched (confirmed idle NVIDIA GPU before each
 launch). No git push (commits stay local per the user's standing instruction).
+
+## 2026-09-22 01:24 -- C195_jitterft2 hit an unrelated CUDA hang (not the NaN issue), recovered routinely
+
+C195_jitterft2 ran healthily from iteration 20298 to 25800 (~5500 iterations, reward
+staying in the ~36-37 range, no sign of the ang_vel_xy_l2 instability that killed
+C194_jitterft) before hitting a "CUDA error: the launch timed out and was terminated" /
+"Failed to get DOF velocities from backend" -- the SAME hardware/driver-level GPU hang
+class documented earlier this campaign (the C169 incident, 2026-09-18). Confirmed via
+the standard diagnostic (0% GPU utilization but 5993MiB still held, log stale for
+6+ minutes): this is the known hang pattern, not a repeat of the NaN divergence issue --
+correctly distinguished before deciding how to respond (the loop's own instructions
+called for stopping and asking a human specifically for a NaN/std=1.00 recurrence, not
+for this different, already-understood failure class).
+
+Killed the hung process, verified `model_25800.pt` was clean (no NaN in weights,
+healthy log_std -1.3 to -2.8), and resumed with identical overrides. Confirmed
+resuming correctly (not restarting from scratch) via the log's own "Loading model
+checkpoint" line. RTX 5080 only; no git push (commits stay local).
