@@ -4022,3 +4022,48 @@ against the arm's disturbances during reaching, hurting rather than helping. Thi
 confirms the earlier diagnosis was correctly scoped to LeRobot's actual problem, not a
 general locomotion-checkpoint deficiency -- **not adopting `C192_standft` for AiNex**;
 `C170` (the original 0.8 m/s checkpoint) remains AiNex's best pick-and-place base.
+
+## 2026-09-21 -- LeRobot sustained-dwell A/B: two negative results, bottleneck identified as steady-state precision
+
+Per the user's direction, targeted the remaining gap in LeRobot's reach controller
+(85% ever-reach but only ~13% sustained close+upright, using the C191_standft
+checkpoint) with the smallest plausible experiments before considering anything bigger.
+
+**A/B 1 -- dwell-lock controller mode** (mirroring AiNex's own approach/dwell state
+machine: freeze the IK target at the ee's current position once within threshold,
+instead of continuing to re-target the live object position). Added `--controller_mode
+{chase,dwell_lock}` to `pickplace_lerobot_decoupled_rollout.py` for a clean A/B.
+Result: dwell_lock is WORSE (82.42% ever-close, 9.69% sustained) than the existing
+chase behavior (85.55%/12.11%). On reflection this makes sense: AiNex's dwell-lock
+exists because its object starts moving once grasped/manipulated, so continuing to
+chase a live target mid-grasp is genuinely unstable -- but LeRobot's object never
+moves at all (no grasp/attach exists here), so "chase" is just continuous refinement
+toward a static point, which is strictly better than freezing at whatever
+imprecise position the arm happened to be at the moment it first crossed the
+threshold. The two architectures' dwell-lock rationale doesn't transfer because the
+underlying task dynamics differ (static object vs. one that starts moving once
+touched).
+
+**A/B 2 -- faster arm rate limit** (MAX_ARM_DQ 0.08 -> 0.15, testing whether quicker
+per-step correction reduces time spent hovering just outside the threshold boundary).
+Result: no meaningful change (85.16%/11.75% vs 85.55%/12.11% -- within run-to-run
+noise). Reverted to 0.08.
+
+**Diagnostic**: direct position tracing of the active reach controller (masked-obs +
+IK, not just the passive checkpoint alone) shows the earlier catastrophic drift is
+genuinely fixed -- torso position now oscillates within a modest ~5-6cm band, not a
+runaway walk. But ee-object distance for a traced env stayed in the 0.13-0.19m range
+for a full ~190-step window without ever tightening below the 0.10m threshold at all in
+that particular trace -- suggesting the real remaining bottleneck is STEADY-STATE IK
+CONVERGENCE PRECISION (the arm settles near the target but doesn't lock in tightly),
+not drift and not controller-mode/rate-limit choices. Both quick, cheap A/Bs tested
+here address drift/oscillation-adjacent hypotheses that turned out not to be the actual
+limiter.
+
+**Not yet tried** (bigger levers, deferred pending direction): a longer stand-ft
+fine-tune (more iterations, possibly with an added reward term that explicitly
+penalizes ee-frame velocity/jitter rather than just base velocity tracking), or tuning
+the IK controller's own damping/gain for tighter near-target convergence. Reporting
+this honestly rather than continuing to try things unilaterally, since the cheap
+"smallest experiment" space is exhausted and further attempts cost real GPU time
+without a clear next hypothesis to test.
