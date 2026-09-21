@@ -4143,3 +4143,46 @@ it's a new, separate effort.
 1000-iteration continuation offers no measurable benefit, so the shorter/cheaper
 checkpoint is preferred), `pickplace_lerobot_decoupled_rollout.py` with
 `--controller_mode chase --ik_lambda 0.2`.
+
+## 2026-09-22 -- C194_jitterft crashed (known failure class), root-cause patched, resumed
+
+C194_jitterft (the overnight ang_vel_xy_l2 stability fine-tune) crashed at iteration
+22479 with the same "RuntimeError: normal expects all elements of std >= 0.0" seen
+repeatedly this campaign (C173-175, C186, C188) -- confirmed via direct log inspection
+(exact same traceback, `rsl_rl/modules/actor_critic.py:152` -> `Normal.sample()`).
+
+**Root-caused and patched properly this time**, rather than just retrying: inspected
+`rsl_rl`'s `ActorCritic._update_distribution()` (installed at
+`venv-isaac/lib/python3.11/site-packages/rsl_rl/modules/actor_critic.py`) and found the
+"log" noise-parameterization path does `std = torch.exp(self.log_std)` with NO bounds
+check at all. If an unclipped PPO update ever pushes `log_std` to NaN or an extreme
+value (gradient explosion under adaptive-KL PPO, which this project's own history
+already suspected but never directly located in the library code), `exp(NaN)` is NaN,
+and PyTorch's `Normal()` constructor rejects NaN std with exactly this error (NaN
+comparisons are always false, so `NaN >= 0.0` fails validation) -- crashing training
+outright with zero chance to recover, mid-run, no matter how good the checkpoint was a
+moment earlier.
+
+**Fix**: added `torch.nan_to_num` + `torch.clamp` on `log_std` (bounded to [-10, 2],
+i.e. std in ~[4.5e-5, 7.4]) before the `exp()`, and the same sanitize+clamp on `std`
+directly for the "scalar" parameterization path (which had no protection against a
+raw negative value either) -- both the state-dependent-std and fixed-std code paths
+patched. Verified at the unit level with a standalone script before trusting it:
+constructed `Normal()` successfully from deliberately-corrupted NaN, +inf, and -inf
+`log_std` inputs, confirming the exact crash scenario no longer raises, while leaving
+normal (non-corrupted) behavior numerically unchanged.
+
+**Caveat**: this patches the installed library inside `venv-isaac`, NOT a file inside
+the git repo, so it will be silently lost if the venv is ever rebuilt/reinstalled. The
+patch is small enough to be worth just reapplying by hand if that ever happens (see this
+entry for the exact diff rationale) -- not building separate patch-application tooling
+for a one-line venv change.
+
+**Resumed** from the last good checkpoint (`model_22450.pt`, 29 iterations before the
+crash) with the identical command/overrides as the original launch (same
+`ang_vel_xy_l2.weight=-1.0` lever, same zero-velocity specialization), now running
+against the patched rsl_rl -- confirmed actually resuming from iteration 22450 (not
+restarting from scratch) via the log's own "Learning iteration 22469/42450" progress
+line. RTX 5080 only throughout; AMD R9700/Beamer/ollama untouched (confirmed idle GPU
+before each launch). No git push (commits stay local per the user's standing
+instruction for this track).
