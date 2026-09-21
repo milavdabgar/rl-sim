@@ -3756,3 +3756,55 @@ policy found this campaign. Committing the script fixes; next step (not yet done
 be deciding whether to invest further here (e.g. more seeds/variants, or attempting the
 BC-style single-network distillation again now with ACT's chunking approach instead of
 the naive BC that failed) or consider this a good stopping point.
+
+## 2026-09-21 -- MILESTONE: pure end-to-end ACT succeeds where naive BC failed (0% -> ~64%)
+
+Following the ACT verification above, discovered that the existing ACT checkpoints
+(`pickplace_act_h{10,20}_c{15,25}.pt`) were already trained with `arm_only=False,
+action_dim=24` -- i.e. on the FULL 24-joint action (legs from the original scripted-
+controller's own frozen locomotion policy + arm/gripper from IK), not just the
+arm/gripper subset the "hybrid" eval mode uses. This meant the models were already
+capable of full-body control; the hybrid eval was only ever using their arm/gripper
+slice and discarding their leg predictions in favor of a separately-loaded frozen RL
+policy.
+
+**Tested them in pure end-to-end mode instead** (`eval_act_pickplace.py` with no
+`--locomotion_checkpoint` -- the ACT model's own full 24-dim output drives every
+joint, no frozen locomotion policy anywhere in the loop): all 4 variants succeed on
+their own, at num_envs=256/800 steps, genuine-lift metric:
+
+| variant | hybrid mode (frozen legs) | pure end-to-end (ACT controls everything) |
+|---------|---------------------------|--------------------------------------------|
+| h10_c15 | 72.27%                    | 55.47%                                      |
+| h10_c25 | 74.61%                    | 57.42%                                      |
+| h20_c15 | 74.22%                    | 58.98%                                      |
+| h20_c25 | 71.09%                    | **63.67%** (best pure end-to-end)           |
+
+**This is a genuine milestone**: a SINGLE learned policy, with zero dependency on any
+frozen RL locomotion policy, controls all 24 joints (legs for balance + arm for reach
++ gripper for grasp) and achieves the pick-and-place task at a ~55-64% genuine success
+rate -- resolving the open problem flagged in the 2026-09-15 imitation-learning entry,
+where naive single-step BC failed at 0% due to the well-known distribution-shift
+failure mode. ACT's temporal action chunking is confirmed to be the right fix, exactly
+as the research predicted at the time. Pure end-to-end is somewhat below hybrid-mode's
+number (since removing the frozen locomotion crutch removes a very well-tuned 20000-
+iteration RL leg controller in favor of imitated leg behavior), but is still a strong,
+real, deployable-looking result on its own -- and notably, h20_c25 (the variant that
+looked WORST in hybrid mode) is actually the BEST pure end-to-end performer, showing
+the two evaluation modes rank checkpoints differently (imitating legs well vs.
+imitating arm/gripper well while legs come from elsewhere are different skills).
+
+Built `pickplace_act_collect_demos.py` in the process (records full 24-dim (obs,
+action) pairs from the verified hybrid pipeline, filtered to genuine-lift episodes
+only via the stricter joint metric) for a follow-up round of ACT training on fresh,
+higher-quality demos if further improvement is wanted -- not yet run, since the
+existing checkpoints already deliver a strong, verified end-to-end result without it.
+
+**Bottom line for AiNex pick-and-place**: three tiers of solution now exist, all
+verified with the same stricter metric and step-matched comparisons:
+1. Scripted decoupled baseline (no learning in arm control): ~35-53% depending on
+   rollout length.
+2. Hybrid (frozen RL legs + learned ACT arm/gripper): ~71-75%, the best raw number.
+3. **Pure end-to-end ACT (single learned policy, no RL dependency at inference)**:
+   ~55-64%, the most practically significant result -- a real answer to "can this be
+   a single deployable policy," not just an architecture-locked hybrid.
