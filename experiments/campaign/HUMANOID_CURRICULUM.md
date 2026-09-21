@@ -4102,3 +4102,44 @@ default, never explicitly set before this sweep). Combined with the C191_standft
 locomotion checkpoint, this is now LeRobot's best-verified reach-only configuration:
 ~80% ever-reach, ~16% sustained close+upright, 0% falls throughout every configuration
 tested in this whole investigation.
+
+## 2026-09-21 -- Longer stand-ft continuation: diminishing returns confirmed, concluding this investigation for now
+
+Chose the highest-EV next experiment autonomously (per the user's direction): continued
+training C191_standft for 1000 more iterations (warm-started from its own checkpoint,
+same zero-velocity specialization, `C193_standft2`, saved to
+`logs/rsl_rl/h1_flat/2026-09-21_21-33-25_C193_standft2/model_21297.pt`), reasoning that
+extending the SAME proven recipe (which took drift from 60cm to 3cm in just 300
+iterations) was lower-risk and more directly motivated than designing a new EE-jitter
+reward term, given this project's own history of reward-shaping surprises.
+
+Training itself showed continued improvement in the underlying metric
+(`error_vel_xy`: 0.0755 -> 0.0445), but this did NOT translate into a further gain on
+the actual reach task: 82.81% ever-reach / 16.10% sustained (num_envs=256, ik_lambda=0.2,
+chase mode) vs the existing C191_standft baseline's 80.86%/15.42% -- a wash, within
+normal run-to-run noise, not a real improvement despite 3x more fine-tune iterations
+(1000 vs 300) and a measurably better underlying velocity-tracking metric.
+
+**Conclusion: diminishing returns confirmed for "more of the same" fine-tuning.** This
+is itself a useful, informative negative result -- it suggests the residual gap isn't a
+matter of training the SAME objective (zero-velocity tracking) longer, but would need a
+qualitatively different intervention (e.g. a reward term that directly penalizes
+end-effector-frame jitter/velocity, not just base velocity, as discussed but not yet
+attempted). That's a meaningfully bigger and riskier undertaking (new reward design,
+retuning, another training cycle, no guarantee of success given this project's own
+extensive history of reward-shaping fights) than anything tried today.
+
+**Stopping GPU experimentation on LeRobot pick-and-place here for now.** Today's
+investigation produced three solid, verified wins (the platform-sliding bug fix, the
+stand-still drift fix via a short fine-tune, and the IK damping tuning), taking LeRobot
+from "silently broken, never properly measured" to a genuinely working, honestly-
+measured reach-only policy (~80% ever-reach, ~16% sustained, 0% falls). The EE-jitter
+reward idea remains a well-scoped, documented option for a future dedicated session
+if further improvement is wanted, but isn't a "smallest next experiment" anymore --
+it's a new, separate effort.
+
+**Final recommended LeRobot pick-and-place configuration**: locomotion base
+`2026-09-21_17-00-30_C191_standft/model_20298.pt` (the 300-iteration fine-tune; the
+1000-iteration continuation offers no measurable benefit, so the shorter/cheaper
+checkpoint is preferred), `pickplace_lerobot_decoupled_rollout.py` with
+`--controller_mode chase --ik_lambda 0.2`.
