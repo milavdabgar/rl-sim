@@ -73,7 +73,6 @@ if args_cli.object_size != 0.04:
     env_cfg.scene.object.spawn.size = (args_cli.object_size,) * 3
     print(f"[DECOUPLED] Object size overridden to {args_cli.object_size}m cube", flush=True)
 agent_cfg = load_cfg_from_registry(args_cli.task, "rsl_rl_cfg_entry_point")
-agent_cfg.policy.noise_std_type = "scalar"
 
 env = gym.make(args_cli.task, cfg=env_cfg)
 wrapped_env = RslRlVecEnvWrapper(env, clip_actions=agent_cfg.clip_actions)

@@ -56,9 +56,6 @@ env = gym.make(args_cli.task, cfg=env_cfg)
 
 if use_hybrid:
     agent_cfg = load_cfg_from_registry(args_cli.task, "rsl_rl_cfg_entry_point")
-    agent_cfg.policy.noise_std_type = "scalar"
-    agent_cfg.policy.actor_hidden_dims = [512, 256, 128]
-    agent_cfg.policy.critic_hidden_dims = [512, 256, 128]
     wrapped_env = RslRlVecEnvWrapper(env, clip_actions=agent_cfg.clip_actions)
     runner = OnPolicyRunner(wrapped_env, agent_cfg.to_dict(), log_dir=None, device=agent_cfg.device)
     runner.load(args_cli.locomotion_checkpoint)
