@@ -4186,3 +4186,57 @@ restarting from scratch) via the log's own "Learning iteration 22469/42450" prog
 line. RTX 5080 only throughout; AMD R9700/Beamer/ollama untouched (confirmed idle GPU
 before each launch). No git push (commits stay local per the user's standing
 instruction for this track).
+
+## 2026-09-22 -- C194_jitterft: patch prevented the crash but exposed a deeper divergence; 3 resume attempts failed, restarted more conservatively
+
+Following the rsl_rl NaN-guard patch (previous entry), the user reported C194_jitterft
+kept running post-resume WITHOUT crashing, but with `Mean reward`/`value_function loss`/
+`surrogate loss` all NaN and `Mean action noise std` permanently stuck at 1.00 from
+iteration ~22455 onward. Direct log inspection confirmed this: **the patch did exactly
+what it was designed to do (prevent the crash), but it can't fix an already-corrupted
+policy** -- once `log_std` (the actual trainable parameter, not just a per-step local
+value) goes NaN, `nan_to_num` in the forward pass papers over it every single step
+(explaining the permanent std=1.00, exactly matching the patch's own `nan=0.0` fallback,
+since `exp(0.0)=1.0`) but the underlying parameter never recovers via continued gradient
+descent -- NaN parameters don't heal through backprop.
+
+**Three resume attempts from `model_22450.pt`, all failed within ~20-90 iterations**,
+ruling out several hypotheses in turn:
+1. Same seed (0), default LR -- crashed originally at 22479 (the incident that
+   triggered the patch).
+2. Different seed (1), halved LR (5e-4) -- reached NaN again by iteration ~22474-22482
+   (confirmed via direct log grep, not just the crash symptom).
+3. Different seed (2), halved LR, AND a freshly-built checkpoint with the optimizer
+   state fully cleared (`model_22450_freshopt.pt` -- verified via unit-level checkpoint
+   inspection: `model_state_dict` and `optimizer_state_dict` both completely clean, zero
+   NaN, `log_std` values all in a healthy range -2.3 to -3.4 before this attempt) --
+   still diverged to NaN within ~90 iterations (reward stuck at -3.74 for several
+   iterations, a degenerate but finite state, then fully NaN by ~22543-22555).
+
+Directly verified the FIRST run's own history (iterations 21000-22460) was genuinely
+healthy the entire time -- reward climbing smoothly 36.84 -> peak 37.88, std smoothly
+declining 0.14 -> 0.12, no warning signs -- then an ABRUPT, single-step transition to
+NaN, not a gradual drift. Combined with three independent resume attempts (different
+seeds, LR, and fully-reset optimizer state) all reproducing the same failure within a
+similar number of steps, this rules out "bad luck," "corrupted checkpoint file," and
+"bad optimizer momentum" as the cause. The consistent conclusion: **the `ang_vel_xy_l2`
+weight change itself (default -0.05 -> -1.0, a 20x jump) is too aggressive** --
+something about the resulting combined loss landscape (stacking with the already-large
+`flat_orientation_l2=-1.0`) makes continued training from this region of parameter
+space reliably diverge within a similar horizon regardless of resume-time mitigations,
+i.e. the instability is a property of the REWARD CONFIGURATION plus WEIGHTS state, not
+the specific resume mechanics.
+
+**Decision: stopped retrying near iteration 22450 and restarted from further back with
+a gentler weight.** New experiment `C195_jitterft2`: warm-started from
+`C191_standft/model_20298.pt` (the original, thoroughly-validated pre-fine-tune
+checkpoint, not any point along the now-suspect `ang_vel_xy_l2=-1.0` trajectory),
+`env.rewards.ang_vel_xy_l2.weight=-0.3` (a 6x increase over the -0.05 default, a more
+conservative nudge than the -1.0 that triggered the instability), full 20000 iterations,
+running against the already-patched rsl_rl (the NaN-guard patch stays in place as a
+safety net regardless -- it didn't cause this issue, and remains useful insurance
+against the OTHER, unrelated stochastic std-divergence crashes seen earlier this
+campaign). Confirmed healthy at iteration ~700 (reward/entropy/termination stats all
+finite and reasonable) before this entry was written. RTX 5080 only throughout every
+attempt; AMD R9700/Beamer/ollama untouched (confirmed idle NVIDIA GPU before each
+launch). No git push (commits stay local per the user's standing instruction).
