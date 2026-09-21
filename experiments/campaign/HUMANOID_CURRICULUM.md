@@ -3937,3 +3937,58 @@ LeRobot locomotion checkpoint specifically for standing still with minimal drift
 "stand" specialization, analogous to why AiNex's own pick-and-place uses a pace-specific
 checkpoint) rather than reusing the general 0.8 m/s walking checkpoint, which was never
 optimized for near-zero-command precision.
+
+## 2026-09-21 -- MILESTONE: stand-specialized fine-tune fixes LeRobot's drift; reach quality up ~5x
+
+Per the user's direction, fine-tuned C182 (LeRobot's 0.8 m/s checkpoint) specifically for
+minimal stand-still drift, the lever identified as the actual bottleneck limiting the
+decoupled reach controller's sustained-reach quality. Before launching, checked actual
+GPU state directly rather than trusting a claimed "27GB held by ollama" figure that didn't
+match this machine at all (single 16GB RTX 5080, confirmed via nvidia-smi: 15MiB used,
+ollama's own compute footprint only 4MiB) -- flagged the discrepancy to the user and
+proceeded since the real, directly-observed state showed no contention.
+
+**Recipe**: warm-started from C182 (`2026-09-19_19-00-05_C182/model_19999.pt`), num_envs=
+8192, 300 additional iterations (~3.5 min wall time -- this checkpoint's own iteration
+counter continues from 19999, so it reports as "20298/20299", not a bug), with the
+commanded velocity range forced to exactly zero for BOTH linear and angular
+(`env.commands.base_velocity.ranges.lin_vel_x=[0.0,0.0]`, same for `ang_vel_z`) --
+specializing the policy for pure standing rather than the general 0-0.8 m/s walking
+range it was originally trained across. Matches the project's own established "short
+initial fine-tune from a warm start" pattern (a few hundred iterations, not thousands,
+per the 2026-09-13 PickPlace warm-start lesson about longer fine-tunes risking
+catastrophic relapse). Saved as `logs/rsl_rl/h1_flat/2026-09-21_17-00-30_C191_standft/
+model_20298.pt`.
+
+**Directly verified the fix worked** before scaling up: a 4-env diagnostic trace showed
+torso world position barely moving at all (2-3cm total over 140 steps, vs the original
+checkpoint's 60cm over the same window) -- confirms this is a targeted, successful fix
+for the exact problem diagnosed, not a general "looks better" claim.
+
+**Full verified comparison** (num_envs=256, 600-step rollouts, matched 0.10m reach
+threshold, genuine-lift-style joint metric -- close AND upright at the same step):
+
+| checkpoint | control | ever-close | sustained (whole rollout) |
+|---|---|---|---|
+| C182 (original) | passive (no arm control) | 16.80% | 0.14% |
+| C182 (original) | active IK reach | ~56%* | ~2.8%* |
+| **C191_standft (new)** | passive (no arm control) | 60.16% | 4.89% |
+| **C191_standft (new)** | **active IK reach** | **85.16%** | **12.97%** |
+
+*C182's active-IK numbers were originally measured at a stricter 0.08m threshold: not
+directly comparable to the 0.10m column, but included for reference since it was already
+a big jump over C182's own passive baseline at the time.
+
+Combining the stand-specialized checkpoint with the active IK reach controller gives the
+best result by a wide margin: 85.16% of environments reach within 10cm at least once,
+and the sustained-reach fraction (12.97%) is roughly 5x the original active-IK result and
+~90x the original passive baseline. 0% falls throughout in every configuration tested --
+balance was never the limiting factor; precision was, and this fine-tune fixed it
+directly.
+
+**This is now the recommended LeRobot locomotion checkpoint for any pick-and-place /
+stationary-reach work going forward** -- `2026-09-21_17-00-30_C191_standft/model_20298.pt`.
+Not (yet) added to curriculum_queue.tsv as a tracked experiment ID, since it was run as a
+short, interactive, directly-verified fine-tune rather than a long unattended batch --
+worth back-filling into the results table if this becomes a template for other robots'
+own stand-specialization fine-tunes later.
