@@ -3889,3 +3889,51 @@ within a close threshold AND robot upright, sustained -- no attach/lift, per the
 explicit reach-only decision). Given the amount of foundational-bug-fixing this required
 just to get an honest baseline, checking in with the user before committing to the full
 build.
+
+## 2026-09-21 -- LeRobot decoupled reach controller built; modest but real, honestly-measured result
+
+Built `pickplace_lerobot_decoupled_rollout.py`, mirroring AiNex's successful decoupled
+architecture (frozen legs + actively-driven arm) but reach-only (no gripper, no attach,
+no lift, per the user's explicit decision): freezes LeRobot's 0.8 m/s checkpoint (C182)
+for legs/head, masks the right arm's own obs slots, and drives shoulder1/2/3_right +
+elbow_right via DifferentialIKController (position/DLS) toward the object, rate-limited
+per step (matching AiNex's own MAX_DQ approach).
+
+**A second real bug surfaced while validating it**: direct 4-env diagnostic tracing
+(torso world position, arm joint targets vs actual) showed the frozen locomotion
+checkpoint's torso drifts steadily even under a genuinely-zero commanded velocity --
+0.6m of net translation over 140 steps in one traced env, not noise (monotonic, roughly
+constant rate ≈0.05 m/s). This is a property of the checkpoint itself, not a masking or
+IK bug (indices double-checked against the known 72-dim obs layout). The stock task
+inherited a 20-second/1000-step episode length (velocity_env_cfg.py's own default, never
+overridden for PickPlace) -- far longer than the ~60-100 steps before drift pushes the
+object out of comfortable arm reach, so most of every long episode was unrecoverable
+drift with zero chance of reach success.
+
+**Fixed**: shortened `episode_length_s` to 4.0 (≈200 steps) for `LeRobotPickPlaceEnvCfg`
+specifically (matching the existing pattern of customizing this task variant's yaw
+range/commanded pace without touching the base walking task) so frequent resets keep the
+object within reach for a larger fraction of active time. Also raised the arm's rate
+limit (0.03 -> 0.08 rad/step) to close the gap faster within the now-short episode
+window.
+
+**Verified result** (num_envs=256, 600 steps ≈ 3 episode cycles at the new length):
+- 55.86% of envs reach within 8cm of the object (upright) at least once per rollout.
+- Sustained reach quality is modest: only 2.82% of total rollout time is spent
+  close+upright (5.05% among envs that ever got close) -- LeRobot has no scripted attach
+  to lock in a momentary success the way AiNex's grasp-hold does, so a fleeting touch
+  doesn't count for much; genuinely HOLDING position near a fixed object while the torso
+  has residual drift and a rate-limited arm is chasing it is a harder, honestly-measured
+  problem.
+- 0% falls -- the frozen locomotion policy remains fully stable throughout, so
+  whatever's limiting reach quality is a positioning/tracking issue, not a balance one.
+
+**Honest assessment**: this is real, measurable progress over having nothing (LeRobot's
+past pick-and-place attempts never validated the underlying reach geometry at all, and
+were confounded by the platform-sliding bug found earlier today), but reach QUALITY is
+capped by the general-purpose locomotion checkpoint's own imperfect stand-still tracking,
+not by the arm/IK code. A likely next lever (not yet attempted): train or fine-tune a
+LeRobot locomotion checkpoint specifically for standing still with minimal drift (a
+"stand" specialization, analogous to why AiNex's own pick-and-place uses a pace-specific
+checkpoint) rather than reusing the general 0.8 m/s walking checkpoint, which was never
+optimized for near-zero-command precision.

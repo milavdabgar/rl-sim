@@ -657,6 +657,20 @@ def register():
 
         def __post_init__(self):
             super().__post_init__()
+            # Shortened episode length (2026-09-21, after building a decoupled reach
+            # controller mirroring AiNex's own architecture): direct measurement showed
+            # this checkpoint's torso drifts steadily even under a supposedly-zero
+            # velocity command (0.6m over 140 steps in a 4-env diagnostic -- a genuine
+            # residual imperfection in the locomotion policy itself, not an artifact of
+            # the arm/IK code) -- ee-object distance grows past a comfortable reach
+            # envelope by roughly step 60-100. The stock 20s/1000-step episode length
+            # (velocity_env_cfg.py's own default, inherited unchanged until now) gives
+            # far more time than that before any reset, letting drift run away
+            # unbounded for most of every episode. Shortening to 4s/~200 steps for this
+            # task variant specifically (not touching the base walking task) forces
+            # frequent resets so the object stays within reach for a much larger
+            # fraction of the task's active time.
+            self.episode_length_s = 4.0
             # Narrow yaw at reset (matching AiNex's PickPlace adaptation) -- LeRobot's normal
             # walking task randomizes full +/-180 degrees, which would make a fixed-position
             # object meaningless relative to a randomly-facing robot.
