@@ -3992,3 +3992,33 @@ Not (yet) added to curriculum_queue.tsv as a tracked experiment ID, since it was
 short, interactive, directly-verified fine-tune rather than a long unattended batch --
 worth back-filling into the results table if this becomes a template for other robots'
 own stand-specialization fine-tunes later.
+
+## 2026-09-21 -- Stand-specialization fine-tune does NOT transfer to AiNex (tested, confirmed negative)
+
+Per the user's request, tried the exact same recipe on AiNex (fine-tuned C170, AiNex's
+0.8 m/s checkpoint, for 300 iterations with zero-only linear velocity command, warm-
+started, num_envs=8192 -- `C192_standft`, saved to
+`logs/rsl_rl/h1_flat/2026-09-21_17-50-48_C192_standft/model_20298.pt`).
+
+**Checked the premise first**: a direct position-tracing diagnostic (same technique used
+to find LeRobot's drift problem) showed AiNex's checkpoint does NOT have the drift issue
+LeRobot had -- torso x,y position is already essentially fixed (~1-2mm over 150 steps)
+under a zero velocity command, just a one-time ~8cm height settling in the first ~20
+steps that then stays stable. This is a fundamentally different starting point from
+LeRobot's 60cm continuous walk-away.
+
+**Ran the fine-tune anyway to verify empirically rather than assume**: as expected, the
+new checkpoint shows no meaningful change in horizontal drift (still ~1-2mm). But
+critically, real task performance on the validated scripted-decoupled pick-and-place
+baseline REGRESSED: 38.28% genuine-lift rate vs the original C170 checkpoint's own
+53.12% (same test: num_envs=256, 800 steps, matched genuine-lift metric) -- a real,
+substantial drop, not noise.
+
+**Conclusion**: the stand-specialization fine-tune is a targeted fix for a specific
+problem (LeRobot's residual walk-away drift) that doesn't generalize as a blanket
+"always helps" technique. AiNex's checkpoint wasn't drift-limited to begin with, so
+over-specializing it for pure standing likely narrowed its balance-recovery margin
+against the arm's disturbances during reaching, hurting rather than helping. This
+confirms the earlier diagnosis was correctly scoped to LeRobot's actual problem, not a
+general locomotion-checkpoint deficiency -- **not adopting `C192_standft` for AiNex**;
+`C170` (the original 0.8 m/s checkpoint) remains AiNex's best pick-and-place base.
