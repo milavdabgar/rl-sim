@@ -4067,3 +4067,38 @@ the IK controller's own damping/gain for tighter near-target convergence. Report
 this honestly rather than continuing to try things unilaterally, since the cheap
 "smallest experiment" space is exhausted and further attempts cost real GPU time
 without a clear next hypothesis to test.
+
+## 2026-09-21 -- IK damping tuning: found a real win for sustained dwell (12% -> ~16%)
+
+Per the user's direction, swept the DLS controller's damping coefficient (`lambda_val`,
+isaaclab's own default 0.01, never previously overridden) as the next lever for the
+sustained close+upright gap, added as `--ik_lambda` to
+`pickplace_lerobot_decoupled_rollout.py`. Full sweep (num_envs=256, 600 steps,
+reach_threshold=0.10, chase mode, C191_standft checkpoint):
+
+| lambda_val | ever-reach | sustained (whole rollout) | sustained (among ever-close) |
+|---|---|---|---|
+| 0.001 | 77.73% | 10.71% | 13.78% |
+| 0.01 (isaaclab default, prior baseline) | 85.55% | 12.11% | 14.15% |
+| 0.05 | 77.34% | 13.23% | 17.11% |
+| 0.1 | 80.47% | 14.69% | 18.25% |
+| **0.2** | 79.69% / 80.86% (repeat) | **15.75% / 15.42% (repeat)** | **19.76% / 19.06% (repeat)** |
+| 0.4 | 80.47% | 12.73% | 15.82% |
+| 0.8 | 67.19% | 7.62% | 11.34% |
+
+**0.2 is a genuine, reproducible peak** (confirmed via a repeat run landing within 0.3-2
+percentage points of the first) -- both neighbors (0.1, 0.4) and both extremes (0.001,
+0.8) are worse. This is a real, meaningful improvement in the metric that actually
+matters here: sustained close+upright time rises from ~12% to ~16% (+30% relative),
+trading a modest amount of raw ever-reach rate (~85% -> ~80%, -6% relative) for
+materially better hold quality once close. More damping smooths the per-step IK
+correction, apparently reducing the small-scale oscillation/overshoot that was
+preventing the arm from settling tightly onto the target even when nearby -- consistent
+with the diagnostic finding from the prior entry (steady-state convergence precision,
+not gross drift, was the actual bottleneck).
+
+Set `--ik_lambda 0.2` as the new script default (was implicitly 0.01, isaaclab's own
+default, never explicitly set before this sweep). Combined with the C191_standft
+locomotion checkpoint, this is now LeRobot's best-verified reach-only configuration:
+~80% ever-reach, ~16% sustained close+upright, 0% falls throughout every configuration
+tested in this whole investigation.

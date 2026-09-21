@@ -30,6 +30,17 @@ parser.add_argument("--locomotion_checkpoint", type=str, required=True)
 parser.add_argument("--num_envs", type=int, default=256)
 parser.add_argument("--steps", type=int, default=600)
 parser.add_argument("--reach_threshold", type=float, default=0.08)
+parser.add_argument("--ik_lambda", type=float, default=0.2,
+                     help="DLS damping coefficient (isaaclab default 0.01). Lower = closer to a true "
+                          "pseudo-inverse (more aggressive/precise correction, more prone to jitter near "
+                          "singularities); higher = smoother/steadier but slower convergence. Swept "
+                          "2026-09-21 {0.001,0.01,0.05,0.1,0.2,0.4,0.8} against the sustained "
+                          "close+upright metric (the identified bottleneck: ~85% ever-reach but only "
+                          "~13% sustained at the isaaclab default 0.01): 0.2 is the sweet spot (~16% "
+                          "sustained, up from ~12%), trading some ever-reach rate (~80% vs ~85%) for "
+                          "materially better hold quality once close. Both neighbors (0.1, 0.4) and both "
+                          "extremes (0.001, 0.8) are worse -- confirmed via a repeat run at 0.2 that this "
+                          "is a real, reproducible peak, not noise. See HUMANOID_CURRICULUM.md.")
 parser.add_argument("--controller_mode", type=str, default="chase", choices=["chase", "dwell_lock"],
                      help="'chase': continuously re-target the object's live position every step "
                           "(original behavior). 'dwell_lock': once within reach_threshold, freeze the "
@@ -98,7 +109,8 @@ print(f"[LEROBOT-DECOUPLED] ee_body_idx: {ee_body_idx} ({ee_body_names})", flush
 
 arm_action_idx = [all_joint_ids.index(j) for j in arm_joint_ids]
 
-ik_cfg = DifferentialIKControllerCfg(command_type="position", use_relative_mode=False, ik_method="dls")
+ik_cfg = DifferentialIKControllerCfg(command_type="position", use_relative_mode=False, ik_method="dls",
+                                      ik_params={"lambda_val": args_cli.ik_lambda})
 ik_controller = DifferentialIKController(cfg=ik_cfg, num_envs=args_cli.num_envs, device=device)
 
 # Floating-base articulation: physx jacobian's joint dimension includes the 6 virtual DOF
