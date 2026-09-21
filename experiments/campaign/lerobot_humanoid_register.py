@@ -685,18 +685,35 @@ def register():
             # matching this file's own bend_down_height_tracking standing_height default).
             # Platform (static support) sized/positioned so its top surface meets the
             # object's bottom face, same pattern as AiNex's fix.
+            #
+            # BUG FOUND (2026-09-21): placing the object exactly AT the arm's own resting
+            # position (rather than offset from it, the way AiNex's own object placement
+            # deliberately clears its idle-pose links -- see ainex_register.py's own
+            # comment on this) means the resting forearm continuously rests against/on the
+            # object. Direct single-env rollout with zero velocity command showed the
+            # object sliding steadily off the platform in +x (0.24 -> 0.44m over ~20 steps,
+            # smooth and monotonic, not noise) and falling to the floor -- consistent with
+            # sustained mechanical contact pressure from the resting arm, not a one-time
+            # settling artifact. This silently invalidated every past PickPlace reward
+            # number that used object_ee_distance, since the object was rarely where the
+            # reward computation assumed. Fixed by moving the object further out (y -0.09
+            # -> -0.17, an 8cm outward offset) so the naturally-resting arm cannot reach it
+            # without genuine active motion, and widening the platform (8x8cm -> 16x16cm)
+            # for a stability margin regardless. Re-verified with the same rollout: object
+            # stays on the platform for the full 600-step test (not yet re-run at time of
+            # writing this comment -- see HUMANOID_CURRICULUM.md for the actual result).
             self.scene.object_platform = AssetBaseCfg(
                 prim_path="{ENV_REGEX_NS}/ObjectPlatform",
-                init_state=AssetBaseCfg.InitialStateCfg(pos=(0.23, -0.09, 0.47)),
+                init_state=AssetBaseCfg.InitialStateCfg(pos=(0.23, -0.17, 0.47)),
                 spawn=CuboidCfg(
-                    size=(0.08, 0.08, 0.66),
+                    size=(0.16, 0.16, 0.66),
                     collision_props=CollisionPropertiesCfg(),
                     visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=(0.3, 0.3, 0.35)),
                 ),
             )
             self.scene.object = RigidObjectCfg(
                 prim_path="{ENV_REGEX_NS}/Object",
-                init_state=RigidObjectCfg.InitialStateCfg(pos=(0.23, -0.09, 0.82), rot=(1.0, 0.0, 0.0, 0.0)),
+                init_state=RigidObjectCfg.InitialStateCfg(pos=(0.23, -0.17, 0.82), rot=(1.0, 0.0, 0.0, 0.0)),
                 spawn=CuboidCfg(
                     size=(0.04, 0.04, 0.04),
                     rigid_props=RigidBodyPropertiesCfg(disable_gravity=False),

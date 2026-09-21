@@ -3844,3 +3844,48 @@ already invested this session -- this is a good, clearly-documented stopping poi
 - Everything reported here used the SAME stricter "genuine lift" metric (filtering out
   chaos-driven false positives) and step-matched rollouts, unlike the unverified/
   incorrect numbers in agy's original handoff.
+
+## 2026-09-21 -- LeRobot pick-and-place resumed: found and fixed a foundational bug, honest reach baseline established
+
+User asked to focus on LeRobot pick-and-place next. First confirmed with the user that
+LeRobot's hardware ceiling is reach-only (no gripper -- ee_frame tracks a bare forearm,
+confirmed earlier this campaign), not grasp-and-lift like AiNex. Decided against building
+new architecture blind and instead diagnosed the existing setup directly, given AiNex's
+own pick-and-place history was full of confounding bugs that took real measurement to
+find (reward-shaping fights, platform collisions, geometric offsets).
+
+**Bug found**: the PickPlace object (0.23, -0.09, 0.82) was placed essentially AT the
+robot's own naturally-resting forearm position (matching a torso-relative measurement
+from an older checkpoint, C070). This meant the resting arm continuously rested against/
+on the object. Direct single-env diagnostic (zero velocity command, no arm intervention)
+showed the object sliding steadily off its small 8x8cm platform in +x (0.24m -> 0.44m
+over ~20 steps, smooth and monotonic -- not settling noise) and falling to the floor
+(z: 0.82 -> 0.02) well within the first second of simulation. This silently invalidated
+essentially every past LeRobot PickPlace reward number that used `object_ee_distance`
+(C101-C167 in results_curriculum.tsv) -- the object was usually not where the reward
+computation assumed it to be.
+
+**Fixed**: moved the object further from the body (y: -0.09 -> -0.17, an 8cm outward
+offset) so the naturally-resting arm can't reach/rest against it without genuine active
+motion, and widened the platform (8x8cm -> 16x16cm) for a stability margin. Re-verified
+with the same diagnostic: the object now settles in under 1 step and stays perfectly
+stationary for the full test.
+
+**Established an honest passive-reach baseline** (num_envs=256, 600 steps, zero velocity
+command, LeRobot's current best 0.8 m/s checkpoint C182, NO arm intervention at all --
+literally the frozen locomotion policy's own unmodified output): EE-object distance
+starts close (0.18m at step 0) but grows steadily to ~0.75m by step 500 -- NOT a platform
+bug this time (confirmed stable), but a slow whole-body positional drift even under a
+nominally-zero commanded velocity (root height also settles from 0.73m to ~0.62m in the
+first ~100 steps, a real postural shift, not a fall). This means passive resting alone
+is not sufficient -- genuine active reach correction (an IK-driven arm, matching AiNex's
+own decoupled architecture, and/or periodic re-centering) will be needed, not solvable by
+object placement alone.
+
+**Next step (not yet started)**: build a LeRobot-specific decoupled reach controller
+(frozen legs + actively-driven arm, mirroring `pickplace_decoupled_rollout.py`'s
+architecture for AiNex) to close the residual gap, measuring reach-only success (forearm
+within a close threshold AND robot upright, sustained -- no attach/lift, per the user's
+explicit reach-only decision). Given the amount of foundational-bug-fixing this required
+just to get an honest baseline, checking in with the user before committing to the full
+build.
