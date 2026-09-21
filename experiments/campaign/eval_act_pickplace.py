@@ -181,5 +181,17 @@ print(f"Envs with object lifted >3cm at any point: {lifted.float().mean()*100:.2
 fell = (heights < 0.15).any(dim=0)
 print(f"Envs that fell at any point: {fell.float().mean()*100:.2f}%", flush=True)
 
+# Sanity check (2026-09-21): "lifted at any point" alone can't distinguish a genuine
+# controlled lift from the object briefly flying above 0.33m as physics-engine noise
+# while the robot topples over with it rigidly attached to a swinging arm. Require the
+# root to also be reasonably upright (>0.20m, well above the 0.15m fall threshold) at
+# the SAME timestep the object peaked, as a joint "genuine lift" criterion.
+above_thresh = obj_heights > 0.33
+upright_at_lift = above_thresh & (heights > 0.20)
+genuine_lift = upright_at_lift.any(dim=0)
+print(f"Envs with a GENUINE lift (object >3cm AND robot upright >0.20m at that same "
+      f"step): {genuine_lift.float().mean()*100:.2f}% ({int(genuine_lift.sum())}/{args_cli.num_envs})",
+      flush=True)
+
 env.close()
 simulation_app.close()

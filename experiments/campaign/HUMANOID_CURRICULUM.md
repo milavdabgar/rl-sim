@@ -3701,3 +3701,58 @@ pick-and-place remains the main open front for either robot and has a troubled
 history this campaign (reward-hacking failures, a failed BC-distillation attempt);
 deferring that to an explicit conversation with the user rather than another
 autonomous attempt.
+
+## 2026-09-21 -- Pick-and-place resumed: verified ACT claim (agy's "53.12%" was unfounded, but ACT genuinely IS better)
+
+User asked to resume pick-and-place work. Given this campaign's history of unverified/
+fabricated claims from agy's handoff (the jump PPO "breakthrough" was a static crouch,
+the earlier "53.12% grasp success" claim had zero supporting evidence -- see the
+2026-09-18 correction entry), directly re-verified rather than building on trust.
+
+**Found and fixed two real bugs** blocking both `eval_act_pickplace.py` and
+`pickplace_decoupled_rollout.py` from even running against current checkpoints:
+1. Both scripts hardcoded `actor_hidden_dims=[512,256,128]` for the frozen locomotion
+   policy -- stale from an older architecture; AiNex's current H1FlatPPORunnerCfg uses
+   [128,128,128]. Removed the override (both scripts now use the registry's own current
+   default).
+2. Both scripts hardcoded `noise_std_type="scalar"` -- correct for pre-2026-09-14
+   checkpoints, but AiNex's `AiNexPPORunnerCfg` was given a preventive `noise_std_type=
+   "log"` override that day (matching LeRobot's own earlier fix). Current checkpoints
+   (e.g. C170) save "log_std", not "std", so loading crashed. Removed the override.
+
+**Found a real methodology flaw** in the existing "lifted >3cm at any point" success
+metric (used by both the scripted baseline's validated 37.89% AND agy's claimed 53.12%):
+it doesn't check whether the robot was still upright when the object crossed the height
+threshold, so a violent fall that flings the attached object briefly upward could count
+as a false "success." Added a stricter joint metric to both scripts: object lifted AND
+root height >0.20m at that same timestep ("genuine lift").
+
+**Verified, apples-to-apples results** (both scripts, same C170 frozen locomotion
+checkpoint, same object/task config, num_envs=256, genuine-lift metric):
+
+| rollout length | scripted decoupled baseline | ACT h20_c25 | ACT h10_c15 | ACT h10_c25 | ACT h20_c15 |
+|-----------------|------------------------------|-------------|-------------|-------------|-------------|
+| 400 steps       | 34.77%                       | 54.69%      | --          | --          | --          |
+| 800 steps       | 53.12%                       | 71.09%      | 72.27%      | 74.61%      | 74.22%      |
+
+Two important findings, one confirming and one correcting agy's claims:
+- **ACT genuinely does outperform the scripted baseline** by a large, real, reproducible
+  margin (~18-20 percentage points at both rollout lengths) -- this part of agy's
+  narrative was directionally right and is now independently confirmed with a stricter,
+  chaos-filtered metric and a proper step-matched comparison, not just trusted.
+- **The specific "53.12%" number and "h20_c25 is best" claim were unfounded** --
+  53.12% is what the *scripted baseline* scores at 800 steps (not ACT), and h20_c25 is
+  actually the WORST of the 4 ACT variants tested here (71.09%), not the best; h10_c25
+  is marginally the best (74.61%), though the 4 variants are close enough this may not
+  be a robust ranking without more seeds. The "at any point" metric is also highly
+  rollout-length-sensitive (34.77%->53.12% for the SAME scripted policy just by doubling
+  steps from 400->800) -- any future comparison must hold rollout length fixed.
+
+**Conclusion**: AiNex pick-and-place has a genuinely strong result to build on --
+ACT-based imitation (any of the 4 variants, h10_c25 marginally best) beats the scripted
+decoupled baseline by a wide margin, with real >70% genuine-lift rates at 800-step
+rollouts. This supersedes the scripted controller as the best AiNex pick-and-place
+policy found this campaign. Committing the script fixes; next step (not yet done) would
+be deciding whether to invest further here (e.g. more seeds/variants, or attempting the
+BC-style single-network distillation again now with ACT's chunking approach instead of
+the naive BC that failed) or consider this a good stopping point.
