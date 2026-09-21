@@ -4258,3 +4258,64 @@ Killed the hung process, verified `model_25800.pt` was clean (no NaN in weights,
 healthy log_std -1.3 to -2.8), and resumed with identical overrides. Confirmed
 resuming correctly (not restarting from scratch) via the log's own "Loading model
 checkpoint" line. RTX 5080 only; no git push (commits stay local).
+
+## 2026-09-22 -- Overnight ang_vel_xy_l2 experiment concludes: negative result, C191_standft remains best
+
+**Final result**: the `ang_vel_xy_l2` stability lever (this entire overnight
+experiment's hypothesis) does NOT improve sustained reach quality -- it makes it
+WORSE, progressively, the longer training continues. Verified with the same script/
+metric used throughout (`pickplace_lerobot_decoupled_rollout.py --controller_mode
+chase --ik_lambda 0.2 --reach_threshold 0.10`, num_envs=256, 600 steps):
+
+| checkpoint | iteration | ever-reach | sustained |
+|---|---|---|---|
+| C191_standft (pre-fine-tune baseline) | 20298 | 80.86% | **15.42%** |
+| C195_jitterft2 (mid fine-tune) | 23000 | 81.64% | 11.41% |
+| C195_jitterft2 (final) | 45650 | 84.77% | **8.10%** |
+
+Ever-reach rate stayed roughly flat-to-slightly-better throughout (~81-85%), but
+sustained quality declined MONOTONICALLY the longer the `ang_vel_xy_l2=-0.3` objective
+was trained against -- from 15.42% (no fine-tune) to 11.41% (partway) to 8.10% (full
+budget), nearly halving by the end. This directly contradicts the overnight plan's own
+hypothesis (that damping torso angular velocity would reduce forearm jitter and improve
+holding quality) -- whatever `ang_vel_xy_l2` actually optimizes for, it isn't helping
+the arm hold position near the object; if anything, over-damping angular motion may be
+making the frozen locomotion policy LESS responsive to the small corrective adjustments
+that (per the earlier IK-damping-tuning entry) actually mattered for sustained
+precision.
+
+**Decision: NOT adopting either C195_jitterft2 checkpoint. `C191_standft/model_20298.pt`
+remains LeRobot's best-recommended checkpoint** for pick-and-place/reach work, combined
+with `pickplace_lerobot_decoupled_rollout.py --controller_mode chase --ik_lambda 0.2`
+(unchanged from before tonight's experiment).
+
+**Full overnight saga summary** (for context on how much unplanned incident-response
+this experiment required):
+1. Launched `C194_jitterft` with `ang_vel_xy_l2.weight=-1.0` (a 20x jump from stock).
+2. Crashed with a PPO policy-std NaN divergence at iteration 22479 (a known failure
+   class from earlier this campaign).
+3. Root-caused and patched `rsl_rl`'s `ActorCritic` (NaN-guard clamp on log_std/std,
+   verified at the unit level) -- a genuine, reusable infrastructure improvement.
+4. The patch prevented the crash but exposed that a NaN-corrupted `log_std` parameter
+   doesn't self-heal via continued gradient descent -- three independent resume
+   attempts (different seeds, halved LR, fully-cleared optimizer state) all
+   re-diverged within ~20-90 iterations, ruling out checkpoint corruption and bad
+   optimizer momentum as the cause.
+5. Concluded the `-1.0` weight itself was too aggressive; restarted from further back
+   (`C191_standft`, pre-any-fine-tune) as `C195_jitterft2` with a gentler `-0.3` weight.
+6. Hit two SEPARATE, unrelated CUDA hardware/driver hangs during the overnight run
+   (iteration 25800, and again right at the very end near 45650-45800) -- a different,
+   already-precedented failure class (matching the C169 incident from 2026-09-18),
+   recovered routinely each time (kill, verify checkpoint clean, resume).
+7. Also hit a transient NaN corruption during the FIRST evaluation attempt of the
+   final checkpoint (likely the same underlying GPU/driver instability, not a policy
+   issue) -- caught via the aggregate stats showing NaN despite a clean checkpoint,
+   discarded, and re-ran cleanly.
+8. Final, clean evaluation shows the core hypothesis didn't pan out.
+
+Despite the negative headline result, this session produced two genuine, reusable
+infrastructure improvements (the rsl_rl NaN-guard patch, and confirmed practice for
+diagnosing/recovering from the CUDA-hang failure class without wasting a human's
+attention on routine cases) even though the specific reward-tuning experiment didn't
+achieve its goal. RTX 5080 only throughout every step tonight; AMD R9700/Beamer/ollama
+untouched. No git push -- all commits local per the user's standing instruction.
