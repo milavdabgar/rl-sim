@@ -58,7 +58,7 @@ policy.eval()
 arm_gripper_idx = ckpt.get("arm_gripper_idx", None)
 history_len = ckpt["history_len"]
 chunk_size = ckpt["chunk_size"]
-assert ckpt.get("arm_only", False), "expected an arm_only ACT checkpoint to drive the arm/gripper here"
+assert arm_gripper_idx is not None, "checkpoint is missing arm_gripper_idx metadata"
 
 print(f"[COLLECT] Loaded ACT arm policy from {args_cli.act_policy} (val_loss={ckpt['val_loss']:.6f})", flush=True)
 
@@ -125,7 +125,7 @@ with torch.inference_mode():
         masked_dict = obs_dict.clone() if hasattr(obs_dict, "clone") else obs_dict.copy()
         masked_dict["policy"] = mask_arm_from_obs(obs_plain, arm_gripper_idx)
         actions = locomotion_policy(masked_dict)
-        actions[:, arm_gripper_idx] = curr_action
+        actions[:, arm_gripper_idx] = curr_action[:, arm_gripper_idx] if curr_action.shape[1] == 24 else curr_action
 
         # Record the FULL 24-dim action (legs from the frozen policy + arm/gripper from
         # ACT) against the UNMASKED observation the real hybrid controller actually saw --

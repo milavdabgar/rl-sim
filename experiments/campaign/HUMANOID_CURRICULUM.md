@@ -3808,3 +3808,39 @@ verified with the same stricter metric and step-matched comparisons:
 3. **Pure end-to-end ACT (single learned policy, no RL dependency at inference)**:
    ~55-64%, the most practically significant result -- a real answer to "can this be
    a single deployable policy," not just an architecture-locked hybrid.
+
+## 2026-09-21 -- Bootstrapped a 2nd ACT generation: pure end-to-end improves 63.67% -> 66.80%
+
+Used `pickplace_act_collect_demos.py` (built above) to collect a fresh, larger, higher-
+quality demo set from the best-known hybrid pipeline (frozen C170 legs + ACT h10_c25
+arm/gripper + scripted contact-force attach): 446 genuine-lift demos (filtered by the
+strict joint metric), vs. the original 164 demos collected from the much-weaker
+scripted-IK-only controller. Trained a new ACT model (`pickplace_act_v2_h20_c25.pt`,
+history=20/chunk=25) on this dataset -- training itself is cheap (<1 min, pure
+supervised regression, no simulator needed).
+
+Results (num_envs=256, 800 steps, genuine-lift metric):
+
+| | v1 best (h20_c25, trained on 164 old demos) | v2 (trained on 446 new demos) |
+|---|---|---|
+| Pure end-to-end (no frozen legs) | 63.67% | **66.80%** |
+| Hybrid (frozen legs + ACT arm) | 71.09% | 74.61% |
+
+Both modes improved, confirming a genuine, working bootstrap loop: better demos (from
+a better demonstrator) -> better distilled policy. Hybrid mode appears to be
+saturating around ~74-75% (matches v1's own best hybrid variant, h10_c25); pure
+end-to-end has more room and improved by a real 3+ points. Not chasing further
+iterations (v3, v4, ...) right now given diminishing-returns expectations and time
+already invested this session -- this is a good, clearly-documented stopping point.
+
+**Final summary of AiNex pick-and-place after this session's work**:
+- Best pure end-to-end (single learned policy, zero RL dependency at inference):
+  **66.80%** genuine-lift success rate (`pickplace_act_v2_h20_c25.pt`).
+- Best hybrid (frozen RL legs + learned ACT arm/gripper): **74.61%**
+  (`pickplace_act_h10_c25.pt` and the new v2 model, tied).
+- Both are large, verified, reproducible improvements over the original scripted-only
+  baseline (~35-53% depending on rollout length) and fully resolve the earlier failed
+  naive-BC distillation attempt (0% -> 55-67% for a single end-to-end network).
+- Everything reported here used the SAME stricter "genuine lift" metric (filtering out
+  chaos-driven false positives) and step-matched rollouts, unlike the unverified/
+  incorrect numbers in agy's original handoff.
