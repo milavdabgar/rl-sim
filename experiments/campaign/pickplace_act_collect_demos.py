@@ -1,14 +1,26 @@
-"""Collects full-24-joint demonstrations from the verified hybrid pick-and-place
-pipeline (frozen locomotion legs + ACT-driven arm/gripper + scripted contact-force
-attach, per eval_act_pickplace.py's 2026-09-21 verification: ~70-75% genuine-lift rate,
-clearly beating the scripted-IK baseline's ~35-53%).
+"""Collects full-24-joint demonstrations from the verified pick-and-place pipeline, in
+either of two source modes:
+
+  - HYBRID (--locomotion_checkpoint given): frozen locomotion legs + ACT-driven
+    arm/gripper + scripted contact-force attach, per eval_act_pickplace.py's
+    2026-09-21 verification (~70-78% genuine-lift rate across v1-v3, clearly beating
+    the scripted-IK baseline's ~35-53%).
+  - PURE END-TO-END (--locomotion_checkpoint omitted): the ACT model's own full
+    24-dim output drives every joint directly (no frozen locomotion policy at all),
+    mirroring eval_act_pickplace.py's own use_hybrid=False code path. Added
+    2026-09-22 for the v4 bootstrap round: v1-v3 all collected demos in hybrid mode
+    off a FIXED frozen locomotion policy, which only ever sharpens arm/gripper
+    imitation (the demonstrated legs never change round to round) -- v3's hybrid
+    score kept climbing (78.12%) while its end-to-end score regressed (63.67%),
+    consistent with leg-imitation quality never actually improving. Collecting demos
+    from the current-best END-TO-END model's own genuine-lift rollouts instead is a
+    self-distillation attempt to target leg-imitation quality specifically.
 
 Purpose: the earlier naive-BC end-to-end distillation attempt (train_bc_pickplace.py)
 failed at 0% because a single-step MSE policy can't recover from small deviations
 (the well-known distribution-shift failure mode of naive BC). ACT's temporal chunking
 is the documented fix for exactly this failure mode. This script collects demos of the
-FULL 24-dim action (legs from the frozen locomotion policy + arm/gripper from the
-already-good ACT model), not just the arm/gripper subset the original ACT model itself
+FULL 24-dim action, not just the arm/gripper subset the original ACT model itself
 was trained on, so a NEW end-to-end ACT model can be trained to imitate the whole body
 at once and evaluated with no frozen locomotion policy at inference time at all --
 testing whether ACT succeeds where naive BC failed at controlling legs+arm jointly.
@@ -27,7 +39,7 @@ from isaaclab.app import AppLauncher
 parser = argparse.ArgumentParser()
 parser.add_argument("--task", type=str, default="Isaac-Velocity-Flat-AiNex-PickPlace-v0")
 parser.add_argument("--act_policy", type=str, default="demos/pickplace_act_h10_c25.pt")
-parser.add_argument("--locomotion_checkpoint", type=str, required=True)
+parser.add_argument("--locomotion_checkpoint", type=str, default=None)
 parser.add_argument("--num_envs", type=int, default=256)
 parser.add_argument("--steps", type=int, default=800)
 parser.add_argument("--out_dir", type=str, default="demos/pickplace_ainex_full_e2e")
@@ -47,8 +59,6 @@ _reg.register()
 
 from isaaclab_tasks.utils.parse_cfg import load_cfg_from_registry
 from train_act_pickplace import ACTPolicy
-from rsl_rl.runners import OnPolicyRunner
-from isaaclab_rl.rsl_rl import RslRlVecEnvWrapper
 
 device = "cuda" if torch.cuda.is_available() else "cpu"
 ckpt = torch.load(args_cli.act_policy, weights_only=False)
@@ -58,9 +68,14 @@ policy.eval()
 arm_gripper_idx = ckpt.get("arm_gripper_idx", None)
 history_len = ckpt["history_len"]
 chunk_size = ckpt["chunk_size"]
-assert arm_gripper_idx is not None, "checkpoint is missing arm_gripper_idx metadata"
 
-print(f"[COLLECT] Loaded ACT arm policy from {args_cli.act_policy} (val_loss={ckpt['val_loss']:.6f})", flush=True)
+print(f"[COLLECT] Loaded ACT policy from {args_cli.act_policy} (val_loss={ckpt['val_loss']:.6f})", flush=True)
+
+use_hybrid = args_cli.locomotion_checkpoint is not None
+if use_hybrid:
+    assert arm_gripper_idx is not None, "checkpoint is missing arm_gripper_idx metadata"
+    from rsl_rl.runners import OnPolicyRunner
+    from isaaclab_rl.rsl_rl import RslRlVecEnvWrapper
 
 env_cfg = load_cfg_from_registry(args_cli.task, "env_cfg_entry_point")
 env_cfg.scene.num_envs = args_cli.num_envs
@@ -69,13 +84,18 @@ env_cfg.commands.base_velocity.ranges.lin_vel_y = (0.0, 0.0)
 env_cfg.commands.base_velocity.ranges.ang_vel_z = (0.0, 0.0)
 env = gym.make(args_cli.task, cfg=env_cfg)
 
-agent_cfg = load_cfg_from_registry(args_cli.task, "rsl_rl_cfg_entry_point")
-wrapped_env = RslRlVecEnvWrapper(env, clip_actions=agent_cfg.clip_actions)
-runner = OnPolicyRunner(wrapped_env, agent_cfg.to_dict(), log_dir=None, device=agent_cfg.device)
-runner.load(args_cli.locomotion_checkpoint)
-locomotion_policy = runner.get_inference_policy(device=device)
-print(f"[COLLECT] Loaded frozen locomotion policy: {args_cli.locomotion_checkpoint}", flush=True)
-obs_dict = wrapped_env.get_observations()
+if use_hybrid:
+    agent_cfg = load_cfg_from_registry(args_cli.task, "rsl_rl_cfg_entry_point")
+    wrapped_env = RslRlVecEnvWrapper(env, clip_actions=agent_cfg.clip_actions)
+    runner = OnPolicyRunner(wrapped_env, agent_cfg.to_dict(), log_dir=None, device=agent_cfg.device)
+    runner.load(args_cli.locomotion_checkpoint)
+    locomotion_policy = runner.get_inference_policy(device=device)
+    print(f"[COLLECT] Loaded frozen locomotion policy: {args_cli.locomotion_checkpoint}", flush=True)
+    obs_dict = wrapped_env.get_observations()
+else:
+    print("[COLLECT] Pure end-to-end mode: no frozen locomotion policy, "
+          "ACT drives all 24 joints directly.", flush=True)
+    obs_dict, _ = env.reset()
 
 robot = env.unwrapped.scene["robot"]
 obj = env.unwrapped.scene["object"]
@@ -122,20 +142,28 @@ with torch.inference_mode():
         ensemble_buffer[:, -1, :] = 0.0
         ensemble_counts[:, -1, :] = 0.0
 
-        masked_dict = obs_dict.clone() if hasattr(obs_dict, "clone") else obs_dict.copy()
-        masked_dict["policy"] = mask_arm_from_obs(obs_plain, arm_gripper_idx)
-        actions = locomotion_policy(masked_dict)
-        actions[:, arm_gripper_idx] = curr_action[:, arm_gripper_idx] if curr_action.shape[1] == 24 else curr_action
+        if use_hybrid:
+            masked_dict = obs_dict.clone() if hasattr(obs_dict, "clone") else obs_dict.copy()
+            masked_dict["policy"] = mask_arm_from_obs(obs_plain, arm_gripper_idx)
+            actions = locomotion_policy(masked_dict)
+            actions[:, arm_gripper_idx] = curr_action[:, arm_gripper_idx] if curr_action.shape[1] == 24 else curr_action
+        else:
+            actions = curr_action
 
-        # Record the FULL 24-dim action (legs from the frozen policy + arm/gripper from
-        # ACT) against the UNMASKED observation the real hybrid controller actually saw --
-        # this is what a future end-to-end policy needs to reproduce.
+        # Record the FULL 24-dim action (either legs from the frozen policy + arm/gripper
+        # from ACT, or the ACT model's own direct output in pure e2e mode) against the
+        # observation the controller actually saw -- this is what a future end-to-end
+        # policy needs to reproduce.
         obs_policy_cpu = obs_plain.cpu()
         action_cpu = actions.cpu()
         for e in range(args_cli.num_envs):
             demo_buffers[e].append((obs_policy_cpu[e].clone(), action_cpu[e].clone()))
 
-        obs_dict, _, dones, _ = wrapped_env.step(actions)
+        if use_hybrid:
+            obs_dict, _, dones, _ = wrapped_env.step(actions)
+        else:
+            obs_dict, _, terminated, truncated, _ = env.step(actions)
+            dones = terminated | truncated
 
         ee_pos = robot.data.body_pos_w[:, ee_body_idx]
         ee_quat = robot.data.body_quat_w[:, ee_body_idx]

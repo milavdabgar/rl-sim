@@ -4350,7 +4350,52 @@ being pushed on by the collection process).
 (78.12%, new campaign best for AiNex pick-and-place, beating the original 37.89%
 scripted baseline by more than 2x). For a genuine single-policy/no-RL-dependency
 deployment, v2 remains the better end-to-end choice (66.80% vs v3's 63.67%) -- v3
-doesn't supersede it for that specific use case. Not chasing a v4 round right now given
-the mixed (not purely additive) result; a future round could try collecting demos in
-PURE END-TO-END mode instead of hybrid, to see if that better targets leg-imitation
-quality specifically, if further end-to-end improvement is wanted later.
+doesn't supersede it for that specific use case.
+
+## 2026-09-22 -- AiNex ACT bootstrap round 4: pure end-to-end self-distillation tested, negative result
+
+Tested the hypothesis proposed at the end of round 3: that collecting demos in PURE
+END-TO-END mode (instead of hybrid) might better target leg-imitation quality, since
+v1-v3 all sourced demos from the same frozen C170 locomotion policy and only ever
+sharpened arm/gripper imitation.
+
+Added pure end-to-end support to `pickplace_act_collect_demos.py`
+(`--locomotion_checkpoint` now optional; when omitted, mirrors
+`eval_act_pickplace.py`'s own `use_hybrid=False` path -- the ACT policy's own output
+drives all 24 joints directly, no frozen RL policy at all). Collected demos by running
+v2 (`pickplace_act_v2_h20_c25.pt`, the current-best end-to-end model) purely end-to-end
+against itself (self-distillation on its own genuine-lift successes): 371 demos to
+`demos/pickplace_ainex_full_e2e_v4/`. Trained `pickplace_act_v4_h20_c25.pt`
+(val_loss=0.062, much lower than v3's 0.497 -- expected, since v2's own rollouts are a
+narrower, more self-consistent distribution than the hybrid pipeline's).
+
+**Results** (num_envs=256, 800 steps, genuine-lift metric):
+
+| | v1 | v2 | v3 | v4 |
+|---|---|---|---|---|
+| Pure end-to-end (no frozen legs) | 63.67% | 66.80% | 63.67% | **39.84%** |
+| Hybrid (frozen legs + ACT arm) | 71-75% | 74.61% | 78.12% | **79.30%** |
+
+**Hypothesis rejected**: pure end-to-end demo collection did not improve leg-imitation
+quality -- it made the end-to-end result substantially *worse* (39.84%, a new low,
+well below v1-v3's 63-67% band), despite the much lower training val_loss. Best
+explanation: v2 itself only succeeds 66.80% of the time end-to-end, so its own
+genuine-lift rollouts are drawn from a *lower-quality, noisier leg-control
+distribution* than the frozen C170 RL policy's near-optimal legs used in hybrid mode --
+self-distilling on your own imperfect successes reinforces that imperfection (a low
+val_loss just means v4 faithfully learned v2's own flawed leg behavior, not that the
+behavior itself is good). Hybrid mode ticked up again to a new best (79.30%) purely
+from the usual arm/gripper refinement, consistent with round 3's finding, but the gain
+over v3 (78.12% -> 79.30%, +1.18pp) is now clearly diminishing-returns.
+
+**Conclusion**: the frozen-RL-policy-legs-in-hybrid approach remains the only proven
+way to get good leg behavior in this pipeline; self-distillation from the model's own
+weaker end-to-end rollouts is not a viable path to improving it. Not pursuing a v5
+round. AiNex pick-and-place bootstrap loop is being set aside here: **v3 hybrid
+(78.12%/79.30%, `demos/pickplace_act_v3_h20_c25.pt` or `v4_h20_c25.pt` + frozen
+`C170`) for best absolute success, v2 end-to-end (66.80%, `demos/pickplace_act_v2_h20_c25.pt`)
+for genuine single-policy deployment.** Moving on to the bigger confirmed next step:
+bringing ACT/imitation learning to LeRobot's reach-only pick-and-place task for the
+first time (LeRobot currently has no ACT-based work at all; its best approach remains
+the scripted-IK decoupled controller at `ik_lambda=0.2`, ~15.5% sustained). RTX 5080
+only throughout; no git push (local commits only per standing instruction).
