@@ -52,17 +52,21 @@ class ACTDemoDataset(Dataset):
         return self.obs_history[idx], self.action_chunks[idx]
 
 class ACTPolicy(nn.Module):
-    def __init__(self, obs_dim=84, history_len=10, chunk_size=15, action_dim=24):
+    def __init__(self, obs_dim=84, history_len=10, chunk_size=15, action_dim=24, hidden_dims=None):
         super().__init__()
         self.chunk_size = chunk_size
         self.action_dim = action_dim
-        # A bit wider since it outputs a sequence
-        self.net = nn.Sequential(
-            nn.Linear(obs_dim * history_len, 512), nn.ELU(),
-            nn.Linear(512, 512), nn.ELU(),
-            nn.Linear(512, 256), nn.ELU(),
-            nn.Linear(256, chunk_size * action_dim),
-        )
+        # Default matches the original, fixed architecture exactly (backward-compatible
+        # with every checkpoint trained before hidden_dims existed as a parameter).
+        if hidden_dims is None:
+            hidden_dims = [512, 512, 256]
+        layers = []
+        in_dim = obs_dim * history_len
+        for h in hidden_dims:
+            layers += [nn.Linear(in_dim, h), nn.ELU()]
+            in_dim = h
+        layers.append(nn.Linear(in_dim, chunk_size * action_dim))
+        self.net = nn.Sequential(*layers)
 
     def forward(self, x):
         out = self.net(x)
@@ -78,7 +82,11 @@ def main():
     parser.add_argument("--chunk_size", type=int, default=15)
     parser.add_argument("--out", type=str, default="/home/milav/code/rl-sim/experiments/campaign/demos/pickplace_act_policy.pt")
     parser.add_argument("--arm_only", action="store_true")
+    parser.add_argument("--hidden_dims", type=str, default="512,512,256",
+                         help="Comma-separated MLP hidden layer sizes. Default matches the "
+                              "original fixed architecture exactly.")
     args = parser.parse_args()
+    hidden_dims = [int(x) for x in args.hidden_dims.split(",")]
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     dataset = ACTDemoDataset(args.demo_dir, args.history_len, args.chunk_size, args.arm_only)
@@ -90,7 +98,8 @@ def main():
 
     obs_dim = dataset.obs_history.shape[1] // args.history_len
     action_dim = dataset.action_chunks.shape[1] // args.chunk_size
-    policy = ACTPolicy(obs_dim, args.history_len, args.chunk_size, action_dim).to(device)
+    policy = ACTPolicy(obs_dim, args.history_len, args.chunk_size, action_dim, hidden_dims=hidden_dims).to(device)
+    print(f"[ACT] hidden_dims={hidden_dims}", flush=True)
     optimizer = torch.optim.Adam(policy.parameters(), lr=args.lr)
     loss_fn = nn.L1Loss() # L1 loss is often better for ACT
 
@@ -125,7 +134,8 @@ def main():
             torch.save({"model_state_dict": policy.state_dict(), "obs_dim": obs_dim,
                         "action_dim": action_dim, "history_len": args.history_len, 
                         "chunk_size": args.chunk_size, "epoch": epoch, "val_loss": val_loss,
-                        "arm_only": args.arm_only, "arm_gripper_idx": ARM_GRIPPER_IDX}, args.out)
+                        "arm_only": args.arm_only, "arm_gripper_idx": ARM_GRIPPER_IDX,
+                        "hidden_dims": hidden_dims}, args.out)
 
         if epoch % 10 == 0 or epoch == args.epochs - 1:
             print(f"[ACT] epoch {epoch:4d}  train_loss={train_loss:.6f}  val_loss={val_loss:.6f}"

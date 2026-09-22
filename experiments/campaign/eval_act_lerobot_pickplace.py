@@ -58,7 +58,8 @@ from train_act_pickplace import ACTPolicy
 
 device = "cuda" if torch.cuda.is_available() else "cpu"
 ckpt = torch.load(args_cli.act_policy, weights_only=False)
-policy = ACTPolicy(ckpt["obs_dim"], ckpt["history_len"], ckpt["chunk_size"], ckpt["action_dim"]).to(device)
+policy = ACTPolicy(ckpt["obs_dim"], ckpt["history_len"], ckpt["chunk_size"], ckpt["action_dim"],
+                    hidden_dims=ckpt.get("hidden_dims")).to(device)
 policy.load_state_dict(ckpt["model_state_dict"])
 policy.eval()
 history_len = ckpt["history_len"]
