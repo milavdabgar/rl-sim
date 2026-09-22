@@ -4659,3 +4659,47 @@ suggests closing that specific gap would need a genuinely different mechanism (e
 scripted attach/lock-equivalent for reach-only tasks, or a fundamentally different
 imitation-learning algorithm), not more of what's already been tried. RTX 5080 only
 throughout; no git push (local commits only per standing instruction).
+
+## 2026-09-23 00:08 -- Overnight plan: joint RL fine-tune for LeRobot pick-and-place (C196)
+
+Today's DAgger conclusion explicitly flagged that closing LeRobot's pick-and-place gap
+would need "a fundamentally different mechanism," not more ACT/imitation-learning
+scaling. Picked the one already-scoped, already-partially-validated candidate that
+fits: **joint RL fine-tuning** (unfreeze the arm, let PPO learn reach behavior jointly
+with legs, using the SAME `object_ee_distance` reward the 2026-09-14 LeRobot Stage 3
+attempt already built and validated as producing "a real, if sparse, learned reach
+signal") -- but warm-started from the CURRENT best locomotion checkpoint
+(`C191_standft`, from 09-21, far more mature than whatever base the original 09-14
+attempt used) rather than from scratch, mirroring the exact warm-start pattern that
+broke AiNex's own Stage 3 "die immediately" trap.
+
+**Why this fits an unattended overnight run** (unlike jump, which needs live design
+iteration, or another DAgger variant, which this session's evidence suggests would
+just repeat today's plateau): RL training here has established, already-proven
+crash-recovery infrastructure requiring no live judgment -- the rsl_rl NaN-guard patch
+(actor_critic.py, persists in the venv) already protects against the PPO
+std-divergence class, `watchdog_stale_training.sh` (generic `train_custom.py` +
+log-staleness detector, runs every 5 min via cron) auto-kills a CUDA-hang, and the
+checkpoint-based resume mechanism this whole campaign already relies on lets a
+routine restart pick up cleanly. Periodic ScheduleWakeup check-ins (not this session's
+live attention) are sufficient to catch and route around any of the ALREADY-KNOWN
+failure classes overnight, only escalating for something genuinely novel.
+
+**Launch** (verified GPU idle first): `Isaac-Velocity-Flat-LeRobotHumanoid-PickPlace-v0`,
+num_envs=4096 (a proven-safe scale for this GPU, not yet validated for THIS specific
+task's slightly heavier scene at 8192, so staying conservative for an unattended run),
+seed 0, `--resume --load_run 2026-09-21_17-00-30_C191_standft --checkpoint
+model_20298.pt --max_iterations 20000` (resume-counting convention makes the real
+target iteration 40298, a full ~20000-iteration overnight budget), `--run_name
+C196_pickplace_jointrl` (writes to a brand-new timestamped directory --
+`C191_standft`'s own directory is never touched). Required `RL_LIB=rsl_rl` and
+`ISAACLAB_DIR=$HOME/code/rl-sim/references/IsaacLab` explicitly (train_custom.py's own
+defaults point at `references/IsaacLab-latest`, a newer/incompatible IsaacLab checkout
+whose `train.py` has a different, deprecated-launcher structure -- confirmed this the
+hard way via two failed launch attempts before finding curriculum_run_one.sh's own
+correct env-var convention). Confirmed loading from the right checkpoint and logging
+real per-term rewards including a small nonzero `object_ee_distance=0.0039` at the
+very first logged iteration. GPU healthy at launch (77% util, 4.4GB/16GB used --
+comfortable headroom at this num_envs). RTX 5080 only; no git push (local commits
+only per standing instruction); leaving the (currently idle) locomotion
+curriculum_queue.tsv cron system alone rather than adding conflicting rows tonight.
