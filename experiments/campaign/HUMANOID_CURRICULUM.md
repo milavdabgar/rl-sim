@@ -4462,3 +4462,48 @@ loop (collecting corrective demos from states the ACT policy actually visits and
 drifts from, not just the scripted controller's own on-manifold trajectories) rather
 than another one-shot offline scaling attempt. RTX 5080 only throughout; no git push
 (local commits only per standing instruction).
+
+## 2026-09-22 -- Next-day plan: LeRobot pick-and-place DAgger (chosen over revisiting AiNex jump or further AiNex bootstrap rounds)
+
+Full skill-matrix review across both robots against the 4-stage vision: walking, pace,
+and bend-down/crouch are DONE for both robots. Jump is unresolved for AiNex (parked
+09-15 after 10 refuted approaches) and never attempted for LeRobot. Pick-and-place is
+the largest cross-robot disparity (AiNex 79.30% hybrid / 66.80% e2e vs LeRobot's 15.5%
+sustained) and, unlike jump, has a concrete, evidence-motivated next experiment
+falling directly out of today's own diagnosis. User confirmed (2026-09-22): LeRobot
+DAgger pick-and-place is the day's primary focus, run end-to-end autonomously with
+milestone check-ins; not revisiting AiNex jump (no new idea beyond the 10 already
+refuted) or chasing further AiNex bootstrap rounds (v3->v4 already showed clear
+diminishing returns / a clean negative).
+
+**Design**: standard DAgger, adapted to this task's own oracle (the scripted IK
+controller is deterministic given ee/object state, so it can label ANY visited state,
+not just its own on-manifold trajectory).
+
+1. Roll out the CURRENT hybrid ACT policy (v2, `--max_arm_dq 0.16` rate-limited) to
+   actually DRIVE the simulation -- this visits the real on-policy state distribution,
+   including the drifted/off-manifold states that plain offline BC never saw.
+2. At every step, ALSO compute the oracle IK controller's action from the SAME live
+   state (current ee_pos/ee_quat/jacobian/arm_joint_pos) -- this is the corrective
+   label DAgger needs, independent of what the learned policy actually did.
+3. Record (visited obs, oracle action) pairs for the full 20-dim action (legs from the
+   frozen locomotion policy at that state + arm from the oracle), capped at ~350 steps
+   per episode (safety margin before the ~400-500 step NaN onset observed today) and
+   with a per-env early cutoff on the first sign of an invalid (NaN/Inf) state, so
+   corrupted post-blowup states never enter the dataset.
+4. No genuine-lift-style success filtering this round -- unlike v1/v2's demos, the
+   value here is broad coverage of "what to do once things start drifting," not just
+   examples of already-good trajectories.
+5. Aggregate: original 598 v2 scripted demos + new correction demos -> retrain ACT v3
+   -> re-eval hybrid (rate-limited) over the full 600-step horizon. Success signal:
+   the systematic monotonic ee-distance growth pattern should weaken or disappear, not
+   necessarily full parity with the scripted baseline in one round.
+6. Iterate up to 3 total DAgger rounds (round 2/3: roll out the LATEST retrained
+   policy, collect its own visited-state corrections, aggregate, retrain again) --
+   standard DAgger practice, one round rarely fully closes the gap. If round 1 shows
+   NO improvement at all (same growth pattern, same magnitude), that's a signal to
+   re-diagnose rather than mechanically continue rounds (would suggest the problem
+   isn't purely arm-action quality, e.g. an interaction with the frozen legs).
+
+RTX 5080 only; no git push (local commits only per standing instruction); no parallel
+conflicting runs.

@@ -161,6 +161,17 @@ with torch.inference_mode():
             done_ids = dones.nonzero(as_tuple=True)[0]
             ensemble_buffer[done_ids] = 0.0
             ensemble_counts[done_ids] = 0.0
+            # Bug fix (2026-09-22): history_buffer was never cleared on episode reset, so
+            # any env past its FIRST reset fed the ACT policy a context window mixing
+            # stale pre-reset observations with fresh post-reset ones for up to
+            # history_len-1 steps -- a real corruption source distinct from (and possibly
+            # a major contributor to) the diagnosed BC covariate-shift divergence, since
+            # AiNex's own identical pattern never surfaces this (its episode_length_s=20s
+            # never triggers a mid-eval reset at 800 steps, but LeRobot's PickPlace task
+            # uses episode_length_s=4s/200 steps, well inside any multi-hundred-step eval).
+            history_buffer[done_ids] = obs_plain[done_ids].unsqueeze(1).repeat(1, history_len, 1)
+            if args_cli.max_arm_dq is not None:
+                prev_arm_action[done_ids] = 0.0
 
         ee_pos = robot.data.body_pos_w[:, ee_body_idx]
         obj_pos = obj.data.root_pos_w
