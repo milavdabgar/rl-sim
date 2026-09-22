@@ -4735,3 +4735,54 @@ now specifically tracking whether this same collapse recurs at the new weight (i
 that would be a stronger, second-line finding worth a bigger design rethink rather
 than a third weight bump) or whether it holds/grows this time. RTX 5080 only; no git
 push (local commits only per standing instruction).
+
+## 2026-09-23 01:15 -- C197 shows the same collapse pattern at 10x weight: stopping, flagging for direction
+
+Second overnight check on C197 (`object_ee_distance.weight=1.0`, up from C196's 0.1).
+Infra healthy (no crash, GPU 76%, log fresh). Reward trend, checked at finer
+granularity than the first check (quartiles across all 1872 logged iterations so
+far, not just 3 coarse windows):
+
+| Quartile | Iterations (approx) | Mean object_ee_distance |
+|---|---|---|
+| Q1 | 20298-21165 | 0.0194 |
+| Q2 | 21165-22032 | 0.00094 |
+| Q3 | 22032-22899 | 0.00098 |
+| Q4 | 22899-22164 (latest) | 0.00085 |
+
+**Same qualitative pattern as C196**: a sharp initial collapse (Q1->Q2, ~95%
+reduction) followed by a flat plateau for the remaining 3/4 of the run so far (Q2/Q3/
+Q4 all within noise of each other, ~0.0008-0.001) -- not still declining, but also
+conclusively NOT learning/improving. The 10x weight increase didn't fix the
+underlying dynamic; it only raised the floor the collapse plateaus at (exact 0.0000
+for C196 vs ~0.0008 for C197, both roughly 2 orders of magnitude below their own
+initial values). This is the second independent confirmation of the same failure
+mode at two different weight settings -- per the plan going into this check, NOT
+attempting a third blind weight bump.
+
+**Stopped C197** (verified process killed, GPU idle) rather than let the rest of the
+night run on a configuration already showing this pattern twice. **Interpretation**:
+the problem is more likely structural than a pure magnitude issue -- warm-starting
+from an ALREADY-CONVERGED locomotion policy means PPO's updates are dominated by
+protecting that convergence (velocity tracking, stability), and essentially ANY
+weight on a NEW, previously-irrelevant term gets squeezed toward whatever the
+dominant terms' optimum allows, rather than genuinely trading off against them. This
+matches the general RL/curriculum-learning caution against introducing a new
+objective post-hoc onto an already-converged policy without either (a) reducing the
+dominant terms' own weights to make room, or (b) a proper curriculum that ramps the
+new term in gradually alongside continued exposure to the old objective, rather than
+a one-shot fixed-weight combination from iteration 0 of the fine-tune.
+
+**Flagging for direction rather than guessing a third variant.** Two well-motivated,
+substantially different next options for this specific sub-thread, neither attempted
+tonight: (a) reduce the dominant terms' weights (e.g. `track_lin_vel_xy_exp`) during
+this fine-tune rather than only increasing the new term, freeing up room for the
+reach objective to actually compete; (b) a proper reward curriculum that ramps
+`object_ee_distance`'s weight up gradually over the first N iterations rather than a
+static value from the start (the same curriculum mechanism this file already noted
+finding in `lerobot-humanoid-runtime`'s reference config, `update_reward_weight_step`,
+but never implemented here). Both are genuine design changes affecting the
+experiment's own premise, not parameter sweeps -- appropriate to flag rather than
+pick unprompted, per this project's standing practice on this kind of fork. GPU is
+idle and available for whichever direction is chosen, or for something else entirely.
+RTX 5080 only; no git push (local commits only per standing instruction).
