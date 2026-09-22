@@ -61,6 +61,16 @@ parser.add_argument("--max_arm_dq", type=float, default=0.16,
                      help="Rate-limit on the ACT policy's own arm action (action-units/step), "
                           "matching eval_act_lerobot_pickplace.py's mitigation -- keeps the "
                           "DRIVING policy consistent with how it will actually be deployed/evaluated.")
+parser.add_argument("--action_noise_std", type=float, default=0.0,
+                     help="Gaussian noise std (action-units) added to the driving policy's arm "
+                          "action before rate-limiting. 2026-09-22 round 1->round 2 finding: "
+                          "round 2's driving policy (round 1's own retrained checkpoint) was too "
+                          "similar to round 1's to visit meaningfully new states, so its "
+                          "corrective demos mostly duplicated round 1's own coverage instead of "
+                          "adding new information -- diluting the clean-demo:correction ratio for "
+                          "no gain. Injecting noise forces the SAME driving policy to visit a "
+                          "wider region than its own near-deterministic behavior reaches, without "
+                          "needing a meaningfully different (retrained) policy to do so.")
 parser.add_argument("--out_dir", type=str, default="demos/pickplace_lerobot_dagger_r1")
 AppLauncher.add_app_launcher_args(parser)
 args_cli, _ = parser.parse_known_args()
@@ -170,7 +180,10 @@ with torch.inference_mode():
         ensemble_counts[:, -1, :] = 0.0
 
         driving_actions = locomotion_policy(masked_obs_dict(obs, obs_plain))
-        driving_actions[:, arm_action_idx] = curr_action[:, arm_action_idx]
+        noisy_arm_action = curr_action[:, arm_action_idx]
+        if args_cli.action_noise_std > 0.0:
+            noisy_arm_action = noisy_arm_action + torch.randn_like(noisy_arm_action) * args_cli.action_noise_std
+        driving_actions[:, arm_action_idx] = noisy_arm_action
         arm_delta = torch.clamp(driving_actions[:, arm_action_idx] - prev_arm_action,
                                  min=-args_cli.max_arm_dq, max=args_cli.max_arm_dq)
         driving_actions[:, arm_action_idx] = prev_arm_action + arm_delta
