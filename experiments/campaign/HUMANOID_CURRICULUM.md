@@ -4319,3 +4319,38 @@ diagnosing/recovering from the CUDA-hang failure class without wasting a human's
 attention on routine cases) even though the specific reward-tuning experiment didn't
 achieve its goal. RTX 5080 only throughout every step tonight; AMD R9700/Beamer/ollama
 untouched. No git push -- all commits local per the user's standing instruction.
+
+## 2026-09-22 -- AiNex ACT bootstrap round 3: new hybrid best (78.12%), but end-to-end regressed
+
+Continued the AiNex ACT bootstrap loop (per the user's request to revisit AiNex pick-
+and-place with ACT again): collected a fresh round of demos using v2
+(`pickplace_act_v2_h20_c25.pt`) as the arm/gripper demonstrator in hybrid mode (frozen
+C170 legs), 444 genuine-lift demos to `demos/pickplace_ainex_full_e2e_v3/`, trained
+`pickplace_act_v3_h20_c25.pt` (val_loss=0.497, slightly better than v2's 0.531).
+
+**Results** (num_envs=256, 800 steps, genuine-lift metric):
+
+| | v1 | v2 | v3 |
+|---|---|---|---|
+| Pure end-to-end (no frozen legs) | 63.67% | 66.80% | 63.67% |
+| Hybrid (frozen legs + ACT arm) | 71-75% | 74.61% | **78.12%** |
+
+**Hybrid mode continues to improve monotonically** across all 3 bootstrap rounds
+(71-75% -> 74.61% -> 78.12%) -- the bootstrap loop keeps working for the metric it's
+actually selecting on (since demos are collected FROM the hybrid pipeline, refining
+arm/gripper behavior specifically). **Pure end-to-end regressed back to v1's level**
+(66.80% -> 63.67%), not a new low, but not continued improvement either. Plausible
+explanation: demos are collected with legs coming from the FROZEN C170 policy (a fixed
+target that doesn't change between bootstrap rounds), so each round refines arm/gripper
+imitation (which the hybrid eval directly rewards) without necessarily improving leg-
+imitation quality (which only matters for the end-to-end eval, and isn't independently
+being pushed on by the collection process).
+
+**Updated recommendation**: for the best absolute success rate, use v3 in hybrid mode
+(78.12%, new campaign best for AiNex pick-and-place, beating the original 37.89%
+scripted baseline by more than 2x). For a genuine single-policy/no-RL-dependency
+deployment, v2 remains the better end-to-end choice (66.80% vs v3's 63.67%) -- v3
+doesn't supersede it for that specific use case. Not chasing a v4 round right now given
+the mixed (not purely additive) result; a future round could try collecting demos in
+PURE END-TO-END mode instead of hybrid, to see if that better targets leg-imitation
+quality specifically, if further end-to-end improvement is wanted later.
