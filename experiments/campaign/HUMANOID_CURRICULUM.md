@@ -4507,3 +4507,78 @@ not just its own on-manifold trajectory).
 
 RTX 5080 only; no git push (local commits only per standing instruction); no parallel
 conflicting runs.
+
+## 2026-09-22 -- LeRobot DAgger execution: one real gain (history-buffer bug fix), one genuine plateau (DAgger itself)
+
+Executed the DAgger plan above. Two distinct findings, in order:
+
+**1. Found and fixed a real bug before trusting any DAgger result**: `eval_act_lerobot_pickplace.py`'s
+`history_buffer` was never cleared on episode reset (only `ensemble_buffer` was) --
+`LeRobotPickPlaceEnvCfg` sets `episode_length_s=4.0` (200 steps @ dt=0.02), far shorter
+than AiNex's inherited 20s/1000-step default, so a 600-step eval hits 2-3 reset
+boundaries the AiNex-derived code was never written to handle. Past the first reset,
+the ACT policy was fed a context window mixing stale pre-reset observations with fresh
+post-reset ones for up to `history_len-1` steps -- a real corruption source distinct
+from genuine covariate shift. Fixed (clear `history_buffer` and the rate-limit's
+`prev_arm_action` for reset envs, matching how the buffer is initialized at rollout
+start) and re-evaluated v2 before building anything DAgger-specific on top of a
+possibly-confounded baseline:
+
+| | v2, buggy eval | v2, history-buffer fix |
+|---|---|---|
+| Ever-reach | 49.61% | 49.61% |
+| Sustained | 2.27% | **3.81%** |
+| NaN blowup | yes, ~step 400 | **no, completed cleanly** |
+
+The fix alone eliminated the NaN divergence entirely and roughly doubled the buggy
+run's sustained metric on the exact same checkpoint -- a real, reusable correctness fix,
+applied to both the eval script and the new DAgger collector (which drives its own
+rollout with the ACT policy and would have hit the identical bug).
+
+**2. DAgger itself: one genuine round of improvement, then a clear plateau, not a bug.**
+Built `pickplace_lerobot_dagger_collect.py` -- the CURRENT ACT policy drives the
+rollout (visiting real on-policy, including drifted, states) while the scripted IK
+oracle labels each visited state's correct arm action, segmented per-episode (200-step
+resets) rather than AiNex's single-long-buffer pattern.
+
+| Round | Demos (cumulative) | Ever-reach | Sustained |
+|---|---|---|---|
+| v2 baseline (scripted only, fixed eval) | 598 | 49.61% | 3.81% |
+| R1 (+3515 DAgger, from v2) | 4113 | **51.17%** | **4.98%** |
+| R2 @ 150 epochs (+3464 more, from R1's policy) | 7577 | 44.53% | 2.86% |
+| R2 @ 300 epochs (same data, undertraining check) | 7577 | 47.66% | 3.82% |
+
+R1 gave a real, if modest, gain (+31% relative on sustained quality) -- DAgger's core
+mechanism worked at least once. R2's first result (150 epochs, same budget as every
+other run) looked like a regression below even the v2 baseline; before concluding
+DAgger itself had failed, checked whether the ~2x larger aggregated dataset (623K ->
+1.135M pairs) was simply undertrained at the same fixed epoch count -- val_loss was
+still trending down at epoch 149 (0.0704, vs R1's converged 0.0666). Retrained the
+identical R2 dataset at 300 epochs: val_loss improved to 0.0688 and eval recovered to
+47.66%/3.82%, roughly back to v2's baseline level -- confirming undertraining was a
+real, partial confound, but even correcting for it, R2 does NOT exceed R1 on either
+metric. This is a genuine plateau: R2's corrective demos came from R1's own policy,
+which was itself barely different from v2's, so the "new" on-policy states it visited
+were largely redundant with R1's own correction data -- diluting the useful
+scripted-demo:correction-demo ratio (598:3515 in R1's dataset -> 598:6979 in R2's)
+without adding genuinely new coverage.
+
+**Decision: stopping the DAgger loop here rather than running a pre-planned round 3**,
+since round 3 would collect from a policy statistically similar to round 2's (itself
+barely changed from round 1's), predictably repeating the same dilution-without-new-
+coverage pattern rather than the "no improvement -> re-diagnose" trigger being a fresh
+signal. **Adopting R1 (`pickplace_lerobot_act_v3_dagger_h20_c25.pt`, 51.17%/4.98%) as
+LeRobot's current-best ACT checkpoint** -- a real, if modest, improvement over the
+non-DAgger v2 baseline, but still far below the scripted-IK controller's own 80%/15.5%
+ceiling. The scripted-IK decoupled controller remains the recommended approach for any
+actual use of LeRobot pick-and-place; ACT is not yet competitive with it here.
+
+**For a future session, if this is revisited**: the plateau's likely cause (round 2's
+driving policy too similar to round 1's to generate new coverage) suggests two
+different next levers, neither attempted today: (a) inject deliberate action noise
+during DAgger collection rollouts to force visitation of a wider state region than the
+current policy's own (near-deterministic) behavior naturally reaches, or (b) increase
+ACT's model capacity (the same small 4-layer MLP has now been asked to fit an
+increasingly large and heterogeneous aggregated dataset across all these experiments)
+rather than continuing to grow demo volume alone. RTX 5080 only throughout; no git
+push (local commits only per standing instruction).
