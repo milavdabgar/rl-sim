@@ -4582,3 +4582,80 @@ ACT's model capacity (the same small 4-layer MLP has now been asked to fit an
 increasingly large and heterogeneous aggregated dataset across all these experiments)
 rather than continuing to grow demo volume alone. RTX 5080 only throughout; no git
 push (local commits only per standing instruction).
+
+## 2026-09-22 (continued, post power-cut) -- both flagged levers tested: neither beats round 1, concluding this investigation
+
+Session resumed after a multi-hour power cut. **First, repaired real git corruption**
+found on resume: the power cut hit mid-write during a routine 15-min cron auto-commit
+(`data(rl): curriculum progress`) at 17:16, leaving that commit's object and its new
+tree/blob objects as 0-byte files (`refs/heads/main` pointed at an empty/unreadable
+commit object, `git fsck`/`git log` both failed with "fatal: bad object HEAD"). Root
+cause confirmed via `.git/logs/HEAD`: the parent commit (`40c6c1db`, timestamped one
+of the "campaign final" auto-commits at 17:15:52) was fully intact and readable.
+Repaired by pointing `refs/heads/main` back to that last-good parent (`git
+update-ref`), removing the empty loose objects, trimming the resulting dangling
+reflog entries, and fixing two index entries that still referenced the
+now-deleted corrupted blobs (via `git update-index --cacheinfo`, since a normal `git
+reset` itself needed to read the missing blob to report a diff and aborted first).
+`git fsck --full` clean afterward. **No real work was lost** -- the interrupted commit
+was only routine `campaign.log`/`curriculum.log` regeneration (the curriculum queue
+was already idle at that point, no experiment results were in flight), and every
+actual DAgger deliverable (checkpoints, demo sets, this doc's own entries) was
+independently verified intact on disk and in the commit history up to the good parent.
+
+Then continued the plan: tested BOTH levers flagged at the end of the previous entry.
+
+**Lever 1 -- action-noise-injected DAgger (round 3)**: added `--action_noise_std` to
+`pickplace_lerobot_dagger_collect.py` (Gaussian noise on the driving policy's arm
+action before rate-limiting, forcing wider state coverage than round 1's policy
+reaches on its own even though the SAME policy drives collection). Collected 3533
+demos from round 1's policy with `action_noise_std=0.08`, aggregated with round 1's
+own dataset (598 scripted + 3515 round-1 corrections = 4113, now +3533 = 7646),
+retrained at 300 epochs (matching the epoch budget the previous entry showed was
+needed for a fair comparison at this dataset size).
+
+**Lever 2 -- model capacity**: added an optional `hidden_dims` parameter to
+`ACTPolicy` and `--hidden_dims` to `train_act_pickplace.py` (backward-compatible --
+defaults to the original fixed [512,512,256] architecture when omitted, and the
+chosen size is now saved into the checkpoint so eval/collection scripts reconstruct
+the right architecture automatically). Retrained round 1's own dataset (4113 demos,
+no new collection needed) at [1024,1024,512] -- roughly 2x wider, one more effective
+capacity margin.
+
+**Results** (num_envs=256, 600 steps, hybrid mode, max_arm_dq=0.16 rate limit,
+history-buffer bug fix in place):
+
+| | Demos | Hidden dims | Val loss | Ever-reach | Sustained |
+|---|---|---|---|---|---|
+| v2 baseline (scripted only) | 598 | [512,512,256] | -- | 49.61% | 3.81% |
+| **R1 (best so far)** | 4113 | [512,512,256] | 0.0666 | **51.17%** | **4.98%** |
+| R2 (more data, similar policy) | 7577 | [512,512,256] | 0.0688 | 47.66% | 3.82% |
+| R3 (noise-injected data) | 7646 | [512,512,256] | 0.0716 | 50.78% | 3.89% |
+| R1-wide (more capacity, same data) | 4113 | [1024,1024,512] | **0.0584** | 47.66% | 3.44% |
+
+R1-wide has the clearly BEST val_loss of any variant tried (0.0584, vs R1's 0.0666)
+yet the WORST rollout performance of the four DAgger variants (47.66%/3.44%, below
+even v2's no-DAgger baseline on sustained quality) -- a textbook demonstration that
+IID imitation loss doesn't predict closed-loop rollout robustness for this task: the
+wider model fits the exact training demonstrations more precisely without becoming
+more robust to the small compounding errors that actually determine rollout success,
+plausibly overfitting to specific demonstrated trajectories rather than learning a
+more generalizable correction behavior.
+
+**Conclusion: three independent levers tried (more same-source data, noise-injected
+data, more model capacity), none beat round 1, one made things measurably worse
+despite a better loss.** This is a consistent, converging signal that round 1
+(51.17%/4.98%, `pickplace_lerobot_act_v3_dagger_h20_c25.pt`) is a genuine local
+optimum for the "ACT + scripted-oracle DAgger" approach on this task, not a
+one-off. Concluding this investigation here rather than trying a fourth variant
+without a fundamentally different idea (per this project's standing practice of
+flagging for direction rather than continuing to guess). **Final recommendation
+unchanged from earlier today: the scripted-IK decoupled controller
+(`pickplace_lerobot_decoupled_rollout.py --controller_mode chase --ik_lambda 0.2`,
+~80% ever-reach / 15.5% sustained) remains the right approach for any actual use of
+LeRobot pick-and-place.** ACT/DAgger's best result (R1, 51.17%/4.98%) is a real, kept
+finding but not competitive with the scripted baseline, and this session's evidence
+suggests closing that specific gap would need a genuinely different mechanism (e.g. a
+scripted attach/lock-equivalent for reach-only tasks, or a fundamentally different
+imitation-learning algorithm), not more of what's already been tried. RTX 5080 only
+throughout; no git push (local commits only per standing instruction).
