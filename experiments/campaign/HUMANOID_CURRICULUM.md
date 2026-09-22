@@ -4703,3 +4703,35 @@ very first logged iteration. GPU healthy at launch (77% util, 4.4GB/16GB used --
 comfortable headroom at this num_envs). RTX 5080 only; no git push (local commits
 only per standing instruction); leaving the (currently idle) locomotion
 curriculum_queue.tsv cron system alone rather than adding conflicting rows tonight.
+
+## 2026-09-23 00:40 -- C196 killed after ~1900 iterations: reward-weight too weak, relaunched as C197
+
+First overnight health check found the run infra-healthy (no crash, GPU 74%, log
+fresh) but caught a real research problem: `object_ee_distance` collapsed from its
+initial ~0.004 (matching the checkpoint's own passive baseline) to a flat 0.0000 and
+STAYED there. Confirmed this was a genuine collapse, not noise, by comparing windows
+across the ~1930 logged iterations so far: first-200 mean 0.0043, middle-200 (around
+iter 900-1100) mean 0.0000, last-200 mean 0.0000 -- a one-way decay, not fluctuation.
+Root cause: at weight=0.1, this term's own achievable contribution (max ~0.1 if
+distance->0) is 1-2 orders of magnitude smaller than the dominant, already-converged
+terms (`track_lin_vel_xy_exp` ~0.89, `alive` ~0.15) -- PPO's optimization pressure on
+those dominant terms pulls the arm back toward whatever configuration best serves
+THEM, and the tiny reach signal gets traded away with no mechanism to rediscover it
+later (a stable local optimum, not a transient dip -- this matches the project's own
+prior "reward completely swamped by a much larger term" pattern, just via magnitude
+imbalance this time rather than a directly-opposing penalty).
+
+This is a design problem, not an infra failure, but given a strong, ahead-of-schedule
+negative signal on the run's own stated purpose, killed it rather than let the rest
+of the night run on a decided-collapsed configuration. Relaunched from the SAME
+C191_standft base (not C196's own now-collapsed checkpoint) as **C197
+(`env.rewards.object_ee_distance.weight=1.0`, 10x increase, bringing its achievable
+ceiling into the same rough order of magnitude as the dominant terms rather than
+being swamped by them)**, otherwise identical (same num_envs/seed/iteration budget).
+Confirmed the override applied (reward table shows weight=1.0) and the initial
+logged value is now 0.0172 (~4x C196's own initial 0.0039, consistent with a
+meaningfully stronger starting gradient). Continuing the overnight watch on C197,
+now specifically tracking whether this same collapse recurs at the new weight (if so,
+that would be a stronger, second-line finding worth a bigger design rethink rather
+than a third weight bump) or whether it holds/grows this time. RTX 5080 only; no git
+push (local commits only per standing instruction).
