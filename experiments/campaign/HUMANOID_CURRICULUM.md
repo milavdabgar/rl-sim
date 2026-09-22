@@ -4399,3 +4399,66 @@ bringing ACT/imitation learning to LeRobot's reach-only pick-and-place task for 
 first time (LeRobot currently has no ACT-based work at all; its best approach remains
 the scripted-IK decoupled controller at `ik_lambda=0.2`, ~15.5% sustained). RTX 5080
 only throughout; no git push (local commits only per standing instruction).
+
+## 2026-09-22 -- First LeRobot ACT attempt: negative result, classic BC covariate-shift, not a data-volume problem
+
+Built the first ACT/imitation-learning pipeline for LeRobot's reach-only pick-and-place
+task, mirroring AiNex's own bootstrap pipeline: `pickplace_lerobot_act_collect_demos.py`
+(collects full 20-dim joint demos from the best-known scripted controller --
+`pickplace_lerobot_decoupled_rollout.py`'s frozen `C191_standft` legs + IK arm at
+`controller_mode=chase, ik_lambda=0.2`, filtering to episodes where close+upright held
+for >=20% of their own length, since there's no attach/lift step here to lock a
+momentary success in place the way AiNex's does) and `eval_act_lerobot_pickplace.py`
+(dual hybrid/pure-e2e eval, same `close_and_upright` reach-only metric as the scripted
+baseline, unchanged). Both reuse `train_act_pickplace.py` and `ACTPolicy` unmodified
+(obs/action-dim agnostic).
+
+**v1**: 98 demos (num_envs=256, steps=600) -> val_loss=0.054. **v2**: scaled up 6x
+(num_envs=1024, steps=1200) -> 598 demos, val_loss=0.049 (only marginally better).
+
+**Results** (num_envs=256, 600 steps, reach_threshold=0.08, vs scripted-IK baseline
+80% ever-reach / 15.5% sustained):
+
+| | v1 (98 demos) | v1 + inference rate-limit | v2 (598 demos) + rate-limit |
+|---|---|---|---|
+| Pure end-to-end | 47.27% / 0.86% | -- | -- |
+| Hybrid | 51.56% / 2.46% | 49.61% / 1.94% | 51.56% / 2.27% |
+
+Both v1 and v2 show the SAME failure signature, essentially unchanged by a 6x increase
+in demo volume: mean ee-object distance climbs **monotonically** from the same ~0.17m
+starting point (0.17 -> 0.31 -> 0.34 -> 0.44+) every single rollout, in both hybrid and
+pure e2e modes, always culminating in a hard NaN blowup (physics/joint-limit
+divergence) between step ~200-500. Tested whether unclamped inference-time arm-action
+deltas were the cause (demos were collected under the IK controller's own
+`MAX_ARM_DQ=0.08` rad/step rate limit; ACT's raw output has no such constraint) by
+adding an optional `--max_arm_dq` inference-time clamp matching that same limit --
+this delayed the NaN (step ~200 -> ~500) but did not stop the systematic drift or
+improve final quality at all.
+
+**Diagnosis**: this is the classic behavior-cloning covariate-shift/compounding-error
+failure -- low IID held-out val_loss (0.049-0.054, comparable to AiNex's own healthy
+checkpoints) does NOT predict rollout stability, because small per-step errors push
+the state slightly off the training distribution, the policy's (now slightly
+out-of-distribution) prediction is slightly worse there too, and the error compounds
+every step with nothing to arrest it. AiNex's own hybrid pipeline is much more robust
+to exactly this failure mode because a successful grasp gets SCRIPTED-ATTACHED (object
+rigidly locked to the gripper) -- once close enough once, the task is functionally
+solved regardless of small ongoing arm-tracking error. LeRobot's reach-only task has
+no such rescue: staying close requires the arm control to be correct on EVERY step
+indefinitely, with no mechanism to convert a good moment into a locked-in success, so
+compounding drift always eventually wins. More demos from the same single-checkpoint,
+narrow-scenario source distribution doesn't fix this (v2 proves that) because it adds
+more IID coverage of the same manifold, not correction signal for what the policy
+should do once it's already drifted off that manifold -- the textbook justification
+for DAgger-style iterative/on-policy correction over one-shot behavior cloning.
+
+**Conclusion**: not pursuing further one-shot BC/ACT scaling for LeRobot right now --
+it's a well-understood dead end for this specific task structure (reach-only, no
+locking mechanism), not a matter of needing yet more data. **The scripted-IK decoupled
+controller (`pickplace_lerobot_decoupled_rollout.py --controller_mode chase
+--ik_lambda 0.2`, ~80%/15.5%) remains LeRobot's best pick-and-place approach.** A
+genuine next step, if this is revisited, would need an online/DAgger-style correction
+loop (collecting corrective demos from states the ACT policy actually visits and
+drifts from, not just the scripted controller's own on-manifold trajectories) rather
+than another one-shot offline scaling attempt. RTX 5080 only throughout; no git push
+(local commits only per standing instruction).

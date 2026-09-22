@@ -28,6 +28,17 @@ parser.add_argument("--locomotion_checkpoint", type=str, default=None)
 parser.add_argument("--num_envs", type=int, default=256)
 parser.add_argument("--steps", type=int, default=600)
 parser.add_argument("--reach_threshold", type=float, default=0.08)
+parser.add_argument("--max_arm_dq", type=float, default=None,
+                     help="If set, clamp the per-step change in the ACT-predicted arm "
+                          "sub-action (relative to the PREVIOUS EXECUTED action) to this "
+                          "many action-units. Demos were collected with the scripted IK "
+                          "controller's own MAX_ARM_DQ=0.08 rad/step joint-position rate "
+                          "limit (ACTION_SCALE=0.5 -> 0.16 action-units/step); ACT's own "
+                          "inference has no such constraint, so small per-step prediction "
+                          "noise can compound into unstable joint commands the frozen "
+                          "locomotion policy was never trained to recover from. Added "
+                          "2026-09-22 to test whether this alone explains the v1 NaN "
+                          "divergence seen in both hybrid and pure e2e modes.")
 AppLauncher.add_app_launcher_args(parser)
 args_cli, _ = parser.parse_known_args()
 args_cli.headless = True
@@ -106,7 +117,9 @@ ensemble_buffer = torch.zeros(args_cli.num_envs, chunk_size, ckpt["action_dim"],
 ensemble_counts = torch.zeros(args_cli.num_envs, chunk_size, 1, device=device)
 
 heights, ee_obj_dists = [], []
-print(f"[ACT-EVAL] Rolling out {args_cli.steps} steps (use_hybrid={use_hybrid})...", flush=True)
+prev_arm_action = None
+print(f"[ACT-EVAL] Rolling out {args_cli.steps} steps (use_hybrid={use_hybrid}, "
+      f"max_arm_dq={args_cli.max_arm_dq})...", flush=True)
 with torch.inference_mode():
     for i in range(args_cli.steps):
         flat_hist = history_buffer.view(args_cli.num_envs, -1)
@@ -124,9 +137,21 @@ with torch.inference_mode():
             masked_dict["policy"] = mask_arm_from_obs(obs_plain)
             actions = locomotion_policy(masked_dict)
             actions[:, arm_action_idx] = curr_action[:, arm_action_idx]
+        else:
+            actions = curr_action.clone()
+
+        if args_cli.max_arm_dq is not None:
+            if prev_arm_action is None:
+                prev_arm_action = actions[:, arm_action_idx].clone()
+            arm_delta = torch.clamp(actions[:, arm_action_idx] - prev_arm_action,
+                                     min=-args_cli.max_arm_dq, max=args_cli.max_arm_dq)
+            actions[:, arm_action_idx] = prev_arm_action + arm_delta
+            prev_arm_action = actions[:, arm_action_idx].clone()
+
+        if use_hybrid:
             obs_dict, _, dones, _ = wrapped_env.step(actions)
         else:
-            obs_dict, _, terminated, truncated, _ = env.step(curr_action)
+            obs_dict, _, terminated, truncated, _ = env.step(actions)
             dones = terminated | truncated
 
         obs_plain = obs_dict["policy"] if hasattr(obs_dict, "keys") else obs_dict

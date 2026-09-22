@@ -107,6 +107,11 @@ def mask_arm_from_obs(obs_tensor):
         masked[:, 52 + idx] = 0.0
     return masked
 
+def masked_obs_dict(obs_td, obs_plain_tensor):
+    masked_dict = obs_td.clone() if hasattr(obs_td, "clone") else obs_td.copy()
+    masked_dict["policy"] = mask_arm_from_obs(obs_plain_tensor)
+    return masked_dict
+
 os.makedirs(args_cli.out_dir, exist_ok=True)
 demo_buffers = [[] for _ in range(args_cli.num_envs)]
 sustained_count = torch.zeros(args_cli.num_envs, device=device)
@@ -124,7 +129,7 @@ print(f"[COLLECT] Rolling out {args_cli.steps} steps across {args_cli.num_envs} 
       f"saving full 20-dim (obs, action) demos to {args_cli.out_dir}...", flush=True)
 with torch.inference_mode():
     for i in range(args_cli.steps):
-        policy_actions = locomotion_policy(mask_arm_from_obs(obs_plain))
+        policy_actions = locomotion_policy(masked_obs_dict(obs, obs_plain))
 
         ee_pos = robot.data.body_pos_w[:, ee_body_idx]
         ee_quat = robot.data.body_quat_w[:, ee_body_idx]
