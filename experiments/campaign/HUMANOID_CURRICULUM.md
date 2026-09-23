@@ -5257,3 +5257,38 @@ GPU is idle. Per Milav's follow-up ("do not stop... plan next set of experiments
 the whole night"), continuing with a genuinely different, non-Stage-4 target next
 (see following entry) rather than leaving the RTX 5080 idle for the rest of the
 night. RTX 5080 only; no git push (local commits only per standing instruction).
+
+## 2026-09-23 23:xx -- Tonight's next target: LeRobot pace-ceiling mapping (Stage 2, not Stage 4)
+
+With jump/Stage 4 explicitly off the table and the pick-and-place arc concluded,
+re-surveyed the vision for the next legitimate, non-excluded target. Ruled out
+re-testing AiNex's own pace ceiling first: checked C176-181 (3 seeds each at 0.9 and
+1.0 m/s, under the CURRENT mature reward config, not the stale one the earlier
+"inconsistent" note referred to) -- reward is consistently low across all 3 seeds at
+both paces (5.2-7.9 at 0.9m/s, 3.5-5.1 at 1.0 m/s, vs 0.75/0.8 m/s's own ~25-36
+range). This question is already conclusively closed, not a live open thread --
+correcting the earlier "inconsistent, needs more seeds" framing.
+
+**LeRobot's own pace ceiling is the genuinely open question**: C186-188 (1.1 m/s, 3
+seeds, 20000 iters/8192 envs) found 2/3 seeds clean with good reward (34.80, 35.68)
+but C186 (seed 0) crashed (rc=1) via the known stochastic PPO std-divergence pattern
+-- so even the "viable" pace has a real, nonzero crash rate, distinct from 1.5 m/s
+(C173-175/182-185) crashing 100% of the time. The gap between "mostly reliable" (1.1)
+and "always crashes" (1.5) has never been mapped.
+
+**Queued C203-C206** to `curriculum_queue.tsv` (picked up automatically by the
+existing cron-driven `curriculum.sh`, no manual launch needed): cheap exploration-
+phase probes (num_envs=4096, 3000 iters, matching AiNex's own proven
+cheap-test-before-committing methodology) at two intermediate paces -- 1.2 m/s
+(C203/C204, seeds 0/1) and 1.3 m/s (C205/C206, seeds 0/1) -- checking whether crash
+risk is already elevated just past 1.1, or whether there's real usable room before
+whatever the true ceiling is. If a pace shows clean, low-crash-rate results at this
+cheap scale, the natural follow-up (not yet queued) is a full 3-seed, 20000-iter/8192-
+env polish-phase confirmation at that pace, matching C186-188's own convention.
+
+This is Stage 2 (running/pace) refinement on an already-approved, already-running
+locomotion curriculum track -- not a new skill/direction, uses only the existing,
+proven, low-supervision cron infrastructure (single-flight lock, auto-resume,
+auto-commit), and requires no new reward/task design. Confirmed cron active (`*/15 *
+* * * curriculum.sh`), queue previously idle, new rows will be picked up within 15
+minutes. RTX 5080 only; no git push (local commits only per standing instruction).
