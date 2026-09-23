@@ -4988,3 +4988,50 @@ pickplace.py-style close+upright/sustained-reach metric already used throughout 
 project) once it reaches a reasonable ramp level, to get a real head-to-head number
 against the scripted-IK baseline (80%/15.5%) and ACT's own best (51.17%/4.98%). RTX
 5080 only; no git push (local commits only per standing instruction).
+
+## 2026-09-23 21:23 -- C200 real eval result: genuinely learned, but not competitive; ratio plateaued early -- trying an exploration boost
+
+Ramp reached 1.17/2.0 (iteration 27150/42450), reward/stability still healthy. Before
+completing the full ramp, checked whether the underlying reward/ramp_weight ratio
+(the raw, weight-independent reaching-quality signal) had actually been IMPROVING
+over training or just tracking the ramp's own growth: sampled 15 points from
+ramp=0.04 to ramp=1.17 -- ratio stayed flat at 0.11-0.15 the ENTIRE time. This means
+the reward NUMBER grew almost entirely because the ramp multiplier grew, not because
+the underlying skill kept improving -- the policy found its current (mediocre)
+reaching behavior early and has been stuck there for thousands of iterations since,
+despite the ramp continuing to climb. Concluded further ramp completion alone was
+unlikely to help and stopped training for a real evaluation instead of continuing
+blind.
+
+**Ran a proper standalone evaluation** by reusing `pickplace_lerobot_passive_probe.py`
+as-is (a joint-RL policy needs no ACT/hybrid machinery -- it's a single policy
+driving all 20 joints directly, exactly what that script already does, just pointed
+at C200's trained checkpoint instead of a frozen locomotion-only one), num_envs=256,
+600 steps, stand-still command as usual.
+
+**Result: 39.84% ever-reach / 0.26% sustained** (10cm+upright threshold, slightly
+more lenient than the 8cm used for the scripted/ACT comparisons). This is genuinely
+learned behavior -- EE-object distance dropped from ~0.98m (untrained baseline) to a
+mean of 0.43m -- but **not remotely competitive** with either existing approach:
+
+| Approach | Ever-reach | Sustained |
+|---|---|---|
+| Scripted-IK decoupled (chase, ik_lambda=0.2) | ~80% | ~15.5% |
+| ACT + DAgger round 1 | 51.17% | 4.98% |
+| **Joint RL (C200, this result)** | 39.84% | 0.26% |
+
+**Decision: trying one more well-motivated lever before concluding this sub-thread**.
+The flat ratio strongly suggests an EXPLORATION bottleneck, not a reward-design one
+(already fixed) or a training-budget one (already ruled out by the flat ratio) --
+this policy warm-started from a LOCOMOTION-converged checkpoint, which had already
+optimized its action-noise std down to a small value for smooth, precise walking,
+long before ever seeing this reach objective. That low inherited exploration noise
+plausibly makes it hard for PPO to sample the more decisive, coordinated arm+leg
+changes a genuinely better reach behavior needs, even with the reward now shaped
+correctly. Launched **C201** from C200_resumed's own latest checkpoint
+(`model_27150.pt`, preserving the already-learned skill), with
+`agent.algorithm.entropy_coef=0.05` (5x the default 0.01) to push back against that
+premature convergence. Watching whether the ratio (not just the raw reward number)
+now shows independent improvement over training, which would confirm exploration was
+the real remaining bottleneck. RTX 5080 only; no git push (local commits only per
+standing instruction).
