@@ -218,6 +218,97 @@ def register():
 
     globals()["bend_down_height_tracking"] = bend_down_height_tracking
 
+    # Jump-extension tracking (2026-09-23): unlike every one of AiNex's own jump reward
+    # attempts (all guessed sinusoidal/height/velocity proxies that PPO's undirected
+    # per-joint exploration never discovered how to satisfy, confirmed cross-platform
+    # including a real jump-capable quadruped -- see HUMANOID_CURRICULUM.md's 09-14/15
+    # entries), this target is a PRE-VALIDATED reference: diagnose_lerobot_jump_openloop.py
+    # confirmed via direct physical measurement (not aggregate reward alone) that this
+    # exact crouch-then-explosive-extend joint sequence produces genuine airborne liftoff
+    # open-loop (100% of envs exceeded the 0.08m "clear jump" threshold, 22.3% of steps
+    # showed real airborne-like foot force with force DECAYING into the airborne window --
+    # the key signature distinguishing this from AiNex's C147 vault/pivot exploit, which
+    # kept contact force elevated throughout). Tracking toward a known-achievable
+    # trajectory (like bend_down_height_tracking already does successfully for a simpler
+    # cosine height target) sidesteps the "PPO never randomly samples the coordinated
+    # extension" exploration problem that sank every prior jump reward -- the target
+    # itself IS the coordination, not something exploration has to discover independently.
+    #
+    # Cycle (in steps at dt=0.02s): crouch ramp 0-40 (0.8s), explosive extend ramp 40-46
+    # (0.12s, deliberately short/fast), hold 46-60 (0.28s), return-to-default ramp 60-80
+    # (0.4s) -- matches diagnose_lerobot_jump_openloop.py's own default phase timing
+    # exactly, period=80 steps=1.6s total, then repeats.
+    def jump_extension_tracking(
+        env,
+        asset_cfg: SceneEntityCfg,
+        crouch_steps: int = 40,
+        extend_steps: int = 6,
+        hold_steps: int = 14,
+        return_steps: int = 20,
+        hipy_crouch_delta: float = -0.6,
+        knee_crouch_delta: float = 1.0,
+        ankley_crouch_delta: float = 0.3,
+        hipy_extend_delta: float = 0.3,
+        knee_extend_delta: float = -0.2,
+        ankley_extend_delta: float = -0.5,
+    ):
+        asset = env.scene[asset_cfg.name]
+        names = asset.data.joint_names
+        hipy_ids = [i for i, n in enumerate(names) if n.startswith("hipy_")]
+        knee_ids = [i for i, n in enumerate(names) if n.startswith("knee_")]
+        ankley_ids = [i for i, n in enumerate(names) if n.startswith("ankley_")]
+
+        period = crouch_steps + extend_steps + hold_steps + return_steps
+        step_in_cycle = env.episode_length_buf % period  # [num_envs], integer step counter
+
+        crouch_end = crouch_steps
+        extend_end = crouch_end + extend_steps
+        hold_end = extend_end + hold_steps
+        # hold_end + return_steps == period, so the return phase ends exactly at the next
+        # cycle's own start -- each phase's target matches the next phase's starting
+        # target exactly (default -> crouch -> extend -> extend -> default), no
+        # discontinuous snap at any phase boundary or cycle wrap.
+
+        s = step_in_cycle.float()
+        in_crouch = s < crouch_end
+        in_extend = (s >= crouch_end) & (s < extend_end)
+        in_hold = (s >= extend_end) & (s < hold_end)
+        # in_return implicit (else)
+
+        # Each phase interpolates between its own two named anchor points explicitly --
+        # default(0), crouch_delta, and extend_delta -- rather than reusing one blend
+        # variable across all phases (which previously caused phase A to start AT
+        # extend_delta instead of default, and return to not match phase A's start).
+        frac_crouch = torch.clamp(s / max(1, crouch_steps), max=1.0)            # 0 (default) -> 1 (crouch)
+        frac_extend = torch.clamp((s - crouch_end) / max(1, extend_steps), min=0.0, max=1.0)  # 0 (crouch) -> 1 (extend)
+        frac_return = torch.clamp((s - hold_end) / max(1, return_steps), min=0.0, max=1.0)    # 0 (extend) -> 1 (default)
+
+        def phase_target(crouch_delta, extend_delta):
+            target_crouch_phase = frac_crouch * crouch_delta  # default(0) -> crouch_delta
+            target_extend_phase = (1.0 - frac_extend) * crouch_delta + frac_extend * extend_delta
+            target_hold_phase = torch.full_like(s, extend_delta)
+            target_return_phase = (1.0 - frac_return) * extend_delta  # extend_delta -> default(0)
+            return torch.where(in_crouch, target_crouch_phase,
+                    torch.where(in_extend, target_extend_phase,
+                    torch.where(in_hold, target_hold_phase, target_return_phase)))
+
+        hipy_target = phase_target(hipy_crouch_delta, hipy_extend_delta)
+        knee_target = phase_target(knee_crouch_delta, knee_extend_delta)
+        ankley_target = phase_target(ankley_crouch_delta, ankley_extend_delta)
+
+        default_pos = asset.data.default_joint_pos
+        pos = asset.data.joint_pos
+        err = torch.zeros(env.num_envs, device=env.device)
+        for idx in hipy_ids:
+            err = err + torch.square(pos[:, idx] - (default_pos[:, idx] + hipy_target))
+        for idx in knee_ids:
+            err = err + torch.square(pos[:, idx] - (default_pos[:, idx] + knee_target))
+        for idx in ankley_ids:
+            err = err + torch.square(pos[:, idx] - (default_pos[:, idx] + ankley_target))
+        return err
+
+    globals()["jump_extension_tracking"] = jump_extension_tracking
+
     LEROBOT_HUMANOID_CFG = ArticulationCfg(
         prim_path="{ENV_REGEX_NS}/Robot",
         spawn=sim_utils.UsdFileCfg(
@@ -401,6 +492,15 @@ def register():
         # AiNex's validated config. See function definition above for full rationale.
         bend_down_height = RewTerm(
             func=bend_down_height_tracking,
+            weight=0.0,
+            params={"asset_cfg": SceneEntityCfg("robot")},
+        )
+        # Disabled by default (weight=0.0) -- Stage 4 jump for LeRobot, tracking toward the
+        # pre-validated open-loop reference trajectory (diagnose_lerobot_jump_openloop.py
+        # confirmed genuine liftoff). See jump_extension_tracking's own docstring-comment
+        # above for full rationale.
+        jump_extension = RewTerm(
+            func=jump_extension_tracking,
             weight=0.0,
             params={"asset_cfg": SceneEntityCfg("robot")},
         )

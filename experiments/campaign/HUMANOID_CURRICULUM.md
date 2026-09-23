@@ -5143,3 +5143,44 @@ than starting the imitation-learning/BC pipeline from scratch. Not yet stability
 verified after the hop (whether the robot recovers cleanly or falls) -- checking that
 next before building the reward term. RTX 5080 only; no git push (local commits only
 per standing instruction).
+
+## 2026-09-23 22:35 -- Post-hop stability confirmed OK; jump_extension_tracking reward built and first smoke test launched (C202)
+
+Post-hop check: root height at step 140 (end of the 150-step open-loop rollout, holding
+the extended pose since the test script has no return phase) was 0.576m -- well above
+this project's ~0.15-0.20m fall threshold. The robot doesn't collapse after the hop,
+even holding an unnatural extended pose indefinitely; a real, cycling reward doesn't
+need to worry about this being catastrophic.
+
+**Built `jump_extension_tracking`**: a periodic (period=80 steps=1.6s) joint-position
+tracking reward using the exact validated open-loop deltas as its target (crouch 0-40,
+extend 40-46, hold 46-60, NEW return-to-default phase 60-80 added so the skill can
+cycle repeatedly, which the open-loop test itself never needed). Caught and fixed a
+real discontinuity bug while writing it: the initial implementation reused one blend
+variable across all phases, which made the crouch phase START at the extend-delta pose
+instead of default, and made the return phase not land back at the crouch phase's own
+starting point -- an abrupt snap at every cycle boundary. Rewrote with each phase
+explicitly interpolating between its own two named anchors (default -> crouch -> extend
+-> extend -> default) so the cycle is fully continuous. Registered as
+`jump_extension` on `LeRobotHumanoidRewards`, disabled by default (weight=0.0),
+matching this file's own established pattern for shelved reward terms
+(`bend_down_height`, `leg_gait_phase`) that only activate via an explicit Hydra
+override.
+
+**Launched C202** (first smoke test, weight=-2.0, an initial guess appropriately scaled
+down from `bend_down_height`'s own -10/-40 range since this reward's raw squared-error
+magnitude is much larger -- summed over 3 joint groups x 2 legs of joint-angle error,
+not a single scalar height error): warm-started from `C182` (LeRobot's general 0.8 m/s
+walking checkpoint, not the stand-specialized `C191_standft`, since jump should combine
+with normal walking rather than assuming a stand-still-only skill), on the PLAIN
+`Isaac-Velocity-Flat-LeRobotHumanoid-v0` task (no object/ee_frame scaffolding needed).
+Per AiNex's own explicit verification requirement from its jump investigation, will
+check BOTH that `jump_extension`'s own physical liftoff is genuine (via a
+diagnose_jump_checkpoint.py-style physical trace, not aggregate reward trust) AND that
+walking quality is not degraded once this has trained for a while. Confirmed launch
+healthy: weight correctly applied (verified in the printed reward table), reward
+computing real nonzero values from iteration 1 (-0.07, -0.30, -0.66, ... unlike AiNex's
+very first jump reward attempts which were EXACTLY 0.0000 from iteration 1 -- a good
+sign the reward signal itself isn't dead, though direction/magnitude of the early trend
+still needs a proper check, not just "it's nonzero"). RTX 5080 only; no git push
+(local commits only per standing instruction).
