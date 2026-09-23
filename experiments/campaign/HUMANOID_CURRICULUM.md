@@ -5035,3 +5035,56 @@ premature convergence. Watching whether the ratio (not just the raw reward numbe
 now shows independent improvement over training, which would confirm exploration was
 the real remaining bottleneck. RTX 5080 only; no git push (local commits only per
 standing instruction).
+
+## 2026-09-23 22:08 -- C201 diverged (PPO std-crash), refuting the exploration hypothesis; concluding the C196-C201 joint-RL arc as a genuine negative result
+
+C201 crashed within ~3200 iterations of launch: `Episode_Reward/*` (every term, not
+just `object_ee_distance`) turned NaN starting at iteration ~30359 -- the same
+PPO policy-std-divergence failure class documented on 2026-09-22, this time
+triggered by the 5x entropy_coef bump destabilizing an already fine-tuned policy.
+The rsl_rl NaN-guard patch prevented an outright crash (process stayed alive) but not
+the underlying corruption, consistent with that earlier finding. Killed the process;
+not resuming it, since the sub-thread is being concluded regardless (see below).
+
+**More decisive than just "it crashed"**: extracted the ratio trend for C201's own
+clean (pre-NaN) window and found it was actively DEGRADING from the moment the
+entropy boost took effect, not flat and not improving: 0.26 -> 0.18 -> 0.13 -> 0.12 ->
+0.10 -> 0.076 -> 0.034 -> 0.019 -> 0.012, right up to the NaN onset. This refutes the
+exploration-bottleneck hypothesis outright -- boosting entropy didn't fail to help,
+it actively destabilized the already-learned reaching behavior on the way to a full
+divergence.
+
+**Concluding the full C196-C201 joint-RL-for-LeRobot-pick-and-place arc here**, per
+the explicit plan set at the top of this investigation. Five independently-tried
+levers, all negative or non-competitive:
+
+| Lever | Result |
+|---|---|
+| Fixed reward weight (0.1 / 1.0 / 2.0, 3 configs, C196-198) | Collapsed to near-zero every time -- weight-balance ruled out |
+| Reward curriculum, narrow std (C199) | Mechanically correct, reward stayed flat -- revealed a reward-shape dead zone |
+| Reward curriculum, wide std (C200) | **Genuinely worked** -- reward climbed for real, survived a power-cut resume, but the raw skill plateaued early (flat ratio 0.11-0.15 for thousands of iterations) at a level well below either existing approach (39.84%/0.26% vs scripted-IK's 80%/15.5% and ACT+DAgger's 51.17%/4.98%) |
+| Exploration boost via entropy_coef (C201) | Actively degraded performance, diverged to NaN -- refutes exploration as the bottleneck |
+
+**Final recommendation, unchanged and now more thoroughly evidenced**: the
+scripted-IK decoupled controller (`pickplace_lerobot_decoupled_rollout.py
+--controller_mode chase --ik_lambda 0.2`, 80%/15.5%) remains the right approach for
+LeRobot pick-and-place. Both alternative learning-based approaches tried this session
+(ACT+DAgger and now joint RL) produced genuine, real, non-trivial learning -- neither
+was a bug or a wasted effort -- but neither closed the gap to the scripted controller,
+and the joint-RL arc in particular now has strong evidence (a plateau that
+resisted weight, schedule, shape, AND exploration interventions) that the remaining
+gap isn't a tuning problem solvable by more of the same mechanism. A genuinely
+different approach (e.g. imitation-learning FROM the scripted controller's own
+trajectory as a joint-RL initialization/auxiliary loss, rather than a pure from-scratch-
+on-this-objective reward) would be the next real idea if this is revisited, not
+another reward/hyperparameter variant.
+
+**Redirecting GPU time for the rest of tonight**: per the standing decide-and-act
+practice, moving to LeRobot/AiNex jump (Stage 4's only genuinely unclaimed territory
+across the whole vision -- AiNex's own attempt is parked/unresolved since 09-15,
+LeRobot's has never been attempted at all). Applying AiNex's own hard-won lessons
+from its 10-attempt investigation (exploration-noise scale matters more than reward
+weight; airborne detection needs a genuine contact-sensor check, not a height proxy
+alone; watch for a vault/pivot reward-hacking exploit specifically) to a fresh
+LeRobot-side attempt, rather than starting from zero design knowledge. RTX 5080 only;
+no git push (local commits only per standing instruction).
