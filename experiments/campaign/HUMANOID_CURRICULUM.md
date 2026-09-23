@@ -4786,3 +4786,40 @@ experiment's own premise, not parameter sweeps -- appropriate to flag rather tha
 pick unprompted, per this project's standing practice on this kind of fork. GPU is
 idle and available for whichever direction is chosen, or for something else entirely.
 RTX 5080 only; no git push (local commits only per standing instruction).
+
+## 2026-09-23 01:35 -- Standing instruction changed: decide and proceed at research forks, don't pause for direction
+
+User's explicit correction: stop pausing GPU work to ask which direction to take at a
+research fork; pick the best option and keep going, they will interrupt/correct if
+needed. This changes this file's own practice going forward -- previous entries in
+this campaign (and this doc's own general norm, inherited from how prior sessions
+operated) paused at forks like the one two entries up; that pattern is no longer the
+default. From here on: choose the best-reasoned next step at a fork and execute
+immediately, documenting the choice and rationale as it happens rather than stopping
+to ask. Still stop only for genuinely irreversible/destructive actions (git push,
+deleting data), not for research-direction choices.
+
+**Acting immediately on the flagged fork**: picked option (a) from the previous entry
+(reduce the dominant terms' weights) over building a full reward curriculum, since
+it's a single Hydra override vs. new code -- faster to test, and if it also fails the
+curriculum is still available as the next well-motivated step without having lost
+time. Launched **C198** from the same C191_standft base:
+`track_lin_vel_xy_exp.weight=1.0->0.3`, `track_ang_vel_z_exp.weight=1.0->0.3` (both
+cut ~3x to free up "reward budget"), `object_ee_distance.weight=2.0` (further raised
+from C197's 1.0, combining both levers in one shot rather than isolating each
+variable one at a time, since speed matters more than clean ablation for this
+already-informal exploratory phase). 
+
+**Early signal (first ~12 logged iterations): real but expected destabilization.**
+`Episode_Termination/root_height` (falling) is running ~35% of episode endings, a
+real departure from this entire campaign's near-universal ~0% LeRobot fall rate --
+cutting velocity-tracking reward by 3x measurably destabilized the warm-started gait,
+as expected for a meaningful reward rebalancing. Not treating this as a failure yet:
+mean episode length is climbing steadily (22 -> 47 -> 69 -> 85 -> 91 -> 109 -> 121 ->
+140 -> 147 -> 159 -> 165 across successive logged iterations), consistent with PPO
+actively re-adapting toward a stable gait under the new balance rather than a stuck
+collapse. Continuing to watch BOTH `object_ee_distance` (the actual objective) AND
+episode length/fall rate (make sure any reach gain isn't just "falls less often but
+reaches while falling," or the reverse -- destabilized enough that it never gets a
+fair chance to reach) on the next check, not just the reach metric alone this time.
+RTX 5080 only; no git push (local commits only per standing instruction).
