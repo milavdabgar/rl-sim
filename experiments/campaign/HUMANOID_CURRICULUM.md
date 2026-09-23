@@ -5292,3 +5292,24 @@ proven, low-supervision cron infrastructure (single-flight lock, auto-resume,
 auto-commit), and requires no new reward/task design. Confirmed cron active (`*/15 *
 * * * curriculum.sh`), queue previously idle, new rows will be picked up within 15
 minutes. RTX 5080 only; no git push (local commits only per standing instruction).
+
+## 2026-09-24 00:20 -- 1.2 m/s exploration-phase result: clean on both seeds, promoted to a full polish-phase run
+
+Cron picked up C203 within its next 15-min tick as expected. Both 1.2 m/s
+exploration-phase probes completed cleanly:
+
+| id | seed | rc | reward | fall_rate |
+|---|---|---|---|---|
+| C203 | 0 | 0 (clean) | 26.61 | 3.42% |
+| C204 | 1 | 0 (clean) | 33.93 | 0.38% |
+
+Zero crashes across both seeds, reward in a reasonable range, fall rate low --
+notably MORE reliable than 1.1 m/s's own result at the same cheap scale (C186-188,
+1/3 seeds crashed via stochastic PPO std-divergence). This is a genuine positive
+signal, not just "didn't crash yet" -- per the pre-registered decision criteria,
+promoted straight to a full polish-phase confirmation: queued **C207-C209** (1.2 m/s,
+3 seeds, num_envs=8192, 20000 iters, matching C186-188's exact convention) to
+`curriculum_queue.tsv`. C205/C206 (the 1.3 m/s exploration probes) are running now
+via the same queue; will report their result and decide on a similar promotion (or
+not) once they finish. RTX 5080 only; no git push (local commits only per standing
+instruction).
