@@ -5313,3 +5313,26 @@ promoted straight to a full polish-phase confirmation: queued **C207-C209** (1.2
 via the same queue; will report their result and decide on a similar promotion (or
 not) once they finish. RTX 5080 only; no git push (local commits only per standing
 instruction).
+
+## 2026-09-24 01:23 -- Milav hard-stop: all curriculum activity halted, GPU idle, wrap-up only
+
+Milav issued an explicit hard-stop on all curriculum activity: no new
+`curriculum_queue.tsv` rows, no `train_custom.py`/any 5080 training, no restoring
+C205-C209 or the queued polish runs. C205 (1.3 m/s exploration, seed 0) was
+intentionally stopped mid-run. Cron confirmed already disabled at the crontab level
+(`curriculum.sh`'s two entries tagged `#PAUSED-2026-09-24-wrapup-Milav-no-new-train`)
+-- verified no `train_custom.py` process running and GPU idle (0% util, 15MB).
+
+**Final standing state of tonight's pace-ceiling thread**: C203/C204 (1.2 m/s
+exploration, both seeds) results stand as genuinely clean (rc=0, reward 26.61/33.93,
+fall_rate 3.42%/0.38%) -- the one confirmed finding from tonight. C205 (1.3 m/s) was
+stopped before producing a result and is NOT being restarted. C206 and the queued
+C207-C209 (1.2 m/s polish-phase confirmation) are NOT being run -- left in
+`curriculum_queue.tsv` as an unexecuted record only, per the explicit instruction not
+to restore them; nothing will process them while cron stays disabled.
+
+**Not touching**: the crontab (already paused by Milav directly), `curriculum_queue.tsv`
+(leaving the C205-C209 rows in place as-is, neither removing nor re-queuing --
+they simply won't execute while the cron entries stay commented out). Staying idle,
+documentation-only, until Milav explicitly asks to resume. RTX 5080 only; no git push
+(local commits only per standing instruction).
