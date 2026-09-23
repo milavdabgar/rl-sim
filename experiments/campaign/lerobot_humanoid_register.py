@@ -34,11 +34,13 @@ def register():
     from isaaclab.actuators import ImplicitActuatorCfg
 
     from isaaclab.managers import TerminationTermCfg as DoneTerm
+    from isaaclab.managers import CurriculumTermCfg as CurrTerm
     import isaaclab_tasks.manager_based.locomotion.velocity.mdp as mdp
     from isaaclab_tasks.manager_based.locomotion.velocity.velocity_env_cfg import (
         LocomotionVelocityRoughEnvCfg,
         RewardsCfg,
         TerminationsCfg,
+        CurriculumCfg,
     )
 
     from isaaclab.assets import AssetBaseCfg, RigidObjectCfg
@@ -618,15 +620,56 @@ def register():
 
     globals()["le_robot_object_ee_distance"] = le_robot_object_ee_distance
 
+    # Reward-curriculum ramp (2026-09-23, after C196/C197/C198 all showed the SAME
+    # collapse-to-near-zero pattern for object_ee_distance regardless of its static
+    # weight (0.1, 1.0, 2.0) or how much the competing locomotion-tracking weights were
+    # reduced -- three independent confirmations rule out weight-balance as the lever.
+    # Root cause: warm-starting a brand-new objective onto an ALREADY-CONVERGED policy
+    # at full strength from iteration 0 gives PPO's on-policy exploration too abrupt a
+    # reward-landscape change to reliably discover and commit to reach-improving
+    # behavior before settling back into the stable, everything-else-optimal basin it
+    # already occupies. A gradual ramp (0 -> target over many iterations) is a
+    # genuinely different mechanism: the incremental pressure per step is tiny enough
+    # that the value function/advantage estimates can track it smoothly instead of
+    # facing a one-time shock. env.common_step_counter resets to 0 on this new run
+    # (it is NOT restored from the warm-started checkpoint), so the ramp always starts
+    # from a clean zero regardless of which iteration the underlying policy resumes at.
+    def le_robot_object_ee_distance_ramp(env, env_ids, term_name: str, target_weight: float, ramp_steps: int):
+        term_cfg = env.reward_manager.get_term_cfg(term_name)
+        progress = min(1.0, env.common_step_counter / ramp_steps)
+        term_cfg.weight = target_weight * progress
+        env.reward_manager.set_term_cfg(term_name, term_cfg)
+        return term_cfg.weight
+
+    globals()["le_robot_object_ee_distance_ramp"] = le_robot_object_ee_distance_ramp
+
+    @configclass
+    class LeRobotPickPlaceCurriculumCfg(CurriculumCfg):
+        # ramp_steps counts env.common_step_counter, which increments once per PHYSICS
+        # step, not once per PPO "Learning iteration" -- this runner's own
+        # num_steps_per_env=24 means 1 iteration = 24 counter increments. Caught via a
+        # direct log check right after first launch (2026-09-23): an initial
+        # ramp_steps=6000 only spanned ~250 iterations in practice (0.0042 -> 0.044 in
+        # the first 5 logged iterations alone), barely different from the abrupt
+        # step-changes already ruled out. 192000 = 8000 intended PPO iterations * 24.
+        object_ee_distance_ramp = CurrTerm(
+            func=le_robot_object_ee_distance_ramp,
+            params={"term_name": "object_ee_distance", "target_weight": 2.0, "ramp_steps": 192000},
+        )
+
     @configclass
     class LeRobotPickPlaceRewards(LeRobotHumanoidRewards):
-        # std=0.2 (vs AiNex's eventual 0.25) -- picked from this measurement's own z std
-        # (0.034) times a safety margin, and from AiNex's own lesson that the FIRST guess
-        # (a small, un-measured std) left the reward dead for an entire training run;
-        # starting wider here since the measurement is available up front this time.
+        # Static weight here is cosmetic/starting value only -- LeRobotPickPlaceCurriculumCfg's
+        # object_ee_distance_ramp term overwrites it every step, starting from 0.0 and
+        # linearly ramping to target_weight=2.0 over ramp_steps=6000 (see that curriculum
+        # term's own comment for the full rationale). std=0.2 (vs AiNex's eventual 0.25) --
+        # picked from this measurement's own z std (0.034) times a safety margin, and from
+        # AiNex's own lesson that the FIRST guess (a small, un-measured std) left the reward
+        # dead for an entire training run; starting wider here since the measurement is
+        # available up front this time.
         object_ee_distance = RewTerm(
             func=le_robot_object_ee_distance,
-            weight=0.1,
+            weight=0.0,
             params={"std": 0.2},
         )
         # Cheap complementary insurance (see ainex_register.py's "alive" comment for the
@@ -654,6 +697,7 @@ def register():
     @configclass
     class LeRobotPickPlaceEnvCfg(LeRobotHumanoidFlatEnvCfg):
         rewards: LeRobotPickPlaceRewards = LeRobotPickPlaceRewards()
+        curriculum: LeRobotPickPlaceCurriculumCfg = LeRobotPickPlaceCurriculumCfg()
 
         def __post_init__(self):
             super().__post_init__()

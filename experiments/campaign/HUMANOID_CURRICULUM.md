@@ -4823,3 +4823,52 @@ episode length/fall rate (make sure any reach gain isn't just "falls less often 
 reaches while falling," or the reverse -- destabilized enough that it never gets a
 fair chance to reach) on the next check, not just the reach metric alone this time.
 RTX 5080 only; no git push (local commits only per standing instruction).
+
+## 2026-09-23 08:23 -- C198 confirms collapse a 3rd time (weight-balance ruled out); implemented a real reward curriculum for C199
+
+C198's fuller check: `object_ee_distance` quartile means 0.0345 -> 0.00022 -> 0.00020
+-> 0.00016 -- the SAME collapse-then-plateau pattern as C196/C197, now at a THIRD
+distinct weight configuration (reduced dominant terms to 0.3 each, reach term raised
+to 2.0). Stability fully recovered though (episode length back to ~200, root_height
+termination down from an early ~48% peak to ~0.6%, matching this campaign's usual
+near-zero LeRobot fall rate) -- confirms the destabilization noted at launch was
+transient re-adaptation, not a lasting problem. Three independent weight
+configurations (0.1 static / 1.0 static / 2.0+reduced-competitors) all collapsing
+identically rules out weight-balance as the lever entirely.
+
+**Implemented a genuinely different mechanism: a reward curriculum**, per the two
+options flagged earlier tonight. Added `le_robot_object_ee_distance_ramp` (a
+`CurriculumTermCfg`-based term, using IsaacLab's own `env.reward_manager.set_term_cfg`
+pattern, mirroring the stock `modify_reward_weight` curriculum function but as a
+smooth linear ramp instead of a single step) to `lerobot_humanoid_register.py`:
+`object_ee_distance`'s weight now starts at 0.0 and ramps linearly to a
+`target_weight` over `ramp_steps`, registered via a new
+`LeRobotPickPlaceCurriculumCfg` on `LeRobotPickPlaceEnvCfg`. Rationale: all three
+fixed-weight attempts introduced the reach objective at FULL strength from iteration
+0 onto an already-converged policy -- PPO's on-policy exploration gets one abrupt
+reward-landscape shock and settles back into its existing (reach-free) optimum before
+reliably discovering better reach behavior. A slow, continuous ramp gives the
+value/advantage estimates a landscape that shifts by a tiny, trackable amount each
+step instead.
+
+**Caught and fixed a real implementation bug before wasting compute on it**:
+`env.common_step_counter` (what `ramp_steps` is measured against) increments once per
+PHYSICS step, not once per PPO "Learning iteration" -- this runner's
+`num_steps_per_env=24` means 1 iteration = 24 counter increments. First launch
+(`ramp_steps=6000`) reached weight 0.044 within just 5 logged iterations -- the ramp
+was actually only ~250 iterations long, barely different from the abrupt step-changes
+already ruled out. Caught via direct log inspection immediately after launch, fixed
+to `ramp_steps=192000` (8000 intended PPO iterations x 24), relaunched as **C199 v2**
+and confirmed the corrected slope directly in the log (0.0001 -> 0.0004 -> 0.0006 ->
+0.0009 -> ... -> 0.0019 across the first 8 logged iterations, matching the intended
+2.0/8000=0.00025/iteration rate). Continuing the overnight watch on C199 v2, tracking
+`object_ee_distance`, stability (episode length/root_height), and the curriculum's
+own ramp value together this time.
+
+**Standing instruction change, effective now (also saved to memory)**: per explicit
+user correction, no longer pausing to ask for direction at research forks -- decide
+the best-reasoned next step and execute immediately, documenting as it happens. This
+entry itself is the first one written entirely under that mode (the weight-rebalance
+attempt, its 3rd-confirmation result, the curriculum implementation, and the bug fix
+were all decided and executed without pausing). RTX 5080 only; no git push (local
+commits only per standing instruction).
