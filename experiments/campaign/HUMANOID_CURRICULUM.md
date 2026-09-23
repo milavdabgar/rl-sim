@@ -4872,3 +4872,41 @@ entry itself is the first one written entirely under that mode (the weight-rebal
 attempt, its 3rd-confirmation result, the curriculum implementation, and the bug fix
 were all decided and executed without pausing). RTX 5080 only; no git push (local
 commits only per standing instruction).
+
+## 2026-09-23 09:16 -- C199 v2 result: curriculum ramp works correctly but reveals a DIFFERENT failure mode (reward-shape dead zone); fixed with wider std, launched C200
+
+C199 v2 (corrected ramp) ran cleanly for ~2900 iterations with the ramp mechanism
+itself confirmed working exactly as designed (`Curriculum/object_ee_distance_ramp`
+reached 0.72, matching 2880/8000*2.0 precisely). Stability was excellent throughout
+(root_height termination fell from an early ~28% peak to ~0.3%, the best of any
+variant tried tonight). But `object_ee_distance`'s actual reward stayed **flat**
+across all 4 quartiles (0.00017 -> 0.00025 -> 0.00024 -> 0.00027) even as the
+incentive weight climbed from 0 to 0.72 -- a fundamentally different signature from
+C196-198's collapse-then-plateau: this never had a peak to collapse FROM, it just
+never moved, regardless of how strong the (gently-introduced) incentive became.
+
+**Root cause, found by back-calculating the raw distance from the reward formula**:
+`reward = weight * (1 - tanh(distance/std))`. Solving for distance at the observed
+reward (~0.00025) and weight (~0.72) with std=0.2 gives distance ~0.8m. At that
+distance, `tanh(distance/std)` is already >99.9% saturated -- the reward's own
+gradient (`d/dx tanh(x/std) ~ sech^2(x/std)/std`) is under 0.5% of its peak value by
+x=4*std, meaning std=0.2 provides almost NO usable gradient anywhere near this
+policy's actual ~0.8m operating distance. This is a genuinely different problem from
+everything tried before tonight (weight magnitude, weight balance, introduction
+timing) -- it's the reward's own SHAPE that can't provide feedback until the policy
+is already most of the way to the goal, a chicken-and-egg dead zone no amount of
+weight tuning or gradual introduction can fix on its own.
+
+**Fix: widened std 0.2 -> 0.6** (3x, putting the ~0.8m operating distance within
+~1.3*std of the target, comfortably inside tanh's informative region), keeping the
+curriculum ramp (target=2.0, ramp_steps=192000) unchanged. Killed C199, relaunched
+from the same C191_standft base as **C200**. Verified the fix is having the intended
+effect immediately: at the same tiny ramp weight (~0.0019) and the same ~0.8m
+distance, the OLD std=0.2 would predict a reward of ~0.0000013 (rounds to display as
+0.0000); the observed reward under std=0.6 is 0.0002-0.0004, matching the predicted
+~0.00025 for std=0.6 almost exactly -- direct confirmation the wider gradient is
+active from the very first logged iterations, not just a plausible theory.
+Continuing the overnight watch on C200, now specifically checking whether
+object_ee_distance actually TRENDS UPWARD across quartiles this time (real learning)
+rather than staying flat like C199 or collapsing like C196-198. RTX 5080 only; no
+git push (local commits only per standing instruction).

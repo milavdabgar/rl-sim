@@ -661,16 +661,28 @@ def register():
     class LeRobotPickPlaceRewards(LeRobotHumanoidRewards):
         # Static weight here is cosmetic/starting value only -- LeRobotPickPlaceCurriculumCfg's
         # object_ee_distance_ramp term overwrites it every step, starting from 0.0 and
-        # linearly ramping to target_weight=2.0 over ramp_steps=6000 (see that curriculum
-        # term's own comment for the full rationale). std=0.2 (vs AiNex's eventual 0.25) --
-        # picked from this measurement's own z std (0.034) times a safety margin, and from
-        # AiNex's own lesson that the FIRST guess (a small, un-measured std) left the reward
-        # dead for an entire training run; starting wider here since the measurement is
-        # available up front this time.
+        # linearly ramping to target_weight over ramp_steps (see that curriculum term's
+        # own comment).
+        #
+        # std=0.6 (2026-09-23, raised from the original 0.2): C199 (the reward-curriculum
+        # attempt) showed a genuinely different failure mode from C196-198's collapse --
+        # object_ee_distance stayed flat (~0.0002-0.0003) even as the ramp weight climbed
+        # from 0 to 0.72 over ~2900 iterations, meaning the underlying RAW reach quality
+        # never improved at all, not that the incentive got squeezed out. Back-calculating
+        # from the reward formula (weight*(1-tanh(distance/std))) at that observed
+        # magnitude implies a typical distance of ~0.8m -- and tanh's gradient
+        # (d/dx tanh(x/std) ~ sech^2(x/std)/std) is already <0.5% of its peak value by
+        # distance=4*std, meaning std=0.2 gives almost NO usable gradient anywhere near
+        # this policy's actual operating distance; the policy can't get feedback to
+        # improve until it's already nearly there, a chicken-and-egg dead zone. Raising
+        # std to 0.6 (3x) puts the actual ~0.8m operating distance within ~1.3*std of the
+        # target, comfortably inside tanh's steep/informative region, at the cost of a less
+        # sharply-peaked reward once genuinely close (an acceptable tradeoff -- getting
+        # ANY improvement signal at all matters more right now than precision once close).
         object_ee_distance = RewTerm(
             func=le_robot_object_ee_distance,
             weight=0.0,
-            params={"std": 0.2},
+            params={"std": 0.6},
         )
         # Cheap complementary insurance (see ainex_register.py's "alive" comment for the
         # full rationale) -- wasn't the fix for AiNex's fundamental collapse (warm-starting
