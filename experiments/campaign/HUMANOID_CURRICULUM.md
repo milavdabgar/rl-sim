@@ -4910,3 +4910,47 @@ Continuing the overnight watch on C200, now specifically checking whether
 object_ee_distance actually TRENDS UPWARD across quartiles this time (real learning)
 rather than staying flat like C199 or collapsing like C196-198. RTX 5080 only; no
 git push (local commits only per standing instruction).
+
+## 2026-09-23 20:00 -- Power cut interrupted C200 mid-success; resumed, found a real curriculum-resume gotcha
+
+Session resumed after another multi-hour power cut. Git check: `git fsck --full`
+initially reported several "missing" blob/tree objects, but a second run came back
+completely clean and the objects were confirmed present on disk at correct sizes --
+a transient fsck artifact this time, not real corruption like the previous power
+cut's mid-write commit. `git log`/`git status` were fine throughout; no repair
+needed.
+
+**C200 (the wide-std curriculum attempt) was working -- genuinely, not just
+mechanically.** Its log was stale (last write ~7 hours before this check), confirming
+the power cut killed it, but the LAST captured reward block before the outage showed
+`object_ee_distance: 0.0773` at ramp weight 0.5514 -- a real, substantial value (vs.
+the ~0.0002-0.0004 flat plateau under the old narrow std), with stability still
+healthy (root_height 0.73%). This is the first genuine positive signal across the
+entire C196-C200 arc: the reward-shape fix (widened std) appears to have actually
+worked.
+
+**Recovery**: found the exact known failure pattern this project has hit before --
+the latest checkpoint (`model_22500.pt`) was 0 bytes (power cut mid-write), the one
+before it (`model_22450.pt`) intact. Resumed from `model_22450.pt` with identical
+args under a new run name (`C200_resumed`). Loaded and is training cleanly.
+
+**Real gotcha found on resume, worth recording for any future curriculum-based
+run**: `env.common_step_counter` (what the curriculum ramp's `ramp_steps` is measured
+against) does NOT persist across a checkpoint resume -- it's a property of the
+environment instance, not saved/restored with the policy weights, so it resets to 0
+on this new process regardless of which iteration the underlying policy resumes at.
+Confirmed directly: `Curriculum/object_ee_distance_ramp` on the resumed run starts
+back at 0.0001, not continuing from the ~0.55 it had reached before the crash. The
+underlying POLICY weights (and whatever reaching skill they encode) DID carry over
+normally -- only the curriculum's own progress indicator reset. Not treating this as
+worth a more invasive fix (e.g. manually reinjecting a step-counter offset) right
+now -- the ramp will simply re-climb from 0 over the next ~8000 iterations, and since
+the underlying network already has real reaching skill baked in (unlike the original
+run's from-scratch climb), the reward should track the re-climbing ramp weight much
+more tightly/quickly this time if the skill genuinely transferred, which is itself an
+informative thing to watch for. **Lesson for future overnight curriculum runs**: a
+power-cut interruption effectively restarts any `common_step_counter`-keyed
+curriculum's own schedule, even though policy weights resume normally -- budget
+accordingly (e.g. don't assume a curriculum "already completed" just because enough
+wall-clock time has passed if a restart happened along the way). RTX 5080 only; no
+git push (local commits only per standing instruction).
