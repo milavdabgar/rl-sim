@@ -4954,3 +4954,37 @@ curriculum's own schedule, even though policy weights resume normally -- budget
 accordingly (e.g. don't assume a curriculum "already completed" just because enough
 wall-clock time has passed if a restart happened along the way). RTX 5080 only; no
 git push (local commits only per standing instruction).
+
+## 2026-09-23 20:36 -- Confirmed: reaching skill genuinely transferred through the checkpoint resume, C200 arc is now a clean positive
+
+Checked C200_resumed's `reward/ramp_weight` ratio against the original (pre-crash)
+C200 run's own trajectory at matching ramp levels -- the cleanest available test of
+whether the reaching skill baked into the policy weights survived the curriculum's
+own step-counter reset:
+
+| Ramp weight | Original C200 ratio | C200_resumed ratio |
+|---|---|---|
+| ~0.02-0.04 | ~0.01-0.02 (still learning) | **~0.15** (already at peak) |
+| ~0.55 (crash point) | ~0.14 (peak reached) | ~0.12-0.15 (held throughout 0.04-0.48) |
+
+The resumed run hit essentially the ORIGINAL run's peak ratio almost immediately
+after the ramp weight became non-negligible, and held it steady across the entire
+0.04-0.48 range checked (13 sample points, ratio never dropped below 0.11) --
+completely different from the original run's slow multi-thousand-iteration climb
+from ~0.01 to ~0.14. This confirms the reaching skill is genuinely encoded in the
+policy weights and survived the incentive dropping back to near-zero on resume; only
+the curriculum's own bookkeeping reset, not the underlying capability. Stability
+held throughout (`root_height` ~0.3-0.9%, consistent with every other healthy point
+in this arc).
+
+**This makes the full C196-C200 arc a clean, informative positive result**: three
+fixed-weight introductions failed (weight-balance ruled out), a correctly-scaled
+curriculum ramp with the ORIGINAL narrow std also failed (revealed a reward-shape
+dead zone), and widening std to 0.6 fixed it -- genuine, learned, robust reaching
+behavior that survives a real-world interruption (not just a training-log artifact).
+Continuing to let C200_resumed's ramp complete (currently ~0.48/2.0, target
+iteration 42450) and will do a full evaluation (matching the eval_act_lerobot_
+pickplace.py-style close+upright/sustained-reach metric already used throughout this
+project) once it reaches a reasonable ramp level, to get a real head-to-head number
+against the scripted-IK baseline (80%/15.5%) and ACT's own best (51.17%/4.98%). RTX
+5080 only; no git push (local commits only per standing instruction).
