@@ -5088,3 +5088,58 @@ weight; airborne detection needs a genuine contact-sensor check, not a height pr
 alone; watch for a vault/pivot reward-hacking exploit specifically) to a fresh
 LeRobot-side attempt, rather than starting from zero design knowledge. RTX 5080 only;
 no git push (local commits only per standing instruction).
+
+## 2026-09-23 22:20 -- LeRobot jump: open-loop kinematic test succeeds on first attempt -- genuine liftoff confirmed
+
+Given AiNex's own jump conclusion (naive per-timestep PPO exploration structurally
+can't discover a coordinated whole-body extension, confirmed cross-platform including
+a real jump-capable quadruped) -- retrying the SAME naive-PPO approach on LeRobot
+would just reproduce that documented dead end, not "apply lessons" to it. Instead,
+before investing in either of AiNex's two recommended-but-unbuilt real paths
+(structured trajectory-generator action space, or imitation learning from a reference
+trajectory), checked a much cheaper prerequisite question first: is genuine liftoff
+even kinematically reachable for LeRobot's morphology/torque envelope at all,
+independent of any exploration/learning problem?
+
+Built `diagnose_lerobot_jump_openloop.py`: a pure open-loop script with NO RL/learning
+involved at all -- directly commands a hand-scripted crouch-then-explosive-extend
+joint trajectory (deep crouch over 40 steps: hipy -0.6, knee +1.0, ankley +0.3 relative
+to default; explosive extend over 6 steps to hipy +0.3, knee -0.2, ankley -0.5; hold
+20 steps) -- reusing `diagnose_jump_checkpoint.py`'s own measurement methodology (root
+height, vertical velocity, foot contact force) since aggregate reward numbers alone
+have repeatedly been misleading in this project's jump work (the C121/122 static-crouch
+hack, the C147 vault/pivot exploit).
+
+**First attempt (guessed joint-delta signs from the default pose's own micro-crouch
+pairing, no tuning) already succeeds decisively:**
+- 100% of envs (16/16) exceed the 0.08m "clear jump" peak-height-excess threshold --
+  AiNex's own bar for genuine jumping, never once met across 4 reward-design
+  generations.
+- 22.3% of ALL logged steps show foot force below 5N (genuinely airborne), not a rare
+  fluke -- and 100% of envs have at least one such step.
+- Peak vertical velocity +0.73 m/s, with force DECAYING toward the airborne window
+  rather than staying elevated -- the key physical signature that distinguishes this
+  from AiNex's C147 vault/pivot exploit (which kept ankle contact force elevated
+  150-900N through the ENTIRE "jump," rotating around a planted pivot rather than
+  truly leaving the ground). This looks like a genuine, if unrefined, hop.
+
+**This is a meaningfully different and more useful result than anything in AiNex's own
+investigation reached**: it confirms LeRobot's morphology and actuator envelope
+(40Nm effort limit on the main sagittal leg joints, vs whatever AiNex's original
+under-configured 6Nm-then-fixed setup provided) CAN physically produce liftoff --
+the bottleneck the whole AiNex arc kept running into was specifically PPO's own
+undirected exploration never sampling the right coordinated joint pattern, not a
+morphological/torque ceiling. Having a validated, physically-confirmed reference
+trajectory in hand is exactly the missing ingredient AiNex's own investigation never
+had (every AiNex reward target was a guessed sinusoidal/phase shape, never validated
+kinematically achievable before training against it).
+
+**Next step**: use this validated trajectory as a genuine, pre-verified shaping
+target for a joint-position tracking reward (mirroring this file's own
+`leg_gait_phase_tracking` and `bend_down_height_tracking` pattern -- track toward a
+known-good reference rather than hoping PPO discovers the shape from an
+under-specified height/velocity proxy the way every AiNex jump reward did), rather
+than starting the imitation-learning/BC pipeline from scratch. Not yet stability-
+verified after the hop (whether the robot recovers cleanly or falls) -- checking that
+next before building the reward term. RTX 5080 only; no git push (local commits only
+per standing instruction).
