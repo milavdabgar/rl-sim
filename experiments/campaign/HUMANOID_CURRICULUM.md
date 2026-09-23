@@ -5184,3 +5184,76 @@ very first jump reward attempts which were EXACTLY 0.0000 from iteration 1 -- a 
 sign the reward signal itself isn't dead, though direction/magnitude of the early trend
 still needs a proper check, not just "it's nonzero"). RTX 5080 only; no git push
 (local commits only per standing instruction).
+
+## 2026-09-23 23:xx -- Milav halt: full C201 NaN diagnosis, C196-C201 arc formally concluded, LeRobot jump paused pending approval
+
+Milav directly intervened: halt and diagnose C201 in detail before any further action,
+and explicitly do not start Stage 4/jump or any new long train without his approval
+(the C202 jump smoke test launched a few entries up was started under an
+over-generalized reading of the earlier "decide autonomously" instruction -- corrected
+and reflected in memory now: autonomy applies to *how* to pursue an already-approved
+investigation, not to opening a new one). Killed C202 immediately; GPU confirmed idle.
+
+**Full C201 NaN mechanism, precisely diagnosed** (extracted every logged field
+iteration-by-iteration, not just the collapse point):
+
+| Iter | Action noise std | Value loss | Mean reward | Episode length | root_height falls |
+|---|---|---|---|---|---|
+| 27200 | 0.72 | 0.012 | 4.33 | 200.0 (full) | 0.8% |
+| 27400 | 1.64 | 0.034 | -3.82 | 191.6 | 6.3% |
+| 27450 | 2.02 | 0.054 | -8.31 | 178.5 | 15.2% |
+| 27500 | 2.29 | 0.038 | -8.69 | 83.6 | 66.0% |
+| 27509 | 2.37 | 0.055 | -6.41 | 26.5 | 96.8% |
+| **27510** | **1.00 (fallback)** | **nan** | -6.47 (last finite) | 30.6 | 98.2% |
+| 27511 | 1.00 | nan | **nan** | 93.7 | 98.2% |
+
+`entropy_coef=0.05` (5x the project default 0.01) directly rewards larger action-noise
+std (Gaussian entropy increases monotonically with std), and nothing in this run
+capped or annealed it. Std climbed essentially every iteration, unchecked, from a
+healthy 0.72 to 2.37 over ~300 iterations (~5-6 min) -- and the fall rate tracked it
+in lockstep (0.8% -> 96.8% over the same window), a fully mechanistic causal chain:
+more noise -> less control -> more falls -> collapsing reward. At iteration 27510 the
+runaway std finally pushed the underlying parameter into numerical instability; the
+rsl_rl NaN-guard patch (built 2026-09-22 for exactly this failure class) caught it and
+clamped std to its fallback (1.00) rather than crashing outright, but the corruption
+had already happened -- by 27511 essentially every reward term was NaN, since the
+now-garbage policy actions were poisoning the physics simulation itself. From ~27520
+onward `root_height` reads back as 0.0000 not from genuine recovery but because
+NaN-vs-threshold comparisons always evaluate False (the same quirk already documented
+in this project) -- the loop kept running in a fully corrupted, meaningless state
+through `model_30200.pt` and beyond, which is why checkpoints kept writing.
+**Last verified-clean checkpoint: `model_27200.pt`** (directly checked -- no NaN in
+any tensor, all `log_std` values in a sane -1.22 to +0.07 range).
+
+**Full C196-C201 arc, formally concluded per Milav's direction.** Five independently-
+tried levers for a joint-RL fine-tune of LeRobot pick-and-place, all negative or
+non-competitive:
+
+| Lever | Result |
+|---|---|
+| Fixed reward weight (0.1 / 1.0 / 2.0, C196-198) | Collapsed to near-zero every time -- weight-balance ruled out |
+| Reward curriculum, narrow std (C199) | Mechanically correct, reward stayed flat -- revealed a reward-shape dead zone |
+| Reward curriculum, wide std (C200) | Genuinely learned (39.84% ever-reach / 0.26% sustained via real eval), survived a power-cut resume, but plateaued early and stayed far below both existing approaches |
+| Exploration boost via entropy_coef (C201) | Ratio was already DEGRADING (0.26->0.01) before the reward-shape fix's own signal ever improved further, then diverged to NaN via the runaway-std mechanism above -- refutes exploration as the fix, not just inconclusive |
+
+**Final recommendation, unchanged and now conclusively evidenced**: the scripted-IK
+decoupled controller (`pickplace_lerobot_decoupled_rollout.py --controller_mode chase
+--ik_lambda 0.2`, 80% ever-reach / 15.5% sustained) remains the right approach for
+LeRobot pick-and-place. Both learning-based alternatives tried this session (ACT+DAgger,
+best 51.17%/4.98%; joint RL, best 39.84%/0.26%) produced genuine, real learning --
+neither was a bug -- but neither closed the gap, and the joint-RL arc specifically
+resisted weight, schedule, shape, AND exploration interventions, a thorough,
+well-instrumented negative result. **Not pursuing a sixth variant.**
+
+**LeRobot/AiNex jump: explicitly paused pending Milav's approval.** The open-loop
+kinematic validation and `jump_extension_tracking` reward built two entries up remain
+in the codebase (harmless, disabled-by-default per the established pattern) for
+whenever this is picked back up with explicit sign-off -- not deleting working,
+already-committed infrastructure, just not running any more training against it
+without being asked. C202's own partial training result (if any signal at all) was
+not evaluated and should not be treated as informative either way.
+
+GPU is idle. Per Milav's follow-up ("do not stop... plan next set of experiments for
+the whole night"), continuing with a genuinely different, non-Stage-4 target next
+(see following entry) rather than leaving the RTX 5080 idle for the rest of the
+night. RTX 5080 only; no git push (local commits only per standing instruction).
