@@ -5336,3 +5336,22 @@ to restore them; nothing will process them while cron stays disabled.
 they simply won't execute while the cron entries stay commented out). Staying idle,
 documentation-only, until Milav explicitly asks to resume. RTX 5080 only; no git push
 (local commits only per standing instruction).
+
+## 2026-09-25 02:10 -- LeRobot pace ceiling: promote 1.3 m/s to polish phase (C209-C211)
+
+Exploration-phase map (4096 envs, 3000 iters, 2 seeds per pace), all rc=0, zero NaN events in any log:
+
+| Pace | Seed 0 (reward / fall) | Seed 1 (reward / fall) | Final action std |
+|---|---|---|---|
+| 1.2 (C203/C204) | 26.61 / 3.42% | 33.93 / 0.38% | -- |
+| **1.3 (C205/C206)** | **33.07 / 0.90%** | **32.55 / 0.71%** | **0.37 / 0.38** |
+| 1.4 (C207/C208) | 27.85 / 1.37% | 31.77 / 0.59% | 0.51 / 0.41 |
+
+1.3 m/s is the most consistent point (both seeds within 0.5 reward, both <1% falls) and has the lowest final
+noise std; 1.4 shows seed disagreement and higher std, the precursor pattern of the std-divergence crash class.
+Crashes at 1.5 (C173-175, 3/3) and 1.1 (C186, 1/3) only showed up at long horizon, so exploration-phase
+cleanliness is necessary but not sufficient. Queued the standard promotion: C209/C210/C211 = 1.3 m/s,
+8192 envs, 20000 iters, seeds 0/1/2 (~3.5-4 h each, ~11 h total), via curriculum_queue.tsv + curriculum.sh.
+Decision rule: 3/3 clean -> 1.3 becomes LeRobot's confirmed top pace (up from 1.1) and 1.4 gets its own
+polish test next; any crash -> 1.3 is the ceiling-with-caveats, same as 1.1, and effort shifts to crash
+robustness (std cap) rather than higher pace. RTX 5080 only; no git push.
