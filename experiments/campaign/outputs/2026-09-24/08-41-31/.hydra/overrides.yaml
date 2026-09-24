@@ -1,0 +1,4 @@
+- env.events.add_base_mass.params.mass_distribution_params=[0.7,1.5]
+- agent.run_name=C207
+- env.rewards.joint_deviation_arms.weight=0.0
+- env.commands.base_velocity.ranges.lin_vel_x=[0.0,1.4]
