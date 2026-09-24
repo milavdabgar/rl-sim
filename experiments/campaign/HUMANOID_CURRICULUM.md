@@ -5355,3 +5355,24 @@ cleanliness is necessary but not sufficient. Queued the standard promotion: C209
 Decision rule: 3/3 clean -> 1.3 becomes LeRobot's confirmed top pace (up from 1.1) and 1.4 gets its own
 polish test next; any crash -> 1.3 is the ceiling-with-caveats, same as 1.1, and effort shifts to crash
 robustness (std cap) rather than higher pace. RTX 5080 only; no git push.
+
+## 2026-09-25 03:30 -- C209 (1.3 m/s, seed 0) diverged at iter 3857; fail-fast NaN abort added
+
+C209 trained cleanly to iter ~3850: reward 34.69, episode length 1000, root_height falls ~0.2%, action std
+0.32 and flat. Then the value loss spiked (iter 3856: 0.066, 3857: inf, 3858: 0.0009, 3859: NaN) and every
+iteration from 3860 on was NaN (reward, value loss, surrogate), with std pinned at the NaN-guard fallback 1.00.
+Different mechanism from C201 (entropy-driven std climb): here std was stable and low, and the value function
+blew up on a converged policy. Learning rate isn't logged, so the adaptive-KL LR theory (tiny KL on a
+converged low-std policy -> LR ramps up -> value blow-up) is unconfirmed.
+
+Cost: ~1470 all-NaN iterations (~50 min of GPU) before I killed it (rc=143). The results row
+(`C209 ... 143 ... 34.69 0.0000`) is misleading: the runner scraped the last FINITE reward and a 0% fall rate
+from the NaN tail. Treat C209 as a crash. Last clean checkpoint: `logs/rsl_rl/h1_flat/*_C209/model_3850.pt`
+(0 non-finite tensors; model_3900.pt has 17), which is a usable 1.3 m/s policy at roughly the quality of the
+1.1 m/s polish finals (34.8-35.7), consistent with C189's finding that quality plateaus well before 20000 iters.
+
+Fix: `train_custom.py` now wraps rsl_rl `PPO.update` and exits with code 3 ("[NAN-ABORT]") once the losses
+are NaN for 3 consecutive updates (a lone inf is tolerated; C209 recovered from one). Unit-tested against a
+stub update sequence. C210 had already started without it, so a one-off watcher kills it on the same
+condition; C211 onward get the built-in abort. C210/C211 continue as planned: they measure how often 1.3
+crashes, and a crash now costs minutes instead of hours. RTX 5080 only; no git push.
