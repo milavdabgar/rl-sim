@@ -1,0 +1,20 @@
+\documentclass[border=12pt]{standalone}
+\input{common.tex}
+\begin{document}
+\begin{tikzpicture}[node distance=1.0cm and 1.1cm]
+\node[font=\bfseries\large] (t) {SIM-TO-REAL RL FLIGHT CONTROL: LATENCY-ROBUST HOVER};
+\node[hw, below=0.9cm of t, xshift=-5.4cm, text width=3.0cm] (stand) {Thrust / latency\\test stand\\(load cell, RPM)};
+\node[sim, right=of stand, text width=3.4cm] (sim) {Simulation training\\world-model belief +\\latency \& physics\\randomization};
+\node[hw, right=of sim, text width=2.9cm] (pi) {Raspberry Pi 5\\learned policy};
+\node[hw, below=1.6cm of pi, text width=2.9cm] (px) {Pixhawk 2.4.8\\flight controller};
+\node[hw, left=1.6cm of px, text width=3.4cm, minimum height=1.6cm] (d1) {F450 drone 1\\optical flow + lidar\\(Phase 1)};
+\node[hw, below=1.3cm of d1, text width=3.4cm, minimum height=1.6cm, draw=orange!70!black, fill=orange!6] (d2) {F450 drone 2\\(Phase 2, only if\\Phase 1 flies)};
+\node[box, draw=black, dashed, fit=(d1)(d2), inner sep=10pt, label={[lbl]below:indoor safety net}] (net) {};
+\draw[arr] (stand) -- node[lbl, above]{measured\\ranges} (sim);
+\draw[arr] (sim) -- node[lbl, above]{policy} (pi);
+\draw[arr] (pi) -- node[lbl, right]{MAVLink attitude /\\thrust commands} (px);
+\draw[arr] (px) -- node[lbl, above]{motor\\outputs} (d1);
+\draw[darr] (d1.north) to[out=100,in=-90] node[lbl, pos=0.5, left]{flight logs\\(state, delay)} (sim.south);
+\draw[darr, orange!70!black] (d1) -- node[lbl, right]{two-agent hover /\\formation} (d2);
+\end{tikzpicture}
+\end{document}

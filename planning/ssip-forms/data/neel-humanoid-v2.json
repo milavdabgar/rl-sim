@@ -1,0 +1,148 @@
+{
+  "doc_footer_title": "SSIP Fund Application v2 -- Sim-to-Real RL Locomotion (LeRobot Humanoid)",
+  "project_title": "Sim-to-Real Reinforcement Learning Locomotion on the Open LeRobot Humanoid",
+  "department": "ICT",
+  "academic_year": "2026-27",
+  "end_user": "GPP RL lab",
+  "verified_date": "2026-09-27",
+  "leader": {
+    "name": "Joshi Neel Subhashchandra",
+    "enrollment": "246260332012",
+    "branch_sem": "ICT, Sem 5",
+    "sem": "5",
+    "mobile": "9081735115",
+    "email": "n.s.joshi147@gmail.com"
+  },
+  "members": [
+    {
+      "name": "Shaikh Jeeshan Shahezad",
+      "enrollment": "246260332032",
+      "branch_sem": "ICT, Sem 5",
+      "sem": "5",
+      "mobile": "9978644686",
+      "email": "zeeshanshaikh2464@gmail.com"
+    },
+    {
+      "name": "Kella Yuvraj Jatinbhai",
+      "enrollment": "246260332013",
+      "branch_sem": "ICT, Sem 5",
+      "sem": "5",
+      "mobile": "8849955151",
+      "email": "yuvrajkella@gmail.com"
+    },
+    {
+      "name": "Musla Rehan Daudbhai",
+      "enrollment": "246260332017",
+      "branch_sem": "ICT, Sem 5",
+      "sem": "5",
+      "mobile": "8799646232",
+      "email": "muslarehan@gmail.com"
+    }
+  ],
+  "bank": {
+    "full_name": "Joshi Neel Subhashchandra",
+    "account_no": "321601000010581",
+    "bank_name": "Indian Overseas Bank",
+    "ifsc": "IOBA0003216"
+  },
+  "mentor": {
+    "name": "Mr Milav J Dabgar",
+    "mobile": "8128576285",
+    "email": "milav.dabgar@gmail.com",
+    "first_name": "Milav",
+    "middle_name": "J",
+    "surname": "Dabgar",
+    "aadhar": "259830994284",
+    "dob": "13-04-1992",
+    "gender": "Male",
+    "address_line1": "18, Aangan Villa",
+    "address_line2": "Near Dhaniyana Chokdi",
+    "city": "Palanpur",
+    "state": "Gujarat",
+    "pincode": "385001",
+    "specialization": "Data Science, AI, ML, RL",
+    "total_experience": "11",
+    "experience_academic": "9.5",
+    "experience_industrial": "1.5",
+    "current_job": "Lecturer",
+    "institute_name": "Dept of ECE, GP Palanpur",
+    "qualification": "M.E. in ECE",
+    "phd_guided": "0",
+    "masters_guided": "0",
+    "publications": "1",
+    "patents": "0"
+  },
+  "idea": {
+    "problem": "Walking controllers trained in simulation routinely fail on the real robot: the simulated motors, sensor delays and body don't match the real ones. GPP RL Lab has trained walking and running policies for the LeRobot humanoid in NVIDIA Isaac Lab (8,192 robots in parallel; stable walking at 0.8 m/s, running up to 1.3 m/s, robust to 0.7-1.5x body-mass changes), but a simulation reward curve proves nothing about the real robot. The open question is whether this pipeline produces a policy that walks on real hardware.",
+    "solution": "Take the lab's simulation-trained walking policy to the real LeRobot humanoid built by the companion 'Open-Source Full-Body Humanoid' project. This project funds the eight high-torque hip and knee actuators, the CAN-FD interface and the IMU, and owns the controller: (1) a single-leg bench rig to measure the real actuators' response and command latency; (2) retrain in simulation with that measured actuator model, latency randomization (from the lab's latency-robustness research) and only the sensors the real robot has; (3) deploy on the robot's Raspberry Pi 5 at 50 Hz and run walking trials on the safety gantry, from standing to walking to faster paces.",
+    "innovation": "The deliverable is a learned walking controller running on a real open humanoid, plus the measured actuator and latency models that made it transfer -- not a vendor demo. The v1 plan (a Hiwonder AiNex) was dropped because its hobby position servos cannot follow a 50 Hz learned policy the way quasi-direct-drive actuators can; the RobStride actuators here are the class used by real RL-walking humanoids.",
+    "users": "Labs, colleges and companies building or buying open legged robots who need a learned walking controller rather than hand-scripted motions. The product is the transfer recipe (actuator identification, latency-randomized training, deployment stack) as software and integration support; the companion project supplies the robot itself.",
+    "other_uses": "The same recipe applies to other quasi-direct-drive legged robots. The trained skills the lab already has in simulation for this robot (bending down, reaching) are the next behaviours to transfer once walking works.",
+    "more_info": "Revision 2 (2026-09-27): replaces the v1 plan to buy a Hiwonder AiNex (Rs. 1,06,800 at ThinkRobotics, 2-4 week lead). Reasons: the lab's AiNex simulation model uses uncalibrated guesses for its hobby serial-bus servos, and its best simulated pick-and-place result relies on a simulator-only 'attach' shortcut, so neither result would carry over to the real robot; its stock software is open-loop keyframe playback, unrelated to RL. The same budget now buys eight of the LeRobot humanoid's twelve actuators (4x RobStride 03, 2x 02), the CAN-FD adapter and the IMU; the RealSense depth camera in v1 is dropped (walking does not need it). Known sim-to-real gaps to close: the real robot has no base-velocity sensor, so the policy is retrained without it or with an estimator; the actuator model is fitted to bench measurements; the simulated robot's arms are replaced by the SO-101 arms' mass. Across the four revised projects the combined budget falls from Rs. 6,96,800 (v1) to Rs. 5,96,000 (v2); the Rs. 1,00,800 released comes almost entirely from the re-scoped drone project.",
+    "sketch_note": "diagram: Isaac Lab training (8,192 robots) with measured actuator model and latency randomization -> policy export -> Raspberry Pi 5 + CAN-FD -> RobStride actuators on the real LeRobot legs, with IMU and joint encoders closing the loop; single-leg bench rig feeds measurements back into simulation",
+    "prior_art": "Sim-to-real RL walking is established on well-funded platforms (e.g. Unitree, ANYmal, Berkeley research humanoids), using actuator modelling and domain randomization. We do not claim the technique. What does not exist yet is a documented, working learned controller for the open LeRobot humanoid, whose own creators report only early standing and walking results.",
+    "sketch_image": "images/neel-humanoid-v2-sketch.jpg",
+    "roadmap_image": "images/roadmap-overview-v2.jpg",
+    "slide_summary": {
+      "origin": "The lab's walking policy for the LeRobot humanoid works in simulation; nobody has shown a learned controller walking on the real robot.",
+      "how_it_works": "Measure the real actuators on a single-leg rig, retrain in Isaac Lab with the measured model and latency randomization, deploy on the robot's Pi 5 over CAN-FD.",
+      "stages": "Stage 1: single-leg rig and actuator identification. Stage 2: full-legs walking trials on the safety gantry.",
+      "market": "Teams with open legged robots who need learned walking control; sold as the transfer recipe and integration support.",
+      "cost_summary": "Eight hip/knee actuators, CAN-FD adapter and IMU for the LeRobot humanoid -- Rs. 1,55,000 total, same as v1 (see Section 9)."
+    }
+  },
+  "components": [
+    {
+      "sr": 1,
+      "name": "RobStride 03 actuator x4 (hip pitch / knee)",
+      "specs": "QDD, 60 N·m peak, 9:1, CAN.",
+      "link": "https://www.seeedstudio.com/Robostride-03-Actuator-p-6774.html",
+      "link_label": "seeedstudio.com",
+      "verified_price": "USD 225 each at seeedstudio.com (USD 214 at 10+); landed est. at Rs. 118/USD",
+      "verified_date": "2026-09-27",
+      "price": "1,06,200"
+    },
+    {
+      "sr": 2,
+      "name": "RobStride 02 actuator x2 (hip yaw)",
+      "specs": "QDD, 17 N·m peak, 48 V, CAN.",
+      "link": "https://robotopian.com/products/robstride-02-qdd-actuator",
+      "link_label": "robotopian.com",
+      "verified_price": "USD 145 each at robotopian.com; landed est. at Rs. 118/USD",
+      "verified_date": "2026-09-27",
+      "price": "34,200"
+    },
+    {
+      "sr": 3,
+      "name": "2-channel USB CAN-FD adapter",
+      "specs": "As specified in the official BOM (SavvyCAN-FD class, 12 Mbps).",
+      "link": "",
+      "link_label": "",
+      "verified_price": "n/a -- estimate",
+      "verified_date": "2026-09-27",
+      "price": "12,000"
+    },
+    {
+      "sr": 4,
+      "name": "IMU breakout (BNO085)",
+      "specs": "Orientation and angular-velocity input to the policy.",
+      "link": "",
+      "link_label": "",
+      "verified_price": "n/a -- estimate",
+      "verified_date": "2026-09-27",
+      "price": "2,600"
+    }
+  ],
+  "total_cost_text": "Rs. 1,55,000",
+  "installments": [
+    {
+      "task": "RobStride 03 x4 + CAN-FD adapter: single-leg bench rig, actuator and latency identification, retrain in simulation",
+      "amount": "1,18,200"
+    },
+    {
+      "task": "RobStride 02 x2 + IMU: full legs on the safety gantry, sim-to-real walking trials and documented results",
+      "amount": "36,800"
+    }
+  ],
+  "application_no": "GPP/ICT/2026-27/01 (rev. 2)"
+}

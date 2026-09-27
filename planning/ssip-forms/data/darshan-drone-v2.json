@@ -1,0 +1,214 @@
+{
+  "doc_footer_title": "SSIP Fund Application v2 -- Sim-to-Real RL Flight Control (Darshan)",
+  "project_title": "Sim-to-Real RL Flight Control: Latency-Robust Quadcopter Hover and Two-Drone Coordination",
+  "department": "ICT",
+  "academic_year": "2026-27",
+  "end_user": "GPP RL lab",
+  "verified_date": "2026-09-27",
+  "leader": {
+    "name": "Thakkar Darshan Jagdishbhai",
+    "enrollment": "236260332060",
+    "branch_sem": "ICT, Sem 5",
+    "sem": "5",
+    "mobile": "9328635926",
+    "email": "darshanthakkar1102@gmail.com"
+  },
+  "members": [
+    {
+      "name": "Patel Saurav Neetaben Rajeshbhai",
+      "enrollment": "236260332047",
+      "branch_sem": "ICT, Sem 5",
+      "sem": "5",
+      "mobile": "7359791090",
+      "email": "psaurav834@gmail.com"
+    },
+    {
+      "name": "Shreeya Brahmbhatt",
+      "enrollment": "246260332001",
+      "branch_sem": "ICT, Sem 5",
+      "sem": "5",
+      "mobile": "8799133851",
+      "email": "shreeyabrahmbhatt08@gmail.com"
+    },
+    {
+      "name": "Joshi Bhavya Nareshkumar",
+      "enrollment": "246260332011",
+      "branch_sem": "ICT, Sem 5",
+      "sem": "5",
+      "mobile": "7567380984",
+      "email": "joshibhavya873@gmail.com"
+    },
+    {
+      "name": "Yuvraj N. Rajput",
+      "enrollment": "196260311015",
+      "branch_sem": "ICT, Sem 5",
+      "sem": "5",
+      "mobile": "8160664564",
+      "email": "rajputyuvraj224@gmail.com"
+    },
+    {
+      "name": "Vyas Kaushik Kumar Ashokbhai",
+      "enrollment": "226260332029",
+      "branch_sem": "ICT, Sem 5",
+      "sem": "5",
+      "mobile": "9510073393",
+      "email": "kvyas0854@gmail.com"
+    }
+  ],
+  "bank": {
+    "full_name": "Thakkar Darshan Jagdishbhai",
+    "account_no": "001003001010570",
+    "bank_name": "The Ranuj Nagrik Sahakari Bank Ltd.",
+    "ifsc": "HDFCOCRANUJ"
+  },
+  "mentor": {
+    "name": "Mr Milav J Dabgar",
+    "mobile": "8128576285",
+    "email": "milav.dabgar@gmail.com",
+    "first_name": "Milav",
+    "middle_name": "J",
+    "surname": "Dabgar",
+    "aadhar": "259830994284",
+    "dob": "13-04-1992",
+    "gender": "Male",
+    "address_line1": "18, Aangan Villa",
+    "address_line2": "Near Dhaniyana Chokdi",
+    "city": "Palanpur",
+    "state": "Gujarat",
+    "pincode": "385001",
+    "specialization": "Data Science, AI, ML, RL",
+    "total_experience": "11",
+    "experience_academic": "9.5",
+    "experience_industrial": "1.5",
+    "current_job": "Lecturer",
+    "institute_name": "Dept of ECE, GP Palanpur",
+    "qualification": "M.E. in ECE",
+    "phd_guided": "0",
+    "masters_guided": "0",
+    "publications": "1",
+    "patents": "0"
+  },
+  "idea": {
+    "problem": "Drone controllers trained with reinforcement learning in simulation usually break on the real aircraft, largely because the real control loop has delay (sensing, radio, flight-controller scheduling) the simulator ignores. In simulation, GPP RL Lab has already solved exactly this: adding realistic control delay to a quadcopter hover task raised its crash rate by 26 percentage points (p = 0.00002, n = 100), and the lab's world-model belief method closed the gap to statistical insignificance (crash-rate p = 0.50). A two-drone joint policy also reached 948-950 reward, twice the single-drone ceiling. None of this has flown.",
+    "solution": "Fly it. Phase 1: one F450 quadcopter with a Pixhawk flight controller and a Raspberry Pi 5 companion computer running the learned policy, sending attitude/thrust commands to the Pixhawk over MAVLink. A thrust test stand measures the real motors' thrust coefficient and command latency; those numbers set the simulator's randomization ranges; the latency-robust policy is retrained with the Pixhawk's action interface and flown indoors in a safety net, compared head-to-head with a policy trained without latency handling. Phase 2 (only if Phase 1 flies): a second drone for two-agent hover and formation experiments.",
+    "innovation": "Most student drone projects stop at stabilized flight with the stock controller. Here the controller is learned in simulation and the project tests, on real hardware, a specific research claim the lab has already verified in simulation: that a world-model belief state makes a learned flight controller robust to control delay. It is also a second, completely different body for the same pipeline as the pendulum testbed, which is what makes the pipeline credible as a product.",
+    "users": "Drone and robotics companies that want learned flight controllers (for payload changes, delayed or unreliable links) but lack in-house sim-to-real expertise; inspection and agriculture operators exploring multi-drone work. The product is the latency-robust training and deployment recipe, offered as software and integration support.",
+    "other_uses": "The measured thrust/latency test stand and the Pixhawk offboard deployment stack are reusable for any future aerial project; the two-drone setup is the lab's first real multi-agent platform. The same latency-robust recipe is shared with the pendulum testbed, so results on one inform the other.",
+    "more_info": "Revision 2 (2026-09-27): replaces v1's aerial motion-capture scope. Reasons: turning drone video of people into humanoid training data is an unsolved research problem of its own; flying near people indoors is a safety risk; and the lab's humanoid training does not use motion-capture data at all. Meanwhile the drone is where the lab's strongest simulation result sits (above), and an Isaac Lab F450 model already exists in the lab's codebase. Dropped from v1: RealSense D435i (Rs. 39,500), RPLiDAR (Rs. 6,800), ground webcams (Rs. 15,000), and the Jetson Orin Nano (Rs. 34,700) -- the policy is a small network that runs on a Raspberry Pi 5. Added: optical-flow + lidar sensors for indoor position hold, a thrust/latency test stand, telemetry radios and an indoor safety net. Budget falls from Rs. 2,10,500 to Rs. 1,10,000. Across the four revised projects the combined budget falls from Rs. 6,96,800 (v1) to Rs. 5,96,000 (v2); the Rs. 1,00,800 released comes almost entirely from the re-scoped drone project.",
+    "sketch_note": "diagram: thrust/latency test stand -> measured ranges -> simulation training with latency and physics randomization -> policy on Raspberry Pi 5 -> MAVLink attitude/thrust commands -> Pixhawk -> F450; Phase 2 adds a second drone for two-agent hover",
+    "prior_art": "RL flight control and sim-to-real transfer for quadcopters are active research areas, and the Pixhawk/PX4/ArduPilot ecosystem supports offboard control. We do not claim to invent either. The contribution is a real-flight test of a specific latency-robustness method the lab verified in simulation, with the real system's delay measured and fed back into training.",
+    "sketch_image": "images/darshan-drone-v2-sketch.jpg",
+    "roadmap_image": "images/roadmap-overview-v2.jpg",
+    "slide_summary": {
+      "origin": "The lab's latency-robust flight controller closed the delay gap in simulation; this project flies it.",
+      "how_it_works": "Measure the real drone's thrust and latency, retrain in simulation with those ranges, fly the policy from a Raspberry Pi 5 through the Pixhawk; add a second drone for two-agent hover.",
+      "stages": "Phase 1: one drone, test stand, safety net, real-flight latency test. Phase 2: second drone and two-agent hover, funded only once Phase 1 flies.",
+      "market": "Drone and robotics companies needing learned, delay-robust flight control; sold as the training and deployment recipe.",
+      "cost_summary": "One drone plus Phase-2 second drone, test stand, safety net -- Rs. 1,10,000 total, down from Rs. 2,10,500 in v1 (see Section 9)."
+    }
+  },
+  "components": [
+    {
+      "sr": 1,
+      "name": "Primary drone: F450 frame + A2212 KV1000 motors + 30A ESCs + props",
+      "specs": "Quadcopter airframe kit, brushless motors, ESCs, propellers included.",
+      "link": "https://robu.in/product/quadcopter-f450-q450-frame-with-pcb-combo-kit/",
+      "link_label": "robu.in (frame)",
+      "verified_price": "Rs. 4,638.35 full combo, frame+motors+ESC+props, at theengineerstore.in; robu.in also stocks the frame+PCB+landing-gear separately",
+      "verified_date": "2026-08-06",
+      "price": "4,700"
+    },
+    {
+      "sr": 2,
+      "name": "Pixhawk 2.4.8 full combo (flight controller + GPS + power module)",
+      "specs": "32-bit ARM flight controller, GPS module, power module, safety switch.",
+      "link": "https://robokits.co.in/multirotor-spare-parts/flight-controller-and-frame/pixhawk-2.4.8-combo-kit",
+      "link_label": "robokits.co.in",
+      "verified_price": "Rs. 14,321 at robokits.co.in (range Rs. 12,000-17,796 across retailers)",
+      "verified_date": "2026-08-06",
+      "price": "14,500"
+    },
+    {
+      "sr": 3,
+      "name": "Companion computer: Raspberry Pi 5, 8 GB",
+      "specs": "Runs the learned policy; MAVLink offboard commands to the Pixhawk.",
+      "link": "https://robu.in/product/raspberry-pi-5-model-8gb/",
+      "link_label": "robu.in",
+      "verified_price": "Rs. 6,955-8,530 across Indian retailers",
+      "verified_date": "2026-09-27",
+      "price": "8,500"
+    },
+    {
+      "sr": 4,
+      "name": "Matek 3901-L0X optical flow + lidar x2 (one per drone)",
+      "specs": "Indoor position/height hold without GPS.",
+      "link": "https://rcmumbai.com/products/matek-optical-flow-lidar-sensor-3901-l0x",
+      "link_label": "rcmumbai.com",
+      "verified_price": "Rs. 3,905.70 each at rcmumbai.com",
+      "verified_date": "2026-09-27",
+      "price": "7,800"
+    },
+    {
+      "sr": 5,
+      "name": "Second drone: F450 combo kit + Pixhawk 2.4.8 combo",
+      "specs": "Same verified parts as items 1-2; Phase 2 only.",
+      "link": "",
+      "link_label": "",
+      "verified_price": "Rs. 4,638.35 (theengineerstore.in) + Rs. 14,321 (robokits.co.in), verified 2026-08-06",
+      "verified_date": "2026-09-27",
+      "price": "19,200"
+    },
+    {
+      "sr": 6,
+      "name": "LiPo batteries, charger, RC transmitter/receiver (both drones); spares (props, motors, ESCs), contingency",
+      "specs": "Flight batteries, balance charger, RC transmitter and receivers.",
+      "link": "",
+      "link_label": "",
+      "verified_price": "n/a -- generic item, local sourcing; covers batteries/charger/RC for both drones",
+      "verified_date": "2026-08-06",
+      "price": "25,900"
+    },
+    {
+      "sr": 7,
+      "name": "Telemetry radio pairs x2 (433 MHz)",
+      "specs": "Ground-station link for each drone.",
+      "link": "https://robokits.co.in/drones-quad-hexa-octa-fpv/fpv-video-telemetry-osd/433mhz-telemetry-module-pair-for-pixhawk-and-apm-100mw-2km-range",
+      "link_label": "robokits.co.in",
+      "verified_price": "Rs. 5,165 per pair at robokits.co.in",
+      "verified_date": "2026-09-27",
+      "price": "10,400"
+    },
+    {
+      "sr": 8,
+      "name": "Thrust / latency test stand",
+      "specs": "Load cell + HX711, optical RPM sensor, mount: measures thrust coefficient and command-to-thrust delay.",
+      "link": "",
+      "link_label": "",
+      "verified_price": "n/a -- estimate",
+      "verified_date": "2026-09-27",
+      "price": "4,000"
+    },
+    {
+      "sr": 9,
+      "name": "Indoor safety net enclosure + propeller guards",
+      "specs": "Required for indoor flights of an experimental controller.",
+      "link": "",
+      "link_label": "",
+      "verified_price": "n/a -- estimate",
+      "verified_date": "2026-09-27",
+      "price": "15,000"
+    }
+  ],
+  "total_cost_text": "Rs. 1,10,000",
+  "installments": [
+    {
+      "task": "Phase 1: one drone, Pi 5, flow sensor, test stand, safety net, telemetry -- measure, retrain, real-flight latency test",
+      "amount": "71,800"
+    },
+    {
+      "task": "Phase 2: second drone, flow sensor, telemetry, spares -- two-agent hover, funded only once Phase 1 flies",
+      "amount": "38,200"
+    }
+  ],
+  "application_no": "GPP/ICT/2026-27/02 (rev. 2)"
+}

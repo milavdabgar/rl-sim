@@ -1,0 +1,18 @@
+\documentclass[border=12pt]{standalone}
+\input{common.tex}
+\begin{document}
+\begin{tikzpicture}
+\node[font=\bfseries\Large, align=center] at (6.5,4.1) {Four projects, one shared sim-to-real pipeline (v2)};
+\node[font=\small] at (6.5,3.4) {Train in simulation $\to$ measure the real system $\to$ randomize around it $\to$ deploy};
+\node[sim, text width=3.6cm, minimum height=2.4cm] (tb) at (0,0) {\textbf{Foundational Testbeds}\\pendulum, cart-pole,\\SO-101 arm pair\\\scriptsize first real test of the\\\scriptsize latency-robust recipe};
+\node[sim, text width=3.6cm, minimum height=2.4cm] (dr) at (0,-4.2) {\textbf{RL Flight Control}\\latency-robust hover,\\then two drones};
+\node[hw, text width=6.4cm, minimum height=3.6cm] (hum) at (9.2,-1.6) {};
+\node[font=\bfseries, align=center] at (9.2,-0.2) {Open LeRobot Humanoid (one robot)};
+\node[sim, text width=2.7cm, minimum height=1.7cm] (amir) at (7.6,-2.0) {\textbf{Build + arms}\\structure, power,\\gantry, SO-101\\integration};
+\node[sim, text width=2.7cm, minimum height=1.7cm] (neel) at (10.8,-2.0) {\textbf{RL locomotion}\\leg actuators,\\walking policy\\sim-to-real};
+\draw[arr] (tb.east) -- node[lbl, above, sloped]{SO-101 arm pair (hardware)} (amir.north west);
+\draw[arr] (tb.east) ++(0,-0.6) -- node[lbl, below, sloped]{validated pipeline} (hum.west);
+\draw[darr] (tb.south) -- node[lbl, right]{same latency-\\robust recipe} (dr.north);
+\draw[darr] (amir) -- (neel);
+\end{tikzpicture}
+\end{document}

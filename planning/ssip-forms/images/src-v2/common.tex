@@ -1,0 +1,11 @@
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc}
+\usepackage[scaled]{helvet}\renewcommand{\familydefault}{\sfdefault}
+\tikzset{
+  box/.style={draw, very thick, rounded corners=2pt, align=center, minimum height=1.25cm, inner sep=5pt, font=\small},
+  hw/.style={box, draw=blue!55!black, fill=blue!6},
+  sim/.style={box, draw=black, fill=gray!8},
+  arr/.style={-{Stealth[length=3mm]}, very thick},
+  lbl/.style={font=\scriptsize, align=center},
+  darr/.style={arr, dashed}
+}

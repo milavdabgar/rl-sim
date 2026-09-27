@@ -1,0 +1,197 @@
+{
+  "doc_footer_title": "SSIP Fund Application v2 -- Open-Source Full-Body Humanoid (Amir Suliya)",
+  "project_title": "Full-Body Open-Source Humanoid: LeRobot Bipedal Legs Integrated with SO-101 Arms",
+  "department": "EC",
+  "academic_year": "2026-27",
+  "end_user": "GPP RL lab",
+  "verified_date": "2026-09-27",
+  "leader": {
+    "name": "Chhudaliya Amirbhai Jabirbhai",
+    "enrollment": "246260311003",
+    "branch_sem": "EC, Sem 5",
+    "sem": "5",
+    "mobile": "9274247721",
+    "email": "amirsuliya723@gmail.com"
+  },
+  "members": [
+    {
+      "name": "Modi Jainilkumar Dipakbhai",
+      "enrollment": "246260311011",
+      "branch_sem": "EC, Sem 5",
+      "sem": "5",
+      "mobile": "9328169030",
+      "email": "jainilmodi3112@gmail.com"
+    },
+    {
+      "name": "Gamar Jigneshbhai Kanabhai",
+      "enrollment": "246260311006",
+      "branch_sem": "EC, Sem 5",
+      "sem": "5",
+      "mobile": "8320834856",
+      "email": "jkgamar001@gmail.com"
+    },
+    {
+      "name": "Patel Priyalben Jayprakash",
+      "enrollment": "236260311004",
+      "branch_sem": "EC, Sem 5",
+      "sem": "5",
+      "mobile": "9875032753",
+      "email": "Piyalpatel2008@gmail.com"
+    }
+  ],
+  "bank": {
+    "full_name": "Amir Jabirbhai Chhudaliya",
+    "account_no": "70870100040626",
+    "bank_name": "Bank of Baroda",
+    "ifsc": "BARB0DBPALN"
+  },
+  "mentor": {
+    "name": "Mr Nirav J Chauhan",
+    "mobile": "9974308107",
+    "email": "niravjchauhan.ec@gmail.com",
+    "first_name": "Nirav",
+    "middle_name": "J",
+    "surname": "Chauhan",
+    "aadhar": "656401329465",
+    "dob": "07-08-1989",
+    "gender": "Male",
+    "address_line1": "A52, Gokuldham Greens",
+    "address_line2": "Near RTO",
+    "city": "Palanpur",
+    "state": "Gujarat",
+    "pincode": "385001",
+    "specialization": "Antenna and Wireless Communication",
+    "total_experience": "14",
+    "experience_academic": "14",
+    "experience_industrial": "0",
+    "masters_guided": "4",
+    "publications": "6",
+    "patents": "2 (applied)",
+    "current_job": "Lecturer",
+    "institute_name": "Dept of ECE, GP Palanpur",
+    "qualification": "M.E. in ECE"
+  },
+  "idea": {
+    "problem": "Commercial full-body humanoids start around $6,000 (Unitree) and are closed units a lab cannot open, repair or modify. Hugging Face's LeRobot humanoid is an open, 3D-printed alternative, but it is an early experimental platform: its legs exist as a documented design, not as a working, integrated robot with arms, and building one needs real mechanical, electrical and integration work. GPP RL Lab has already trained this exact robot to walk in simulation (NVIDIA Isaac Lab, 8,192 parallel robots: stable walking at 0.8 m/s and running at up to 1.3 m/s), so the missing piece is the physical robot.",
+    "solution": "Build the LeRobot humanoid from the official open hardware release (the huggingface/lerobot-humanoid-hardware repository on GitHub): 3D-printed structure, 12 RobStride quasi-direct-drive actuators on a CAN-FD bus, Raspberry Pi 5 and IMU. Then mount the SO-101 arm pair built by the companion testbeds project at the shoulders, with one control stack for legs and arms. This project owns the robot as hardware: printing and assembly, the torso and ankle actuators, power system, safety gantry, and arm integration. The companion 'RL Locomotion on the LeRobot Humanoid' project (v2 of the former AiNex proposal) funds the eight high-torque leg actuators and owns the walking controller -- one robot, two clearly split halves of the work.",
+    "innovation": "The LeRobot humanoid's creators describe it as an early platform with early standing and walking results. Building it, integrating a proven open arm onto it, and releasing the mechanical adapters, wiring and build guide is systems-integration work with no published precedent we found. Pairing that build with a walking policy already trained on the same robot in simulation means the robot is designed to be controlled by learning from day one, not by hand-scripted motions.",
+    "users": "Research labs, engineering colleges and maker teams that want a full-body (legs plus arms) humanoid they can open, repair and modify, at a fraction of commercial pricing. The product is the kit, the reference build and the integration service -- sold or licensed to teams building their own units.",
+    "other_uses": "The robot is the shared real-world platform for the lab's humanoid research (walking, bending, pick-and-place already trained in simulation) and a teaching platform for students. The arm-mounting and wiring recipe is reusable for other open arm and leg designs.",
+    "more_info": "Revision 2 (2026-09-27): v1 described the legs as 'Feetech actuators, ~$2,500 in parts'. The official BOM actually uses 12 RobStride quasi-direct-drive actuators (2x 00, 2x 02, 4x 03, 4x 05) at 48 V on CAN-FD. At retailer list prices ($125 / $145 / $225 / $110) these alone cost about $1,880, roughly Rs. 2.2 lakh landed -- more than v1's whole legs budget. The fix is to split the robot between two projects: this one buys the four torso and ankle-linkage actuators (00, 05) plus a spare 03 (the most fall-exposed joint), and the companion RL-locomotion project buys the eight hip and knee actuators (02, 03) and the CAN-FD adapter and IMU. Printing: about 3.8 kg of PLA+ (estimated from the official STL files); parts longer than the P1S's 256 mm bed (the 391 mm thigh halves) go to a print service. First walking trials are tethered to a 48 V bench supply under an overhead safety gantry; the battery pack comes after. Deliverable: a working full-body humanoid, a build guide, and the integration files. Across the four revised projects the combined budget falls from Rs. 6,96,800 (v1) to Rs. 5,96,000 (v2); the Rs. 1,00,800 released comes almost entirely from the re-scoped drone project.",
+    "sketch_note": "diagram: LeRobot humanoid legs (3D-printed, 12 RobStride actuators on CAN-FD) + SO-101 arm pair from the testbeds project mounted at the shoulders, one control stack for legs and arms",
+    "prior_art": "The SO-101 arm and the LeRobot humanoid legs each exist as separate open-source designs; commercial full humanoids exist at a much higher price as closed units. We do not claim to invent either component. The contribution is building, integrating and documenting the two as one reproducible full-body humanoid, controlled by a policy trained in simulation for this exact robot.",
+    "sketch_image": "images/amir-lerobot-humanoid-sketch.jpg",
+    "roadmap_image": "images/roadmap-overview-v2.jpg",
+    "slide_summary": {
+      "origin": "The lab already trained the LeRobot humanoid to walk and run in simulation; the missing piece is a real, integrated robot.",
+      "how_it_works": "Build the open LeRobot legs (12 RobStride actuators, CAN-FD, Pi 5), mount the SO-101 arm pair, one control stack; the walking controller comes from the companion RL-locomotion project.",
+      "stages": "Stage 1: print, assemble, power and safety gantry. Stage 2: arm integration and a full-body demo.",
+      "market": "Labs, colleges and maker teams wanting an open, repairable full-body humanoid far below Unitree-class pricing; sold as kits, reference builds or integration service.",
+      "cost_summary": "Structure, torso/ankle actuators, power, safety gantry, arm integration -- Rs. 2,15,000 total, same as v1; the leg actuators are funded by the companion RL-locomotion project."
+    }
+  },
+  "components": [
+    {
+      "sr": 1,
+      "name": "RobStride 00 actuator x2 (torso)",
+      "specs": "QDD, 14 N·m peak, 48 V, CAN.",
+      "link": "https://aifitlab.com/products/robstride-00-motor",
+      "link_label": "aifitlab.com",
+      "verified_price": "USD 125 each at aifitlab.com; landed est. at Rs. 118/USD",
+      "verified_date": "2026-09-27",
+      "price": "29,500"
+    },
+    {
+      "sr": 2,
+      "name": "RobStride 05 actuator x4 (shin / ankle linkage)",
+      "specs": "QDD, 5.5 N·m peak, CAN.",
+      "link": "https://www.roboticscenter.ai/store/product/robstride-05",
+      "link_label": "roboticscenter.ai",
+      "verified_price": "USD 110 each at roboticscenter.ai (4-6 week lead); landed est. at Rs. 118/USD",
+      "verified_date": "2026-09-27",
+      "price": "51,900"
+    },
+    {
+      "sr": 3,
+      "name": "RobStride 03 actuator x1 (spare, most fall-exposed joint)",
+      "specs": "QDD, 60 N·m peak, 9:1.",
+      "link": "https://www.seeedstudio.com/Robostride-03-Actuator-p-6774.html",
+      "link_label": "seeedstudio.com",
+      "verified_price": "USD 225 at seeedstudio.com; landed est. at Rs. 118/USD",
+      "verified_date": "2026-09-27",
+      "price": "26,600"
+    },
+    {
+      "sr": 4,
+      "name": "Raspberry Pi 5, 8 GB",
+      "specs": "Onboard controller running the policy and CAN-FD stack.",
+      "link": "https://robu.in/product/raspberry-pi-5-model-8gb/",
+      "link_label": "robu.in",
+      "verified_price": "Rs. 6,955-8,530 across Indian retailers",
+      "verified_date": "2026-09-27",
+      "price": "8,500"
+    },
+    {
+      "sr": 5,
+      "name": "Structure: PLA+ filament (~5 kg) + service printing of oversize parts",
+      "specs": "~3.8 kg printed parts (estimated from official STLs) plus waste; thigh halves (391 mm) exceed the P1S bed.",
+      "link": "",
+      "link_label": "",
+      "verified_price": "n/a -- estimate",
+      "verified_date": "2026-09-27",
+      "price": "15,000"
+    },
+    {
+      "sr": 6,
+      "name": "Bearings, shoulder screws, fasteners",
+      "specs": "Per official BOM: 35x72x17 (x4), 15x21x4 (x14), 5x16x5 (x4) bearings; ISO7379 shoulder screws; M2-M5 screws.",
+      "link": "",
+      "link_label": "",
+      "verified_price": "n/a -- estimate, individual parts",
+      "verified_date": "2026-09-27",
+      "price": "10,000"
+    },
+    {
+      "sr": 7,
+      "name": "Power: 48 V bench supply (tethered trials), 48 V battery pack, e-stop, power cabling",
+      "specs": "Tethered supply first; battery for untethered demos.",
+      "link": "",
+      "link_label": "",
+      "verified_price": "n/a -- estimate",
+      "verified_date": "2026-09-27",
+      "price": "30,000"
+    },
+    {
+      "sr": 8,
+      "name": "Safety gantry / overhead harness",
+      "specs": "Aluminium-extrusion frame with overhead tether, so falls during early walking trials don't break the robot.",
+      "link": "",
+      "link_label": "",
+      "verified_price": "n/a -- estimate",
+      "verified_date": "2026-09-27",
+      "price": "15,000"
+    },
+    {
+      "sr": 9,
+      "name": "Arm integration, wiring, connectors, spares, contingency",
+      "specs": "Printed shoulder mounts for the SO-101 pair, CAN/power harness, connectors, spare parts.",
+      "link": "",
+      "link_label": "",
+      "verified_price": "n/a",
+      "verified_date": "2026-09-27",
+      "price": "28,500"
+    }
+  ],
+  "total_cost_text": "Rs. 2,15,000",
+  "installments": [
+    {
+      "task": "Print and assemble the legs structure; torso and ankle actuators, Pi 5, bearings/fasteners, safety gantry",
+      "amount": "1,30,000"
+    },
+    {
+      "task": "Power system, spare actuator, SO-101 arm integration, full-body demo and build guide",
+      "amount": "85,000"
+    }
+  ],
+  "application_no": "GPP/EC/2026-27/01 (rev. 2)"
+}

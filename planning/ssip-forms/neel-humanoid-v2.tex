@@ -1,0 +1,732 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{ssipform}
+\ssipdoctitle{SSIP Fund Application v2 -- Sim-to-Real RL Locomotion (LeRobot Humanoid)}
+
+\begin{document}
+
+% =========================================================
+% Cover / document checklist
+% =========================================================
+
+\coverheader{SSIP Fund Application v2 -- Sim-to-Real RL Locomotion (LeRobot Humanoid)}{Complete and arrange the following documents in this order before submission}
+
+\fieldgroup{Documents in this packet:}
+\noindent\begin{tabularx}{\linewidth}{|P{2.6cm}|L|c|}
+\hline
+\theadrow\textbf{Ref.} & \textbf{Document} & \textbf{Attached} \\
+\hline
+Form 0 & Forwarding Letter & \checkboxdone \\
+\hline
+Form 1 & Idea Submission Form & \checkboxdone \\
+\hline
+Form 2 & Department Approval Form & \checkboxdone \\
+\hline
+Form 3 & Institute Approval Form & \checkboxdone \\
+\hline
+Annexure A & Survey Form (minimum three) & \checkboxdone \\
+\hline
+Annexure B & Mentor Registration Form & \checkboxdone \\
+\hline
+Annexure D & Presentation Slide Preparation Guide & \checkboxdone \\
+\hline
+Annexure E & Monthly Progress Report \fnote{(selected projects only, submitted separately each month)} & -- \\
+\hline
+\end{tabularx}
+
+\vspace{0.5cm}
+\fnote{Forms 0--3 and Annexures A, B, D must be submitted together as a single application. Annexure E is a recurring monthly submission required only after the project is approved and funded. Annexure C (Departmental Coordinator Forwarding Letter) is a department-level rollup covering all selected projects together, submitted once by the coordinator alongside this batch.}
+
+\newpage
+
+% =========================================================
+% Form 0
+% =========================================================
+
+\formheader{Form 0 of 8}{Forwarding Letter}{Submit to Departmental SSIP Coordinator}
+
+\begin{flushright}
+\guj{તા:} \fillinw{4cm}
+\end{flushright}
+
+\guj{પ્રતિ,}\\
+\guj{ડીપાર્ટમેન્ટલ} SSIP Coordinator,\\
+\guj{સ પો પાલનપુર.}
+
+\vspace{0.5cm}
+\begin{center}
+    \guj{\bfseries વિષય : મારા આઈડિયા/ પ્રોજેક્ટનું પ્રેઝન્ટેશન માટે પરવાનગી આપવા બાબત.}
+\end{center}
+
+\vspace{0.5cm}
+\guj{માનનીય સાહેબ શ્રી,}
+
+\guj{ઉપરોક્ત વિષયના અનુસંધાનમાં જણાવવાનું કે અમારા આઈડિયા/ પ્રોજેક્ટ પ્રેઝન્ટેશન માટે હું મારી ટીમ સાથે નીચે મુજબના ડોક્યુમેન્ટ સાથે કોલેજ લેવલ ની કમિટી સમક્ષ પ્રેઝન્ટેશન આપવા માંગુ છું તો અમારી ટીમ ને પ્રેઝન્ટેશન માટે પરવાનગી આપવા નમ્ર વિનંતી છે.}
+
+\guj{મે મારા પ્રોજેક્ટ ના બધા ડોક્યુમેન્ટ (પ્રોજેક્ટ એપ્લીકેશન ફોર્મ, સર્વે ફોર્મ, ડીપાર્ટમેન્ટ અપ્રુવલ ફોર્મ) આપેલ ફોર્મેટમા ડીપાર્ટમેન્ટલ SSIP Coordinator પાસે વેરીફાય કરાવી જમા કરાવેલ છે.}
+
+\guj{મે બનાવેલ PPT આપેલ ફોરમેટ પ્રમાણે છે અને મે મારા ગાઈડ/મેન્ટર અને ડીપાર્ટમેન્ટલ SSIP Coordinator પાસે વેરીફાય કરાવી જમા કરાવેલ છે.}
+
+\guj{જો ઉપરોક્ત ડોક્યુમેન્ટમા માહિતી યોગ્ય રીતે ભારેલ નહિ હોય તો મારી એપ્લીકેશન રીજેક્ટ થશે જેની મને જાણ છે.}
+
+\vspace{0.35cm}
+\begin{flushright}
+\begin{tabular}{@{}l l@{}}
+\guj{ટીમ લીડર નું નામ:} & Joshi Neel Subhashchandra \\[1.2ex]
+\guj{મોબાઈલ નંબર અને સહી:} & \fillinw{5cm}
+\end{tabular}
+\end{flushright}
+
+\fieldgroup{Verification by Departmental Coordinator:}
+\noindent\guj{પ્રોજેક્ટ એપ્લીકેશન નંબર:} \fillinw{6cm}
+
+\fieldgroup{Attachments:}
+\noindent\begin{tabularx}{\linewidth}{@{}P{0.5cm}L P{0.5cm}L@{}}
+1. & Form 1 & 2. & Form 2 \\[1pt]
+3. & Form 3 & 4. & Survey Forms (Minimum three) \\[1pt]
+5. & Team leader Bank Account Passbook copy & 6. & Detail of Mentor (Mentor Registration form) \\[1pt]
+7. & PPT soft copy submitted & &
+\end{tabularx}
+
+\vspace{0.25cm}
+\noindent
+\begin{tabularx}{\linewidth}{@{}L L@{}}
+Mentor Name and Sign: & Departmental coordinator Name and sign: \\[2ex]
+\fillin & \fillin
+\end{tabularx}
+
+\newpage
+
+% =========================================================
+% Form 1
+% =========================================================
+
+\formheader{Form 1 of 8}{Idea Submission Form}{}
+
+\begin{flushright}
+\begin{tabular}{@{}l l@{}}
+Application no.: & GPP/ICT/2026-27/01 (rev. 2) \\[1.2ex]
+Date: & \fillinw{4cm}
+\end{tabular}
+\end{flushright}
+
+\vspace{0.25cm}
+\noindent\textbf{Project title:} Sim-to-Real Reinforcement Learning Locomotion on the Open LeRobot Humanoid
+
+\fieldgroup{Team Leader Detail:}
+\noindent\begin{tabularx}{\linewidth}{|L|c|c|L|c|}
+\hline
+\theadrow\textbf{Name} & \textbf{Enroll.no.} & \textbf{M. no.} & \textbf{Email} & \textbf{Branch and Sem.} \\
+\hline
+Joshi Neel Subhashchandra & 246260332012 & 9081735115 & \maillink{n.s.joshi147@gmail.com} & ICT, Sem 5 \\
+\hline
+\end{tabularx}
+
+\fieldgroup{Team Leader Bank Account details:}
+\fnote{(attached passbook copy)}\\[3pt]
+\noindent\begin{tabularx}{\linewidth}{@{}l X@{}}
+Leader Full Name as per Passbook: & Joshi Neel Subhashchandra
+\end{tabularx}\\[1ex]
+\noindent\begin{tabularx}{\linewidth}{@{}l X l X l X@{}}
+Account No.: & \breaktext{321601000010581} & Bank Name: & Indian Overseas Bank & IFSC Code: & IOBA0003216
+\end{tabularx}
+
+\fieldgroup{Team members Detail:}
+\noindent\begin{tabularx}{\linewidth}{|L|c|c|L|c|}
+\hline
+\theadrow\textbf{Name} & \textbf{Enroll.no.} & \textbf{M. no.} & \textbf{Email} & \textbf{Branch and Sem.} \\
+\hline
+Shaikh Jeeshan Shahezad & 246260332032 & 9978644686 & \maillink{zeeshanshaikh2464@gmail.com} & ICT, Sem 5 \\
+\hline
+Kella Yuvraj Jatinbhai & 246260332013 & 8849955151 & \maillink{yuvrajkella@gmail.com} & ICT, Sem 5 \\
+\hline
+Musla Rehan Daudbhai & 246260332017 & 8799646232 & \maillink{muslarehan@gmail.com} & ICT, Sem 5 \\
+\hline
+\end{tabularx}
+
+\fieldgroup{Mentor Detail:}
+\noindent\begin{tabularx}{\linewidth}{|L|L|L|}
+\hline
+\theadrow\textbf{Name} & \textbf{M. no.} & \textbf{Email} \\
+\hline
+Mr Milav J Dabgar & 8128576285 & \maillink{milav.dabgar@gmail.com} \\
+\hline
+ & & \\
+\hline
+\end{tabularx}
+
+\vspace{0.4cm}
+\fieldgroup{1. Problem you want to solve}
+\noindent Walking controllers trained in simulation routinely fail on the real robot: the simulated motors, sensor delays and body don't match the real ones. GPP RL Lab has trained walking and running policies for the LeRobot humanoid in NVIDIA Isaac Lab (8,192 robots in parallel; stable walking at 0.8 m/s, running up to 1.3 m/s, robust to 0.7-1.5x body-mass changes), but a simulation reward curve proves nothing about the real robot. The open question is whether this pipeline produces a policy that walks on real hardware.
+
+\fieldgroup{2. Your idea (solution)}
+\noindent Take the lab's simulation-trained walking policy to the real LeRobot humanoid built by the companion 'Open-Source Full-Body Humanoid' project. This project funds the eight high-torque hip and knee actuators, the CAN-FD interface and the IMU, and owns the controller: (1) a single-leg bench rig to measure the real actuators' response and command latency; (2) retrain in simulation with that measured actuator model, latency randomization (from the lab's latency-robustness research) and only the sensors the real robot has; (3) deploy on the robot's Raspberry Pi 5 at 50 Hz and run walking trials on the safety gantry, from standing to walking to faster paces.
+
+\fieldgroup{3. What is innovative in your idea?}
+\noindent The deliverable is a learned walking controller running on a real open humanoid, plus the measured actuator and latency models that made it transfer -- not a vendor demo. The v1 plan (a Hiwonder AiNex) was dropped because its hobby position servos cannot follow a 50 Hz learned policy the way quasi-direct-drive actuators can; the RobStride actuators here are the class used by real RL-walking humanoids.
+
+\fieldgroup{4. Who will your users/customers be?}
+\noindent Labs, colleges and companies building or buying open legged robots who need a learned walking controller rather than hand-scripted motions. The product is the transfer recipe (actuator identification, latency-randomized training, deployment stack) as software and integration support; the companion project supplies the robot itself.
+
+\fieldgroup{5. What other use can your idea/solution/project have?}
+\noindent The same recipe applies to other quasi-direct-drive legged robots. The trained skills the lab already has in simulation for this robot (bending down, reaching) are the next behaviours to transfer once walking works.
+\begin{center}
+\vspace{0.2cm}
+\includegraphics[width=0.9\linewidth]{images/roadmap-overview-v2.jpg}
+\end{center}
+
+\fieldgroup{6. More information about your idea/solution}
+\noindent Revision 2 (2026-09-27): replaces the v1 plan to buy a Hiwonder AiNex (Rs. 1,06,800 at ThinkRobotics, 2-4 week lead). Reasons: the lab's AiNex simulation model uses uncalibrated guesses for its hobby serial-bus servos, and its best simulated pick-and-place result relies on a simulator-only 'attach' shortcut, so neither result would carry over to the real robot; its stock software is open-loop keyframe playback, unrelated to RL. The same budget now buys eight of the LeRobot humanoid's twelve actuators (4x RobStride 03, 2x 02), the CAN-FD adapter and the IMU; the RealSense depth camera in v1 is dropped (walking does not need it). Known sim-to-real gaps to close: the real robot has no base-velocity sensor, so the policy is retrained without it or with an estimator; the actuator model is fitted to bench measurements; the simulated robot's arms are replaced by the SO-101 arms' mass. Across the four revised projects the combined budget falls from Rs. 6,96,800 (v1) to Rs. 5,96,000 (v2); the Rs. 1,00,800 released comes almost entirely from the re-scoped drone project.
+
+\fieldgroup{7. Sketch of your idea (attach separately if needed)}
+\begin{center}
+\includegraphics[width=0.75\linewidth]{images/neel-humanoid-v2-sketch.jpg}
+\end{center}
+\noindent \fnote{(diagram: Isaac Lab training (8,192 robots) with measured actuator model and latency randomization -> policy export -> Raspberry Pi 5 + CAN-FD -> RobStride actuators on the real LeRobot legs, with IMU and joint encoders closing the loop; single-leg bench rig feeds measurements back into simulation)}
+
+\fieldgroup{8. Prior art -- has something like this been made before?}
+\noindent Sim-to-real RL walking is established on well-funded platforms (e.g. Unitree, ANYmal, Berkeley research humanoids), using actuator modelling and domain randomization. We do not claim the technique. What does not exist yet is a documented, working learned controller for the open LeRobot humanoid, whose own creators report only early standing and walking results.
+
+\vspace{0.3cm}
+\fieldgroup{9. Components needed (price, specification)}
+% xltabular (not tabularx): this table's row count varies by project, and
+% a plain tabularx never breaks across pages - a table too tall for the
+% remaining page just overflows into the footer instead of continuing
+% onto the next page (a real, visible defect found by rendering a
+% 9-component project's PDF; Neel's 4-component table happened to fit on
+% one page so never hit this). \endhead repeats the header row on every
+% page the table spans.
+%
+% NOTE on Overfull hbox warnings from this table: long unbreakable
+% purchase-link labels (e.g. "hiwonder.com/products/ainex") can leave a
+% residual Overfull hbox (typically a few pt, occasionally ~15-20pt)
+% even with xurl+ulem letting \buylink break at "/" (see ssipform.sty).
+% \hfuzz does NOT reliably suppress this: tabularx's own trial-measurement
+% pass (\TX@trial in tabularx.sty) \let's \hfuzz to the scratch register
+% \@tempdima for its internal \hbox, so assignments to \hfuzz from
+% surrounding code do not reach the real check (confirmed by reading
+% tabularx.sty and by testing \global\hfuzz here, which had no effect).
+% Rather than fight that, this has been checked directly: rendered to PNG
+% AND re-rendered with \overfullrule=5pt (draws a visible black marker at
+% the exact overflow site) - no visible defect or marker appears on any
+% page the components table occupies. Treat a small Overfull count from
+% just this table as confirmed harmless; if a FUTURE project has much
+% longer link labels or specs text, re-verify visually rather than
+% assuming the same magnitude is still safe.
+\noindent\begin{xltabular}{\linewidth}{|c|L|L|C|}
+\hline
+\theadrow\textbf{Sr} & \textbf{Parts} & \textbf{Specs \& purchase link} & \textbf{Price (Rs.)} \\
+\hline
+\endhead
+1 & RobStride 03 actuator x4 (hip pitch / knee) & QDD, 60 N·m peak, 9:1, CAN. \newline \buylink{https://www.seeedstudio.com/Robostride-03-Actuator-p-6774.html}{seeedstudio.com} -- verified live, USD 225 each at seeedstudio.com (USD 214 at 10+); landed est. at Rs. 118/USD, 2026-09-27 & 1,06,200 \\
+\hline
+2 & RobStride 02 actuator x2 (hip yaw) & QDD, 17 N·m peak, 48 V, CAN. \newline \buylink{https://robotopian.com/products/robstride-02-qdd-actuator}{robotopian.com} -- verified live, USD 145 each at robotopian.com; landed est. at Rs. 118/USD, 2026-09-27 & 34,200 \\
+\hline
+3 & 2-channel USB CAN-FD adapter & As specified in the official BOM (SavvyCAN-FD class, 12 Mbps). & 12,000 \\
+\hline
+4 & IMU breakout (BNO085) & Orientation and angular-velocity input to the policy. & 2,600 \\
+\hline
+\end{xltabular}
+
+\vspace{0.4cm}
+\fieldgroup{10. Approximate total cost}
+\noindent \textbf{Rs. 1,55,000}
+
+\fieldgroup{Team leader and members sign / Mentor sign:}
+\noindent\begin{tabularx}{\linewidth}{@{}L L@{}}
+\textbf{Team leader and members sign:} & \textbf{Mentor Name and Sign:} \\[1ex]
+\begin{tabular}{|P{3cm}|P{3cm}|} \hline \vspace{0.7cm} & \\ \hline \vspace{0.7cm} & \\ \hline \end{tabular} &
+\begin{tabular}{|P{5cm}|} \hline \vspace{0.7cm} \\ \hline \vspace{0.7cm} \\ \hline \end{tabular}
+\end{tabularx}
+
+\newpage
+
+% =========================================================
+% Form 2
+% =========================================================
+
+\formheader{Form 2 of 8}{Department Approval Form}{Department-level project approval for SSIP grant}
+
+\noindent\begin{tabularx}{\linewidth}{@{}l X l X@{}}
+Application no.: & GPP/ICT/2026-27/01 (rev. 2) & & \\
+Department: & ICT & Academic year: & 2026-27 \\
+Date of Presentation: & \fillin & Time: & \fillin \\
+Project Title: & Sim-to-Real Reinforcement Learning Locomotion on the Open LeRobot Humanoid & End user: & GPP RL lab \\
+\end{tabularx}
+
+\fieldgroup{Innovator Team Leader:}
+\noindent\begin{tabularx}{\linewidth}{|c|L|c|c|c|L|}
+\hline
+\theadrow\textbf{Sr} & \textbf{Name} & \textbf{Enroll. no} & \textbf{Sem.} & \textbf{M. No} & \textbf{Email} \\
+\hline
+ 1 & Joshi Neel Subhashchandra & 246260332012 & 5 & 9081735115 & \maillink{n.s.joshi147@gmail.com} \\
+\hline
+\end{tabularx}
+
+\fieldgroup{Team Leader Bank Account details:}
+\fnote{(attached passbook copy)}\\[3pt]
+\noindent\begin{tabularx}{\linewidth}{@{}l X@{}}
+Leader Full Name as per Passbook: & Joshi Neel Subhashchandra
+\end{tabularx}\\[1ex]
+\noindent\begin{tabularx}{\linewidth}{@{}l X l X l X@{}}
+Account No.: & \breaktext{321601000010581} & Bank Name: & Indian Overseas Bank & IFSC Code: & IOBA0003216
+\end{tabularx}
+
+\fieldgroup{Innovator Team members:}
+\noindent\begin{tabularx}{\linewidth}{|c|L|c|c|c|L|}
+\hline
+\theadrow\textbf{Sr} & \textbf{Name} & \textbf{Enroll. no} & \textbf{Sem.} & \textbf{M. No} & \textbf{Email} \\
+\hline
+ 1 & Shaikh Jeeshan Shahezad & 246260332032 & 5 & 9978644686 & \maillink{zeeshanshaikh2464@gmail.com} \\
+\hline
+ 2 & Kella Yuvraj Jatinbhai & 246260332013 & 5 & 8849955151 & \maillink{yuvrajkella@gmail.com} \\
+\hline
+ 3 & Musla Rehan Daudbhai & 246260332017 & 5 & 8799646232 & \maillink{muslarehan@gmail.com} \\
+\hline
+\end{tabularx}
+
+\vspace{0.5cm}
+\noindent Amount will be released in 3 installments to innovator team by submission of utilization certificate. \\
+Three installments will release by sequence of completion of four given task by committee.
+
+\fieldgroup{Mentor Name and Sign:}
+\fillin
+
+\vspace{0.35cm}
+\noindent\begin{tabularx}{\linewidth}{@{}l X l X@{}}
+\textbf{Task 1 for installment 1:} & RobStride 03 x4 + CAN-FD adapter: single-leg bench rig, actuator and latency identification, retrain in simulation & \textbf{Approx. amount:} & 1,18,200 \\[1.5ex]
+\textbf{Task 2 for installment 2:} & RobStride 02 x2 + IMU: full legs on the safety gantry, sim-to-real walking trials and documented results & \textbf{Approx. amount:} & 36,800 
+\end{tabularx}
+
+\vspace{0.5cm}
+\begin{center}
+    \textbf{Total amount recommended:} Rs. 1,55,000
+\end{center}
+
+\vspace{0.4cm}
+\noindent\begin{tabularx}{\linewidth}{|L|L|c|L|c|}
+\hline
+\theadrow\textbf{Committee} & \textbf{Name} & \makecell{\textbf{Approved/} \\ \textbf{Not approved}} & \textbf{Special Remarks} & \textbf{Sign} \\
+\hline
+Expert-1 & & & & \\
+\hline
+Expert-2 & & & & \\
+\hline
+Departmental \newline SSIP coordinator & & & Account Detail verified as per passbook & \\
+\hline
+Head of \newline Department & & & & \\
+\hline
+\end{tabularx}
+
+\vspace{1.3cm}
+\begin{center}
+\textbf{Department Seal}
+\end{center}
+
+\newpage
+
+% =========================================================
+% Form 3
+% =========================================================
+
+\formheader{Form 3 of 8}{Institute Approval Form}{Institute-level project approval for SSIP grant}
+
+\noindent\begin{tabularx}{\linewidth}{@{}l X l X@{}}
+Application no.: & GPP/ICT/2026-27/01 (rev. 2) & & \\
+Department: & ICT & Academic year: & 2026-27 \\
+Date of Presentation: & \fillin & Time: & \fillin \\
+Project Title: & Sim-to-Real Reinforcement Learning Locomotion on the Open LeRobot Humanoid & End user: & GPP RL lab
+\end{tabularx}
+
+\fieldgroup{Innovator Team Leader:}
+\noindent\begin{tabularx}{\linewidth}{|c|L|c|c|c|L|}
+\hline
+\theadrow\textbf{Sr} & \textbf{Name} & \textbf{Enroll. no} & \textbf{Sem.} & \textbf{M. No} & \textbf{Email} \\
+\hline
+ 1 & Joshi Neel Subhashchandra & 246260332012 & 5 & 9081735115 & \maillink{n.s.joshi147@gmail.com} \\
+\hline
+\end{tabularx}
+
+\fieldgroup{Innovator Team members:}
+\noindent\begin{tabularx}{\linewidth}{|c|L|c|c|c|L|}
+\hline
+\theadrow\textbf{Sr} & \textbf{Name} & \textbf{Enroll. no} & \textbf{Sem.} & \textbf{M. No} & \textbf{Email} \\
+\hline
+ 1 & Shaikh Jeeshan Shahezad & 246260332032 & 5 & 9978644686 & \maillink{zeeshanshaikh2464@gmail.com} \\
+\hline
+ 2 & Kella Yuvraj Jatinbhai & 246260332013 & 5 & 8849955151 & \maillink{yuvrajkella@gmail.com} \\
+\hline
+ 3 & Musla Rehan Daudbhai & 246260332017 & 5 & 8799646232 & \maillink{muslarehan@gmail.com} \\
+\hline
+\end{tabularx}
+
+\vspace{0.5cm}
+\noindent Amount will be released in 3 installments to innovator team by submission of utilization certificate. \\
+Three installments will release by sequence of completion of four given task by committee.
+
+\fieldgroup{Mentor Name and Sign:}
+\fillin
+
+\vspace{0.5cm}
+\begin{center}
+    \textbf{Total amount recommended:} Rs. 1,55,000
+\end{center}
+
+\vspace{0.4cm}
+\noindent\begin{tabularx}{\linewidth}{|L|L|c|L|c|}
+\hline
+\theadrow\textbf{Committee} & \textbf{Name} & \makecell{\textbf{Approved/} \\ \textbf{Not approved}} & \textbf{Remarks} & \textbf{Sign} \\
+\hline
+Institute \newline Head & & & & \\
+\hline
+External \newline committee \newline Expert & & & & \\
+\hline
+External \newline committee \newline Expert & & & & \\
+\hline
+External \newline committee \newline Expert & & & & \\
+\hline
+External \newline committee \newline Expert & & & & \\
+\hline
+SSIP \newline Coordinator & & & & \\
+\hline
+\end{tabularx}
+
+\vspace{1.3cm}
+\begin{center}
+\textbf{Institute Seal}
+\end{center}
+
+\newpage
+
+% =========================================================
+% Survey Form
+% =========================================================
+
+\formheader{Annexure A -- Copy 1 of 3}{Survey Form}{Project / idea survey form -- minimum three required, one per surveyed user}
+
+\noindent Visit your targeted users and fill this form. At least 5 forms per idea are required to present in front of the institute level committee. Submit along with your proposal/application form.
+
+\fieldgroup{Try to find answer of this question:}
+\begin{enumerate}
+    \item Who is my target market?
+    \item Is my product idea in demand?
+    \item How much are people willing to pay for my product?
+\end{enumerate}
+
+\vspace{0.4cm}
+\noindent\textbf{Questions:} \hfill \textbf{Date Of survey:} \fillinw{4cm}
+
+\fieldgroup{Area 1: Target user}
+\noindent\begin{tabularx}{\linewidth}{@{}l X l X@{}}
+1. Name: & \fillin & 2. Occupation: & \fillin \\[2ex]
+3. Gender: & \fillin & 4. Age: & \fillin \\[2ex]
+5. Household income: & \fillin & &
+\end{tabularx}
+
+\fieldgroup{Area 2: Demand}
+\begin{enumerate}
+    \item Do you people use similar product? \fillin
+    \vspace{0.5cm}
+    \item How long they use them? \fillin
+    \vspace{0.5cm}
+    \item Where did they learn them? \fillin
+\end{enumerate}
+
+\fieldgroup{Present your product by poster or 50 second video to user}
+\begin{enumerate}
+    \item Do you think my product is useful to you? \fillin
+    \vspace{0.5cm}
+    \item Why? \fillin
+\end{enumerate}
+
+\fieldgroup{Area 3: Product price}
+\begin{enumerate}
+    \item At what price would you consider a great buy for my product? \fillin
+\end{enumerate}
+
+\fieldgroup{Any suggestions/change:}
+\fillin \\[1.5ex]
+\fillin
+
+\vspace{1.2cm}
+\noindent\begin{tabularx}{\linewidth}{@{}L L@{}}
+\fillin & \fillin \\
+Sign with date of User/targeted customer & Mentor Name and sign
+\end{tabularx}
+
+\vspace{1.5cm}
+\noindent\begin{tabularx}{0.5\linewidth}{@{}L@{}}
+\fillin \\
+Name and sign of present team member
+\end{tabularx}
+
+\newpage
+\formheader{Annexure A -- Copy 2 of 3}{Survey Form}{Project / idea survey form -- minimum three required, one per surveyed user}
+
+\noindent Visit your targeted users and fill this form. At least 5 forms per idea are required to present in front of the institute level committee. Submit along with your proposal/application form.
+
+\fieldgroup{Try to find answer of this question:}
+\begin{enumerate}
+    \item Who is my target market?
+    \item Is my product idea in demand?
+    \item How much are people willing to pay for my product?
+\end{enumerate}
+
+\vspace{0.4cm}
+\noindent\textbf{Questions:} \hfill \textbf{Date Of survey:} \fillinw{4cm}
+
+\fieldgroup{Area 1: Target user}
+\noindent\begin{tabularx}{\linewidth}{@{}l X l X@{}}
+1. Name: & \fillin & 2. Occupation: & \fillin \\[2ex]
+3. Gender: & \fillin & 4. Age: & \fillin \\[2ex]
+5. Household income: & \fillin & &
+\end{tabularx}
+
+\fieldgroup{Area 2: Demand}
+\begin{enumerate}
+    \item Do you people use similar product? \fillin
+    \vspace{0.5cm}
+    \item How long they use them? \fillin
+    \vspace{0.5cm}
+    \item Where did they learn them? \fillin
+\end{enumerate}
+
+\fieldgroup{Present your product by poster or 50 second video to user}
+\begin{enumerate}
+    \item Do you think my product is useful to you? \fillin
+    \vspace{0.5cm}
+    \item Why? \fillin
+\end{enumerate}
+
+\fieldgroup{Area 3: Product price}
+\begin{enumerate}
+    \item At what price would you consider a great buy for my product? \fillin
+\end{enumerate}
+
+\fieldgroup{Any suggestions/change:}
+\fillin \\[1.5ex]
+\fillin
+
+\vspace{1.2cm}
+\noindent\begin{tabularx}{\linewidth}{@{}L L@{}}
+\fillin & \fillin \\
+Sign with date of User/targeted customer & Mentor Name and sign
+\end{tabularx}
+
+\vspace{1.5cm}
+\noindent\begin{tabularx}{0.5\linewidth}{@{}L@{}}
+\fillin \\
+Name and sign of present team member
+\end{tabularx}
+
+\newpage
+\formheader{Annexure A -- Copy 3 of 3}{Survey Form}{Project / idea survey form -- minimum three required, one per surveyed user}
+
+\noindent Visit your targeted users and fill this form. At least 5 forms per idea are required to present in front of the institute level committee. Submit along with your proposal/application form.
+
+\fieldgroup{Try to find answer of this question:}
+\begin{enumerate}
+    \item Who is my target market?
+    \item Is my product idea in demand?
+    \item How much are people willing to pay for my product?
+\end{enumerate}
+
+\vspace{0.4cm}
+\noindent\textbf{Questions:} \hfill \textbf{Date Of survey:} \fillinw{4cm}
+
+\fieldgroup{Area 1: Target user}
+\noindent\begin{tabularx}{\linewidth}{@{}l X l X@{}}
+1. Name: & \fillin & 2. Occupation: & \fillin \\[2ex]
+3. Gender: & \fillin & 4. Age: & \fillin \\[2ex]
+5. Household income: & \fillin & &
+\end{tabularx}
+
+\fieldgroup{Area 2: Demand}
+\begin{enumerate}
+    \item Do you people use similar product? \fillin
+    \vspace{0.5cm}
+    \item How long they use them? \fillin
+    \vspace{0.5cm}
+    \item Where did they learn them? \fillin
+\end{enumerate}
+
+\fieldgroup{Present your product by poster or 50 second video to user}
+\begin{enumerate}
+    \item Do you think my product is useful to you? \fillin
+    \vspace{0.5cm}
+    \item Why? \fillin
+\end{enumerate}
+
+\fieldgroup{Area 3: Product price}
+\begin{enumerate}
+    \item At what price would you consider a great buy for my product? \fillin
+\end{enumerate}
+
+\fieldgroup{Any suggestions/change:}
+\fillin \\[1.5ex]
+\fillin
+
+\vspace{1.2cm}
+\noindent\begin{tabularx}{\linewidth}{@{}L L@{}}
+\fillin & \fillin \\
+Sign with date of User/targeted customer & Mentor Name and sign
+\end{tabularx}
+
+\vspace{1.5cm}
+\noindent\begin{tabularx}{0.5\linewidth}{@{}L@{}}
+\fillin \\
+Name and sign of present team member
+\end{tabularx}
+
+
+\newpage
+
+% =========================================================
+% Mentor Registration form
+% =========================================================
+
+\formheader{Annexure B}{Mentor Registration Form}{All coordinators must complete this form and submit it to the POC Coordinator with the student's application}
+
+\noindent\begin{tabularx}{\linewidth}{|P{6cm}|L|}
+\hline
+\textbf{Aadhar No} & 259830994284 \\
+\hline
+\textbf{First Name} & Milav \\
+\hline
+\textbf{Middle Name} & J \\
+\hline
+\textbf{Surname} & Dabgar \\
+\hline
+\textbf{Email ID (Username)} & \maillink{milav.dabgar@gmail.com} \\
+\hline
+\textbf{Mobile Number} & 8128576285 \\
+\hline
+\textbf{Date of Birth (DD-MM-YYYY)} & 13-04-1992 \\
+\hline
+\textbf{Gender} & Male \\
+\hline
+\textbf{Address Line 1} & 18, Aangan Villa \\
+\hline
+\textbf{Address Line 2} & Near Dhaniyana Chokdi \\
+\hline
+\textbf{City} & Palanpur \\
+\hline
+\textbf{State} & Gujarat \\
+\hline
+\textbf{Pincode} & 385001 \\
+\hline
+\textbf{Area Of Specialization} & Data Science, AI, ML, RL \\
+\hline
+\textbf{Total Experience in Years} & 11 \\
+\hline
+\textbf{Experience in Academic} & 9.5 \\
+\hline
+\textbf{Experience in Industrial} & 1.5 \\
+\hline
+\textbf{Current Job in} & Lecturer \\
+\hline
+\textbf{Name of Institute/ Organization/ \newline Industry} & Dept of ECE, GP Palanpur \\
+\hline
+\textbf{Highest Qualification} & M.E. in ECE \\
+\hline
+\textbf{Number of Ph.D. Student Guided} & 0 \\
+\hline
+\textbf{Number of Masters Student Guided} & 0 \\
+\hline
+\textbf{Number of Publications} & 1 \\
+\hline
+\textbf{Number of Patents} & 0 \\
+\hline
+\textbf{Special Achievement/ Awards} &  \\
+\hline
+\end{tabularx}
+
+\newpage
+
+% =========================================================
+% Presentation preparation
+% =========================================================
+% NOTE: Annexure C (Departmental Coordinator Forwarding Letter) is
+% deliberately NOT generated here. It's a department-level rollup that
+% lists ALL selected projects together (a 4-row table of "Approved
+% Projects"), filled once per department per funding cycle by the
+% coordinator - not a per-application document, so it doesn't belong
+% duplicated into each individual student's packet.
+
+\formheader{Annexure D}{Presentation Slide Preparation Guide}{To be prepared by the student and submitted along with the application form}
+
+\noindent\guj{વિદ્યાર્થી એ પ્રેઝનટેશન નીચે મુજબ બનાવવાનું રહેશે અને એપ્લિકેશન ફોર્મ સાથે સબમિટ કરાવવાનું રહેશે}
+
+\fieldgroup{Institute level committee presentation slide preparation}
+\noindent\begin{tabularx}{\linewidth}{|L|}
+\hline
+Title: Sim-to-Real Reinforcement Learning Locomotion on the Open LeRobot Humanoid \newline Branch/sem: ICT, Sem 5 \newline Team leader name: Joshi Neel Subhashchandra \newline Mentor Name: Mr Milav J Dabgar \vspace{0.4cm} \\
+\hline
+\guj{\bfseries આઈડિયા કેવી રીતે આવ્યો?}\\
+The lab's walking policy for the LeRobot humanoid works in simulation; nobody has shown a learned controller walking on the real robot. \vspace{0.4cm} \\
+\hline
+\guj{\bfseries કેવી રીતે કામ કરશે?}\\
+Measure the real actuators on a single-leg rig, retrain in Isaac Lab with the measured model and latency randomization, deploy on the robot's Pi 5 over CAN-FD. \vspace{0.4cm} \\
+\hline
+\guj{\bfseries તમે કેટલા સ્ટેજમાં કામ પૂરું કારશો? (દરેક સ્ટેજમાં શું શું કામ કરશો?)}\\
+Stage 1: single-leg rig and actuator identification. Stage 2: full-legs walking trials on the safety gantry. \vspace{0.4cm} \\
+\hline
+\guj{\bfseries માર્કેટમા વેલ્યુ કેટલી છે? કોણ ખરીદશે ? માર્કેટિંગ કેવીરીતે કારશો? (according to survey form)}\\
+Teams with open legged robots who need learned walking control; sold as the transfer recipe and integration support. \vspace{0.4cm} \\
+\hline
+\guj{\bfseries કમ્પોનન્ટ નામ અને ટોટલ આશરે કેટલો ખર્ચ થશે}\\
+Eight hip/knee actuators, CAN-FD adapter and IMU for the LeRobot humanoid -- Rs. 1,55,000 total, same as v1 (see Section 9). \vspace{0.4cm} \\
+\hline
+\end{tabularx}
+
+\newpage
+
+% =========================================================
+% Progress report
+% =========================================================
+
+\formheader{Annexure E}{Monthly Progress Report}{To be submitted every month by the team leader, for selected/funded projects only}
+
+\begin{flushright}
+\textbf{Date:} \fillinw{4cm}
+\end{flushright}
+
+\noindent\begin{tabularx}{\linewidth}{@{}l X l X@{}}
+\textbf{Application no.:} & GPP/ICT/2026-27/01 (rev. 2) & & \\
+\textbf{Department:} & ICT & \textbf{Academic year:} & 2026-27 \\
+\textbf{Project Title:} & Sim-to-Real Reinforcement Learning Locomotion on the Open LeRobot Humanoid & & \\
+\textbf{Total Amount Approved:} & \fillin & & \\
+\textbf{Team Leader Detail:} & Joshi Neel Subhashchandra / 246260332012 & & \fnote{(Name/M.no/Enroll.no.)}
+\end{tabularx}
+
+\fieldgroup{Amount Received by Team:}
+\noindent\begin{tabularx}{\linewidth}{@{}l X l X@{}}
+Installment 1: & \fillin & Date: & \fillin \\[1.5ex]
+Installment 2: & \fillin & Date: & \fillin \\[1.5ex]
+Installment 3: & \fillin & Date: & \fillin \\[1.5ex]
+Installment 4: & \fillin & Date: & \fillin
+\end{tabularx}
+
+\vspace{0.4cm}
+\noindent\begin{tabularx}{\linewidth}{|P{4cm}|L|L|}
+\hline
+\theadrow & \textbf{Students note} & \textbf{Mentor comments} \\
+\hline
+\textbf{Literature review} \newline \small(Paper, video, website) & & \vspace{1cm} \\
+\hline
+\textbf{Work done till date} & & \vspace{2cm} \\
+\hline
+\textbf{About Prototype \newline Prepared} & & \vspace{1cm} \\
+\hline
+\textbf{Next month plan} & & \vspace{1cm} \\
+\hline
+\textbf{Any photo or video \newline submitted to SSIP Cell} & & \vspace{0.7cm} \\
+\hline
+\end{tabularx}
+
+\vspace{0.8cm}
+\noindent\begin{tabularx}{\linewidth}{@{}L L@{}}
+\fillin & \fillin \\
+\textbf{Team leader Name/Sign} & \textbf{Mentor Name/sign}
+\end{tabularx}
+
+\end{document}
