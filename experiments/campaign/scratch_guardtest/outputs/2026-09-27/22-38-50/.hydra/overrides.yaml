@@ -1,0 +1,2 @@
+- env.rewards.joint_deviation_arms.weight=0.0
+- agent.run_name=guardtest

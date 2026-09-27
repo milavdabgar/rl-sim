@@ -1,0 +1,922 @@
+--- git status ---
+On branch main
+Your branch is ahead of 'origin/main' by 2497 commits.
+  (use "git push" to publish your local commits)
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   experiments/campaign/REPORT.md
+	modified:   experiments/campaign/ainex_register.py
+	modified:   experiments/campaign/campaign.log
+	modified:   experiments/campaign/lerobot_humanoid_register.py
+	modified:   experiments/campaign/logs_videos/lerobot_run_1.3ms.log
+	modified:   experiments/campaign/record_videos.sh
+	modified:   experiments/campaign/train_custom.py
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	compat-libs/
+	experiments/campaign/logs/rsl_rl/h1_flat/2026-09-14_03-58-05/exported/
+	experiments/campaign/logs/rsl_rl/h1_flat/2026-09-14_03-58-05/videos/
+	experiments/campaign/logs/rsl_rl/h1_flat/2026-09-18_21-26-31_C170/exported/
+	experiments/campaign/logs/rsl_rl/h1_flat/2026-09-18_21-26-31_C170/videos/
+	experiments/campaign/logs/rsl_rl/h1_flat/2026-09-19_19-00-05_C182/exported/
+	experiments/campaign/logs/rsl_rl/h1_flat/2026-09-19_19-00-05_C182/videos/
+	experiments/campaign/logs/rsl_rl/h1_flat/2026-09-25_06-59-55_C211/exported/
+	experiments/campaign/logs/rsl_rl/h1_flat/2026-09-25_06-59-55_C211/videos/
+	experiments/campaign/logs_videos/ainex_bend_walk.log
+	experiments/campaign/logs_videos/ainex_walk_0.8ms.log
+	experiments/campaign/logs_videos/batch1.out
+	experiments/campaign/logs_videos/lerobot_bend_walk.log
+	experiments/campaign/logs_videos/lerobot_random_cmds.log
+	experiments/campaign/logs_videos/lerobot_walk_0.8ms.log
+	experiments/campaign/physics_guard.py
+	experiments/campaign/play_latest.py
+	experiments/campaign/scratch_guardtest/
+	patch_eval.py
+	patch_eval_force.py
+	planning/ssip-forms/aamir/
+	planning/ssip-forms/bhavin/
+	planning/ssip-forms/darshan/
+	planning/ssip-forms/neel/
+	results/videos/
+	slides/
+	third_party/pytorch-maml-rl/configs/maml/metaworld-ml1-reach-test.yaml
+	third_party/pytorch-maml-rl/configs/maml/metaworld-ml1-reach.yaml
+	third_party/pytorch-maml-rl/maml_rl/envs/metaworld_ml.py
+
+no changes added to commit (use "git add" and/or "git commit -a") 
+
+
+--- git diff ---
+diff --git a/experiments/campaign/REPORT.md b/experiments/campaign/REPORT.md
+index 12ce435bb..3f997e9b0 100644
+--- a/experiments/campaign/REPORT.md
++++ b/experiments/campaign/REPORT.md
+@@ -1,6 +1,6 @@
+ # Isaac Lab campaign — status
+ 
+-_Regenerated 2026-09-27 22:15 IST. 79 of 79 experiments complete._
++_Regenerated 2026-09-27 22:30 IST. 79 of 79 experiments complete._
+ 
+ **6 experiment(s) exited non-zero — see the failures table below.**
+ 
+diff --git a/experiments/campaign/ainex_register.py b/experiments/campaign/ainex_register.py
+index ff929cc3b..c60b1334a 100644
+--- a/experiments/campaign/ainex_register.py
++++ b/experiments/campaign/ainex_register.py
+@@ -35,7 +35,7 @@ def register():
+     import gymnasium as gym
+     from isaaclab.managers import RewardTermCfg as RewTerm
+     from isaaclab.managers import SceneEntityCfg
+-    from isaaclab.utils import configclass
++    from isaaclab.utils.configclass import configclass  # submodule path: works on Isaac Lab 2.x and 3.x (lazy pkg attr can resolve to the module)
+     import isaaclab.sim as sim_utils
+     from isaaclab.assets import ArticulationCfg, AssetBaseCfg
+     from isaaclab.actuators import ImplicitActuatorCfg
+diff --git a/experiments/campaign/campaign.log b/experiments/campaign/campaign.log
+index edb9f8f51..0613b1b8b 100644
+--- a/experiments/campaign/campaign.log
++++ b/experiments/campaign/campaign.log
+@@ -3325,3 +3325,4 @@
+ 2026-09-27 22:15 queue empty -- campaign complete
+ 2026-09-27 22:15 commit(final): 2 files as f66f2da34
+ 2026-09-27 22:30 queue empty -- campaign complete
++2026-09-27 22:30 commit(final): 61 files as 6c8843eb2
+diff --git a/experiments/campaign/lerobot_humanoid_register.py b/experiments/campaign/lerobot_humanoid_register.py
+index 3647e50a7..dace0bd38 100644
+--- a/experiments/campaign/lerobot_humanoid_register.py
++++ b/experiments/campaign/lerobot_humanoid_register.py
+@@ -28,7 +28,7 @@ def register():
+     import gymnasium as gym
+     from isaaclab.managers import RewardTermCfg as RewTerm
+     from isaaclab.managers import SceneEntityCfg
+-    from isaaclab.utils import configclass
++    from isaaclab.utils.configclass import configclass  # submodule path: works on Isaac Lab 2.x and 3.x (lazy pkg attr can resolve to the module)
+     import isaaclab.sim as sim_utils
+     from isaaclab.assets import ArticulationCfg
+     from isaaclab.actuators import ImplicitActuatorCfg
+diff --git a/experiments/campaign/logs_videos/lerobot_run_1.3ms.log b/experiments/campaign/logs_videos/lerobot_run_1.3ms.log
+index ea0372109..8566222af 100644
+--- a/experiments/campaign/logs_videos/lerobot_run_1.3ms.log
++++ b/experiments/campaign/logs_videos/lerobot_run_1.3ms.log
+@@ -1,13 +1,15 @@
+-[INFO][AppLauncher]: Using device: cuda:0
+-[INFO][AppLauncher]: Loading experience file: /home/milav/code/rl-sim/references/IsaacLab/apps/isaaclab.python.headless.rendering.kit
+-Loading user config located at: '/home/milav/code/rl-sim/venv-isaac/lib/python3.11/site-packages/isaacsim/kit/data/Kit/Isaac-Sim/5.1/user.config.json'
+-[Info] [carb] Logging to file: /home/milav/code/rl-sim/venv-isaac/lib/python3.11/site-packages/isaacsim/kit/logs/Kit/Isaac-Sim/5.1/kit_20260927_222819.log
+-2026-09-27T16:58:19Z [0ms] [Warning] [carb.crashreporter-breakpad.plugin] Failed to parse toml file '/home/milav/code/rl-sim/venv-isaac/lib/python3.11/site-packages/isaacsim/kit/data/Kit/Isaac-Sim/5.1/bea19509-b063-4fd8-e26ec080-d8f62a0c.dmp.toml': /home/milav/code/rl-sim/venv-isaac/lib/python3.11/site-packages/isaacsim/kit/data/Kit/Isaac-Sim/5.1/bea19509-b063-4fd8-e26ec080-d8f62a0c.dmp.toml could not be opened for parsing
+-2026-09-27T16:58:19Z [0ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash] preventing upload of minidump due to user opt-out: '/home/milav/code/rl-sim/venv-isaac/lib/python3.11/site-packages/isaacsim/kit/data/Kit/Isaac-Sim/5.1/bea19509-b063-4fd8-e26ec080-d8f62a0c.dmp'
+-2026-09-27T16:58:19Z [0ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash] preventing upload of minidump due to user opt-out: '/home/milav/code/rl-sim/venv-isaac/lib/python3.11/site-packages/isaacsim/kit/data/Kit/Isaac-Sim/5.1/8a2218f4-140e-4221-e0a21088-78cc24f0.dmp'
+-2026-09-27T16:58:19Z [62ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+-2026-09-27T16:58:19Z [62ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.5]) (impl: carb.windowing-glfw.plugin)
+-2026-09-27T16:58:19Z [69ms] [Warning] [omni.platforminfo.plugin] failed to open the default display.  Can't verify X Server version.
++/home/milav/code/rl-sim/references/IsaacLab-latest/scripts/reinforcement_learning/rsl_rl/play.py:10: DeprecationWarning: scripts/reinforcement_learning/rsl_rl/play.py is deprecated. Use `./isaaclab.sh play --rl_library rsl_rl --task <TASK>` instead. Example: `./isaaclab.sh play --rl_library rsl_rl --task Isaac-Cartpole-v0`.
++  warnings.warn(
++[INFO]: Parsing configuration from: lerobot_humanoid_register:LeRobotHumanoidFlatEnvCfg
++[INFO]: Parsing configuration from: lerobot_humanoid_register:LeRobotHumanoidPPORunnerCfg
++The '--headless' CLI argument is deprecated. Omit '--viz' for default headless. If config visualizers are enabled and you want to force headless, use '--viz none'.
++Loading user config located at: '/home/milav/code/rl-sim/venv-isaac-latest/lib/python3.12/site-packages/isaacsim/kit/data/Kit/IsaacLab/3.0/user.config.json'
++2026-09-27T17:04:00Z [Info] [carb] Logging to file: /home/milav/code/rl-sim/venv-isaac-latest/lib/python3.12/site-packages/isaacsim/kit/logs/Kit/IsaacLab/3.0/kit_20260927_223400.log
++2026-09-27T17:04:00Z [3ms] [Warning] [omni.ext.plugin] [ext: isaaclab_visualizers] Extensions config 'extension.toml' doesn't exist '/home/milav/code/rl-sim/references/IsaacLab-latest/source/isaaclab_visualizers' or '/home/milav/code/rl-sim/references/IsaacLab-latest/source/isaaclab_visualizers/config'
++WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
++E0000 00:00:1790528640.775388  615885 descriptor_database.cc:633] File already exists in database: grpc/health/v1/health.proto
++W0000 00:00:1790528640.775410  615885 message.cc:301] Protobuf GeneratedMessageFactory: File is already registered: grpc/health/v1/health.proto
++2026-09-27T17:04:00Z [210ms] [Warning] [omni.platforminfo.plugin] failed to open the default display.  Can't verify X Server version.
+ 
+ |---------------------------------------------------------------------------------------------|
+ | Driver Version: 595.91.07     | Graphics API: Vulkan
+@@ -24,450 +26,297 @@ Loading user config located at: '/home/milav/code/rl-sim/venv-isaac/lib/python3.
+ | Processor: AMD Ryzen 9 9950X3D 16-Core Processor
+ | Cores: 16 | Logical Cores: 32
+ |---------------------------------------------------------------------------------------------|
+-| Total Memory (MB): 30736 | Free Memory: 17314
+-| Total Page/Swap (MB): 8191 | Free Page/Swap: 5541
++| Total Memory (MB): 30736 | Free Memory: 15467
++| Total Page/Swap (MB): 8191 | Free Page/Swap: 6028
+ |---------------------------------------------------------------------------------------------|
+-2026-09-27T16:58:19Z [495ms] [Warning] [gpu.foundation.plugin] CPU performance profile is set to powersave. This profile sets the CPU to the lowest frequency reducing performance.
+-2026-09-27T16:58:19Z [503ms] [Warning] [gpu.foundation.plugin] PCIe link width current (8) and maximum (16) for device 0 don't match.
+-2026-09-27T16:58:19Z [503ms] [Warning] [gpu.foundation.plugin] IOMMU is enabled.
+-2026-09-27T16:58:19Z [798ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+-2026-09-27T16:58:19Z [798ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.5]) (impl: carb.windowing-glfw.plugin)
+-2026-09-27T16:58:19Z [808ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+-2026-09-27T16:58:19Z [808ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.5]) (impl: carb.windowing-glfw.plugin)
+-2026-09-27T16:58:19Z [811ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+-2026-09-27T16:58:19Z [811ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.5]) (impl: carb.windowing-glfw.plugin)
+-2026-09-27T16:58:19Z [815ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+-2026-09-27T16:58:19Z [815ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.5]) (impl: carb.windowing-glfw.plugin)
+-2026-09-27T16:58:19Z [815ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+-2026-09-27T16:58:19Z [815ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.5]) (impl: carb.windowing-glfw.plugin)
+-2026-09-27T16:58:19Z [816ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+-2026-09-27T16:58:19Z [816ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.5]) (impl: carb.windowing-glfw.plugin)
+-2026-09-27T16:58:20Z [907ms] [Warning] [omni.log] Source: omni.hydra was already registered.
+-2026-09-27T16:58:20Z [1,058ms] [Warning] [carb] Acquiring non optional plugin interface which is not listed as dependency: [omni::physx::IPhysxBenchmarks v1.0] (plugin: <default plugin>), by client: omni.physics.physx.plugin. Add it to CARB_PLUGIN_IMPL_DEPS() macro of a client.
+-2026-09-27T16:58:20Z [1,063ms] [Warning] [omni.isaac.dynamic_control] omni.isaac.dynamic_control is deprecated as of Isaac Sim 4.5. No action is needed from end-users.
+-2026-09-27T16:58:21Z [2,484ms] [Warning] [pxr.Semantics] pxr.Semantics is deprecated - please use Semantics instead
+-2026-09-27T16:58:21Z [2,538ms] [Warning] [omni.graph.core.plugin] Found duplicate of category 'Replicator' - was 'Annotators', adding 'Fabric Reader'
+-2026-09-27T16:58:21Z [2,538ms] [Warning] [omni.graph.core.plugin] Category 'Replicator' not accepted on node type 'omni.replicator.core.FabricReader' in extension 'omni.replicator.core'
+-2026-09-27T16:58:21Z [2,538ms] [Warning] [omni.replicator.core.scripts.extension] No material configuration file, adding configuration to material settings directly.
+-2026-09-27T16:58:22Z [0ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash] A crash has occurred.  If a debugger should be attached, please set the '/crashreporter/debuggerAttachTimeoutMs' setting to a timeout in milliseconds.  This can be used to allow the crash reporter to wait for up to that long for a debugger to attach before processing or sending the crash report.
+-2026-09-27T16:58:22Z [43ms] [Error] [carb.crashreporter-breakpad.plugin] [crash] Wrote dump file '/home/milav/code/rl-sim/venv-isaac/lib/python3.11/site-packages/isaacsim/kit/data/Kit/Isaac-Sim/5.1/f24428da-f29e-419c-29c700a6-94ab8b95.dmp'
+-2026-09-27T16:58:22Z [43ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash] preventing upload of minidump due to user opt-out: '/home/milav/code/rl-sim/venv-isaac/lib/python3.11/site-packages/isaacsim/kit/data/Kit/Isaac-Sim/5.1/f24428da-f29e-419c-29c700a6-94ab8b95.dmp'
+-2026-09-27T16:58:22Z [44ms] [Error] [carb.crashreporter-breakpad.plugin] [crash]     dump file size is 8568112 bytes, file is readable.
+-2026-09-27T16:58:22Z [44ms] [Fatal] [carb.crashreporter-breakpad.plugin] [crash] Crash detected in pid 604144 thread 604144
+-2026-09-27T16:58:22Z [45ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash] Crash metadata:
+-2026-09-27T16:58:22Z [45ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  BuildGitlabJobID = '209507876'
+-2026-09-27T16:58:22Z [45ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  CarbSdkVersion = '206.6+release.9587.07f17b1b.gl'
+-2026-09-27T16:58:22Z [46ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  CrashTime = 'Sun Sep 27 16:58:22 2026 GMT'
+-2026-09-27T16:58:22Z [46ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  DriverShaderCacheWrapper = 'disabled'
+-2026-09-27T16:58:22Z [46ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  DumpId = 'f24428da-f29e-419c-29c700a6-94ab8b95'
+-2026-09-27T16:58:22Z [47ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  LastUploadStatus = '0'
+-2026-09-27T16:58:22Z [47ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  ProductName = 'OmniverseKit'
+-2026-09-27T16:58:22Z [48ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  PythonTracebackStatus = ''py-spy' successfully wrote info to '/home/milav/code/rl-sim/venv-isaac/lib/python3.11/site-packages/isaacsim/kit/data/Kit/Isaac-Sim/5.1/f24428da-f29e-419c-29c700a6-94ab8b95.py.txt''
+-2026-09-27T16:58:22Z [48ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  RetryCount = '0'
+-2026-09-27T16:58:22Z [49ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  StartupTime = '1790528299'
+-2026-09-27T16:58:22Z [49ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  UploadSuccessful = '0'
+-2026-09-27T16:58:22Z [49ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  UptimeSeconds = '3'
+-2026-09-27T16:58:22Z [50ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  UserStory = ''
+-2026-09-27T16:58:22Z [50ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  UserStoryStatus = 'Running in headless mode; not gathering user story'
+-2026-09-27T16:58:22Z [50ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  Version = '107.3.3+production.229672.69cbf6ad.gl'
+-2026-09-27T16:58:22Z [51ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  aftermath_enabled = '1'
+-2026-09-27T16:58:22Z [51ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  aftermath_flags = '3'
+-2026-09-27T16:58:22Z [52ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  aftermath_status = 'auto-enabled'
+-2026-09-27T16:58:22Z [52ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  aftermath_version = '2024.1'
+-2026-09-27T16:58:22Z [52ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  appName = 'Isaac-Sim'
+-2026-09-27T16:58:22Z [53ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  appState = 'started'
+-2026-09-27T16:58:22Z [53ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  appVersion = '5.1.0'
+-2026-09-27T16:58:22Z [54ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  autoloadExts = ''
+-2026-09-27T16:58:22Z [54ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  buildBranch = 'production'
+-2026-09-27T16:58:22Z [54ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  buildCi = 'gl'
+-2026-09-27T16:58:22Z [55ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  buildConfig = 'release'
+-2026-09-27T16:58:22Z [55ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  buildGitlabJobName = 'kit-build-release-linux-x86_64'
+-2026-09-27T16:58:22Z [55ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  buildGitlabJobStage = 'kit-build'
+-2026-09-27T16:58:22Z [56ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  buildGitlabPipelineID = '34875094'
+-2026-09-27T16:58:22Z [56ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  buildHash = '69cbf6ad'
+-2026-09-27T16:58:22Z [57ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  buildMajor = '107'
+-2026-09-27T16:58:22Z [57ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  buildMinor = '3'
+-2026-09-27T16:58:22Z [57ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  buildNumber = '229672'
+-2026-09-27T16:58:22Z [58ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  buildPatch = '3'
+-2026-09-27T16:58:22Z [58ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  buildVersion = '107.3.3'
+-2026-09-27T16:58:22Z [58ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  carboniteFrameworkVersion = '206.6+release.9587.07f17b1b.gl'
+-2026-09-27T16:58:22Z [59ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  carboniteSdkVersion = '206.6+release.9587.07f17b1b.gl'
+-2026-09-27T16:58:22Z [59ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  commandLine = '/home/<username>/code/rl-sim/venv-isaac/bin/python -u /home/<username>/code/rl-sim/experiments/campaign/train_custom.py --task Isaac-Velocity-Flat-LeRobotHumanoid-v0 --headless --video --video_length 600 --num_envs 16 --checkpoint /home/<username>/code/rl-sim/experiments/campaign/logs/rsl_rl/h1_flat/2026-09-25_06-59-55_C211/model_19999.pt env.viewer.origin_type=asset_root env.viewer.asset_name=robot env.viewer.eye=[2.6,2.6,1.3] env.viewer.lookat=[0.0,0.0,0.4] env.commands.base_velocity.ranges.lin_vel_x=[1.3,1.3] env.commands.base_velocity.ranges.lin_vel_y=[0.0,0.0] env.commands.base_velocity.ranges.ang_vel_z=[0.0,0.0] env.commands.base_velocity.heading_command=False env.commands.base_velocity.rel_standing_envs=0.0'
+-2026-09-27T16:58:22Z [60ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  cpuCoreLimited = '32'
+-2026-09-27T16:58:22Z [60ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  cpuId = 'Intel64 Family 26 Model 68 Stepping 0'
+-2026-09-27T16:58:22Z [60ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  cpuLogicalCoresBareMetal = '32'
+-2026-09-27T16:58:22Z [61ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  cpuName = 'AMD Ryzen 9 9950X3D 16-Core Processor'
+-2026-09-27T16:58:22Z [61ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  cpuPhysicalCoresBareMetal = '16'
+-2026-09-27T16:58:22Z [62ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  cpuUsageQuota = '-1.000000'
+-2026-09-27T16:58:22Z [62ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  cpuVendor = 'AuthenticAMD'
+-2026-09-27T16:58:22Z [62ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  environmentName = 'Individual'
+-2026-09-27T16:58:22Z [63ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  experience = 'Isaac Sim'
+-2026-09-27T16:58:22Z [63ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  externalBuild = '1'
+-2026-09-27T16:58:22Z [63ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  gpuDriver_0 = '595.91'
+-2026-09-27T16:58:22Z [64ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  gpuVRAM_0 = '17094934528'
+-2026-09-27T16:58:22Z [64ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  gpu_0 = 'NVIDIA GeForce RTX 5080'
+-2026-09-27T16:58:22Z [65ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  kitRendererDriverVersion = '595.91'
+-2026-09-27T16:58:22Z [66ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  lib_isaacSim_buildBranch = 'release'
+-2026-09-27T16:58:22Z [66ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  lib_isaacSim_buildDate = 'Fri Oct 17 03:55:10 2025 +0000'
+-2026-09-27T16:58:22Z [66ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  lib_isaacSim_buildHash = '9c81211'
+-2026-09-27T16:58:22Z [67ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  lib_isaacSim_buildRepo = 'https://gitlab-master.nvidia.com/omniverse/isaac/omni_isaac_sim.git'
+-2026-09-27T16:58:22Z [67ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  lib_isaacSim_buildVersion = '5.1.0-rc.19'
+-2026-09-27T16:58:22Z [68ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  lib_physx_buildBranch = 'HEAD'
+-2026-09-27T16:58:22Z [68ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  lib_physx_buildDate = 'Oct-03-2025'
+-2026-09-27T16:58:22Z [68ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  lib_physx_buildHash = '3a61992'
+-2026-09-27T16:58:22Z [69ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  lib_physx_buildRepo = 'gitlab-master.nvidia.com/omniverse/physics'
+-2026-09-27T16:58:22Z [69ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  lib_physx_buildVersion = '107.3.26'
+-2026-09-27T16:58:22Z [69ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  memoryStats = '(avail/total) RAM: 15.3163/30.0165GB, Swap: 5.41166/8GB, VM: 1.71799e+10/1.71799e+10GB'
+-2026-09-27T16:58:22Z [70ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  nvidia-smi = '
+-==============NVSMI LOG==============
++2026-09-27T17:04:01Z [754ms] [Warning] [omni.rtx] CPU performance profile is set to powersave. This profile sets the CPU to the lowest frequency reducing performance.
++2026-09-27T17:04:01Z [762ms] [Warning] [omni.rtx] PCIe link width current (8) and maximum (16) for device 0 don't match.
++2026-09-27T17:04:01Z [762ms] [Warning] [omni.rtx] IOMMU is enabled.
++2026-09-27T17:04:01Z [1,152ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
++2026-09-27T17:04:01Z [1,152ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.5]) (impl: carb.windowing-glfw.plugin)
++2026-09-27T17:04:01Z [1,191ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
++2026-09-27T17:04:01Z [1,191ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.5]) (impl: carb.windowing-glfw.plugin)
++2026-09-27T17:04:01Z [1,192ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
++2026-09-27T17:04:01Z [1,192ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.5]) (impl: carb.windowing-glfw.plugin)
++2026-09-27T17:04:02Z [1,295ms] [Warning] [omni.log] Source: omni.hydra was already registered.
++2026-09-27T17:04:02Z [1,630ms] [Warning] [pxr.Semantics] pxr.Semantics is deprecated - please use Semantics instead
++2026-09-27T17:04:02Z [1,697ms] [Warning] [omni.replicator.core.scripts.extension] No material configuration file, adding configuration to material settings directly.
++2026-09-27T17:04:03Z [2,487ms] [Warning] [rtx.hydra] RenderDelegate : Warning /rtx/hydra/readTransformsFromFabricInRenderDelegate and geometry streaming are enabled together but this can cause issues with dynamic objects not streaming correctly due to problems in the transform update.
++[ISAACLAB] AppLauncher initialization complete
++[INFO] Loading experiment from directory: /home/milav/code/rl-sim/experiments/campaign/logs/rsl_rl/h1_flat
++2026-09-27T17:04:03Z [3,278ms] [Warning] [isaaclab_physx.physics.physx_manager] TGS solver with enable_external_forces_every_iteration=False may cause noisy velocities.
++[INFO]: Base environment:
++	Environment device    : cuda:0
++	Environment seed      : 42
++	Physics step-size     : 0.005
++	Rendering step-size   : 0.02
++	Environment step-size : 0.02
++[INFO]: Registered backend 'physx' for factory Articulation.
++2026-09-27T17:04:04Z [3,367ms] [Warning] [isaaclab.terrains.terrain_importer] Visual material specified for ground plane but no diffuse color found. Using default color: (0.0, 0.0, 0.0)
++[INFO]: Registered backend 'physx' for factory FrameView.
++[INFO]: Physics scene prim path: /physicsScene
++[INFO]: Time taken for scene creation Last: 1.322540 s, Mean: 1.322540 s, Std: 0.000000 s, N: 1
++[INFO]: Scene manager:  <class InteractiveScene>
++	Number of environments: 16
++	Environment spacing   : 2.5
++	Source prim name      : /World/envs/env_0
++	Global prim paths     : ['/World/ground']
++	Replicate physics     : True
++2026-09-27T17:04:06Z [5,358ms] [Warning] [omni.usd] Encountered USD Warnings but USD Diagnostics are currently muted. To view USD Warnings, please set the '/persistent/app/usd/muteUsdDiagnostics' setting to false in Preferences page.
++[INFO]: Simulation parameters for joints in /World/envs/env_.*/Robot:
+++--------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
++|                                                    Simulation Joint Information (Prim path: /World/envs/env_.*/Robot)                                                    |
+++-------+-----------------+-----------+---------+----------+-----------------+------------------+------------------+---------------------+-----------------+---------------+
++| Index | Name            | Stiffness | Damping | Armature | Static Friction | Dynamic Friction | Viscous Friction |   Position Limits   | Velocity Limits | Effort Limits |
+++-------+-----------------+-----------+---------+----------+-----------------+------------------+------------------+---------------------+-----------------+---------------+
++|   0   | hipz_right      |   30.000  |  3.000  |  0.005   |      0.000      |      0.000       |      0.000       | [-3.4e+38, 3.4e+38] |     1.7e+04     |     20.000    |
++|   1   | hipz_left       |   30.000  |  3.000  |  0.005   |      0.000      |      0.000       |      0.000       | [-3.4e+38, 3.4e+38] |     1.7e+04     |     20.000    |
++|   2   | shoulder1_right |   80.000  |  8.000  |  0.005   |      0.000      |      0.000       |      0.000       | [-3.4e+38, 3.4e+38] |     1.7e+04     |     15.000    |
++|   3   | shoulder1_left  |   80.000  |  8.000  |  0.005   |      0.000      |      0.000       |      0.000       | [-3.4e+38, 3.4e+38] |     1.7e+04     |     15.000    |
++|   4   | hipx_right      |   30.000  |  3.000  |  0.005   |      0.000      |      0.000       |      0.000       | [-3.4e+38, 3.4e+38] |     1.7e+04     |     20.000    |
++|   5   | hipx_left       |   30.000  |  3.000  |  0.005   |      0.000      |      0.000       |      0.000       | [-3.4e+38, 3.4e+38] |     1.7e+04     |     20.000    |
++|   6   | shoulder2_right |   80.000  |  8.000  |  0.005   |      0.000      |      0.000       |      0.000       | [-3.4e+38, 3.4e+38] |     1.7e+04     |     15.000    |
++|   7   | shoulder2_left  |   80.000  |  8.000  |  0.005   |      0.000      |      0.000       |      0.000       | [-3.4e+38, 3.4e+38] |     1.7e+04     |     15.000    |
++|   8   | hipy_right      |  120.000  |  12.000 |  0.005   |      0.000      |      0.000       |      0.000       | [-3.4e+38, 3.4e+38] |     1.7e+04     |     40.000    |
++|   9   | hipy_left       |  120.000  |  12.000 |  0.005   |      0.000      |      0.000       |      0.000       | [-3.4e+38, 3.4e+38] |     1.7e+04     |     40.000    |
++|   10  | shoulder3_right |   80.000  |  8.000  |  0.005   |      0.000      |      0.000       |      0.000       | [-3.4e+38, 3.4e+38] |     1.7e+04     |     15.000    |
++|   11  | shoulder3_left  |   80.000  |  8.000  |  0.005   |      0.000      |      0.000       |      0.000       | [-3.4e+38, 3.4e+38] |     1.7e+04     |     15.000    |
++|   12  | knee_right      |  120.000  |  12.000 |  0.005   |      0.000      |      0.000       |      0.000       | [-3.4e+38, 3.4e+38] |     1.7e+04     |     40.000    |
++|   13  | knee_left       |  120.000  |  12.000 |  0.005   |      0.000      |      0.000       |      0.000       | [-3.4e+38, 3.4e+38] |     1.7e+04     |     40.000    |
++|   14  | elbow_right     |   80.000  |  8.000  |  0.005   |      0.000      |      0.000       |      0.000       | [-3.4e+38, 3.4e+38] |     1.7e+04     |     15.000    |
++|   15  | elbow_left      |   80.000  |  8.000  |  0.005   |      0.000      |      0.000       |      0.000       | [-3.4e+38, 3.4e+38] |     1.7e+04     |     15.000    |
++|   16  | ankley_right    |  120.000  |  12.000 |  0.005   |      0.000      |      0.000       |      0.000       | [-3.4e+38, 3.4e+38] |     1.7e+04     |     40.000    |
++|   17  | ankley_left     |  120.000  |  12.000 |  0.005   |      0.000      |      0.000       |      0.000       | [-3.4e+38, 3.4e+38] |     1.7e+04     |     40.000    |
++|   18  | anklex_right    |   30.000  |  3.000  |  0.005   |      0.000      |      0.000       |      0.000       | [-3.4e+38, 3.4e+38] |     1.7e+04     |     20.000    |
++|   19  | anklex_left     |   30.000  |  3.000  |  0.005   |      0.000      |      0.000       |      0.000       | [-3.4e+38, 3.4e+38] |     1.7e+04     |     20.000    |
+++-------+-----------------+-----------+---------+----------+-----------------+------------------+------------------+---------------------+-----------------+---------------+
++2026-09-27T17:04:06Z [5,509ms] [Warning] [omni.physx.tensors.plugin] Failed to find rigid body at '/World/envs/env_0/Robot/torso_subassembly'
++2026-09-27T17:04:06Z [5,509ms] [Warning] [omni.physx.tensors.plugin] Failed to find rigid body at '/World/envs/env_0/Robot/joints/torso_subassembly_2'
++2026-09-27T17:04:06Z [5,509ms] [Warning] [omni.physx.tensors.plugin] Failed to find rigid body at '/World/envs/env_1/Robot/torso_subassembly'
++2026-09-27T17:04:06Z [5,509ms] [Warning] [omni.physx.tensors.plugin] Failed to find rigid body at '/World/envs/env_1/Robot/joints/torso_subassembly_2'
++2026-09-27T17:04:06Z [5,509ms] [Warning] [omni.physx.tensors.plugin] Failed to find rigid body at '/World/envs/env_2/Robot/torso_subassembly'
++2026-09-27T17:04:06Z [5,509ms] [Warning] [omni.physx.tensors.plugin] Failed to find rigid body at '/World/envs/env_2/Robot/joints/torso_subassembly_2'
++2026-09-27T17:04:06Z [5,509ms] [Warning] [omni.physx.tensors.plugin] Failed to find rigid body at '/World/envs/env_3/Robot/torso_subassembly'
++2026-09-27T17:04:06Z [5,509ms] [Warning] [omni.physx.tensors.plugin] Failed to find rigid body at '/World/envs/env_3/Robot/joints/torso_subassembly_2'
++2026-09-27T17:04:06Z [5,509ms] [Warning] [omni.physx.tensors.plugin] Failed to find rigid body at '/World/envs/env_4/Robot/torso_subassembly'
++2026-09-27T17:04:06Z [5,509ms] [Warning] [omni.physx.tensors.plugin] Failed to find rigid body at '/World/envs/env_4/Robot/joints/torso_subassembly_2'
++2026-09-27T17:04:06Z [5,509ms] [Warning] [omni.physx.tensors.plugin] Failed to find rigid body at '/World/envs/env_5/Robot/torso_subassembly'
++2026-09-27T17:04:06Z [5,509ms] [Warning] [omni.physx.tensors.plugin] Failed to find rigid body at '/World/envs/env_5/Robot/joints/torso_subassembly_2'
++2026-09-27T17:04:06Z [5,509ms] [Warning] [omni.physx.tensors.plugin] Failed to find rigid body at '/World/envs/env_6/Robot/torso_subassembly'
++2026-09-27T17:04:06Z [5,509ms] [Warning] [omni.physx.tensors.plugin] Failed to find rigid body at '/World/envs/env_6/Robot/joints/torso_subassembly_2'
++2026-09-27T17:04:06Z [5,509ms] [Warning] [omni.physx.tensors.plugin] Failed to find rigid body at '/World/envs/env_7/Robot/torso_subassembly'
++2026-09-27T17:04:06Z [5,509ms] [Warning] [omni.physx.tensors.plugin] Failed to find rigid body at '/World/envs/env_7/Robot/joints/torso_subassembly_2'
++2026-09-27T17:04:06Z [5,509ms] [Warning] [omni.physx.tensors.plugin] Failed to find rigid body at '/World/envs/env_8/Robot/torso_subassembly'
++2026-09-27T17:04:06Z [5,509ms] [Warning] [omni.physx.tensors.plugin] Failed to find rigid body at '/World/envs/env_8/Robot/joints/torso_subassembly_2'
++2026-09-27T17:04:06Z [5,509ms] [Warning] [omni.physx.tensors.plugin] Failed to find rigid body at '/World/envs/env_9/Robot/torso_subassembly'
++2026-09-27T17:04:06Z [5,509ms] [Warning] [omni.physx.tensors.plugin] Failed to find rigid body at '/World/envs/env_9/Robot/joints/torso_subassembly_2'
++2026-09-27T17:04:06Z [5,509ms] [Warning] [omni.physx.tensors.plugin] Failed to find rigid body at '/World/envs/env_10/Robot/torso_subassembly'
++2026-09-27T17:04:06Z [5,509ms] [Warning] [omni.physx.tensors.plugin] Failed to find rigid body at '/World/envs/env_10/Robot/joints/torso_subassembly_2'
++2026-09-27T17:04:06Z [5,509ms] [Warning] [omni.physx.tensors.plugin] Failed to find rigid body at '/World/envs/env_11/Robot/torso_subassembly'
++2026-09-27T17:04:06Z [5,509ms] [Warning] [omni.physx.tensors.plugin] Failed to find rigid body at '/World/envs/env_11/Robot/joints/torso_subassembly_2'
++2026-09-27T17:04:06Z [5,509ms] [Warning] [omni.physx.tensors.plugin] Failed to find rigid body at '/World/envs/env_12/Robot/torso_subassembly'
++2026-09-27T17:04:06Z [5,509ms] [Warning] [omni.physx.tensors.plugin] Failed to find rigid body at '/World/envs/env_12/Robot/joints/torso_subassembly_2'
++2026-09-27T17:04:06Z [5,509ms] [Warning] [omni.physx.tensors.plugin] Failed to find rigid body at '/World/envs/env_13/Robot/torso_subassembly'
++2026-09-27T17:04:06Z [5,509ms] [Warning] [omni.physx.tensors.plugin] Failed to find rigid body at '/World/envs/env_13/Robot/joints/torso_subassembly_2'
++2026-09-27T17:04:06Z [5,509ms] [Warning] [omni.physx.tensors.plugin] Failed to find rigid body at '/World/envs/env_14/Robot/torso_subassembly'
++2026-09-27T17:04:06Z [5,509ms] [Warning] [omni.physx.tensors.plugin] Failed to find rigid body at '/World/envs/env_14/Robot/joints/torso_subassembly_2'
++2026-09-27T17:04:06Z [5,509ms] [Warning] [omni.physx.tensors.plugin] Failed to find rigid body at '/World/envs/env_15/Robot/torso_subassembly'
++2026-09-27T17:04:06Z [5,509ms] [Warning] [omni.physx.tensors.plugin] Failed to find rigid body at '/World/envs/env_15/Robot/joints/torso_subassembly_2'
++2026-09-27T17:04:06Z [5,510ms] [Warning] [omni.physx.tensors.plugin] Failed to find contact report API at '/World/envs/env_0/Robot/torso_subassembly'
++2026-09-27T17:04:06Z [5,510ms] [Warning] [omni.physx.tensors.plugin] Failed to find contact report API at '/World/envs/env_0/Robot/joints/torso_subassembly_2'
++2026-09-27T17:04:06Z [5,510ms] [Warning] [omni.physx.tensors.plugin] Failed to find contact report API at '/World/envs/env_1/Robot/torso_subassembly'
++2026-09-27T17:04:06Z [5,510ms] [Warning] [omni.physx.tensors.plugin] Failed to find contact report API at '/World/envs/env_1/Robot/joints/torso_subassembly_2'
++2026-09-27T17:04:06Z [5,510ms] [Warning] [omni.physx.tensors.plugin] Failed to find contact report API at '/World/envs/env_2/Robot/torso_subassembly'
++2026-09-27T17:04:06Z [5,510ms] [Warning] [omni.physx.tensors.plugin] Failed to find contact report API at '/World/envs/env_2/Robot/joints/torso_subassembly_2'
++2026-09-27T17:04:06Z [5,510ms] [Warning] [omni.physx.tensors.plugin] Failed to find contact report API at '/World/envs/env_3/Robot/torso_subassembly'
++2026-09-27T17:04:06Z [5,510ms] [Warning] [omni.physx.tensors.plugin] Failed to find contact report API at '/World/envs/env_3/Robot/joints/torso_subassembly_2'
++2026-09-27T17:04:06Z [5,510ms] [Warning] [omni.physx.tensors.plugin] Failed to find contact report API at '/World/envs/env_4/Robot/torso_subassembly'
++2026-09-27T17:04:06Z [5,510ms] [Warning] [omni.physx.tensors.plugin] Failed to find contact report API at '/World/envs/env_4/Robot/joints/torso_subassembly_2'
++2026-09-27T17:04:06Z [5,510ms] [Warning] [omni.physx.tensors.plugin] Failed to find contact report API at '/World/envs/env_5/Robot/torso_subassembly'
++2026-09-27T17:04:06Z [5,510ms] [Warning] [omni.physx.tensors.plugin] Failed to find contact report API at '/World/envs/env_5/Robot/joints/torso_subassembly_2'
++2026-09-27T17:04:06Z [5,510ms] [Warning] [omni.physx.tensors.plugin] Failed to find contact report API at '/World/envs/env_6/Robot/torso_subassembly'
++2026-09-27T17:04:06Z [5,510ms] [Warning] [omni.physx.tensors.plugin] Failed to find contact report API at '/World/envs/env_6/Robot/joints/torso_subassembly_2'
++2026-09-27T17:04:06Z [5,510ms] [Warning] [omni.physx.tensors.plugin] Failed to find contact report API at '/World/envs/env_7/Robot/torso_subassembly'
++2026-09-27T17:04:06Z [5,510ms] [Warning] [omni.physx.tensors.plugin] Failed to find contact report API at '/World/envs/env_7/Robot/joints/torso_subassembly_2'
++2026-09-27T17:04:06Z [5,510ms] [Warning] [omni.physx.tensors.plugin] Failed to find contact report API at '/World/envs/env_8/Robot/torso_subassembly'
++2026-09-27T17:04:06Z [5,510ms] [Warning] [omni.physx.tensors.plugin] Failed to find contact report API at '/World/envs/env_8/Robot/joints/torso_subassembly_2'
++2026-09-27T17:04:06Z [5,510ms] [Warning] [omni.physx.tensors.plugin] Failed to find contact report API at '/World/envs/env_9/Robot/torso_subassembly'
++2026-09-27T17:04:06Z [5,510ms] [Warning] [omni.physx.tensors.plugin] Failed to find contact report API at '/World/envs/env_9/Robot/joints/torso_subassembly_2'
++2026-09-27T17:04:06Z [5,510ms] [Warning] [omni.physx.tensors.plugin] Failed to find contact report API at '/World/envs/env_10/Robot/torso_subassembly'
++2026-09-27T17:04:06Z [5,510ms] [Warning] [omni.physx.tensors.plugin] Failed to find contact report API at '/World/envs/env_10/Robot/joints/torso_subassembly_2'
++2026-09-27T17:04:06Z [5,510ms] [Warning] [omni.physx.tensors.plugin] Failed to find contact report API at '/World/envs/env_11/Robot/torso_subassembly'
++2026-09-27T17:04:06Z [5,510ms] [Warning] [omni.physx.tensors.plugin] Failed to find contact report API at '/World/envs/env_11/Robot/joints/torso_subassembly_2'
++2026-09-27T17:04:06Z [5,510ms] [Warning] [omni.physx.tensors.plugin] Failed to find contact report API at '/World/envs/env_12/Robot/torso_subassembly'
++2026-09-27T17:04:06Z [5,510ms] [Warning] [omni.physx.tensors.plugin] Failed to find contact report API at '/World/envs/env_12/Robot/joints/torso_subassembly_2'
++2026-09-27T17:04:06Z [5,510ms] [Warning] [omni.physx.tensors.plugin] Failed to find contact report API at '/World/envs/env_13/Robot/torso_subassembly'
++2026-09-27T17:04:06Z [5,510ms] [Warning] [omni.physx.tensors.plugin] Failed to find contact report API at '/World/envs/env_13/Robot/joints/torso_subassembly_2'
++2026-09-27T17:04:06Z [5,510ms] [Warning] [omni.physx.tensors.plugin] Failed to find contact report API at '/World/envs/env_14/Robot/torso_subassembly'
++2026-09-27T17:04:06Z [5,510ms] [Warning] [omni.physx.tensors.plugin] Failed to find contact report API at '/World/envs/env_14/Robot/joints/torso_subassembly_2'
++2026-09-27T17:04:06Z [5,510ms] [Warning] [omni.physx.tensors.plugin] Failed to find contact report API at '/World/envs/env_15/Robot/torso_subassembly'
++2026-09-27T17:04:06Z [5,510ms] [Warning] [omni.physx.tensors.plugin] Failed to find contact report API at '/World/envs/env_15/Robot/joints/torso_subassembly_2'
++[INFO]: Time taken for simulation start Last: 1.277077 s, Mean: 1.277077 s, Std: 0.000000 s, N: 1
++2026-09-27T17:04:06Z [6,217ms] [Warning] [isaaclab.envs.mdp.commands.velocity_command] The velocity command has the 'ranges.heading' attribute set to '(-3.141592653589793, 3.141592653589793)' but the heading command is not active. Consider setting the flag for the heading command to True.
++[INFO] Command Manager:  <CommandManager> contains 1 active terms.
+++------------------------------------------------+
++|              Active Command Terms              |
+++-------+---------------+------------------------+
++| Index | Name          |          Type          |
+++-------+---------------+------------------------+
++|   0   | base_velocity | UniformVelocityCommand |
+++-------+---------------+------------------------+
+ 
+-Timestamp                                              : Sun Sep 27 22:28:19 2026
+-Driver Version                                         : 595.91.07
+-CUDA Version                                           : 13.2
++[INFO] Event Manager:  <EventManager> contains 2 active terms.
+++--------------------------------------+
++| Active Event Terms in Mode: 'startup' |
+++----------+---------------------------+
++|  Index   | Name                      |
+++----------+---------------------------+
++|    0     | physics_material          |
++|    1     | add_base_mass             |
+++----------+---------------------------+
+++---------------------------------------+
++|  Active Event Terms in Mode: 'reset'  |
+++--------+------------------------------+
++| Index  | Name                         |
+++--------+------------------------------+
++|   0    | base_external_force_torque   |
++|   1    | reset_base                   |
++|   2    | reset_robot_joints           |
+++--------+------------------------------+
+ 
+-Attached GPUs                                          : 1
+-GPU 00000000:05:00.0
+-    Product Name                                       : NVIDIA GeForce RTX 5080
+-    Product Brand                                      : GeForce
+-    Product Architecture                               : Blackwell
+-    Display Mode                                       : Requested functionality has been deprecated
+-    Display Attached                                   : No
+-    Display Active                                     : Disabled
+-    Persistence Mode                                   : Disabled
+-    Addressing Mode                                    : HMM
+-    MIG Mode
+-        Current                                        : N/A
+-        Pending                                        : N/A
+-    Accounting Mode                                    : Disabled
+-    Accounting Mode Buffer Size                        : 4000
+-    Driver Model
+-        Current                                        : N/A
+-        Pending                                        : N/A
+-    Serial Number                                      : 0
+-    GPU UUID                                           : GPU-591839b0-cbae-627a-7126-a9820b8e0d9f
+-    GPU PDI                                            : 0xcd021e21860d526d
+-    Minor Number                                       : 0
+-    VBIOS Version                                      : 98.03.3B.C0.35
+-    MultiGPU Board                                     : No
+-    Board ID                                           : 0x500
+-    Board Part Number                                  : N/A
+-    GPU Part Number                                    : 2C02-400-A1
+-    FRU Part Number                                    : N/A
+-    Platform Info
+-        Chassis Serial Number                          : 
+-        Slot Number                                    : 0
+-        Tray Index                                     : 0
+-        Host ID                                        : 1
+-        Peer Type                                      : Direct Connected
+-        Module Id                                      : 1
+-        GPU Fabric GUID                                : 0x0000000000000000
+-    Inforom Version
+-        Image Version                                  : G005.0000.98.01
+-        OEM Object                                     : 2.1
+-        ECC Object                                     : N/A
+-        Power Management Object                        : N/A
+-    Inforom BBX Object Flush
+-        Latest Timestamp                               : N/A
+-        Latest Duration                                : N/A
+-    GPU Operation Mode
+-        Current                                        : N/A
+-        Pending                                        : N/A
+-    GPU C2C Mode                                       : Disabled
+-    GPU Virtualization Mode
+-        Virtualization Mode                            : None
+-        Host VGPU Mode                                 : N/A
+-        vGPU Heterogeneous Mode                        : N/A
+-    GPU Recovery Action                                : None
+-    GSP Firmware Version                               : 595.91.07
+-    IBMNPU
+-        Relaxed Ordering Mode                          : N/A
+-    PCI
+-        Bus                                            : 0x05
+-        Device                                         : 0x00
+-        Domain                                         : 0x0000
+-        Base Classcode                                 : 0x3
+-        Sub Classcode                                  : 0x0
+-        Device Id                                      : 0x2C0210DE
+-        Bus Id                                         : 00000000:05:00.0
+-        Sub System Id                                  : 0x176519DA
+-        GPU Link Info
+-            PCIe Generation
+-                Max                                    : 5
+-                Current                                : 1
+-                Device Current                         : 1
+-                Device Max                             : 5
+-                Host Max                               : 5
+-            Link Width
+-                Max                                    : 16x
+-                Current                                : 8x
+-        Bridge Chip
+-            Type                                       : N/A
+-            Firmware                                   : N/A
+-        Replays Since Reset                            : 0
+-        Replay Number Rollovers                        : 0
+-        Tx Throughput                                  : 1795 KB/s
+-        Rx Throughput                                  : 20079 KB/s
+-        Atomic Caps Outbound                           : N/A
+-        Atomic Caps Inbound                            : FETCHADD_32 FETCHADD_64 SWAP_32 SWAP_64 CAS_32 CAS_64 
+-    Fan Speed                                          : 0 %
+-    Performance State                                  : P8
+-    Clocks Event Reasons
+-        Idle                                           : Not Active
+-        Applications Clocks Setting                    : Not Active
+-        SW Power Cap                                   : Not Active
+-        HW Slowdown                                    : Not Active
+-            HW Thermal Slowdown                        : Not Active
+-            HW Power Brake Slowdown                    : Not Active
+-        Sync Boost                                     : Not Active
+-        SW Thermal Slowdown                            : Not Active
+-        Display Clock Setting                          : Not Active
+-    Clocks Event Reasons Counters
+-        SW Power Capping                               : 219176 us
+-        Sync Boost                                     : 0 us
+-        SW Thermal Slowdown                            : 0 us
+-        HW Thermal Slowdown                            : 0 us
+-        HW Power Braking                               : 0 us
+-    Sparse Operation Mode                              : N/A
+-    FB Memory Usage
+-        Total                                          : 16303 MiB
+-        Reserved                                       : 462 MiB
+-        Used                                           : 24 MiB
+-        Free                                           : 15818 MiB
+-    BAR1 Memory Usage
+-        Total                                          : 16384 MiB
+-        Used                                           : 2 MiB
+-        Free                                           : 16382 MiB
+-    Conf Compute Protected Memory Usage
+-        Total                                          : 0 MiB
+-        Used                                           : 0 MiB
+-        Free                                           : 0 MiB
+-    Compute Mode                                       : Default
+-    Utilization
+-        GPU                                            : 0 %
+-        Memory                                         : 0 %
+-        Encoder                                        : 0 %
+-        Decoder                                        : 0 %
+-        JPEG                                           : 0 %
+-        OFA                                            : 0 %
+-    Encoder Stats
+-        Active Sessions                                : 0
+-        Average FPS                                    : 0
+-        Average Latency                                : 0
+-    FBC Stats
+-        Active Sessions                                : 0
+-        Average FPS                                    : 0
+-        Average Latency                                : 0
+-    DRAM Encryption Mode
+-        Current                                        : Disabled
+-        Pending                                        : Disabled
+-    ECC Mode
+-        Current                                        : N/A
+-        Pending                                        : N/A
+-    ECC Errors
+-        Volatile
+-            SRAM Correctable                           : N/A
+-            SRAM Uncorrectable Parity                  : N/A
+-            SRAM Uncorrectable SEC-DED                 : N/A
+-            DRAM Correctable                           : N/A
+-            DRAM Uncorrectable                         : N/A
+-        Aggregate
+-            SRAM Correctable                           : N/A
+-            SRAM Uncorrectable Parity                  : N/A
+-            SRAM Uncorrectable SEC-DED                 : N/A
+-            DRAM Correctable                           : N/A
+-            DRAM Uncorrectable                         : N/A
+-            SRAM Threshold Exceeded                    : N/A
+-        Aggregate Uncorrectable SRAM Sources
+-            SRAM L2                                    : N/A
+-            SRAM SM                                    : N/A
+-            SRAM Microcontroller                       : N/A
+-            SRAM PCIE                                  : N/A
+-            SRAM Other                                 : N/A
+-        Channel Repair Pending                         : No
+-        TPC Repair Pending                             : No
+-        Unrepairable Memory                            : N/A
+-    Retired Pages
+-        Single Bit ECC                                 : N/A
+-        Double Bit ECC                                 : N/A
+-        Pending Page Blacklist                         : N/A
+-    Remapped Rows                                      : N/A
+-    Temperature
+-        GPU Current Temp                               : 41 C
+-        GPU T.Limit Temp                               : 47 C
+-        GPU Shutdown T.Limit Temp                      : -5 C
+-        GPU Slowdown T.Limit Temp                      : -2 C
+-        GPU Max Operating T.Limit Temp                 : 0 C
+-        GPU Target Temperature                         : N/A
+-        Memory Current Temp                            : N/A
+-        Memory Max Operating T.Limit Temp              : N/A
+-    GPU Power Readings
+-        Average Power Draw                             : 20.90 W
+-        Instantaneous Power Draw                       : 22.70 W
+-        Current Power Limit                            : 360.00 W
+-        Requested Power Limit                          : 360.00 W
+-        Default Power Limit                            : 360.00 W
+-        Min Power Limit                                : 250.00 W
+-        Max Power Limit                                : 380.00 W
+-    GPU Memory Power Readings 
+-        Average Power Draw                             : N/A
+-        Instantaneous Power Draw                       : N/A
+-    Module Power Readings
+-        Average Power Draw                             : N/A
+-        Instantaneous Power Draw                       : N/A
+-        Current Power Limit                            : N/A
+-        Requested Power Limit                          : N/A
+-        Default Power Limit                            : N/A
+-        Min Power Limit                                : N/A
+-        Max Power Limit                                : N/A
+-    Power Smoothing                                    : N/A
+-    Workload Power Profiles
+-        Requested Profiles                             : N/A
+-        Enforced Profiles                              : N/A
+-    EDPp Multiplier                                    : N/A
+-    Clocks
+-        Graphics                                       : 195 MHz
+-        SM                                             : 195 MHz
+-        Memory                                         : 405 MHz
+-        Video                                          : 607 MHz
+-    Applications Clocks
+-        Graphics                                       : Requested functionality has been deprecated
+-        Memory                                         : Requested functionality has been deprecated
+-    Default Applications Clocks
+-        Graphics                                       : Requested functionality has been deprecated
+-        Memory                                         : Requested functionality has been deprecated
+-    Deferred Clocks
+-        Memory                                         : N/A
+-    Max Clocks
+-        Graphics                                       : 3090 MHz
+-        SM                                             : 3090 MHz
+-        Memory                                         : 15001 MHz
+-        Video                                          : 3090 MHz
+-    Max Customer Boost Clocks
+-        Graphics                                       : N/A
+-    Clock Policy
+-        Auto Boost                                     : N/A
+-        Auto Boost Default                             : N/A
+-    Fabric
+-        State                                          : N/A
+-        Status                                         : N/A
+-        CliqueId                                       : N/A
+-        ClusterUUID                                    : N/A
+-        Health
+-            Summary                                    : N/A
+-            Bandwidth                                  : N/A
+-            Route Recovery in progress                 : N/A
+-            Route Unhealthy                            : N/A
+-            Access Timeout Recovery                    : N/A
+-            Incorrect Configuration                    : N/A
+-            Partition Assigned                         : N/A
+-    Processes
+-        GPU instance ID                   : N/A
+-        Compute instance ID               : N/A
+-        Process ID                        : 539412
+-            Type                          : G
+-            Name                          : ...................../llama-server
+-            Used GPU Memory               : 4 MiB
+-    Capabilities
+-        EGM                                            : disabled
++[INFO] Recorder Manager:  <RecorderManager> contains 0 active terms.
+++---------------------+
++| Active Recorder Terms |
+++-----------+---------+
++|   Index   | Name    |
+++-----------+---------+
+++-----------+---------+
+ 
+-'
+-2026-09-27T16:58:22Z [70ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  osDistro = 'ubuntu'
+-2026-09-27T16:58:22Z [71ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  osName = '26.04.1 LTS (Resolute Raccoon)'
+-2026-09-27T16:58:22Z [72ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  osVersion = '26.04.1'
+-2026-09-27T16:58:22Z [72ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  portableMode = '1'
+-2026-09-27T16:58:22Z [72ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  runEnvironment = 'Individual'
+-2026-09-27T16:58:22Z [73ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  runningInContainer = '0'
+-2026-09-27T16:58:22Z [73ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  shaderdb_debugSymbols = '0'
+-2026-09-27T16:58:22Z [74ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  shaderdb_dumpIncludeOverrides = '0'
+-2026-09-27T16:58:22Z [74ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  shaderdb_dumpIntermediates = '0'
+-2026-09-27T16:58:22Z [74ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  shaderdb_obfuscateCode = '1'
+-2026-09-27T16:58:22Z [75ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  shaderdb_optimizationLevel = '1'
+-2026-09-27T16:58:22Z [75ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  systemInfo = '
+-|---------------------------------------------------------------------------------------------|
+-| Driver Version: 595.91.07     | Graphics API: Vulkan
+-|=============================================================================================|
+-| GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+-|     |                                  |        |     |            | Device-ID | UUID       |
+-|     |                                  |        |     |            | Bus-ID    |            |
+-|---------------------------------------------------------------------------------------------|
+-| 0   | NVIDIA GeForce RTX 5080          | Yes: 0 |     | 16303   MB | 10de      | 0          |
+-|     |                                  |        |     |            | 2c02      | 591839b0.. |
+-|     |                                  |        |     |            | 5         |            |
+-|=============================================================================================|
+-| OS: 26.04.1 LTS (Resolute Raccoon) ubuntu, Version: 26.04.1, Kernel: 7.0.0-34-generic
+-| Processor: AMD Ryzen 9 9950X3D 16-Core Processor
+-| Cores: 16 | Logical Cores: 32
+-|---------------------------------------------------------------------------------------------|
+-| Total Memory (MB): 30736 | Free Memory: 17314
+-| Total Page/Swap (MB): 8191 | Free Page/Swap: 5541
+-|---------------------------------------------------------------------------------------------|
+-'
+-2026-09-27T16:58:22Z [75ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  telemetrySessionId = '3545261632400320413'
+-2026-09-27T16:58:22Z [76ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  terminatedByAbort = '0'
+-2026-09-27T16:58:22Z [76ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  totalRamBareMetalMB = '30736'
+-2026-09-27T16:58:22Z [77ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  totalRamLimitedMB = '30736'
+-2026-09-27T16:58:22Z [77ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  totalSwapBareMetalMB = '8191'
+-2026-09-27T16:58:22Z [77ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  totalSwapLimitedMB = '8191'
+-2026-09-27T16:58:22Z [78ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  userId = 'default'
+-2026-09-27T16:58:22Z [78ms] [Warning] [carb.crashreporter-breakpad.plugin] [crash]  workingDirectory = '/home/<username>/code/rl-sim/experiments/campaign'
+-2026-09-27T16:58:22Z [79ms] [Fatal] [carb.crashreporter-breakpad.plugin] [crash] Thread 604144 backtrace follows:
+-2026-09-27T16:58:22Z [83ms] [Fatal] [carb.crashreporter-breakpad.plugin] 000: libc.so.6!__sigaction+0xd0 (??:?)
+-2026-09-27T16:58:22Z [85ms] [Fatal] [carb.crashreporter-breakpad.plugin] 001: librtx.scenedb.plugin.so!void std::vector<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int>, std::allocator<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int> > >::_M_realloc_insert<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int> >(__gnu_cxx::__normal_iterator<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int>*, std::vector<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int>, std::allocator<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int> > > >, std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int>&&)+0x123ef (??:?)
+-2026-09-27T16:58:22Z [87ms] [Fatal] [carb.crashreporter-breakpad.plugin] 002: librtx.scenedb.plugin.so!void std::vector<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int>, std::allocator<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int> > >::_M_realloc_insert<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int> >(__gnu_cxx::__normal_iterator<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int>*, std::vector<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int>, std::allocator<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int> > > >, std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int>&&)+0x12766 (??:?)
+-2026-09-27T16:58:22Z [89ms] [Fatal] [carb.crashreporter-breakpad.plugin] 003: librtx.scenedb.plugin.so!void std::vector<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int>, std::allocator<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int> > >::_M_realloc_insert<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int> >(__gnu_cxx::__normal_iterator<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int>*, std::vector<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int>, std::allocator<std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int> > > >, std::tuple<char const*, float, float, unsigned int, unsigned int, unsigned int>&&)+0x14a14 (??:?)
+-2026-09-27T16:58:22Z [91ms] [Fatal] [carb.crashreporter-breakpad.plugin] 004: librtx.scenedb.plugin.so!carbOnPluginStartup+0x3b4de (??:?)
+-2026-09-27T16:58:22Z [92ms] [Fatal] [carb.crashreporter-breakpad.plugin] 005: librtx.scenedb.plugin.so!void std::vector<int, std::allocator<int> >::_M_realloc_insert<int>(__gnu_cxx::__normal_iterator<int*, std::vector<int, std::allocator<int> > >, int&&)+0x7ce1 (??:?)
+-2026-09-27T16:58:22Z [95ms] [Fatal] [carb.crashreporter-breakpad.plugin] 006: libcarb.scenerenderer-rtx.plugin.so!std::unordered_map<unsigned int, unsigned int, std::hash<unsigned int>, std::equal_to<unsigned int>, std::allocator<std::pair<unsigned int const, unsigned int> > >::~unordered_map()+0x4655f (??:?)
+-2026-09-27T16:58:22Z [97ms] [Fatal] [carb.crashreporter-breakpad.plugin] 007: libcarb.scenerenderer-rtx.plugin.so!std::unordered_map<unsigned int, unsigned int, std::hash<unsigned int>, std::equal_to<unsigned int>, std::allocator<std::pair<unsigned int const, unsigned int> > >::~unordered_map()+0x64486 (??:?)
+-2026-09-27T16:58:22Z [99ms] [Fatal] [carb.crashreporter-breakpad.plugin] 008: libcarb.scenerenderer-rtx.plugin.so!carbOnPluginShutdown+0xe4b (??:?)
+-2026-09-27T16:58:22Z [100ms] [Fatal] [carb.crashreporter-breakpad.plugin] 009: libomni.hydra.rtx.plugin.so!+0x4459
+-2026-09-27T16:58:22Z [102ms] [Fatal] [carb.crashreporter-breakpad.plugin] 010: libomni.usd.so!void std::vector<unsigned long, std::allocator<unsigned long> >::_M_realloc_insert<unsigned long>(__gnu_cxx::__normal_iterator<unsigned long*, std::vector<unsigned long, std::allocator<unsigned long> > >, unsigned long&&)+0x10da (??:?)
+-2026-09-27T16:58:22Z [104ms] [Fatal] [carb.crashreporter-breakpad.plugin] 011: libomni.usd.so!void std::vector<unsigned long, std::allocator<unsigned long> >::_M_realloc_insert<unsigned long>(__gnu_cxx::__normal_iterator<unsigned long*, std::vector<unsigned long, std::allocator<unsigned long> > >, unsigned long&&)+0x58ce (??:?)
+-2026-09-27T16:58:22Z [106ms] [Fatal] [carb.crashreporter-breakpad.plugin] 012: libomni.usd.so!omni::usd::UsdManager::destroyHydraEngine(unsigned int)+0x3b7 (??:?)
+-2026-09-27T16:58:22Z [107ms] [Fatal] [carb.crashreporter-breakpad.plugin] 013: libomni.usd.so!void std::vector<unsigned long, std::allocator<unsigned long> >::_M_realloc_insert<unsigned long>(__gnu_cxx::__normal_iterator<unsigned long*, std::vector<unsigned long, std::allocator<unsigned long> > >, unsigned long&&)+0x8807 (??:?)
+-2026-09-27T16:58:22Z [109ms] [Fatal] [carb.crashreporter-breakpad.plugin] 014: libomni.usd.so!omni::usd::UsdManager::createHydraEngine(char const*, omni::usd::UsdContext*)+0x85 (??:?)
+-2026-09-27T16:58:22Z [111ms] [Fatal] [carb.crashreporter-breakpad.plugin] 015: _usd.cpython-311-x86_64-linux-gnu.so!std::__detail::_Map_base<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const, void*>, std::allocator<std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const, void*> >, std::__detail::_Select1st, std::equal_to<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::hash<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<true, false, true>, true>::operator[](std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&&)+0x15ff4 (??:?)
+-2026-09-27T16:58:22Z [113ms] [Fatal] [carb.crashreporter-breakpad.plugin] 016: _usd.cpython-311-x86_64-linux-gnu.so!std::__detail::_Map_base<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const, void*>, std::allocator<std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const, void*> >, std::__detail::_Select1st, std::equal_to<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::hash<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<true, false, true>, true>::operator[](std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&&)+0x9cf2 (??:?)
+-2026-09-27T16:58:22Z [116ms] [Fatal] [carb.crashreporter-breakpad.plugin] 017: python!cfunction_call+0x35 (??:?)
+-2026-09-27T16:58:22Z [118ms] [Fatal] [carb.crashreporter-breakpad.plugin] 018: python!PyObject_Vectorcall+0x16c (??:?)
+-2026-09-27T16:58:22Z [120ms] [Fatal] [carb.crashreporter-breakpad.plugin] 019: python!_PyEval_EvalFrameDefault+0x27bc0 (??:?)
+-2026-09-27T16:58:22Z [123ms] [Fatal] [carb.crashreporter-breakpad.plugin] 020: python!_PyFunction_Vectorcall+0x1d9 (??:?)
+-2026-09-27T16:58:22Z [126ms] [Fatal] [carb.crashreporter-breakpad.plugin] 021: _eventdispatcher.cpython-311-x86_64-linux-gnu.so!void std::vector<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::allocator<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > > >::_M_realloc_insert<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >(__gnu_cxx::__normal_iterator<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*, std::vector<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::allocator<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > > > >, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&&)+0xd7a (??:?)
+-2026-09-27T16:58:22Z [130ms] [Fatal] [carb.crashreporter-breakpad.plugin] 022: _eventdispatcher.cpython-311-x86_64-linux-gnu.so!std::__detail::_Map_base<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const, void*>, std::allocator<std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const, void*> >, std::__detail::_Select1st, std::equal_to<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::hash<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<true, false, true>, true>::operator[](std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&&)+0xa777 (??:?)
+-2026-09-27T16:58:22Z [133ms] [Fatal] [carb.crashreporter-breakpad.plugin] 023: _eventdispatcher.cpython-311-x86_64-linux-gnu.so!std::__detail::_Map_base<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const, void*>, std::allocator<std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const, void*> >, std::__detail::_Select1st, std::equal_to<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::hash<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<true, false, true>, true>::operator[](std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&&)+0xa9d6 (??:?)
+-2026-09-27T16:58:22Z [136ms] [Fatal] [carb.crashreporter-breakpad.plugin] 024: libcarb.eventdispatcher.plugin.so!carbOnPluginRegisterEx+0x3441 (??:?)
+-2026-09-27T16:58:22Z [138ms] [Fatal] [carb.crashreporter-breakpad.plugin] 025: libomni.usd.so!std::_Function_handler<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter> (), std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<void>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<omni::usd::UsdContext::Impl::spawnLoaderThread<omni::usd::UsdContext::Impl::attachStage(pxrInternal_v0_24__pxrReserved__::TfRefPtr<pxrInternal_v0_24__pxrReserved__::UsdStage>, bool)::{lambda()#1}>(omni::usd::UsdContext::Impl::attachStage(pxrInternal_v0_24__pxrReserved__::TfRefPtr<pxrInternal_v0_24__pxrReserved__::UsdStage>, bool)::{lambda()#1}&&, bool)::{lambda()#1}> >, void> >::_M_invoke(std::_Any_data const&)+0x51d (??:?)
+-2026-09-27T16:58:22Z [140ms] [Fatal] [carb.crashreporter-breakpad.plugin] 026: libomni.usd.so!omni::usd::UsdContext::newStage()+0x17c (??:?)
+-2026-09-27T16:58:22Z [142ms] [Fatal] [carb.crashreporter-breakpad.plugin] 027: _usd.cpython-311-x86_64-linux-gnu.so!PyInit__usd+0x1a78 (??:?)
+-2026-09-27T16:58:22Z [144ms] [Fatal] [carb.crashreporter-breakpad.plugin] 028: _usd.cpython-311-x86_64-linux-gnu.so!std::__detail::_Map_base<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const, void*>, std::allocator<std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const, void*> >, std::__detail::_Select1st, std::equal_to<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::hash<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<true, false, true>, true>::operator[](std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&&)+0x9cf2 (??:?)
+-2026-09-27T16:58:22Z [146ms] [Fatal] [carb.crashreporter-breakpad.plugin] 029: python!cfunction_call+0x35 (??:?)
+-2026-09-27T16:58:22Z [148ms] [Fatal] [carb.crashreporter-breakpad.plugin] 030: python!PyObject_Call+0x96 (??:?)
+-2026-09-27T16:58:22Z [150ms] [Fatal] [carb.crashreporter-breakpad.plugin] 031: python!PyObject_Vectorcall+0x16c (??:?)
+-2026-09-27T16:58:22Z [153ms] [Fatal] [carb.crashreporter-breakpad.plugin] 032: python!_PyEval_EvalFrameDefault+0x277f0 (??:?)
+-2026-09-27T16:58:22Z [155ms] [Fatal] [carb.crashreporter-breakpad.plugin] 033: python!_PyFunction_Vectorcall+0x1d9 (??:?)
+-2026-09-27T16:58:22Z [157ms] [Fatal] [carb.crashreporter-breakpad.plugin] 034: python!slot_tp_init+0x695 (??:?)
+-2026-09-27T16:58:22Z [159ms] [Fatal] [carb.crashreporter-breakpad.plugin] 035: python!type_call+0x7a (??:?)
+-2026-09-27T16:58:22Z [162ms] [Fatal] [carb.crashreporter-breakpad.plugin] 036: python!PyObject_Vectorcall+0x16c (??:?)
+-2026-09-27T16:58:22Z [164ms] [Fatal] [carb.crashreporter-breakpad.plugin] 037: python!_PyEval_EvalFrameDefault+0x277f0 (??:?)
+-2026-09-27T16:58:22Z [166ms] [Fatal] [carb.crashreporter-breakpad.plugin] 038: python!_PyFunction_Vectorcall+0x1d9 (??:?)
+-2026-09-27T16:58:22Z [168ms] [Fatal] [carb.crashreporter-breakpad.plugin] 039: python!slot_tp_init+0x120 (??:?)
+-2026-09-27T16:58:22Z [170ms] [Fatal] [carb.crashreporter-breakpad.plugin] 040: python!type_call+0x7a (??:?)
+-2026-09-27T16:58:23Z [172ms] [Fatal] [carb.crashreporter-breakpad.plugin] 041: python!PyObject_Vectorcall+0x16c (??:?)
+-2026-09-27T16:58:23Z [175ms] [Fatal] [carb.crashreporter-breakpad.plugin] 042: python!_PyEval_EvalFrameDefault+0x277f0 (??:?)
+-2026-09-27T16:58:23Z [177ms] [Fatal] [carb.crashreporter-breakpad.plugin] 043: python!_PyEval_Vector+0x1b6 (??:?)
+-2026-09-27T16:58:23Z [179ms] [Fatal] [carb.crashreporter-breakpad.plugin] 044: python!builtin_exec+0x1cb (??:?)
+-2026-09-27T16:58:23Z [181ms] [Fatal] [carb.crashreporter-breakpad.plugin] 045: python!cfunction_vectorcall_FASTCALL_KEYWORDS+0x4b (??:?)
+-2026-09-27T16:58:23Z [183ms] [Fatal] [carb.crashreporter-breakpad.plugin] 046: python!_PyEval_EvalFrameDefault+0x265e9 (??:?)
+-2026-09-27T16:58:23Z [185ms] [Fatal] [carb.crashreporter-breakpad.plugin] 047: python!_PyEval_Vector+0x1b6 (??:?)
+-2026-09-27T16:58:23Z [188ms] [Fatal] [carb.crashreporter-breakpad.plugin] 048: python!run_mod+0xf6 (??:?)
+-2026-09-27T16:58:23Z [190ms] [Fatal] [carb.crashreporter-breakpad.plugin] 049: python!pyrun_file+0x8c (??:?)
+-2026-09-27T16:58:23Z [192ms] [Fatal] [carb.crashreporter-breakpad.plugin] 050: python!_PyRun_SimpleFileObject+0x113 (??:?)
+-2026-09-27T16:58:23Z [194ms] [Fatal] [carb.crashreporter-breakpad.plugin] 051: python!_PyRun_AnyFileObject+0xb6 (??:?)
+-2026-09-27T16:58:23Z [197ms] [Fatal] [carb.crashreporter-breakpad.plugin] 052: python!pymain_run_file_obj+0xd8 (??:?)
+-2026-09-27T16:58:23Z [199ms] [Fatal] [carb.crashreporter-breakpad.plugin] 053: python!pymain_run_file+0x55 (??:?)
+-2026-09-27T16:58:23Z [201ms] [Fatal] [carb.crashreporter-breakpad.plugin] 054: python!Py_RunMain+0x5c9 (??:?)
+-2026-09-27T16:58:23Z [203ms] [Fatal] [carb.crashreporter-breakpad.plugin] 055: python!pymain_main+0x1ce (??:?)
+-2026-09-27T16:58:23Z [205ms] [Fatal] [carb.crashreporter-breakpad.plugin] 056: python!main+0x2c (??:?)
+-2026-09-27T16:58:23Z [209ms] [Fatal] [carb.crashreporter-breakpad.plugin] 057: libc.so.6!__libc_init_first+0x91 (??:?)
+-2026-09-27T16:58:23Z [213ms] [Fatal] [carb.crashreporter-breakpad.plugin] 058: libc.so.6!__libc_start_main+0x88 (??:?)
+-2026-09-27T16:58:23Z [216ms] [Fatal] [carb.crashreporter-breakpad.plugin] 059: python!_start+0x29 (??:?)
++[INFO]: Resolved joint names for the action term JointPositionAction: ['hipz_right', 'hipz_left', 'shoulder1_right', 'shoulder1_left', 'hipx_right', 'hipx_left', 'shoulder2_right', 'shoulder2_left', 'hipy_right', 'hipy_left', 'shoulder3_right', 'shoulder3_left', 'knee_right', 'knee_left', 'elbow_right', 'elbow_left', 'ankley_right', 'ankley_left', 'anklex_right', 'anklex_left'] [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]]
++[INFO] Action Manager:  <ActionManager> contains 1 active terms.
+++------------------------------------+
++|  Active Action Terms (shape: 20)   |
+++--------+-------------+-------------+
++| Index  | Name        |   Dimension |
+++--------+-------------+-------------+
++|   0    | joint_pos   |          20 |
+++--------+-------------+-------------+
++
++[INFO] Observation Manager: <ObservationManager> contains 1 groups.
+++---------------------------------------------------------+
++| Active Observation Terms in Group: 'policy' (shape: (72,)) |
+++-----------+---------------------------------+-----------+
++|   Index   | Name                            |   Shape   |
+++-----------+---------------------------------+-----------+
++|     0     | base_lin_vel                    |    (3,)   |
++|     1     | base_ang_vel                    |    (3,)   |
++|     2     | projected_gravity               |    (3,)   |
++|     3     | velocity_commands               |    (3,)   |
++|     4     | joint_pos                       |   (20,)   |
++|     5     | joint_vel                       |   (20,)   |
++|     6     | actions                         |   (20,)   |
+++-----------+---------------------------------+-----------+
++
++[INFO] Termination Manager:  <TerminationManager> contains 3 active terms.
+++---------------------------------+
++|     Active Termination Terms    |
+++-------+--------------+----------+
++| Index | Name         | Time Out |
+++-------+--------------+----------+
++|   0   | time_out     |   True   |
++|   1   | base_contact |  False   |
++|   2   | root_height  |  False   |
+++-------+--------------+----------+
++
++[INFO] Reward Manager:  <RewardManager> contains 18 active terms.
+++------------------------------------------+
++|           Active Reward Terms            |
+++-------+----------------------+-----------+
++| Index | Name                 |    Weight |
+++-------+----------------------+-----------+
++|   0   | track_lin_vel_xy_exp |       1.0 |
++|   1   | track_ang_vel_z_exp  |       1.0 |
++|   2   | ang_vel_xy_l2        |     -0.05 |
++|   3   | dof_torques_l2       |       0.0 |
++|   4   | dof_acc_l2           | -1.25e-07 |
++|   5   | action_rate_l2       |     -0.02 |
++|   6   | feet_air_time        |      0.25 |
++|   7   | flat_orientation_l2  |      -1.0 |
++|   8   | dof_pos_limits       |      -1.0 |
++|   9   | termination_penalty  |    -200.0 |
++|   10  | feet_slide           |     -0.25 |
++|   11  | joint_deviation_hip  |      -0.2 |
++|   12  | joint_deviation_arms |      -0.2 |
++|   13  | leg_gait_phase       |       0.0 |
++|   14  | gait_feet_force      |       0.0 |
++|   15  | gait_feet_speed      |       0.0 |
++|   16  | bend_down_height     |       0.0 |
++|   17  | jump_extension       |       0.0 |
+++-------+----------------------+-----------+
++
++[INFO] Curriculum Manager:  <CurriculumManager> contains 0 active terms.
+++----------------------+
++| Active Curriculum Terms |
+++-----------+----------+
++|   Index   | Name     |
+++-----------+----------+
+++-----------+----------+
++
++[INFO]: Completed setting up the environment...
++[play_latest] follow camera: asset_root
++[INFO] Recording videos during training.
++        video_folder: /home/milav/code/rl-sim/experiments/campaign/logs/rsl_rl/h1_flat/2026-09-25_06-59-55_C211/videos/play
++        step_trigger: lambda step: step == 0
++        video_length: 600
++        disable_logger: True
++/home/milav/code/rl-sim/venv-isaac-latest/lib/python3.12/site-packages/gymnasium/wrappers/rendering.py:293: UserWarning: [33mWARN: Overwriting existing videos at /home/milav/code/rl-sim/experiments/campaign/logs/rsl_rl/h1_flat/2026-09-25_06-59-55_C211/videos/play folder (try specifying a different `video_folder` for the `RecordVideo` wrapper if this is not desired)[0m
++  logger.warn(
++2026-09-27T17:04:07Z [6,317ms] [Warning] [omni.physx.fabric.plugin] FabricManager::initializePointInstancer mismatched prototypes on point instancer: /Visuals/Command/velocity_goal.
++2026-09-27T17:04:07Z [6,317ms] [Warning] [omni.physx.fabric.plugin] FabricManager::initializePointInstancer mismatched prototypes on point instancer: /Visuals/Command/velocity_current.
++[INFO]: Loading model checkpoint from: /home/milav/code/rl-sim/experiments/campaign/logs/rsl_rl/h1_flat/2026-09-25_06-59-55_C211/model_19999.pt
++/home/milav/code/rl-sim/venv-isaac-latest/lib/python3.12/site-packages/rsl_rl/utils/utils.py:220: UserWarning: The observation configuration dictionary 'obs_groups' is empty and thus likely not configured. Consider configuring the 'obs_groups' dictionary explicitly
++  warnings.warn(
++/home/milav/code/rl-sim/venv-isaac-latest/lib/python3.12/site-packages/rsl_rl/utils/utils.py:251: UserWarning: The observation configuration dictionary 'obs_groups' does not contain the 'actor' key. As an observation group with the name 'policy' was found, this is assumed to be the appropriate observation. Consider adding the 'actor' key to the 'obs_groups' dictionary for clarity. This behavior will be removed in a future version.
++  warnings.warn(
++/home/milav/code/rl-sim/venv-isaac-latest/lib/python3.12/site-packages/rsl_rl/utils/utils.py:251: UserWarning: The observation configuration dictionary 'obs_groups' does not contain the 'critic' key. As an observation group with the name 'policy' was found, this is assumed to be the appropriate observation. Consider adding the 'critic' key to the 'obs_groups' dictionary for clarity. This behavior will be removed in a future version.
++  warnings.warn(
++--------------------------------------------------------------------------------
++Resolved observation sets: 
++	 actor :  ['policy']
++	 critic :  ['policy']
++--------------------------------------------------------------------------------
++Actor Model: MLPModel(
++  (obs_normalizer): Identity()
++  (distribution): GaussianDistribution()
++  (mlp): MLP(
++    (0): Linear(in_features=72, out_features=128, bias=True)
++    (1): ELU(alpha=1.0)
++    (2): Linear(in_features=128, out_features=128, bias=True)
++    (3): ELU(alpha=1.0)
++    (4): Linear(in_features=128, out_features=128, bias=True)
++    (5): ELU(alpha=1.0)
++    (6): Linear(in_features=128, out_features=20, bias=True)
++  )
++)
++Critic Model: MLPModel(
++  (obs_normalizer): Identity()
++  (mlp): MLP(
++    (0): Linear(in_features=72, out_features=128, bias=True)
++    (1): ELU(alpha=1.0)
++    (2): Linear(in_features=128, out_features=128, bias=True)
++    (3): ELU(alpha=1.0)
++    (4): Linear(in_features=128, out_features=128, bias=True)
++    (5): ELU(alpha=1.0)
++    (6): Linear(in_features=128, out_features=1, bias=True)
++  )
++)
++[play_latest] converted old-format rsl_rl checkpoint
++/home/milav/.local/share/uv/python/cpython-3.12.8-linux-x86_64-gnu/lib/python3.12/copyreg.py:99: FutureWarning: `isinstance(treespec, LeafSpec)` is deprecated, use `isinstance(treespec, TreeSpec) and treespec.is_leaf()` instead.
++  return cls.__new__(cls, *args)
++2026-09-27T17:04:08Z [7,467ms] [Warning] [omni.fabric.plugin] Unsupported type encountered during VtValue extraction
++2026-09-27T17:04:08Z [7,467ms] [Warning] [omni.fabric.plugin] Attempting to set an invalid data source to array attribute
++
++2026-09-27T17:04:08Z [7,525ms] [Warning] [omni.kit.material.library.material_extensions] Could not initialize context menu integration: No module named 'omni.kit.context_menu'
++[INFO]: RTX streaming completed in 0.12 s.
++2026-09-27T17:04:08Z [7,801ms] [Warning] [omni.syntheticdata.plugin] OgnSdPostRenderVarToHost : rendervar copy from texture directly to host buffer is counter-performant. Please use copy from texture to device buffer first.
++[INFO]: SimulationContext cleared
+diff --git a/experiments/campaign/record_videos.sh b/experiments/campaign/record_videos.sh
+index 0744daa4f..66a6395cf 100644
+--- a/experiments/campaign/record_videos.sh
++++ b/experiments/campaign/record_videos.sh
+@@ -2,20 +2,18 @@
+ # Record teaching/demo videos of trained policies (RTX 5080, headless, offscreen render).
+ # Usage: bash record_videos.sh [clip-name ...]   (no args = all clips below)
+ # Output: ~/code/rl-sim/results/videos/<clip>.mp4 (1280x720, 50 fps sim time, 12 s each)
+-# Uses train_custom.py with IL_SCRIPT=play so the custom AiNex/LeRobot tasks are registered.
++# Uses play_latest.py (Isaac Sim 6) so the custom AiNex/LeRobot tasks are registered and rendering works.
+ set -u
+ C="$HOME/code/rl-sim/experiments/campaign"
+ OUT="$HOME/code/rl-sim/results/videos"
+ mkdir -p "$OUT" "$C/logs_videos"
+ cd "$C" || exit 1
+ export LD_LIBRARY_PATH="$HOME/code/rl-sim/compat-libs:${LD_LIBRARY_PATH:-}"
+-export ISAACLAB_DIR="$HOME/code/rl-sim/references/IsaacLab"
+-export RL_LIB=rsl_rl IL_SCRIPT=play
+-# Vulkan must only see the NVIDIA driver: with RADV also enumerated (the AMD R9700 + iGPU), the RTX
+-# renderer segfaults in createHydraEngine as soon as cameras are enabled (2026-09-27). Also keeps the
+-# R9700 (reserved for ollama/TikZ) out of Isaac entirely.
++# Vulkan sees only the NVIDIA driver, so the renderer never enumerates the AMD R9700 (reserved for
++# ollama/TikZ) or the iGPU. (This alone did NOT fix Isaac Sim 5.1's camera segfault; the 6.0 stack did.)
+ export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/nvidia_icd.json VK_DRIVER_FILES=/usr/share/vulkan/icd.d/nvidia_icd.json
+-PY="$HOME/code/rl-sim/venv-isaac/bin/python"
++# Isaac Sim 6 stack: 5.1's renderer segfaults with cameras on this machine (see play_latest.py).
++PY="$HOME/code/rl-sim/venv-isaac-latest/bin/python"
+ H1="$C/logs/rsl_rl/h1_flat"
+ STEPS=600
+ 
+@@ -43,7 +41,7 @@ for row in "${CLIPS[@]}"; do
+   VDIR="$(dirname "$CKPT")/videos/play"
+   rm -f "$VDIR"/*.mp4
+   # shellcheck disable=SC2086
+-  REGISTER_MODULE="$REG" timeout 900 "$PY" -u "$C/train_custom.py" --task "$TASK" --headless --video \
++  REGISTER_MODULE="$REG" timeout 900 "$PY" -u "$C/play_latest.py" --task "$TASK" --headless --video \
+     --video_length "$STEPS" --num_envs 16 --checkpoint "$CKPT" $EXTRA > "$C/logs_videos/$NAME.log" 2>&1
+   rc=$?
+   MP4=$(ls -t "$VDIR"/*.mp4 2>/dev/null | head -1)
+diff --git a/experiments/campaign/train_custom.py b/experiments/campaign/train_custom.py
+index d111581b3..49b85c76c 100644
+--- a/experiments/campaign/train_custom.py
++++ b/experiments/campaign/train_custom.py
+@@ -53,6 +53,8 @@ if RL_LIB == "rsl_rl" and IL_SCRIPT == "train":
+         "        _os._exit(3)\n"
+         "    return out\n"
+         "_ppo.PPO.update = _guarded_update\n"
++        # Per-env PhysX blow-up quarantine (the actual C209/C175 root cause) -- see physics_guard.py.
++        "import physics_guard as _pg; _pg.install()\n"
+     )
+ src = src.replace(MARKER, INJECT, 1)
+ 
