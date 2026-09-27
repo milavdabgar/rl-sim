@@ -2,20 +2,18 @@
 # Record teaching/demo videos of trained policies (RTX 5080, headless, offscreen render).
 # Usage: bash record_videos.sh [clip-name ...]   (no args = all clips below)
 # Output: ~/code/rl-sim/results/videos/<clip>.mp4 (1280x720, 50 fps sim time, 12 s each)
-# Uses train_custom.py with IL_SCRIPT=play so the custom AiNex/LeRobot tasks are registered.
+# Uses play_latest.py (Isaac Sim 6) so the custom AiNex/LeRobot tasks are registered and rendering works.
 set -u
 C="$HOME/code/rl-sim/experiments/campaign"
 OUT="$HOME/code/rl-sim/results/videos"
 mkdir -p "$OUT" "$C/logs_videos"
 cd "$C" || exit 1
 export LD_LIBRARY_PATH="$HOME/code/rl-sim/compat-libs:${LD_LIBRARY_PATH:-}"
-export ISAACLAB_DIR="$HOME/code/rl-sim/references/IsaacLab"
-export RL_LIB=rsl_rl IL_SCRIPT=play
-# Vulkan must only see the NVIDIA driver: with RADV also enumerated (the AMD R9700 + iGPU), the RTX
-# renderer segfaults in createHydraEngine as soon as cameras are enabled (2026-09-27). Also keeps the
-# R9700 (reserved for ollama/TikZ) out of Isaac entirely.
+# Vulkan sees only the NVIDIA driver, so the renderer never enumerates the AMD R9700 (reserved for
+# ollama/TikZ) or the iGPU. (This alone did NOT fix Isaac Sim 5.1's camera segfault; the 6.0 stack did.)
 export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/nvidia_icd.json VK_DRIVER_FILES=/usr/share/vulkan/icd.d/nvidia_icd.json
-PY="$HOME/code/rl-sim/venv-isaac/bin/python"
+# Isaac Sim 6 stack: 5.1's renderer segfaults with cameras on this machine (see play_latest.py).
+PY="$HOME/code/rl-sim/venv-isaac-latest/bin/python"
 H1="$C/logs/rsl_rl/h1_flat"
 STEPS=600
 
@@ -43,7 +41,7 @@ for row in "${CLIPS[@]}"; do
   VDIR="$(dirname "$CKPT")/videos/play"
   rm -f "$VDIR"/*.mp4
   # shellcheck disable=SC2086
-  REGISTER_MODULE="$REG" timeout 900 "$PY" -u "$C/train_custom.py" --task "$TASK" --headless --video \
+  REGISTER_MODULE="$REG" timeout 900 "$PY" -u "$C/play_latest.py" --task "$TASK" --headless --video \
     --video_length "$STEPS" --num_envs 16 --checkpoint "$CKPT" $EXTRA > "$C/logs_videos/$NAME.log" 2>&1
   rc=$?
   MP4=$(ls -t "$VDIR"/*.mp4 2>/dev/null | head -1)

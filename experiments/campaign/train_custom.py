@@ -53,6 +53,8 @@ if RL_LIB == "rsl_rl" and IL_SCRIPT == "train":
         "        _os._exit(3)\n"
         "    return out\n"
         "_ppo.PPO.update = _guarded_update\n"
+        # Per-env PhysX blow-up quarantine (the actual C209/C175 root cause) -- see physics_guard.py.
+        "import physics_guard as _pg; _pg.install()\n"
     )
 src = src.replace(MARKER, INJECT, 1)
 

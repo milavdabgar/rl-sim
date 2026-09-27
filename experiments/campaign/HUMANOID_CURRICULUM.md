@@ -5376,3 +5376,42 @@ are NaN for 3 consecutive updates (a lone inf is tolerated; C209 recovered from 
 stub update sequence. C210 had already started without it, so a one-off watcher kills it on the same
 condition; C211 onward get the built-in abort. C210/C211 continue as planned: they measure how often 1.3
 crashes, and a crash now costs minutes instead of hours. RTX 5080 only; no git push.
+
+## 2026-09-27 22:50 -- 1.3 m/s closed (2/3 clean); C209 root cause is a PhysX blow-up, not PPO; guard added; 1.4 m/s queued (C212-C214)
+
+**1.3 m/s polish result**: C210 34.59 / 0.13% falls, C211 35.24 / 0.20%, both rc=0 with zero NaN/inf
+losses in their logs. C209 diverged at iter 3857 (its model_3850.pt is a clean ~34.7 policy). Same
+2/3 pattern and the same quality as 1.1 m/s (34.80, 35.68), so **1.3 m/s is LeRobot's confirmed top
+pace** (up from 1.1), with the crash caveat below.
+
+**C209 root cause, corrected.** My earlier guess (adaptive-KL learning rate ramping up on a converged
+policy) is **refuted** by C209's TensorBoard: lr median 1.1e-4, max 2.6e-4 over iters 3500-3860, the
+same as clean C210. What actually happened at iter 3857: the episode-mean `Episode_Reward/dof_acc_l2`
+was **-3.7e16** and `ang_vel_xy_l2` -2.8e14 -- one env's PhysX state exploded. That reward made the
+value loss inf at 3857, the update corrupted the weights, NaN from 3859. Scanning all long-run logs
+for any 9+-digit reward term: **C175 shows the same signature** (ang_vel_xy_l2 -2.1e18); C173, C174,
+C186 do not (the std-climb class, documented 2026-09-19/20). So there are two crash classes, and the
+physics one is not a hyperparameter problem.
+
+**Fix: `physics_guard.py`** (installed by train_custom.py for every rsl_rl training run): after each
+env step, any env whose reward is non-finite or |r|>1e3, or any observation is non-finite or >1e4, is
+reset in-sim (`_reset_idx` + observation recompute), its reward zeroed and reported done (not
+time-out, so no bootstrap through the exploded state). Each event prints `[PHYSICS-GUARD]`. Smoke-tested
+on the old stack (1024 envs, 30 iters, forced event at step 500): reset path runs, training continues,
+zero false positives in ~740k env-steps.
+
+**Next, queued**: C212-C214 = 1.4 m/s, 8192 envs, 20000 iters, seeds 0/1/2 -- the "promote next pace"
+branch of the decision rule, now that the crash class that hit 1.3 is guarded. Also the first real test
+of the guard: grep `[PHYSICS-GUARD]` counts per run. Decision rule: if 1.4 lands >=2/3 clean at
+quality >=34, it becomes the top pace and 1.5 (3/3 crashed pre-guard, C175 was a physics blow-up) gets
+a re-test; if 1.4 quality drops below ~33 or std-class crashes dominate, 1.3 stays the ceiling and the
+std-climb class (entropy/std cap) is the next robustness target.
+
+**Videos**: Isaac Sim 5.1's renderer still segfaults with cameras (rc=139, createHydraEngine), so
+`record_videos.sh` records via `play_latest.py` on the Isaac Sim 6.0.1 stack (venv-isaac-latest).
+Needed: `from isaaclab.utils.configclass import configclass` in both register modules (valid on both
+stacks), an old->new rsl_rl checkpoint converter, a headless follow-camera hook, and
+`isaaclab_visualizers` (pip `--no-deps`, torch untouched). 6 clips in `results/videos/`; walking
+policies stay upright under the newer PhysX for the full 12 s. `ainex_bend_walk` (C052, from before
+later register changes) holds a crouch but barely walks -- labelled as bend-down only.
+RTX 5080 only; no git push.

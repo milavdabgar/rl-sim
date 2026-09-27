@@ -1,0 +1,372 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme{Madrid}
+\usecolortheme{default}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{multimedia}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{tikz}
+\usepackage{amssymb}
+\usepackage{xcolor}
+
+\newcommand{\yes}{\textcolor{green!55!black}{\checkmark}}
+\newcommand{\half}{\textcolor{orange!85!black}{$\sim$}}
+\newcommand{\no}{\textcolor{red!70!black}{$\times$}}
+% Clickable video tile: poster frame + the mp4 (plays in Okular/Acrobat; path is relative to the PDF).
+\newcommand{\clip}[3]{%
+  \begin{minipage}[t]{0.27\linewidth}\centering
+    \movie[externalviewer]{\includegraphics[width=\linewidth]{thumbs/#1.png}}{videos/#1.mp4}\\[2pt]
+    {\scriptsize\textbf{#2}\\ #3}
+  \end{minipage}}
+
+\title[RL for Robotics]{Reinforcement Learning for Robotics}
+\subtitle{Key experiments and achievements of the \texttt{rl-sim} project}
+\author[Milav Dabgar]{Milav Dabgar}
+\date{September 2026}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Outline}
+  \tableofcontents
+\end{frame}
+
+% ======================================================================
+\section{Setup and methodology}
+
+\begin{frame}{The lab: two GPUs, three simulators}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+    \textbf{Hardware}
+    \begin{itemize}
+      \item AMD Ryzen 9 9950X3D (16 cores)
+      \item NVIDIA RTX 5080 (16 GB) --- Isaac Lab, thousands of robots in parallel
+      \item AMD Radeon AI PRO R9700 (32 GB, ROCm) --- MuJoCo / PyBullet work
+    \end{itemize}
+    \textbf{Algorithms}
+    \begin{itemize}
+      \item PPO, SAC (Stable-Baselines3, rsl\_rl)
+      \item MAML-RL, HER, imitation learning (BC, ACT, DAgger)
+    \end{itemize}
+    \column{0.5\textwidth}
+    \textbf{Simulators}
+    \begin{itemize}
+      \item \textbf{MuJoCo / Gymnasium}: classic control, locomotion, Metaworld arms
+      \item \textbf{PyBullet}: quadcopters (\texttt{gym-pybullet-drones})
+      \item \textbf{NVIDIA Isaac Lab}: GPU-parallel humanoids (AiNex, LeRobot humanoid), 4096--8192 envs
+    \end{itemize}
+    \textbf{Throughput (Isaac Lab, RTX 5080)}
+    \begin{itemize}
+      \item mean 134k, peak 206k env-steps/s
+      \item 20\,000 PPO iterations $\approx$ 3.5--4 h
+    \end{itemize}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{How experiments run: an unattended research pipeline}
+  \begin{itemize}
+    \item \textbf{Queue file} (\texttt{curriculum\_queue.tsv}): one row = one experiment (robot, task, envs, seed, iterations, overrides)
+    \item \textbf{cron} picks the next row every 15 min; single-flight lock; results appended to a TSV; auto-commit to git
+    \item \textbf{Auto-resume} from the newest checkpoint after power cuts (several survived)
+    \item \textbf{Watchdogs}: hung-CUDA detector, fail-fast abort when PPO losses go NaN
+    \item \textbf{Two-phase protocol}: cheap \emph{exploration} runs (4096 envs, 3000 iters, 2 seeds) $\rightarrow$ promote winners to \emph{polish} runs (8192 envs, 20\,000 iters, 3 seeds)
+  \end{itemize}
+  \vspace{4pt}
+  \begin{block}{Ground rules we kept}
+    Only independently verified results are recorded; pre-commit a stopping rule before a follow-up;
+    multiple seeds + proper statistics before claiming an effect.
+  \end{block}
+\end{frame}
+
+% ======================================================================
+\section{Foundations: the RL curriculum}
+
+\begin{frame}{Tiers 1--4: from pendulum to drones}
+  \footnotesize
+  \begin{tabular}{@{}p{2.3cm}p{5.4cm}p{6.6cm}@{}}
+    \toprule
+    Tier & Tasks & Outcome \\
+    \midrule
+    1 Classic control & Pendulum, Mountain Car, Acrobot & All solved; Mountain Car needed gSDE exploration (vanilla PPO failed) \\
+    2 Locomotion & Hopper, Walker2d, HalfCheetah, Ant, Humanoid, HumanoidStandup & All trained; PPO vs SAC comparison on Humanoid \\
+    3 Manipulation & Reacher, Pusher, Metaworld reach / pick-place / door-open / button-press & All solved; per-episode goal resampling was essential \\
+    & HandManipulateBlock (dexterous) & \no\ 0\% success with PPO \emph{and} SAC+HER at 2M steps \\
+    4 Flight & Quadcopter hover, waypoint tracking & Solved; waypoint precision ceiling $\approx$0.2\,m \\
+    5 Robot models & Rotary pendulum, SO-101 arm, Unitree Go2 & Sim envs built, DR ranges from literature \\
+    6 Frontier & 2-drone MultiHoverAviary & Reward 948--950 $\approx 2\times$ single-drone ceiling (474) \\
+    \bottomrule
+  \end{tabular}
+  \vspace{3pt}
+
+  \footnotesize Also: reproduced MAML-RL (HalfCheetahVel) after porting it to modern Gymnasium/MuJoCo.
+\end{frame}
+
+% ======================================================================
+\section{Research thread 1: action latency}
+
+\begin{frame}{Can a policy stay robust to control delay?}
+  \begin{columns}[T]
+    \column{0.55\textwidth}
+    \textbf{Problem.} Real robots act on stale observations (10--20\,ms latency). Policies trained without it break.
+
+    \medskip
+    \textbf{Rotary (Furuta) pendulum, SAC swing-up}
+    \begin{itemize}
+      \item Flat fixes (action history, oracle delay, predictor) all stayed near \textbf{zero} upright time
+      \item \textbf{Recurrent / world-model belief} state broke through
+      \item Physics DR from scratch collapsed; \textbf{warm-start curriculum} worked
+      \item Final: latency-ON score \textbf{0.663} (worst corner 0.592)
+    \end{itemize}
+    \column{0.45\textwidth}
+    \begin{block}{Recipe}
+      World-model belief (GRU next-observation predictor)\\
+      + physics domain randomisation\\
+      + curriculum warm-start
+    \end{block}
+    \begin{alertblock}{Lesson}
+      Continuations help for 1--2 budget steps, then regress --- always re-check robustness, not just reward.
+    \end{alertblock}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Does the recipe transfer to other robots?}
+  \small
+  \begin{tabular}{@{}lp{4.5cm}p{6.2cm}@{}}
+    \toprule
+    Embodiment & Does latency hurt? & Recipe result \\
+    \midrule
+    Pendulum (source) & Yes, badly & \yes\ Solved (0.663 latency-ON) \\
+    SO-101 arm & \textbf{No} --- flat 0.90 reach success 0--30\,ms; pick-place gap vanished under proper statistics & Not testable (no gap to close) --- honest negative \\
+    Quadcopter hover & \textbf{Yes} ($p = 5\times10^{-7}$, $n = 100$) & \yes\ Gap cut by half at 1M steps (crash 26\,pp$\rightarrow$9\,pp); \textbf{closed} at 2M ($p = 0.12$) \\
+    \quad + physics DR & & \half\ Crash rate stuck at 21--24\% vs 2\% reference; 6 hypotheses tested and ruled out \\
+    \bottomrule
+  \end{tabular}
+  \vspace{6pt}
+  \begin{block}{Takeaway}
+    First successful cross-embodiment transfer of the latency-robustness mechanism;
+    latency only matters when delay $\times$ dynamics speed is large (partial support for $R = \text{delay}\cdot\omega$).
+  \end{block}
+\end{frame}
+
+% ======================================================================
+\section{Research thread 2: safe RL}
+
+\begin{frame}{Soft barrier rewards vs hard CBF filters}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+    \textbf{Question.} Barrier-function \emph{reward shaping} (ICRA 2024) vs a hard CBF \emph{safety filter} (CBF-RL, 2025): which one actually keeps robots stable?
+    \medskip
+
+    \textbf{Finding (4 tasks, $n = 8$ seeds each).} Soft shaping gets \textbf{reward-hacked}: the policy jitters its joints to farm the barrier bonus.
+    \begin{itemize}
+      \item Humanoid $p = 0.004$, Hopper $p = 0.0008$
+      \item No result reversed as seeds grew $4 \rightarrow 8$
+    \end{itemize}
+    \column{0.5\textwidth}
+    \textbf{Causal test} (Ant-v5, tighten only \texttt{healthy\_z\_range}):\\[4pt]
+    \begin{tikzpicture}
+      \begin{axis}[width=\linewidth,height=4.2cm,ybar,bar width=12pt,
+          symbolic x coords={default,medium,strict},xtick=data,
+          ylabel={jitter gap},ymin=0,ymax=3.3,nodes near coords,
+          every node near coord/.append style={font=\scriptsize},
+          tick label style={font=\scriptsize},label style={font=\scriptsize}]
+        \addplot[fill=blue!55] coordinates {(default,2.75) (medium,2.24) (strict,1.16)};
+      \end{axis}
+    \end{tikzpicture}
+    {\scriptsize Stricter stability margin $\Rightarrow$ smaller exploit: a clean dose-response.}
+  \end{columns}
+  \vspace{2pt}
+  \centering\footnotesize Status: workshop-paper draft in \texttt{results/writeup\_draft.md}.
+\end{frame}
+
+% ======================================================================
+\section{Isaac Lab at scale}
+
+\begin{frame}{79-experiment Isaac Lab campaign (RTX 5080)}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+    \textbf{How many seeds do we need?}\\
+    30 identical Cartpole runs: mean 22.97, sd 0.40 (\textbf{1.7\%}) --- 3 seeds is plenty for a 10\% effect.
+
+    \medskip
+    \textbf{Where does mass randomisation hurt?}\\
+    0--10\,kg sweep: reward stays in 21.4--23.0; no degradation cliff found.
+
+    \medskip
+    \textbf{Depth camera cost?}\\
+    Blocked --- Isaac Sim 5.1 renderer segfaults on this dual-GPU machine. \textbf{Isaac Sim 6 renders fine} (used for the videos in this deck).
+    \column{0.5\textwidth}
+    \begin{tikzpicture}
+      \begin{axis}[width=\linewidth,height=5cm,xlabel={mass DR range (kg)},ylabel={mean reward},
+          ymin=20,ymax=24,tick label style={font=\scriptsize},label style={font=\scriptsize}]
+        \addplot+[mark=*,thick] coordinates {(0,21.38)(0.5,22.65)(1,22.21)(2,22.96)(3,21.76)(4,22.93)(5,22.45)(7,22.61)(10,22.88)};
+      \end{axis}
+    \end{tikzpicture}
+    {\scriptsize 12.9 GPU-hours, peak 6.8 GB VRAM, peak 53\,\textdegree C.}
+  \end{columns}
+\end{frame}
+
+% ======================================================================
+\section{Humanoids: AiNex and LeRobot}
+
+\begin{frame}{Two humanoids, one four-stage curriculum}
+  \begin{columns}[T]
+    \column{0.45\textwidth}
+    \begin{itemize}
+      \item \textbf{Hiwonder AiNex}: 2.35\,kg, 24 DOF, single-DOF gripper
+      \item \textbf{LeRobot humanoid} (Hugging Face, open hardware): 15.4\,kg, 20 DOF, RobStride actuators
+    \end{itemize}
+    \medskip
+    Stages: 1 walk $\rightarrow$ 2 run $\rightarrow$ 3 pick-and-place $\rightarrow$ 4 jump / bend.
+    \medskip
+
+    PPO (rsl\_rl), flat terrain, mass randomisation 0.5--2.0$\times$.
+    \column{0.55\textwidth}
+    \footnotesize
+    \begin{tabular}{@{}lcc@{}}
+      \toprule
+      Skill & AiNex & LeRobot \\
+      \midrule
+      Stand / survive under DR & \yes & \yes\ (100\%) \\
+      Smooth walking & \yes & \yes \\
+      Running (top pace) & \yes\ 0.8\,m/s & \yes\ 1.3\,m/s$^*$ \\
+      Bend down + walk & \yes & \yes \\
+      Pick-and-place & \yes\ 78\% & \half\ reach only \\
+      Jump & \no & \half\ scripted hop \\
+      \bottomrule
+    \end{tabular}\\[3pt]
+    {\scriptsize $^*$1 in 3 long runs diverges (NaN) at 1.1 and 1.3\,m/s.}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Stage 1: why LeRobot's gait was jerky}
+  \begin{itemize}
+    \item First LeRobot policies survived but were \textbf{jerky}; AiNex was smooth under identical rewards
+    \item Tested and \textbf{refuted}: arm-swing penalty (partial), arm damping, orientation-penalty reweighting
+    \item Full reward breakdown found the real drivers: torso tilt ($95\times$ AiNex) and hip deviation ($22\times$)
+    \item Root cause of an early ``stuck'' phase: legs buckling from a zero-angle stance --- fixed with a bent-knee default pose (as Unitree H1 does) and a working height-based fall detector
+    \item Caught our own metric bug: comparing weighted penalties across robots with different weights (30$\times$ gap was really 3--6$\times$)
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Stage 2: mapping each robot's pace ceiling}
+  \begin{columns}[T]
+    \column{0.55\textwidth}
+    \begin{tikzpicture}
+      \begin{axis}[width=\linewidth,height=5.4cm,xlabel={commanded top speed (m/s)},ylabel={final reward (20k iters)},
+          ymin=30,ymax=38,xmin=0.7,xmax=1.6,legend style={font=\scriptsize,at={(0.97,0.03)},anchor=south east},
+          tick label style={font=\scriptsize},label style={font=\scriptsize}]
+        \addplot+[only marks,mark=*,blue] coordinates {(0.8,36.78)(0.8,36.07)(0.8,36.17)(1.1,34.80)(1.1,35.68)(1.3,34.59)(1.3,35.24)};
+        \addlegendentry{clean run}
+        \addplot+[only marks,mark=x,red,mark size=4pt] coordinates {(1.3,34.69)(1.5,33.6)};
+        \addlegendentry{diverged (value at last clean ckpt)}
+      \end{axis}
+    \end{tikzpicture}
+    \column{0.45\textwidth}
+    \small
+    \textbf{LeRobot} (8192 envs, 3 seeds per pace)
+    \begin{itemize}
+      \item 0.8\,m/s: best quality (36.3 mean)
+      \item 1.1 and 1.3\,m/s: 2/3 clean, $\approx$35
+      \item 1.5\,m/s: 3/3 diverged late
+    \end{itemize}
+    \textbf{AiNex}: 0.3 $\rightarrow$ 0.6 $\rightarrow$ 0.75 $\rightarrow$ 0.8\,m/s; 0.9--1.0\,m/s reward collapses (3.5--7.9).
+    \medskip
+
+    {\footnotesize Scaling envs 4096$\rightarrow$8192 raised 0.8\,m/s reward $\approx$24$\rightarrow$36 (+51\%).}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{When PPO silently diverges}
+  \begin{itemize}
+    \item Two failure types in long runs: the action noise (std) climbs until it overflows (C173, C174, C186), or \textbf{one simulated robot's physics blows up} (C175, C209)
+    \item C209, iteration 3857: one env reported joint accelerations $\sim10^{16}$ $\Rightarrow$ value loss $\infty$ $\Rightarrow$ every weight NaN. The learning rate was low and steady --- not a tuning problem
+    \item A NaN guard kept the process alive, so it ``trained'' on NaNs for 1500 iterations and logged a \emph{clean-looking} result
+    \item Fixes: \textbf{quarantine} any env with non-finite or absurd reward / observations (reset it, zero its reward); fail-fast abort after 3 NaN updates
+  \end{itemize}
+  \begin{alertblock}{Teaching point}
+    A run that finishes is not a run that worked. Check the loss curves, not only the final reward --- and one bad sample out of 8192 robots is enough to wreck training.
+  \end{alertblock}
+\end{frame}
+
+\begin{frame}{Stage 3: pick-and-place}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+    \textbf{AiNex}
+    \begin{itemize}
+      \item 6 rounds of end-to-end RL: never a single lift
+      \item \textbf{Decoupled}: frozen walking policy + IK arm + scripted attach $\Rightarrow$ first success, 37.9\%
+      \item Distilled into an \textbf{ACT} transformer policy:
+      \begin{itemize}
+        \item hybrid (frozen legs): \textbf{78.1\%}
+        \item pure end-to-end: \textbf{66.8\%} (naive BC: 0\%)
+      \end{itemize}
+    \end{itemize}
+    \column{0.5\textwidth}
+    \textbf{LeRobot}
+    \begin{itemize}
+      \item Standing still was the bottleneck: a stand-specialised fine-tune cut drift, reach quality $\approx5\times$
+      \item Scripted IK controller: 80\% ever-reach, 15.5\% sustained
+      \item ACT + DAgger: 51\% / 5\% --- lower val-loss models did \emph{worse} in closed loop
+      \item Joint RL fine-tune (C196--C201): honest negative
+    \end{itemize}
+  \end{columns}
+  \medskip
+  \centering\small Lesson: imitation loss $\neq$ closed-loop success; decompose the task when RL can't find it alone.
+\end{frame}
+
+\begin{frame}{Stage 4: jumping is an exploration problem}
+  \begin{itemize}
+    \item 13 reward designs for AiNex jumping: zero genuine airborne time, or ``reward hacks'' (vaulting / pivoting instead of jumping)
+    \item Same outcome on the Unitree Go2 quadruped $\Rightarrow$ a general limitation of per-step PPO exploration, not a robot quirk
+    \item LeRobot: an open-loop scripted crouch-and-extend \textbf{does lift off} and lands stably --- the hardware can jump
+    \item Next (awaiting approval): trajectory-generator action space or imitation from a reference jump
+  \end{itemize}
+  \begin{block}{Teaching point}
+    Check the result, not just the reward curve: our first ``jump progress'' was a reward hack found only by tracing individual rollouts.
+  \end{block}
+\end{frame}
+
+% ======================================================================
+\section{Simulation videos}
+
+\begin{frame}{Videos (click to play)}
+  \centering
+  \clip{lerobot_walk_0.8ms}{LeRobot walking}{0.8 m/s, 16 robots}\hfill
+  \clip{lerobot_run_1.3ms}{LeRobot running}{1.3 m/s top pace}\hfill
+  \clip{lerobot_bend_walk}{LeRobot bend-down}{bend policy (C070)}\\[8pt]
+  \clip{ainex_walk_0.8ms}{AiNex walking}{0.8 m/s}\hfill
+  \clip{ainex_bend_walk}{AiNex bend-down}{crouch policy (C052)}\hfill
+  \clip{lerobot_random_cmds}{LeRobot, random commands}{wide view, 16 envs}
+  \vspace{4pt}
+
+  {\scriptsize Recorded with Isaac Sim 6 from the trained checkpoints (\texttt{record\_videos.sh}); mp4 files are in \texttt{videos/}.}
+\end{frame}
+
+% ======================================================================
+\section{Lessons}
+
+\begin{frame}{What we learned about doing RL research}
+  \begin{enumerate}
+    \item \textbf{Verify, then believe}: several ``breakthroughs'' were bugs (spurious grasp successes, reward hacks, a 0-byte checkpoint)
+    \item \textbf{Decide the stopping rule first}: stops endless redesign after a negative result
+    \item \textbf{Negative results are results}: SO-101 latency, HandManipulateBlock, humanoid jumping
+    \item \textbf{Curriculum beats learning everything at once}: warm-starts rescued physics DR, pick-and-place, standing
+    \item \textbf{Scale helps up to a point}: more parallel envs gave +51\% at 0.8\,m/s, only +2\% at 1.1\,m/s
+    \item \textbf{Automate the boring parts}: queue, auto-resume and watchdogs let a single GPU run for weeks through power cuts
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}
+  \centering
+  \Huge Thank you\\[10pt]
+  \large Questions?
+\end{frame}
+
+\end{document}

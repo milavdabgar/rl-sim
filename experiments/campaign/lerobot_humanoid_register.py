@@ -28,7 +28,7 @@ def register():
     import gymnasium as gym
     from isaaclab.managers import RewardTermCfg as RewTerm
     from isaaclab.managers import SceneEntityCfg
-    from isaaclab.utils import configclass
+    from isaaclab.utils.configclass import configclass  # submodule path: works on Isaac Lab 2.x and 3.x (lazy pkg attr can resolve to the module)
     import isaaclab.sim as sim_utils
     from isaaclab.assets import ArticulationCfg
     from isaaclab.actuators import ImplicitActuatorCfg
