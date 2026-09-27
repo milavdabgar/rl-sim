@@ -5415,3 +5415,14 @@ stacks), an old->new rsl_rl checkpoint converter, a headless follow-camera hook,
 policies stay upright under the newer PhysX for the full 12 s. `ainex_bend_walk` (C052, from before
 later register changes) holds a crouch but barely walks -- labelled as bend-down only.
 RTX 5080 only; no git push.
+
+## 2026-09-28 00:15 -- queued C215-C217: 0.8 m/s policy without base-velocity observation (sim-to-real prep)
+
+The real LeRobot humanoid (SSIP v2: Amir's build + Neel's RL locomotion) has no base-linear-velocity
+sensor, but every policy so far observes `base_lin_vel`. Verified that the Hydra override
+`env.observations.policy.base_lin_vel=null` removes the term (policy obs 72 -> 69; 2-iter smoke run
+clean). Queued behind C212-C214 (1.4 m/s polish): C215/C216 = 0.8 m/s exploration (4096 envs, 3000
+iters, seeds 0/1) vs the ~24 exploration baseline; C217 = 8192/20000 polish of the same config,
+pre-queued so the 5080 stays busy -- drop it if C215/C216 collapse. 0.8 m/s because it is the most
+robust pace and the likely first real-robot target. Critic also loses base_lin_vel here (no separate
+critic group); an asymmetric critic is the follow-up if reward drops noticeably.
