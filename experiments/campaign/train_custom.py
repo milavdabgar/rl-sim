@@ -13,11 +13,14 @@ import sys
 
 REGISTER_MODULE = os.environ.get("REGISTER_MODULE", "quadcopter_dr_register")
 RL_LIB = os.environ.get("RL_LIB", "rl_games")
+# IL_SCRIPT=play runs the same library's play.py instead (e.g. `--video` recording of a trained
+# checkpoint), with the same register injection so custom tasks resolve.
+IL_SCRIPT = os.environ.get("IL_SCRIPT", "train")
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 IL = os.path.expanduser(os.environ.get("ISAACLAB_DIR", "~/code/rl-sim/references/IsaacLab-latest"))
-TRAIN_PY = os.path.join(IL, f"scripts/reinforcement_learning/{RL_LIB}/train.py")
+TRAIN_PY = os.path.join(IL, f"scripts/reinforcement_learning/{RL_LIB}/{IL_SCRIPT}.py")
 
 with open(TRAIN_PY) as f:
     src = f.read()
@@ -35,7 +38,7 @@ INJECT = (
 # and a 0% fall rate from the log, recording a misleadingly clean result. Abort once PPO
 # losses are NaN for 3 consecutive updates (a lone inf spike can recover, as C209 did once),
 # with a non-zero exit code so the results row shows the crash.
-if RL_LIB == "rsl_rl":
+if RL_LIB == "rsl_rl" and IL_SCRIPT == "train":
     INJECT += (
         "import math as _m, os as _os\n"
         "from rsl_rl.algorithms import ppo as _ppo\n"
