@@ -363,6 +363,97 @@
   \end{enumerate}
 \end{frame}
 
+% ======================================================================
+\section{What we do next}
+
+\begin{frame}{From simulation to real robots: what the results told us}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+    \textbf{Why we are not buying the AiNex}
+    \begin{itemize}
+      \item Hobby position servos: too slow to follow a 50\,Hz learned policy
+      \item Our simulated AiNex motors were guesses, not measurements
+      \item Its best pick-and-place result used a simulator-only ``attach'' shortcut
+      \item Stock software = recorded poses played back, no feedback
+    \end{itemize}
+    \column{0.5\textwidth}
+    \textbf{Where our results are strongest}
+    \begin{itemize}
+      \item \textbf{LeRobot humanoid}: walks at 0.8\,m/s, runs at 1.3\,m/s (in sim)
+      \item \textbf{Drone}: latency-robust hover closed the delay gap (in sim)
+      \item \textbf{Pendulum}: where the latency-robust method was developed
+    \end{itemize}
+  \end{columns}
+  \vspace{6pt}
+  \begin{block}{Decision}
+    Spend the hardware budget on robots whose simulation results can actually transfer:
+    the open LeRobot humanoid, a real drone, and the classic control testbeds.
+  \end{block}
+\end{frame}
+
+\begin{frame}{The four projects, revised (v2)}
+  \footnotesize
+  \begin{tabular}{@{}p{2.9cm}p{8.2cm}r@{}}
+    \toprule
+    Project & What it builds now & Budget (Rs.) \\
+    \midrule
+    Control testbeds & Rotary pendulum, cart-pole, SO-101 arm pair. Pendulum = first real test of our latency-robust method & 1,16,000 \\
+    LeRobot: build + arms (Amir) & 3D-printed structure, torso/ankle motors, power, safety gantry, SO-101 arms mounted at the shoulders & 2,15,000 \\
+    LeRobot: RL walking (Neel) & \textbf{Was: buy AiNex.} Now: 8 hip/knee motors, CAN-FD, IMU, and the sim-to-real walking controller & 1,55,000 \\
+    RL flight control (Darshan) & \textbf{Was: aerial motion capture.} Now: fly our latency-robust hover policy, then two drones & 1,10,000 \\
+    \midrule
+    \textbf{Total} & down from 6,96,800 in v1 & \textbf{5,96,000} \\
+    \bottomrule
+  \end{tabular}
+  \vspace{6pt}
+  \begin{block}{How they fit together}
+    The testbeds prove the pipeline and hand the SO-101 arms to the humanoid; Amir and Neel build
+    one LeRobot humanoid together; the drone reuses the pendulum's latency-robust method.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Building the LeRobot humanoid}
+  \begin{columns}[T]
+    \column{0.55\textwidth}
+    \small
+    \begin{tabular}{@{}lccr@{}}
+      \toprule
+      RobStride motor & Qty & Peak torque & USD each \\
+      \midrule
+      00 (torso) & 2 & 14 N$\cdot$m & 125 \\
+      02 (hip yaw) & 2 & 17 N$\cdot$m & 145 \\
+      03 (hip / knee) & 4 & 60 N$\cdot$m & 225 \\
+      05 (ankle linkage) & 4 & 5.5 N$\cdot$m & 110 \\
+      \midrule
+      \multicolumn{3}{@{}l}{12 motors, all in stock (Seeed Studio)} & $\approx$1,880 \\
+      \bottomrule
+    \end{tabular}\\[4pt]
+    {\scriptsize $\approx$ Rs.\,2.2 lakh landed (duty + GST + shipping).}
+    \column{0.45\textwidth}
+    \small
+    \begin{itemize}
+      \item 48\,V quasi-direct-drive motors on a CAN-FD bus --- the kind real RL-walking humanoids use
+      \item $\sim$3.8\,kg of printed PLA+; the 391\,mm thigh parts go to a print service
+      \item Raspberry Pi 5 runs the policy at 50\,Hz
+      \item Every walking trial under a safety gantry
+    \end{itemize}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{What we should be doing next}
+  \small
+  \begin{enumerate}
+    \item \textbf{Simulation (running now on the RTX 5080)}: LeRobot at 1.4\,m/s, 3 seeds, with the new physics blow-up guard
+    \item \textbf{Pendulum first}: measure its real delay, randomise the simulator around it, deploy the latency-robust policy --- our first real sim-to-real result
+    \item \textbf{Single-leg rig}: measure the real RobStride response and delay; retrain the walking policy with that motor model, and \emph{without} sensors the real robot lacks (base velocity)
+    \item \textbf{Drone test stand}: measure thrust and delay, retrain hover with the Pixhawk's command interface, fly inside a safety net
+    \item \textbf{Then}: full LeRobot legs on the gantry $\rightarrow$ standing $\rightarrow$ walking; SO-101 arms; second drone
+  \end{enumerate}
+  \begin{alertblock}{Rule for every step}
+    Measure the real system, put the measurements into the simulator, and only then trust a simulated result.
+  \end{alertblock}
+\end{frame}
+
 \begin{frame}
   \centering
   \Huge Thank you\\[10pt]
