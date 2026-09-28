@@ -191,3 +191,4 @@ C211	lerobot_humanoid_register	Isaac-Velocity-Flat-LeRobotHumanoid-v0	8192	2	200
 C212	lerobot_humanoid_register	Isaac-Velocity-Flat-LeRobotHumanoid-v0	8192	0	20000	[0.7,1.5]	0	14626	35.64	0.0007	-0.0718
 C213	lerobot_humanoid_register	Isaac-Velocity-Flat-LeRobotHumanoid-v0	8192	1	20000	[0.7,1.5]	137	14246	35.69	0.0007	-0.0779
 C214	lerobot_humanoid_register	Isaac-Velocity-Flat-LeRobotHumanoid-v0	8192	2	20000	[0.7,1.5]	143	16980	35.72	0.0011	-0.0756
+C221	bhl_register	Velocity-Berkeley-Humanoid-Lite-Biped-v0	4096	0	6000	[-1.0,2.0]	0	3905	32.45	0.0000	-0.0840
