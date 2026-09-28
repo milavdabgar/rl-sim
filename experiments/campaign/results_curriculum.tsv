@@ -195,3 +195,4 @@ C221	bhl_register	Velocity-Berkeley-Humanoid-Lite-Biped-v0	4096	0	6000	[-1.0,2.0
 C222	bhl_register	Velocity-DesiLite-Biped-4p5Nm-v0	4096	0	6000	[-1.0,2.0]	0	3795	24.59	0.1099	-0.1153
 C223	bhl_register	Velocity-DesiLite-Biped-4p5Nm-v0	4096	1	6000	[-1.0,2.0]	0	3854	25.32	0.0988	-0.1215
 C224	bhl_register	Velocity-DesiLite-Biped-3p5Nm-v0	4096	0	6000	[-1.0,2.0]	0	3630	8.36	0.5439	-0.1247
+C227	bhl_register	Velocity-DesiLite-Biped-8108-v0	4096	0	6000	[-1.0,2.0]	0	3765	34.92	0.0225	-0.0727
