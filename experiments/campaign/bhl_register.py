@@ -54,6 +54,9 @@ STRONG = ["leg_.*_knee_pitch_joint", "leg_.*_ankle_pitch_joint"]
 VARIANTS = {  # name: (strong effort, knee armature, ankle-pitch armature, extra kg on parent links)
     "8108": (16.0, 0.028, 0.008, 0.3),
     "25to1": (7.5, 0.019, 0.0056, 0.0),
+    # weight-uncertainty check: Robu's D8108 page lists both 297 g and 620 g; +0.55 kg per upgraded
+    # joint covers the heavy case (motor + larger printed housing)
+    "8108heavy": (16.0, 0.028, 0.008, 0.55),
 }
 
 
