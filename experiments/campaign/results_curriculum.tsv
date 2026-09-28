@@ -199,3 +199,4 @@ C227	bhl_register	Velocity-DesiLite-Biped-8108-v0	4096	0	6000	[-1.0,2.0]	0	3765	
 C228	bhl_register	Velocity-DesiLite-Biped-8108-v0	4096	1	6000	[-1.0,2.0]	0	3774	37.22	0.0194	-0.0692
 C229	bhl_register	Velocity-DesiLite-Biped-25to1-v0	4096	0	6000	[-1.0,2.0]	0	3747	33.05	0.0407	-0.0806
 C230	bhl_register	Velocity-DesiLite-Biped-25to1-v0	4096	1	6000	[-1.0,2.0]	0	3746	33.85	0.0440	-0.0778
+C225	lerobot_humanoid_register	Isaac-Velocity-Flat-LeRobotHumanoid-v0	8192	0	3100	[0.7,1.5]	0	2184	34.87	0.0057	-0.0819
