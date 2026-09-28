@@ -66,6 +66,8 @@ else:
 
 robot = env.unwrapped.scene["robot"]
 obj = env.unwrapped.scene["object"]
+from rollout_recorder import RolloutRecorder  # opt-in (ROLLOUT_LOG=...) pose log for replay videos
+rec = RolloutRecorder(env.unwrapped, objects=("object", "object_platform"))
 
 ee_body_ids, ee_body_names = robot.find_bodies(["l_gripper_link"])
 ee_body_idx = ee_body_ids[0]
@@ -138,6 +140,7 @@ with torch.inference_mode():
         GRIPPER_MESH_OFFSET_LOCAL = torch.tensor([-0.0192, 0.0185, -0.0040], device=device)
         mesh_offset_world = math_utils.quat_apply(ee_quat, GRIPPER_MESH_OFFSET_LOCAL.expand(args_cli.num_envs, 3))
         ee_obj_dist = torch.norm(ee_pos + mesh_offset_world - obj_pos, dim=-1)
+        rec.step(ee_obj_dist=ee_obj_dist)
 
         if contact_sensor is not None:
             gripper_force_now = torch.sum(torch.norm(contact_sensor.data.net_forces_w[:, gripper_body_ids], dim=-1), dim=-1)
@@ -189,6 +192,7 @@ print(f"Envs that fell at any point: {fell.float().mean()*100:.2f}%", flush=True
 above_thresh = obj_heights > 0.33
 upright_at_lift = above_thresh & (heights > 0.20)
 genuine_lift = upright_at_lift.any(dim=0)
+rec.save(genuine_lift=genuine_lift)
 print(f"Envs with a GENUINE lift (object >3cm AND robot upright >0.20m at that same "
       f"step): {genuine_lift.float().mean()*100:.2f}% ({int(genuine_lift.sum())}/{args_cli.num_envs})",
       flush=True)

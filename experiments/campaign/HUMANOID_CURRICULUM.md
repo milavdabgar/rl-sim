@@ -5507,3 +5507,21 @@ forward) and bend-down C234/C235 (LeRobot recipe ported: hip height 0.45 -> 0.33
 -10 and -40). Height uses the hip_roll links -- this USD's "base" body origin is near the ground
 (measured: base -0.09 m, hips 0.45 m, feet 0.05 m while walking). Queued after C225 (Isaac 6.1 PhysX),
 before C226 (Newton).
+
+## 2026-09-28 22:50 -- first videos of the arm tasks: pick-and-place results do NOT hold up visually
+
+Milav pointed out the arm tasks were never filmed. Added an opt-in pose recorder (rollout_recorder.py,
+ROLLOUT_LOG=...) to eval_act_pickplace.py and pickplace_lerobot_decoupled_rollout.py, and a MuJoCo
+replay renderer with the pedestal + cube (render_mujoco_arms.py). 64-env re-runs:
+- AiNex ACT v2 pure end-to-end: "genuine lift" 75.0% -- but 100% of envs fall during the 800 steps.
+  Video (best env): staggers, falls and resets repeatedly; the cube rises near the hand mostly while
+  the robot is toppling (the scripted attach welds it once contact is detected) and ends on the floor.
+- AiNex ACT v3 hybrid (frozen C170 legs): "genuine lift" 82.8%, 100% fall. Video: robot ends up on
+  its back with the arm raised; cube lifted during the fall.
+- LeRobot scripted-IK reach (C191_standft legs): 60.9% ever-reach, 6.1% sustained at 64 envs (vs
+  80%/15.5% previously at 256 envs). Video: stands beside the pedestal reaching up toward the cube,
+  falls twice in 12 s, off-arm held out stiffly.
+Conclusion: the "genuine lift" metric (object >3 cm while torso >0.20 m at the lift step) is far too
+lenient -- it is satisfied mid-fall -- and the scripted attach is a simulator shortcut. None of these
+are real pick-and-place. Videos: results/videos/arms/. Gait/arm claims corrected per
+[feedback: verify by video].

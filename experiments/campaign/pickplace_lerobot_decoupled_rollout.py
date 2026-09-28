@@ -145,6 +145,8 @@ PHASE_APPROACH, PHASE_LOCK = 0, 1
 phase = torch.zeros(args_cli.num_envs, dtype=torch.long, device=device)
 locked_target = torch.zeros(args_cli.num_envs, 3, device=device)
 
+from rollout_recorder import RolloutRecorder  # opt-in (ROLLOUT_LOG=...) pose log for replay videos
+rec = RolloutRecorder(env.unwrapped, objects=("object", "object_platform"))
 print(f"[LEROBOT-DECOUPLED] Rolling out {args_cli.steps} steps across {args_cli.num_envs} envs "
       f"(reach-only, no gripper, controller_mode={args_cli.controller_mode})...", flush=True)
 with torch.inference_mode():
@@ -190,12 +192,14 @@ with torch.inference_mode():
 
         heights.append(robot.data.root_pos_w[:, 2].clone().cpu())
         ee_obj_dists.append(ee_obj_dist.clone().cpu())
+        rec.step(ee_obj_dist=ee_obj_dist, root_height=robot.data.root_pos_w[:, 2] - env.unwrapped.scene.env_origins[:, 2])
 
         if i % 100 == 0:
             print(f"[LEROBOT-DECOUPLED] step {i}  mean_ee_obj_dist={ee_obj_dist.mean():.4f}"
                   f"  mean_root_h={robot.data.root_pos_w[:, 2].mean():.4f}"
                   f"  frac_locked={(phase == PHASE_LOCK).float().mean():.4f}", flush=True)
 
+rec.save()
 heights = torch.stack(heights)
 ee_obj_dists = torch.stack(ee_obj_dists)
 
