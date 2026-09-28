@@ -66,10 +66,16 @@ if [[ " $EXTRA " == *" STACK=isaac6 "* ]]; then
 fi
 echo "[STACK] $STACK ($PY)" >> "$LOG"
 RESUME_ARGS=""
-LATEST_CKPT=$(find "$C"/logs/rsl_rl/*/*"_${ID}" -maxdepth 1 -name "model_*.pt" -size +0c 2>/dev/null \
-  | grep -oE 'model_[0-9]+\.pt$' | sed -E 's/model_([0-9]+)\.pt/\1 &/' | sort -rn | head -1 | awk '{print $2}')
+# Fix (2026-09-28, C214): a resumed run gets a NEW "{timestamp}_{ID}" folder, so several folders can
+# match *_$ID. Pick the newest non-empty checkpoint across ALL of them and take its own folder
+# (previously the folder came from the first match, which could lack the chosen checkpoint).
+NEWEST=$(find "$C"/logs/rsl_rl/*/*"_${ID}" -maxdepth 1 -name "model_*.pt" -size +0c 2>/dev/null \
+  | awk -F/ '{f=$NF; sub(/^model_/,"",f); sub(/\.pt$/,"",f); if (f ~ /^[0-9]+$/) print f, $0}' | sort -n | tail -1 | cut -d' ' -f2-)
+LATEST_CKPT=""; LATEST_RUN_DIR=""
+if [ -n "$NEWEST" ]; then
+  LATEST_CKPT=$(basename "$NEWEST"); LATEST_RUN_DIR=$(dirname "$NEWEST")
+fi
 if [ -n "$LATEST_CKPT" ]; then
-  LATEST_RUN_DIR=$(find "$C"/logs/rsl_rl/*/*"_${ID}" -maxdepth 0 2>/dev/null | head -1)
   LATEST_RUN_NAME=$(basename "$LATEST_RUN_DIR")
   RESUME_ARGS="--resume --load_run $LATEST_RUN_NAME --checkpoint $LATEST_CKPT"
   # Isaac Lab 3 has no --resume/--load_run: --checkpoint takes the checkpoint path directly.

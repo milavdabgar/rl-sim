@@ -5451,3 +5451,17 @@ speed loss and no hangs, new investigations move to the 6.1 stack; Newton is jud
 (different physics, so its reward is informative but not directly comparable). Also fixed today:
 resumed runs now train only the remaining iterations (C214 had resumed model_6100 with the full
 20000; a one-off watcher stops it at 20000).
+
+## 2026-09-28 11:40 -- 1.4 m/s confirmed 3/3 clean; two runner bugs from the reboot fixed
+
+C214 (seed 2): 35.72 / 0.11% falls at iteration 20000 (no guard events, no NaN). 1.4 m/s is now
+3/3 clean (35.64, 35.69, 35.72) -- LeRobot's confirmed top pace, and the best long-run quality of
+any pace above 0.8 m/s. The results row was written by hand (rc=143) with the iteration-20000
+metrics because: (1) the post-reboot resume created a second `*_C214` folder and both the
+stop-at-20k watcher and the runner's resume logic looked in the first one, so C214 ran on to 23300
+before being stopped manually (model_20000.pt in 2026-09-28_08-05-40_C214 is the comparable
+policy); (2) I edited curriculum_run_one.sh in place while C214's runner was executing, and bash's
+incremental script reading made that runner abort before writing its row. Fixes: the runner now
+picks the newest checkpoint across all matching folders and uses that checkpoint's own folder;
+runner edits are done via atomic rename from now on. C221 (Berkeley biped reference) started 11:28
+at 0.63 s/iteration (~1 h per 6000-iteration Desi run).
