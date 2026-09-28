@@ -105,9 +105,13 @@ reward=$(grep -oE "Mean reward: *-?[0-9.]+" "$LOG" | tail -1 | grep -oE '\-?[0-9
 # termination reason fires per episode, summing both gives the true total fall fraction;
 # root_height is absent from AiNex's log (grep returns empty, treated as 0), so this stays
 # backward-compatible.
-fall_rate_base_contact=$(grep -oE "base_contact: [0-9.]+" "$LOG" | tail -1 | grep -oE '[0-9.]+')
-fall_rate_root_height=$(grep -oE "root_height: [0-9.]+" "$LOG" | tail -1 | grep -oE '[0-9.]+')
-fall_rate=$(awk -v a="${fall_rate_base_contact:-0}" -v b="${fall_rate_root_height:-0}" 'BEGIN{printf "%.4f", a+b}')
+# Fix (2026-09-28, C221): sum EVERY non-time_out termination in the last logged iteration instead of
+# a fixed pair of term names. Berkeley Humanoid Lite ends falls with "base_orientation", which the old
+# base_contact+root_height sum missed (C221 was recorded as 0% falls; the real figure was 4.44%).
+# For LeRobot/AiNex this gives the same value as before (their non-timeout terms are those two).
+LAST_IT_LINE=$(grep -n "Learning iteration" "$LOG" | tail -1 | cut -d: -f1)
+fall_rate=$(tail -n +"${LAST_IT_LINE:-1}" "$LOG" | grep -oE "Episode_Termination/[A-Za-z0-9_]+: [0-9.]+" \
+  | awk -F'[/: ]+' '$2 != "time_out" {s += $3} END {printf "%.4f", s}')
 action_rate=$(grep -oE "action_rate_l2: -?[0-9.]+" "$LOG" | tail -1 | grep -oE '\-?[0-9.]+$')
 if [ "$RC" = "0" ] && grep -q '^Traceback (most recent call last):' "$LOG"; then RC=1; fi
 
