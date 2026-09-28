@@ -1,0 +1,90 @@
+"""Roll out a trained policy in Isaac Sim 5.1 (no camera) and log the robot's pose for replay/video.
+
+Why: Isaac Sim 5.1's renderer segfaults with cameras on this machine and some tasks (Berkeley
+Humanoid Lite) don't run on the Isaac Sim 6 stack, so videos are made by logging root pose + joint
+angles here and replaying them kinematically in MuJoCo (render_mujoco_replay.py).
+
+Logs env 0 with a fixed velocity command. Output .npz: t, root_pos (T,3), root_quat_wxyz (T,4),
+joint_names, joint_pos (T,J), plus foot-contact flags for gait analysis.
+Usage: REGISTER_MODULE=bhl_register venv-isaac/bin/python rollout_log.py --task T --checkpoint C \
+         --vx 0.4 --seconds 12 --out file.npz
+"""
+import argparse
+import os
+import sys
+
+from isaaclab.app import AppLauncher
+
+ap = argparse.ArgumentParser()
+ap.add_argument("--task", required=True)
+ap.add_argument("--checkpoint", required=True)
+ap.add_argument("--out", required=True)
+ap.add_argument("--vx", type=float, default=0.4)
+ap.add_argument("--vy", type=float, default=0.0)
+ap.add_argument("--wz", type=float, default=0.0)
+ap.add_argument("--seconds", type=float, default=12.0)
+ap.add_argument("--num_envs", type=int, default=4)
+ap.add_argument("overrides", nargs="*", help="key=value env cfg overrides (dotted, e.g. rewards.x.weight=-10)")
+AppLauncher.add_app_launcher_args(ap)
+args, _ = ap.parse_known_args()
+args.headless = True
+app = AppLauncher(args).app
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+__import__(os.environ.get("REGISTER_MODULE", "bhl_register")).register()
+
+import gymnasium as gym  # noqa: E402
+import numpy as np  # noqa: E402
+import torch  # noqa: E402
+from isaaclab_rl.rsl_rl import RslRlVecEnvWrapper  # noqa: E402
+from isaaclab_tasks.utils.parse_cfg import load_cfg_from_registry  # noqa: E402
+from rsl_rl.runners import OnPolicyRunner  # noqa: E402
+
+cfg = load_cfg_from_registry(args.task, "env_cfg_entry_point")
+agent = load_cfg_from_registry(args.task, "rsl_rl_cfg_entry_point")
+cfg.scene.num_envs = args.num_envs
+r = cfg.commands.base_velocity.ranges
+r.lin_vel_x = (args.vx, args.vx)
+r.lin_vel_y = (args.vy, args.vy)
+r.ang_vel_z = (args.wz, args.wz)
+cfg.commands.base_velocity.heading_command = False
+cfg.commands.base_velocity.rel_standing_envs = 0.0
+for ov in args.overrides:  # simple dotted-attribute overrides on the env cfg
+    k, v = ov.split("=", 1)
+    obj = cfg
+    parts = k.split(".")
+    for p in parts[:-1]:
+        obj = getattr(obj, p)
+    setattr(obj, parts[-1], type(getattr(obj, parts[-1]))(eval(v)) if getattr(obj, parts[-1]) is not None else eval(v))
+env = RslRlVecEnvWrapper(gym.make(args.task, cfg=cfg))
+runner = OnPolicyRunner(env, agent.to_dict(), log_dir=None, device=agent.device)
+runner.load(args.checkpoint)
+policy = runner.get_inference_policy(device=env.unwrapped.device)
+robot = env.unwrapped.scene["robot"]
+origin = env.unwrapped.scene.env_origins[0]
+sensor = env.unwrapped.scene.sensors.get("contact_forces") if hasattr(env.unwrapped.scene, "sensors") else None
+foot_ids = None
+if sensor is not None:
+    cand = [i for i, n in enumerate(sensor.body_names) if any(s in n.lower() for s in ("ankle_roll", "foot", "ankle"))]
+    foot_ids = cand[-2:] if len(cand) >= 2 else None
+
+steps = int(args.seconds / env.unwrapped.step_dt)
+T, P, Q, J, C = [], [], [], [], []
+obs = env.get_observations()
+obs = obs[0] if isinstance(obs, tuple) else obs
+with torch.inference_mode():
+    for t in range(steps):
+        obs, _, _, _ = env.step(policy(obs))
+        T.append(t * env.unwrapped.step_dt)
+        P.append((robot.data.root_pos_w[0] - origin).cpu().numpy())
+        Q.append(robot.data.root_quat_w[0].cpu().numpy())
+        J.append(robot.data.joint_pos[0].cpu().numpy())
+        if foot_ids is not None:
+            f = sensor.data.net_forces_w[0, foot_ids].norm(dim=-1).cpu().numpy()
+            C.append(f > 1.0)
+np.savez(args.out, t=np.array(T), root_pos=np.array(P), root_quat_wxyz=np.array(Q),
+         joint_names=np.array(robot.joint_names), joint_pos=np.array(J),
+         foot_contact=np.array(C) if C else np.zeros((0, 2), bool), step_dt=env.unwrapped.step_dt)
+print(f"[rollout_log] {len(T)} steps -> {args.out}", flush=True)
+env.close()
+app.close()
