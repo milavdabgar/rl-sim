@@ -5495,3 +5495,15 @@ Rs 9,239, in stock) on knee+ankle pitch at 16 N·m with +0.3 kg per motor and 4x
 = zero-cost option, 25:1 printed cycloid on the same joints (7.5 N·m, 2.8x armature). All other joints
 4.5 N·m. PhysX-verified forces/armature/masses. Decision: pick the cheapest variant whose falls and
 tracking match the 6 N·m reference (C221); if neither does, hips need upgrading too.
+
+## 2026-09-28 20:40 -- Desi-8108 chosen; skill curriculum queued (C231-C235)
+
+Stage-0 decision (two seeds each, 6000 iters): D8108 on knee+ankle pitch (C227/C228: 34.9/37.2, 2.3%/1.9%
+falls, vel err 0.19) beats the BHL 6 N·m reference (C221: 32.5, 4.4%); zero-cost 25:1 cycloid
+(C229/C230: 33.1/33.9, ~4.2%) matches it; plain 4.5 N·m (C222/C223, ~10.5% falls) and 3.5 N·m (C224,
+54%) do not. Milav: build the D8108 variant and push it through the LeRobot skills. Pick-and-place
+needs arms (biped has none) and jump is still paused, so: pace ladder C231-C233 (+0.8/1.0/1.2 m/s
+forward) and bend-down C234/C235 (LeRobot recipe ported: hip height 0.45 -> 0.33 m, 4 s cosine; weights
+-10 and -40). Height uses the hip_roll links -- this USD's "base" body origin is near the ground
+(measured: base -0.09 m, hips 0.45 m, feet 0.05 m while walking). Queued after C225 (Isaac 6.1 PhysX),
+before C226 (Newton).

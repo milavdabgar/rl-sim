@@ -57,9 +57,27 @@ VARIANTS = {  # name: (strong effort, knee armature, ankle-pitch armature, extra
 }
 
 
+def bend_down_hip_height(env, asset_cfg, standing_height: float = 0.45, crouch_height: float = 0.33,
+                         period: float = 4.0):
+    """LeRobot's bend-down reward (C065/C070) ported to the biped: squared error between the mean hip
+    height and a cosine target easing standing -> crouch -> standing every `period` s.
+    Uses the hip_roll links, not the "base" body: this USD's base-body origin sits near the ground
+    (measured: base z -0.09 m, hips 0.45 m, feet 0.05 m while the C228 policy walks)."""
+    import math
+
+    import torch
+
+    asset = env.scene[asset_cfg.name]
+    hips = asset.find_bodies("leg_.*_hip_roll")[0]
+    z = asset.data.body_pos_w[:, hips, 2].mean(dim=1) - env.scene.env_origins[:, 2]
+    t = env.episode_length_buf.float() * env.step_dt
+    blend = 0.5 * (1.0 + torch.cos(2.0 * math.pi * t / period))
+    return torch.square(z - (crouch_height + blend * (standing_height - crouch_height)))
+
+
 def _upgrade_cfg(base_cls, strong_effort, knee_arm, ankle_arm, extra_kg):
     from isaaclab.actuators import ImplicitActuatorCfg
-    from isaaclab.managers import EventTermCfg, SceneEntityCfg
+    from isaaclab.managers import EventTermCfg, RewardTermCfg, SceneEntityCfg
     from isaaclab.utils import configclass
     import isaaclab.envs.mdp as mdp
 
@@ -80,6 +98,10 @@ def _upgrade_cfg(base_cls, strong_effort, knee_arm, ankle_arm, extra_kg):
                                                    effort_limit=strong_effort, effort_limit_sim=strong_effort,
                                                    armature=ankle_arm, **common),
             }
+            # Stage-4-style skill: off by default (weight 0 changes nothing); enable per run with
+            # env.rewards.bend_down_height.weight=-10.0 (LeRobot C070 recipe).
+            self.rewards.bend_down_height = RewardTermCfg(
+                func=bend_down_hip_height, weight=0.0, params={"asset_cfg": SceneEntityCfg("robot")})
             if extra_kg:
                 # knee motor lives in the thigh (hip_pitch link), ankle-pitch motor in the shin (knee_pitch link)
                 self.events.upgrade_motor_mass = EventTermCfg(
