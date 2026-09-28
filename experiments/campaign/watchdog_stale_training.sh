@@ -19,7 +19,7 @@ set -u
 C="$HOME/code/rl-sim/experiments/campaign"
 STALE_MINUTES=15
 
-PID=$(pgrep -f "venv-isaac/bin/python.*train_custom.py" | tail -1)
+PID=$(pgrep -f "venv-isaac(-6)?/bin/python.*train_(custom|latest)\.py" | tail -1)
 [ -z "$PID" ] && exit 0  # nothing running, nothing to do
 
 # Find the most recently-modified curriculum log -- that's the active experiment's log.
@@ -33,5 +33,5 @@ if [ "$LOG_AGE_MIN" -ge "$STALE_MINUTES" ]; then
   # Kill the whole process group so the bash wrapper (curriculum_run_one.sh) and the
   # timeout(1) wrapper around python die too, letting curriculum_run_one.sh's own
   # `timeout ... > log` invocation return control to curriculum.sh's waiting loop.
-  pkill -9 -f "venv-isaac/bin/python.*train_custom.py"
+  pkill -9 -f "venv-isaac(-6)?/bin/python.*train_(custom|latest)\.py"
 fi

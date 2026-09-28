@@ -40,7 +40,7 @@ touch "$C/state/curriculum_done.txt"
 # Pattern must be specific to the actual python invocation -- a bare "train_custom.py"
 # substring match caught this script's OWN diagnostic shell commands mentioning that
 # string in passing (confirmed live: false-positive skips with nothing real running).
-if pgrep -f "venv-isaac/bin/python.*train_custom.py" >/dev/null 2>&1; then
+if pgrep -f "venv-isaac(-6)?/bin/python.*train_(custom|latest)\.py" >/dev/null 2>&1; then
   log "another train_custom.py already running -- skipping this tick"
   exit 0
 fi

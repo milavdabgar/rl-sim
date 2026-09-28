@@ -5437,3 +5437,17 @@ not divergence; model_18750.pt is a clean policy. Both beat 1.3 m/s (34.59, 35.2
 already met regardless of C214 (running). Queued C218-C220 = 1.5 m/s, 8192/20000, seeds 0/1/2, now
 with physics_guard: pre-guard C173-175 crashed 3/3, and C175's log carries the same physics blow-up
 signature as C209. Order after the queue: C214, C215/C216 (no base_lin_vel), C217, then C218-C220.
+
+## 2026-09-28 09:00 -- Isaac Sim 6.1 / Isaac Lab 3.0.0-EA stack ready; A/B queued (C225 PhysX, C226 Newton)
+
+Milav asked to try the latest releases. Built `venv-isaac-6` (Isaac Sim 6.1.0, Isaac Lab tag
+v3.0.0-EA, torch 2.11 cu130, rsl-rl 5.4.1); install traps and smoke numbers in HANDOFF.md.
+`train_latest.py` runs our custom tasks on it with the same safety nets; the runner switches stacks
+per queue row (`STACK=isaac6`), and curriculum.sh / the stale-log watchdog now recognise both stacks.
+Our LeRobot task trains on both engines (PhysX and Isaac Lab 3's default Newton). A/B: C225/C226 =
+exact C212 config (1.4 m/s, seed 0, 8192/20000) on PhysX and Newton, queued after the Desi-Lite runs.
+Decision rule: if C225 matches C212 (reward within the 1.4 m/s seed spread, 35.6-35.7) with no
+speed loss and no hangs, new investigations move to the 6.1 stack; Newton is judged separately
+(different physics, so its reward is informative but not directly comparable). Also fixed today:
+resumed runs now train only the remaining iterations (C214 had resumed model_6100 with the full
+20000; a one-off watcher stops it at 20000).

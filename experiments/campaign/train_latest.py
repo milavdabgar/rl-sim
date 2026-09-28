@@ -22,6 +22,44 @@ sys.path.insert(0, HERE)
 IL = os.path.expanduser(os.environ.get("ISAACLAB_3_DIR", "~/code/rl-sim/references/IsaacLab-3ea"))
 TRAIN_PY = os.path.join(IL, "scripts/reinforcement_learning/train.py")
 
+import importlib  # noqa: E402
+import importlib.abc  # noqa: E402
+import importlib.util  # noqa: E402
+
+# Isaac Lab 3 moved isaaclab_tasks.manager_based.locomotion.velocity -> isaaclab_tasks.core.velocity.
+# Our register modules are shared with the live 5.1 training stack, so alias the old path here
+# instead of editing them.
+_ALIASES = {"isaaclab_tasks.manager_based.locomotion.velocity": "isaaclab_tasks.core.velocity"}
+
+
+class _AliasFinder(importlib.abc.MetaPathFinder, importlib.abc.Loader):
+    _PARENTS = {"isaaclab_tasks.manager_based", "isaaclab_tasks.manager_based.locomotion"}
+
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname in self._PARENTS:
+            return importlib.util.spec_from_loader(fullname, self, is_package=True)
+        for old, new in _ALIASES.items():
+            if fullname == old or fullname.startswith(old + "."):
+                return importlib.util.spec_from_loader(fullname, self, is_package=True)
+        return None
+
+    def create_module(self, spec):
+        if spec.name in self._PARENTS:  # empty namespace-like parent package
+            import types
+
+            m = types.ModuleType(spec.name)
+            m.__path__ = []
+            return m
+        for old, new in _ALIASES.items():
+            if spec.name == old or spec.name.startswith(old + "."):
+                return importlib.import_module(new + spec.name[len(old):])
+
+    def exec_module(self, module):
+        pass
+
+
+sys.meta_path.insert(0, _AliasFinder())
+
 __import__(os.environ["REGISTER_MODULE"]).register()
 
 import gymnasium as gym  # noqa: E402

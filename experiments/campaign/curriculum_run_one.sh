@@ -52,6 +52,19 @@ TIMEOUT_S=$(( ITERS * 2 + 1800 ))
 # garbage. Doesn't catch a non-zero but truncated file (rarer -- torch.save's default
 # pickle writer buffers most of the tensor data before flushing) -- not worth the added
 # complexity of an actual load-and-verify pass for a case that hasn't been observed yet.
+# Stack selection (2026-09-28): a queue row whose extra overrides contain STACK=isaac6 runs on the
+# Isaac Sim 6.1 / Isaac Lab 3.0.0-EA evaluation stack (venv-isaac-6 + train_latest.py, which installs
+# the same NaN-abort and physics-guard safety nets). Everything else stays on the stable 5.1 stack.
+LAUNCHER="$C/train_custom.py"; HEADLESS="--headless"; STACK=isaac5
+if [[ " $EXTRA " == *" STACK=isaac6 "* ]]; then
+  STACK=isaac6
+  EXTRA="${EXTRA//STACK=isaac6/}"
+  PY="$HOME/code/rl-sim/venv-isaac-6/bin/python"
+  LAUNCHER="$C/train_latest.py"
+  HEADLESS=""   # Isaac Lab 3 is headless by default and rejects --headless
+  export OMNI_KIT_ACCEPT_EULA=YES VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/nvidia_icd.json
+fi
+echo "[STACK] $STACK ($PY)" >> "$LOG"
 RESUME_ARGS=""
 LATEST_CKPT=$(find "$C"/logs/rsl_rl/*/*"_${ID}" -maxdepth 1 -name "model_*.pt" -size +0c 2>/dev/null \
   | grep -oE 'model_[0-9]+\.pt$' | sed -E 's/model_([0-9]+)\.pt/\1 &/' | sort -rn | head -1 | awk '{print $2}')
@@ -59,6 +72,8 @@ if [ -n "$LATEST_CKPT" ]; then
   LATEST_RUN_DIR=$(find "$C"/logs/rsl_rl/*/*"_${ID}" -maxdepth 0 2>/dev/null | head -1)
   LATEST_RUN_NAME=$(basename "$LATEST_RUN_DIR")
   RESUME_ARGS="--resume --load_run $LATEST_RUN_NAME --checkpoint $LATEST_CKPT"
+  # Isaac Lab 3 has no --resume/--load_run: --checkpoint takes the checkpoint path directly.
+  [ "$STACK" = isaac6 ] && RESUME_ARGS="--checkpoint $LATEST_RUN_DIR/$LATEST_CKPT"
   # Fix (2026-09-28, C214): rsl_rl treats --max_iterations as iterations to run FROM the loaded
   # checkpoint, so resuming model_6100.pt with the full budget trained to 26100, not 20000.
   # Pass only the remaining iterations so a resumed run ends at the same total as an unbroken one.
@@ -68,8 +83,8 @@ if [ -n "$LATEST_CKPT" ]; then
 fi
 
 # shellcheck disable=SC2086
-timeout "$TIMEOUT_S" "$PY" -u "$C/train_custom.py" \
-  --task "$TASK" --headless --num_envs "$ENVS" --seed "$SEED" --max_iterations "$ITERS" \
+timeout "$TIMEOUT_S" "$PY" -u "$LAUNCHER" \
+  --task "$TASK" $HEADLESS --num_envs "$ENVS" --seed "$SEED" --max_iterations "$ITERS" \
   env.events.add_base_mass.params.mass_distribution_params="[$MASS_LO,$MASS_HI]" \
   "agent.run_name=$ID" $EXTRA $RESUME_ARGS \
   >> "$LOG" 2>&1

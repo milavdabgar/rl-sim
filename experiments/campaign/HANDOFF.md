@@ -76,6 +76,30 @@ Two Isaac environments, both working, both verified with real training runs:
 **The campaign uses stable only.** The beta measured no faster (0.62 s/iteration
 on both) and carries unresolvable pin conflicts. Don't switch.
 
+### Third environment: Isaac Sim 6.1 / Isaac Lab 3.0.0-EA (added 2026-09-28, evaluation)
+
+| path | python | Isaac Sim | Isaac Lab | torch | rsl-rl |
+|---|---|---|---|---|---|
+| `~/code/rl-sim/venv-isaac-6` | 3.12.8 | 6.1.0.0 | 3.0.0-EA (`references/IsaacLab-3ea`, a worktree of IsaacLab-latest at tag v3.0.0-EA) | 2.11.0+cu130 (sm_120 OK) | 5.4.1 |
+
+Rebuild: `venv-isaac-6.install.sh` + `venv-isaac-6.constraints.txt` (repo root). Train with
+`train_latest.py` (registers our tasks, installs NaN-abort + physics guard); in the queue, add
+`STACK=isaac6 physics=isaacsim_physx` (or `physics=newton_mjwarp`) to a row's overrides.
+Traps found while building it:
+1. Isaac Lab 3's dependencies live in the top-level `isaaclab-dev` project; install it together
+   with every `source/*` package in ONE pip command (they depend on each other by name).
+2. pip then upgrades llvmlite/click/psutil past Isaac Sim's pins; the constraints file pins them
+   back (and numba==0.63.1 to match llvmlite 0.46).
+3. `lazy_loader` is required but not declared.
+4. `--headless` is gone (headless is the default and the flag is rejected).
+5. Training is `scripts/reinforcement_learning/train.py --rl_library rsl_rl`; resume is
+   `--checkpoint <path>` (no --resume/--load_run).
+6. `isaaclab_tasks.manager_based.locomotion.velocity` moved to `isaaclab_tasks.core.velocity`
+   (train_latest.py aliases the old path so shared register modules keep working).
+7. Default physics engine is Newton; pass `physics=isaacsim_physx` for PhysX.
+Smoke tests (512-1024 envs, sharing the GPU with a training run): Cartpole 0.27 s/it PhysX,
+0.20 s/it Newton; LeRobot humanoid 0.90 s/it PhysX, 0.58 s/it Newton. Full A/B: C225/C226.
+
 ### Four traps that cost hours — do not re-discover them
 
 1. **`libGLU.so.1`** — Isaac Sim initialises the RTX renderer even with
