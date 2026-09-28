@@ -131,7 +131,51 @@ testbeds	2020 V-slot profile 1 m	2	https://robu.in/product/easymech-1000-mm-20x2
 testbeds	2020 V-slot profile 1 m	2	https://www.amazon.in/ALUMINIUM-EXTRUSION-OPENBUILDS-PROFILE-PRINTER/dp/B0769ZB3RJ
 drone	FlySky FS-i6 TX + FS-iA6B RX	1	https://robocraze.com/products/flysky-fsi6-2-4ghz-6-channel-rc-transmitter
 drone	FlySky FS-i6 TX + FS-iA6B RX	1	https://www.amazon.in/Flysky-Transmitter-Multirotor-Helicopter-Quadcopter/dp/B07CXL9LCT
-lerobot	4040 aluminium extrusion (gantry)	8	https://robu.in/product/easymech-1000-mm-40x40-4-v-slot-aluminium-extrusion-profile-black/
 biped	24V 10A 240W SMPS (bench power; 2 for headroom)	2	https://robodo.in/products/maxicom-24v-10a-switching-switch-power-supply
 biped	24V 10A 240W SMPS (bench power; 2 for headroom)	2	https://sharvielectronics.com/product/24v-10a-smps-240w-dc-metal-power-supply-non-water-proof/
 biped	24V 10A 240W SMPS (bench power; 2 for headroom)	2	https://robodo.in/products/24v-10a-smps-240w-dc-metal-power-supply-good-quality-non-water-proof
+testbeds	5mm-8mm flexible shaft coupling	2	https://robodo.in/products/aluminium-flexible-coupling-coupler-helical-shaft-5mm-x-8mm-for-cnc-motor
+testbeds	5mm-8mm flexible shaft coupling	2	https://robocraze.com/products/5mm-to-8mm-flexible-coupling
+testbeds	Limit switch (cart end stops)	4	https://robodo.in/products/microswitch-kw10-z1p-limit-switch-1a-125v-ac
+testbeds	Limit switch (cart end stops)	4	https://robocraze.com/products/microswitch-kw10-z1p-limit-switch-1a-125v-ac
+testbeds	M3 fastener assortment kit	1	https://quartzcomponents.com/products/bolts-and-nuts-kit-m3
+testbeds	M3 fastener assortment kit	1	https://www.makerbazar.in/products/100pcs-assorted-m3-nut-bolt-washer-screw-pack-kits-ss304
+testbeds	PLA+ filament 1 kg	2	https://robodo.in/products/black-pla-plus-3d-printer-filament-1-75mm-3d-printing-filaments-1-kg-spool-dimensional-accuracy-0-02-mm
+testbeds	PLA+ filament 1 kg	2	https://quartzcomponents.com/products/3d-printing-filaments-pla-1kg-1-75mm-bottel-green
+lerobot	Shoulder screw (5 mm shoulder, M4, ISO 7379)	2	https://thinkrobotics.com/products/metric-alloy-steel-shoulder-screws-1
+lerobot	Shoulder screw (5 mm shoulder, M4, ISO 7379)	2	https://thinkrobotics.com/products/metric-stainless-steel-shoulder-screws-pack-of-4
+lerobot	Shoulder screw (5 mm shoulder, M4, ISO 7379)	2	https://www.amazon.in/Shoulder-Screw-5Mmx4Mm-M4-0-70Mm/dp/B08ZJ6NQZT
+lerobot	M3 fastener assortment kit	2	https://quartzcomponents.com/products/bolts-and-nuts-kit-m3
+lerobot	M3 fastener assortment kit	2	https://www.makerbazar.in/products/100pcs-assorted-m3-nut-bolt-washer-screw-pack-kits-ss304
+lerobot	48V Li-ion battery pack (13S)	1	https://robu.in/product/li-ion-48v-20ah-13s6p-ebike-battery-pack-no-bms/
+lerobot	48V Li-ion battery pack (13S)	1	https://www.amazon.in/Battery-Lithium-0-1000W-Electric-Bicycle/dp/B0DTV17R7T
+lerobot	14 AWG silicone wire (red+black)	1	https://robu.in/product/high-quality-14awg-silicone-wire-1m-red-1m-black/
+lerobot	14 AWG silicone wire (red+black)	1	https://www.amazon.in/BNTECHGO-Silicone-Flexible-Stranded-Copper/dp/B01AO7586O
+lerobot	XT90 connector	4	https://sharvielectronics.com/product/xt90-male-connector-without-cap/
+lerobot	XT90 connector	4	https://zbotic.in/product/xt90-female-connector/
+lerobot	T-nuts for aluminium profile (pack of 10)	4	https://thinkrobotics.com/products/hammer-drop-in-t-nut
+lerobot	T-nuts for aluminium profile (pack of 10)	4	https://robocraze.com/products/openbuilds-m5-flat-t-nut-for-20mm-aluminium-profile
+drone	F450 full kit (frame + 4x A2212 1000KV + 4x 30A ESC + props)	2	https://robodo.in/products/f450-quadcopter-frame-kit-with-a2212-kv1000-brushless-motor-and-4-30a-esc-and-2-pair-1045-propeller
+drone	F450 full kit (frame + 4x A2212 1000KV + 4x 30A ESC + props)	2	https://www.amazon.in/Robocraze-Quadcopter-KV1000-Brushless-Propeller/dp/B0DNSLXFZ8
+drone	F450 full kit (frame + 4x A2212 1000KV + 4x 30A ESC + props)	2	https://www.amazon.in/PRAYOG-INDIA-ROBOTICS-Quadcopter-Propellers/dp/B0GNGXDSDY
+drone	3S LiPo 11.1V (2200-4200 mAh, 35C+)	4	https://quartzcomponents.com/products/11-1v-4200mah-3s-60c-lithium-polymer-rechargeable-battery
+drone	3S LiPo 11.1V (2200-4200 mAh, 35C+)	4	https://robocraze.com/products/bonka-2200mah-35c-3s1p-11-1v-lipo-battery
+drone	FS-iA6B receiver (for drone 2)	1	https://robodo.in/products/fly-sky-fs-ia6b-rf-2-4ghz-6ch-ppm-output-with-ibus-port-receiver
+drone	FS-iA6B receiver (for drone 2)	1	https://www.makerbazar.in/products/flysky-fs-ia6b-rf-2-4ghz-6ch-ppm-output-with-ibus-port-receiver
+drone	5 kg load cell (thrust stand)	1	https://quartzcomponents.com/products/load-cell-5kg-with-hx711-a-d-module-weight-sensor
+drone	5 kg load cell (thrust stand)	1	https://robocraze.com/products/load-cell-3-kg
+drone	F450 propeller guards (set of 4)	2	https://robocraze.com/products/4pcs-set-diy-quadcopter-f450-550-propeller-guard
+drone	Nylon safety net 10x10 ft (indoor flight cage)	4	https://www.amazon.in/Raisco-10X10-Nylon-Cricket-Practice/dp/B093C9P5TK
+drone	Nylon safety net 10x10 ft (indoor flight cage)	4	https://www.amazon.in/Cricket-Practice-Boundary-Football-Handball/dp/B09L1K6MG9
+drone	XT60 connector pair	6	https://robodo.in/products/premium-quality-xt60-male-female-bullet-connector-plugs-for-esc-battery
+drone	XT60 connector pair	6	https://robocraze.com/products/xt60-connector-pair
+drone	F450 propeller guards (set of 4)	2	https://www.amazon.in/Robocraze-4pcs-Quadcopter-Propeller-Guard/dp/B077ZSFJLY
+drone	F450 propeller guards (set of 4)	2	https://www.amazon.in/UJEAVETTE-Propeller-Protective-Covers-Guard/dp/B0BZSK94SX
+lerobot	4040 aluminium extrusion (gantry)	8	https://robokits.co.in/mechanical-parts/aluminium-profile-accessories/astro-anodized-heavy-duty-industrial-grade-aluminium-4040-t-slot-profile
+lerobot	4040 aluminium extrusion (gantry)	8	https://robokits.co.in/mechanical-parts/aluminium-profile-accessories/astro-black-anodized-heavy-duty-industrial-aluminium-alloy-4040-t-slot-profile
+lerobot	14 AWG silicone wire (red+black)	1	https://www.amazon.in/Silicone-Electrical-Separete-Temperature-Resistance/dp/B088R77SSH
+lerobot	14 AWG silicone wire (red+black)	1	https://robu.in/product/high-quality-ultra-flexible-14awg-silicone-wire-red/
+drone	F450 propeller guards (set of 4)	2	https://www.amazon.in/LOOM-Propeller-Protective-Control-Vehicle/dp/B0CHRJDN4F
+drone	F450 propeller guards (set of 4)	2	https://www.amazon.in/Generic-Quadcopter-Propeller-Guard-Mount/dp/B071D8S688
+testbeds	2020 V-slot profile 1 m	2	https://www.amazon.in/2020-Aluminum-Extrusion-Profile-Black/dp/B076NMW3VX
+testbeds	2020 V-slot profile 1 m	2	https://robu.in/product/easymech-20x20-t-slot-aluminium-extrusion-profile-1000-mm/

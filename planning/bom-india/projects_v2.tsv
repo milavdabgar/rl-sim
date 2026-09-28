@@ -1,0 +1,55 @@
+#project	section	item (= candidates.tsv item, or IMPORT:/SERVICE:/DEFER:)	qty_needed	listings_to_buy	note
+testbeds	Shared fabrication	Bambu Lab P1S 3D printer	1	1	Prints SO-101 frames and small LeRobot parts; parts >256 mm go to a print service
+testbeds	Stage 1: rotary pendulum	Arduino Nano (compatible)	2	2	One per rig (pendulum + cart-pole)
+testbeds	Stage 1: rotary pendulum	NEMA17 stepper motor	2	2	One per rig
+testbeds	Stage 1: rotary pendulum	TMC2209 stepper driver	2	2	One per rig
+testbeds	Stage 1: rotary pendulum	AS5600 magnetic encoder	2	2	Pole angle sensor, one per rig
+testbeds	Stage 1: rotary pendulum	608ZZ bearing	6	6	Pendulum pivot and idlers
+testbeds	Stage 1: rotary pendulum	5mm-8mm flexible shaft coupling	2	2	Motor shaft to arm
+testbeds	Stage 1: rotary pendulum	12V 5A SMPS	2	2	One per rig
+testbeds	Stage 2: cart-pole	MGN12 400mm linear rail + block	1	1	Cart guide
+testbeds	Stage 2: cart-pole	GT2 belt (closed loop 610mm)	1	1	Cart drive belt
+testbeds	Stage 2: cart-pole	GT2 20T 5mm pulley	2	2	Drive + idler
+testbeds	Stage 2: cart-pole	2020 V-slot profile 1 m	2	2	Rig frame (Amazon option is a pack of 4 x 1 m -- buy 1 listing)
+testbeds	Stage 2: cart-pole	Limit switch (cart end stops)	4	4	End-of-travel safety
+testbeds	Shared consumables	M3 fastener assortment kit	1	1
+testbeds	Shared consumables	PLA+ filament 1 kg	2	2	Pendulum arm, cart, mounts
+testbeds	Stage 3: SO-101 arm pair	SO-101 arm kit (leader+follower)	1	1	Handed over to the LeRobot humanoid as its arms
+amir	Actuators (import)	IMPORT:RobStride 00 (torso)	2	2	No Indian stock; see note
+amir	Actuators (import)	IMPORT:RobStride 05 (shin / ankle linkage)	4	4	No Indian stock; see note
+amir	Actuators (import)	IMPORT:RobStride 03 (spare, most fall-exposed joint)	1	1	No Indian stock; see note
+amir	Compute	Raspberry Pi 5 8GB	1	1	Runs the policy + CAN-FD stack
+amir	Structure	PLA+ filament 1 kg	5	5	~3.8 kg of printed parts plus waste
+amir	Structure	SERVICE:Service printing of oversize parts (thigh halves 391 mm)	1	1	Any local 3D print service with a >=350 mm bed
+amir	Structure	6207 bearing 35x72x17	4	4	Official BOM: hipz
+amir	Structure	6702 bearing 15x21x4	14	2	Official BOM: thigh/knee/shin; listing is a multi-pack
+amir	Structure	625ZZ bearing 5x16x5	4	4	Official BOM: thigh
+amir	Structure	Shoulder screw (5 mm shoulder, M4, ISO 7379)	2	1	Official BOM: 07534-05X40 -- confirm 40 mm length in the pack option
+amir	Structure	M3 fastener assortment kit	2	2	M2-M5 cap screws per official BOM; buy M4/M5 lengths locally as needed
+amir	Power + safety	48V 10A SMPS (tethered trials)	1	1	All first walking trials are tethered
+amir	Power + safety	DEFER:48 V Li-ion battery pack (13S)	1	1	No 48 V pack in stock at any verified store today; buy after tethered walking works
+amir	Power + safety	Emergency stop switch	1	1
+amir	Power + safety	14 AWG silicone wire (red+black)	1	1
+amir	Power + safety	XT90 connector	4	4
+amir	Safety gantry	4040 aluminium extrusion (gantry)	8	8	Overhead tether frame; pick the length option at checkout
+amir	Safety gantry	T-nuts for aluminium profile (pack of 10)	4	4
+neel	Actuators (import)	IMPORT:RobStride 03 (hip pitch / knee)	4	4	No Indian stock; see note
+neel	Actuators (import)	IMPORT:RobStride 02 (hip yaw)	2	2	No Indian stock; see note
+neel	Electronics	CAN-FD USB adapter	1	1	Official BOM specifies a 2-channel CAN-FD adapter
+neel	Electronics	BNO085 IMU	1	1
+darshan	Airframes	F450 full kit (frame + 4x A2212 1000KV + 4x 30A ESC + props)	2	2	Phase 1 drone + Phase 2 drone
+darshan	Flight control	Pixhawk 2.4.8 flight controller	2	2	One per drone
+darshan	Flight control	Raspberry Pi 5 8GB (companion)	1	1	Runs the learned policy (Phase 1 drone)
+darshan	Sensing	Optical flow sensor (PMW3901)	2	2	Indoor position hold, one per drone
+darshan	Radio	SiK telemetry 433 MHz pair	2	2	One pair per drone
+darshan	Radio	FlySky FS-i6 TX + FS-iA6B RX	1	1
+darshan	Radio	FS-iA6B receiver (for drone 2)	1	1
+darshan	Power	3S LiPo 11.1V (2200-4200 mAh, 35C+)	4	4	Two per drone
+darshan	Power	LiPo balance charger	1	1
+darshan	Power	XT60 connector pair	6	6
+darshan	Test stand	5 kg load cell (thrust stand)	1	1
+darshan	Test stand	HX711 amplifier	1	1
+darshan	Test stand	Optical RPM sensor (slot type)	1	1
+darshan	Safety	F450 propeller guards (set of 4)	2	2
+darshan	Safety	Nylon safety net 10x10 ft (indoor flight cage)	4	4	Four walls of the indoor flight cage
+darshan	Spares	1045 propellers (spare pairs)	6	6

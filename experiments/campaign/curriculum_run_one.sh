@@ -59,7 +59,12 @@ if [ -n "$LATEST_CKPT" ]; then
   LATEST_RUN_DIR=$(find "$C"/logs/rsl_rl/*/*"_${ID}" -maxdepth 0 2>/dev/null | head -1)
   LATEST_RUN_NAME=$(basename "$LATEST_RUN_DIR")
   RESUME_ARGS="--resume --load_run $LATEST_RUN_NAME --checkpoint $LATEST_CKPT"
-  echo "[RESUME] Found existing checkpoint for $ID: $LATEST_RUN_NAME/$LATEST_CKPT -- resuming instead of restarting from scratch" >> "$LOG"
+  # Fix (2026-09-28, C214): rsl_rl treats --max_iterations as iterations to run FROM the loaded
+  # checkpoint, so resuming model_6100.pt with the full budget trained to 26100, not 20000.
+  # Pass only the remaining iterations so a resumed run ends at the same total as an unbroken one.
+  CKPT_ITER=$(echo "$LATEST_CKPT" | grep -oE '[0-9]+')
+  ITERS=$(( ITERS - CKPT_ITER )); [ "$ITERS" -lt 1 ] && ITERS=1
+  echo "[RESUME] Found existing checkpoint for $ID: $LATEST_RUN_NAME/$LATEST_CKPT -- resuming for the remaining $ITERS iterations" >> "$LOG"
 fi
 
 # shellcheck disable=SC2086

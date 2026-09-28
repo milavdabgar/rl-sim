@@ -1,0 +1,115 @@
+\documentclass[10pt]{article}
+\usepackage[a4paper,landscape,margin=12mm]{geometry}
+\usepackage[T1]{fontenc}\usepackage{lmodern}\usepackage{longtable,booktabs,array,xcolor}
+\usepackage[colorlinks=true,urlcolor=blue!60!black,linkcolor=black]{hyperref}
+\renewcommand{\arraystretch}{1.15}
+\newcommand{\flag}[1]{\textcolor{red!70!black}{\textbf{#1}}}
+\title{Bill of Materials --- SSIP 2026--27 projects (v2), GPP RL Lab}
+\author{Online purchase links, stock verified live on 2026-09-28}
+\date{}
+\begin{document}\maketitle
+\noindent\textbf{How to read this.} Every link was opened by a script on the date above and its stock and price read
+from the store's own product page (Robu first when in stock, then the cheapest). \textbf{Stock and prices change daily}:
+re-check each link before ordering. Prices are per \emph{listing} (some listings are packs) and include GST as shown by
+the store. \emph{Estimated cost} = option-1 price $\times$ listings to buy. \textbf{IMPORT} lines have no Indian stock;
+their rupee figure is a landed estimate (Rs 118/USD incl.\ duty, GST, shipping). A CSV of this document
+is provided alongside for spreadsheets.
+
+\medskip
+\begin{tabular}{@{}lrr@{}}\toprule Project & Estimated (Rs) & v2 budget (Rs)\\\midrule
+Foundational Sim-to-Real Control Testbeds (pendulum, cart-pole, SO-101) & 87,466 & 1,16,000\\
+Open-Source Full-Body Humanoid: LeRobot build + SO-101 arms (Amir) & 1,55,252 & 2,15,000\\
+Sim-to-Real RL Locomotion on the LeRobot Humanoid (Neel) & 1,53,565 & 1,55,000\\
+Sim-to-Real RL Flight Control: latency-robust hover + two drones (Darshan) & 87,421 & 1,10,000\\
+\bottomrule\end{tabular}
+\clearpage\section*{Foundational Sim-to-Real Control Testbeds (pendulum, cart-pole, SO-101)}
+\begin{longtable}{@{}p{4.3cm}rr p{4.6cm} p{4.6cm} r p{5.2cm}@{}}
+\toprule Item & Qty & Buy & Option 1 & Option 2 & Est.\ (Rs) & Notes\\\midrule\endhead
+\multicolumn{7}{@{}l}{\textbf{Shared fabrication}}\\
+Bambu Lab P1S 3D printer & 1 & 1 & \href{https://robocraze.com/products/bambu-lab-p1s-3d-printer}{Robocraze} --- Rs 50,999 & \href{https://robodo.in/products/bambu-lab-p1s-3d-printer}{Robodo} --- Rs 55,499 & 50,999 & Prints SO-101 frames and small LeRobot parts; parts >256 mm go to a print service\\
+\multicolumn{7}{@{}l}{\textbf{Stage 1: rotary pendulum}}\\
+Arduino Nano (compatible) & 2 & 2 & \href{https://quartzcomponents.com/products/nano-soldered-without-cable}{Quartz Components} --- Rs 180 & \href{https://robocraze.com/products/nano-development-board-compatible-with-arduino}{Robocraze} --- Rs 212 & 360 & One per rig (pendulum + cart-pole)\\
+NEMA17 stepper motor & 2 & 2 & \href{https://robu.in/product/nema17-4-2-kgcm-stepper-motor/}{Robu} --- Rs 719 & \href{https://robokits.co.in/motors/stepper-motor/stepper-motor-without-gearbox/nema17-4.2kgcm-stepper-motor-with-d-shaft-economy}{Robokits} --- Rs 485 & 1,438 & One per rig\\
+TMC2209 stepper driver & 2 & 2 & \href{https://robu.in/product/tmc2209-stepper-motor-driver-module-with-heatsink/}{Robu} --- Rs 689 & \href{https://robu.in/product/tmc2209-v3-0-stepper-motor-driver-module/}{Robu} --- Rs 1,219 & 1,378 & One per rig\\
+AS5600 magnetic encoder & 2 & 2 & \href{https://robu.in/product/magnetic-encoder-sensor-module-as5600/}{Robu} --- Rs 144 & \href{https://sharvielectronics.com/product/as5600-12-bit-magnetic-encoder-sensor-module/}{Sharvi Electronics} --- Rs 136 & 288 & Pole angle sensor, one per rig\\
+608ZZ bearing & 6 & 6 & \href{https://quartzcomponents.com/products/607-zz-miniature-deep-groove-ball-bearing-7-19-6-mm-double-metal-shielded-copy}{Quartz Components} --- Rs 23 & \href{https://robocraze.com/products/radial-ball-bearing-608zz-for-3d-printer}{Robocraze} --- Rs 39 & 138 & Pendulum pivot and idlers\\
+5mm-8mm flexible shaft coupling & 2 & 2 & \href{https://robodo.in/products/aluminium-flexible-coupling-coupler-helical-shaft-5mm-x-8mm-for-cnc-motor}{Robodo} --- Rs 66 & \href{https://robocraze.com/products/5mm-to-8mm-flexible-coupling}{Robocraze} --- Rs 67 & 132 & Motor shaft to arm\\
+12V 5A SMPS & 2 & 2 & \href{https://quartzcomponents.com/products/12v-5a-smps-dc-switching-power-supply}{Quartz Components} --- Rs 438 & \href{https://robocraze.com/products/12v-5a-smps}{Robocraze} --- Rs 452 & 876 & One per rig\\
+\multicolumn{7}{@{}l}{\textbf{Stage 2: cart-pole}}\\
+MGN12 400mm linear rail + block & 1 & 1 & \href{https://robokits.co.in/mechanical-parts/cnc-router-xyz-axis-part/astro-lm-guide-rail-block/lm-guideways-miniature-linear-guide-linear-slider-400mm-mgn12-mgn12h}{Robokits} --- Rs 1,128 & \href{https://www.prayogindia.in/product/mgn12h-linear-guide-rail-0-5m/}{Prayog India} --- Rs 2,299 & 1,128 & Cart guide\\
+GT2 belt (closed loop 610mm) & 1 & 1 & \href{https://robocraze.com/products/gt2-rubber-timing-belt-closed-loop-6mm-width-for-3d-printer-cnc-6mm-width-and-610-mm-long}{Robocraze} --- Rs 43 & \href{https://roboticsdna.in/product/gt2-timing-belt-200mm-width-6mm-closed-loop-rubber-belt-for-3d-printer/}{roboticsdna.in} --- Rs 54 & 43 & Cart drive belt\\
+GT2 20T 5mm pulley & 2 & 2 & \href{https://robocraze.com/products/gt2-6mm-belt-width-20-teeth-5mm-bore-timing-pulley}{Robocraze} --- Rs 35 & \href{https://robodo.in/products/gt2-pulley-20-teeth-5mm-bore-for-6mm-belt-3d-printer-cnc}{Robodo} --- Rs 70 & 70 & Drive + idler\\
+2020 V-slot profile 1 m & 2 & 2 & \href{https://robokits.co.in/robot-parts/aluminium-profile-accessories/black-anodized-aluminium-2020-v-slot-profile-1meter}{Robokits} --- Rs 414 & \href{https://www.amazon.in/2020-Aluminum-Extrusion-Profile-Black/dp/B076NMW3VX}{Amazon.in} --- Rs 4,200 & 828 & Rig frame (Amazon option is a pack of 4 x 1 m -- buy 1 listing)\\
+Limit switch (cart end stops) & 4 & 4 & \href{https://robodo.in/products/microswitch-kw10-z1p-limit-switch-1a-125v-ac}{Robodo} --- Rs 9 & \href{https://robocraze.com/products/microswitch-kw10-z1p-limit-switch-1a-125v-ac}{Robocraze} --- Rs 15 & 36 & End-of-travel safety\\
+\multicolumn{7}{@{}l}{\textbf{Shared consumables}}\\
+M3 fastener assortment kit & 1 & 1 & \href{https://quartzcomponents.com/products/bolts-and-nuts-kit-m3}{Quartz Components} --- Rs 252 & \href{https://www.makerbazar.in/products/100pcs-assorted-m3-nut-bolt-washer-screw-pack-kits-ss304}{MakerBazar} --- Rs 289 & 252 & \\
+PLA+ filament 1 kg & 2 & 2 & \href{https://robodo.in/products/black-pla-plus-3d-printer-filament-1-75mm-3d-printing-filaments-1-kg-spool-dimensional-accuracy-0-02-mm}{Robodo} --- Rs 750 & \href{https://quartzcomponents.com/products/3d-printing-filaments-pla-1kg-1-75mm-bottel-green}{Quartz Components} --- Rs 785 & 1,500 & Pendulum arm, cart, mounts\\
+\multicolumn{7}{@{}l}{\textbf{Stage 3: SO-101 arm pair}}\\
+SO-101 arm kit (leader+follower) & 1 & 1 & \href{https://thinkrobotics.com/products/so-arm101-hugging-face-lerobot}{ThinkRobotics} --- Rs 28,000 & \href{https://www.amazon.in/Robotic-Arm-Kit-Servo-Motors/dp/B0FH8CPXP7}{Amazon.in} --- Rs 66,856 & 28,000 & Handed over to the LeRobot humanoid as its arms\\
+\midrule\multicolumn{5}{@{}r}{\textbf{Estimated total}} & \textbf{87,466} & v2 budget Rs 1,16,000\\\bottomrule\end{longtable}
+\clearpage\section*{Open-Source Full-Body Humanoid: LeRobot build + SO-101 arms (Amir)}
+\begin{longtable}{@{}p{4.3cm}rr p{4.6cm} p{4.6cm} r p{5.2cm}@{}}
+\toprule Item & Qty & Buy & Option 1 & Option 2 & Est.\ (Rs) & Notes\\\midrule\endhead
+\multicolumn{7}{@{}l}{\textbf{Actuators (import)}}\\
+RobStride 00 (torso) \flag{[IMPORT]} & 2 & 2 & \href{https://www.seeedstudio.com/Robostride-00-Actuator-p-6664.html}{Seeed Studio (import)} --- Rs 14,750 & \href{https://openelab.io/collections/brands-robstride-dynamics}{OpenELAB (import)} & 29,500 & USD 125 each at Seeed (in stock); Rs figure = landed estimate at Rs 118/USD. Or ask Robocraze/Robu (authorized Seeed resellers) for a GST-invoice quote.\\
+RobStride 05 (shin / ankle linkage) \flag{[IMPORT]} & 4 & 4 & \href{https://www.seeedstudio.com/Robostride-05-Actuator-p-6666.html}{Seeed Studio (import)} --- Rs 12,980 & \href{https://openelab.io/collections/brands-robstride-dynamics}{OpenELAB (import)} & 51,920 & USD 110 each at Seeed (in stock); Rs figure = landed estimate at Rs 118/USD. Or ask Robocraze/Robu (authorized Seeed resellers) for a GST-invoice quote.\\
+RobStride 03 (spare, most fall-exposed joint) \flag{[IMPORT]} & 1 & 1 & \href{https://www.seeedstudio.com/Robostride-03-Actuator-p-6774.html}{Seeed Studio (import)} --- Rs 26,550 & \href{https://openelab.io/collections/brands-robstride-dynamics}{OpenELAB (import)} & 26,550 & USD 225 each at Seeed (in stock); Rs figure = landed estimate at Rs 118/USD. Or ask Robocraze/Robu (authorized Seeed resellers) for a GST-invoice quote.\\
+\multicolumn{7}{@{}l}{\textbf{Compute}}\\
+Raspberry Pi 5 8GB & 1 & 1 & \href{https://robu.in/product/raspberry-pi-5-model-8gb/}{Robu} --- Rs 19,999 & \href{https://robodo.in/products/raspberry-pi-5-model-8gb}{Robodo} --- Rs 19,750 & 19,999 & Runs the policy + CAN-FD stack\\
+\multicolumn{7}{@{}l}{\textbf{Structure}}\\
+PLA+ filament 1 kg & 5 & 5 & \href{https://robodo.in/products/black-pla-plus-3d-printer-filament-1-75mm-3d-printing-filaments-1-kg-spool-dimensional-accuracy-0-02-mm}{Robodo} --- Rs 750 & \href{https://quartzcomponents.com/products/3d-printing-filaments-pla-1kg-1-75mm-bottel-green}{Quartz Components} --- Rs 785 & 3,750 & \textasciitilde{}3.8 kg of printed parts plus waste\\
+Service printing of oversize parts (thigh halves 391 mm) & 1 & 1 & Local 3D print service &  & 8,000 & Any local 3D print service with a >=350 mm bed (estimate)\\
+6207 bearing 35x72x17 & 4 & 4 & \href{https://www.moglix.com/skf-6207-2z-deep-groove-ball-bearing-35x72x17-mm/mp/msnicd1tk5f}{Moglix} --- Rs 538 & \href{https://www.moglix.com/skf-6207-2rs1-deep-groove-ball-bearing-35x72x17-mm/mp/msnichxmk5f}{Moglix} --- Rs 571 & 2,152 & Official BOM: hipz\\
+6702 bearing 15x21x4 & 14 & 2 & \href{https://www.amazon.in/15x21x4mm-6702-2RS-Rubber-Sealed-Bearings/dp/B09NZN179M}{Amazon.in} --- Rs 1,819 & \href{https://www.amazon.in/Generic-Bearing-61702-2Z-Shielded-bearings/dp/B06Y429VHX}{Amazon.in} --- Rs 3,400 & 3,638 & Official BOM: thigh/knee/shin; listing is a multi-pack\\
+625ZZ bearing 5x16x5 & 4 & 4 & \href{https://quartzcomponents.com/products/606-zz-miniature-deep-groove-ball-bearing-6-17-6-mm-double-metal-shielded}{Quartz Components} --- Rs 20 & \href{https://robocraze.com/products/radial-ball-bearing-625zz-for-3d-printer}{Robocraze} --- Rs 26 & 80 & Official BOM: thigh\\
+Shoulder screw (5 mm shoulder, M4, ISO 7379) & 2 & 1 & \href{https://thinkrobotics.com/products/metric-stainless-steel-shoulder-screws-pack-of-4}{ThinkRobotics} --- Rs 400 & \href{https://thinkrobotics.com/products/metric-alloy-steel-shoulder-screws-1}{ThinkRobotics} --- Rs 430 & 400 & Official BOM: 07534-05X40 -- confirm 40 mm length in the pack option\\
+M3 fastener assortment kit & 2 & 2 & \href{https://quartzcomponents.com/products/bolts-and-nuts-kit-m3}{Quartz Components} --- Rs 252 & \href{https://www.makerbazar.in/products/100pcs-assorted-m3-nut-bolt-washer-screw-pack-kits-ss304}{MakerBazar} --- Rs 289 & 504 & M2-M5 cap screws per official BOM; buy M4/M5 lengths locally as needed\\
+\multicolumn{7}{@{}l}{\textbf{Power + safety}}\\
+48V 10A SMPS (tethered trials) & 1 & 1 & \href{https://www.makerbazar.in/products/48v-10a-smps-power-supply}{MakerBazar} --- Rs 1,399 & \href{https://robodo.in/products/maxicom-48v-10a-switching-switch-power-supply}{Robodo} --- Rs 2,085 & 1,399 & All first walking trials are tethered\\
+48 V Li-ion battery pack (13S) & 1 & 1 & \flag{Deferred} &  & -- & No 48 V pack in stock at any verified store today; buy after tethered walking works\\
+Emergency stop switch & 1 & 1 & \href{https://quartzcomponents.com/products/emergency-off-22-5-mm-new}{Quartz Components} --- Rs 67 & \href{https://robocraze.com/products/ywbl-wh-mushroom-emergency-stop-push-button-switch-22mm}{Robocraze} --- Rs 90 & 67 & \\
+14 AWG silicone wire (red+black) & 1 & 1 & \href{https://robu.in/product/high-quality-ultra-flexible-14awg-silicone-wire-red/}{Robu} --- Rs 66 & \href{https://www.amazon.in/BNTECHGO-Silicone-Flexible-Stranded-Copper/dp/B01AO7586O}{Amazon.in} --- Rs 3,279 & 66 & \\
+XT90 connector & 4 & 4 & \href{https://zbotic.in/product/xt90-female-connector/}{Zbotic} --- Rs 45 & \href{https://sharvielectronics.com/product/xt90-male-connector-without-cap/}{Sharvi Electronics} --- Rs 45 & 179 & \\
+\multicolumn{7}{@{}l}{\textbf{Safety gantry}}\\
+4040 aluminium extrusion (gantry) & 8 & 8 & \href{https://robokits.co.in/mechanical-parts/aluminium-profile-accessories/astro-anodized-heavy-duty-industrial-grade-aluminium-4040-t-slot-profile}{Robokits} --- Rs 876 & \href{https://robokits.co.in/mechanical-parts/aluminium-profile-accessories/astro-black-anodized-heavy-duty-industrial-aluminium-alloy-4040-t-slot-profile}{Robokits} --- Rs 1,114 & 7,008 & Overhead tether frame; pick the length option at checkout\\
+T-nuts for aluminium profile (pack of 10) & 4 & 4 & \href{https://robocraze.com/products/openbuilds-m5-flat-t-nut-for-20mm-aluminium-profile}{Robocraze} --- Rs 10 & \href{https://thinkrobotics.com/products/hammer-drop-in-t-nut}{ThinkRobotics} --- Rs 120 & 40 & \\
+\midrule\multicolumn{5}{@{}r}{\textbf{Estimated total}} & \textbf{1,55,252} & v2 budget Rs 2,15,000\\\bottomrule\end{longtable}
+\clearpage\section*{Sim-to-Real RL Locomotion on the LeRobot Humanoid (Neel)}
+\begin{longtable}{@{}p{4.3cm}rr p{4.6cm} p{4.6cm} r p{5.2cm}@{}}
+\toprule Item & Qty & Buy & Option 1 & Option 2 & Est.\ (Rs) & Notes\\\midrule\endhead
+\multicolumn{7}{@{}l}{\textbf{Actuators (import)}}\\
+RobStride 03 (hip pitch / knee) \flag{[IMPORT]} & 4 & 4 & \href{https://www.seeedstudio.com/Robostride-03-Actuator-p-6774.html}{Seeed Studio (import)} --- Rs 26,550 & \href{https://openelab.io/collections/brands-robstride-dynamics}{OpenELAB (import)} & 1,06,200 & USD 225 each at Seeed (in stock); Rs figure = landed estimate at Rs 118/USD. Or ask Robocraze/Robu (authorized Seeed resellers) for a GST-invoice quote.\\
+RobStride 02 (hip yaw) \flag{[IMPORT]} & 2 & 2 & \href{https://www.seeedstudio.com/Robostride-02-Actuator-p-6665.html}{Seeed Studio (import)} --- Rs 17,110 & \href{https://openelab.io/collections/brands-robstride-dynamics}{OpenELAB (import)} & 34,220 & USD 145 each at Seeed (in stock); Rs figure = landed estimate at Rs 118/USD. Or ask Robocraze/Robu (authorized Seeed resellers) for a GST-invoice quote.\\
+\multicolumn{7}{@{}l}{\textbf{Electronics}}\\
+CAN-FD USB adapter & 1 & 1 & \href{https://thinkrobotics.com/products/usb-can-fd-b}{ThinkRobotics} --- Rs 11,050 & \href{https://robocraze.com/products/waveshare-industrial-can-can-fd-bus-data-analyzer}{Robocraze} --- Rs 12,326 & 11,050 & Official BOM specifies a 2-channel CAN-FD adapter\\
+BNO085 IMU & 1 & 1 & \href{https://robocraze.com/products/bno085-9-dof-orientation-imu-sensor-fusion-nano-breakout-board}{Robocraze} --- Rs 2,095 & \href{https://robocraze.com/products/bno085-imu-9-dof-orientation-qwiic-fusion-breakout-7semi}{Robocraze} --- Rs 2,272 & 2,095 & \\
+\midrule\multicolumn{5}{@{}r}{\textbf{Estimated total}} & \textbf{1,53,565} & v2 budget Rs 1,55,000\\\bottomrule\end{longtable}
+\clearpage\section*{Sim-to-Real RL Flight Control: latency-robust hover + two drones (Darshan)}
+\begin{longtable}{@{}p{4.3cm}rr p{4.6cm} p{4.6cm} r p{5.2cm}@{}}
+\toprule Item & Qty & Buy & Option 1 & Option 2 & Est.\ (Rs) & Notes\\\midrule\endhead
+\multicolumn{7}{@{}l}{\textbf{Airframes}}\\
+F450 full kit (frame + 4x A2212 1000KV + 4x 30A ESC + props) & 2 & 2 & \href{https://robodo.in/products/f450-quadcopter-frame-kit-with-a2212-kv1000-brushless-motor-and-4-30a-esc-and-2-pair-1045-propeller}{Robodo} --- Rs 4,189 & \href{https://www.amazon.in/PRAYOG-INDIA-ROBOTICS-Quadcopter-Propellers/dp/B0GNGXDSDY}{Amazon.in} --- Rs 4,949 & 8,378 & Phase 1 drone + Phase 2 drone\\
+\multicolumn{7}{@{}l}{\textbf{Flight control}}\\
+Pixhawk 2.4.8 flight controller & 2 & 2 & \href{https://quartzcomponents.com/products/pixhawk-2-4-8-32-bit-flight-controller-px4-with-safety-switch-and-buzzer}{Quartz Components} --- Rs 7,401 & \href{https://robokits.co.in/multirotor-spare-parts/flight-controller-and-frame/pixhawk-2.4.8-combo-kit}{Robokits} --- Rs 7,758 & 14,802 & One per drone\\
+Raspberry Pi 5 8GB (companion) & 1 & 1 & \href{https://robu.in/product/raspberry-pi-5-model-8gb/}{Robu} --- Rs 19,999 & \href{https://robodo.in/products/raspberry-pi-5-model-8gb}{Robodo} --- Rs 19,750 & 19,999 & Runs the learned policy (Phase 1 drone)\\
+\multicolumn{7}{@{}l}{\textbf{Sensing}}\\
+Optical flow sensor (PMW3901) & 2 & 2 & \href{https://robocraze.com/products/holybro-pmw3901-optical-flow-sensor}{Robocraze} --- Rs 3,055 & \href{https://www.amazon.in/Taidacent-PMW3901-Optical-Distance-Tracking/dp/B0817Q63BR}{Amazon.in} --- Rs 10,010 & 6,110 & Indoor position hold, one per drone\\
+\multicolumn{7}{@{}l}{\textbf{Radio}}\\
+SiK telemetry 433 MHz pair & 2 & 2 & \href{https://robu.in/product/holybro-sik-telemetry-radio-v3-100-mw-433-mhz/}{Robu} --- Rs 9,446 & \href{https://robocraze.com/products/simplifly-sik-telemetry-radio-100-mw-433-mhz}{Robocraze} --- Rs 3,932 & 18,892 & One pair per drone\\
+FlySky FS-i6 TX + FS-iA6B RX & 1 & 1 & \href{https://robu.in/product/flysky-fs-i6-2-4g-6ch-ppm-rc-transmitter-with-fs-ia6b-receiver/}{Robu} --- Rs 5,729 & \href{https://www.amazon.in/Flysky-Transmitter-Multirotor-Helicopter-Quadcopter/dp/B07CXL9LCT}{Amazon.in} --- Rs 6,400 & 5,729 & \\
+FS-iA6B receiver (for drone 2) & 1 & 1 & \href{https://robodo.in/products/fly-sky-fs-ia6b-rf-2-4ghz-6ch-ppm-output-with-ibus-port-receiver}{Robodo} --- Rs 1,339 & \href{https://www.makerbazar.in/products/flysky-fs-ia6b-rf-2-4ghz-6ch-ppm-output-with-ibus-port-receiver}{MakerBazar} --- Rs 1,399 & 1,339 & \\
+\multicolumn{7}{@{}l}{\textbf{Power}}\\
+3S LiPo 11.1V (2200-4200 mAh, 35C+) & 4 & 4 & \href{https://robocraze.com/products/bonka-2200mah-35c-3s1p-11-1v-lipo-battery}{Robocraze} --- Rs 1,978 & \href{https://quartzcomponents.com/products/11-1v-4200mah-3s-60c-lithium-polymer-rechargeable-battery}{Quartz Components} --- Rs 2,695 & 7,912 & Two per drone\\
+LiPo balance charger & 1 & 1 & \href{https://quartzcomponents.com/products/imax-b6-80w-6a-charger-discharger-1-6-cells}{Quartz Components} --- Rs 1,719 & \href{https://robodo.in/products/imax-b6-digital-rc-lipo-nimh-battery-balance-charger}{Robodo} --- Rs 1,845 & 1,719 & \\
+XT60 connector pair & 6 & 6 & \href{https://robodo.in/products/premium-quality-xt60-male-female-bullet-connector-plugs-for-esc-battery}{Robodo} --- Rs 28 & \href{https://robocraze.com/products/xt60-connector-pair}{Robocraze} --- Rs 29 & 168 & \\
+\multicolumn{7}{@{}l}{\textbf{Test stand}}\\
+5 kg load cell (thrust stand) & 1 & 1 & \href{https://robocraze.com/products/load-cell-3-kg}{Robocraze} --- Rs 122 & \href{https://quartzcomponents.com/products/load-cell-5kg-with-hx711-a-d-module-weight-sensor}{Quartz Components} --- Rs 131 & 122 & \\
+HX711 amplifier & 1 & 1 & \href{https://quartzcomponents.com/products/hx711-load-cell-amplifier-module}{Quartz Components} --- Rs 38 & \href{https://robocraze.com/products/hx711-load-cell-module}{Robocraze} --- Rs 48 & 38 & \\
+Optical RPM sensor (slot type) & 1 & 1 & \href{https://quartzcomponents.com/products/ir-lm393-photoelectric-sensor-module}{Quartz Components} --- Rs 29 & \href{https://robodo.in/products/speed-measuring-sensor-counter-motor-test-groove-coupler-module}{Robodo} --- Rs 53 & 29 & \\
+\multicolumn{7}{@{}l}{\textbf{Safety}}\\
+F450 propeller guards (set of 4) & 2 & 2 & \href{https://robocraze.com/products/4pcs-set-diy-quadcopter-f450-550-propeller-guard}{Robocraze} --- Rs 329 & \flag{Only one in-stock source} & 658 & \\
+Nylon safety net 10x10 ft (indoor flight cage) & 4 & 4 & \href{https://www.amazon.in/Raisco-10X10-Nylon-Cricket-Practice/dp/B093C9P5TK}{Amazon.in} --- Rs 308 & \href{https://www.amazon.in/Cricket-Practice-Boundary-Football-Handball/dp/B09L1K6MG9}{Amazon.in} --- Rs 750 & 1,232 & Four walls of the indoor flight cage\\
+\multicolumn{7}{@{}l}{\textbf{Spares}}\\
+1045 propellers (spare pairs) & 6 & 6 & \href{https://quartzcomponents.com/products/1045-drone-propeller-blade-set-cw-and-ccw-pair}{Quartz Components} --- Rs 49 & \href{https://robodo.in/products/propeller-1045-1045r-10-4-5-quad-rotor-multi-rotor-helicopter}{Robodo} --- Rs 49 & 294 & \\
+\midrule\multicolumn{5}{@{}r}{\textbf{Estimated total}} & \textbf{87,421} & v2 budget Rs 1,10,000\\\bottomrule\end{longtable}
+\end{document}
