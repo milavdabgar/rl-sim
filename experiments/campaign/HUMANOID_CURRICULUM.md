@@ -5477,3 +5477,21 @@ those zeros mean "falls undetectable", not "no falls"; 4 are crashed pick-and-pl
 (NaN); only AiNex C004 is a plausibly genuine zero (the metric covers episodes ending in the final
 logged iteration). The Stage 1a "LeRobot 100% survival (2026-09-11)" claim above also predates the
 detector and should not be cited; the measured figure is ~0.1% falls (C212-C214). Slides updated.
+
+## 2026-09-28 -- Desi-Lite stage 0 so far: 4.5 N·m walks but falls 2.5x more; torque audit -> upgrade variants queued
+
+| run | joints | reward | falls | vel err xy / yaw | final noise std |
+|---|---|---|---|---|---|
+| C221 | BHL reference, 6 N·m all | 32.45 | 4.4% | 0.20 / 0.57 | 0.31 |
+| C222 | Desi-Lite, 4.5 N·m all | 24.59 | 11.0% | 0.24 / 0.87 | 0.42 |
+(C222's row originally read 0% falls: its runner predated the all-terminations fix; corrected to 0.1099.)
+
+`measure_joint_torque.py` (replays a policy, logs |PD torque demand| and time pinned at the limit,
+results_desi/*.json): at 6 N·m the knee-pitch and ankle-pitch joints are the starved ones (p99 demand
+13-15 N·m, pinned 10-14% of steps); hips and ankle roll stay under ~7 N·m (pinned 1-3%). At 4.5 N·m
+ankle pitch is pinned 28% and hips ~9-10%. Milav approved spending ~Rs 30k more if simulation shows
+a better robot, so queued (after C224, before the Isaac 6.1 A/B): C227/C228 = D8108 100KV (Robu,
+Rs 9,239, in stock) on knee+ankle pitch at 16 N·m with +0.3 kg per motor and 4x armature; C229/C230
+= zero-cost option, 25:1 printed cycloid on the same joints (7.5 N·m, 2.8x armature). All other joints
+4.5 N·m. PhysX-verified forces/armature/masses. Decision: pick the cheapest variant whose falls and
+tracking match the 6 N·m reference (C221); if neither does, hips need upgrading too.

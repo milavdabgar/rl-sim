@@ -1,0 +1,103 @@
+{
+ "task": "Velocity-DesiLite-Biped-4p5Nm-v0",
+ "checkpoint": "/home/milav/code/rl-sim/experiments/campaign/logs/rsl_rl/biped/2026-09-28_12-33-16_C222/model_5999.pt",
+ "samples_per_joint": 358400,
+ "joints": {
+  "leg_left_hip_roll_joint": {
+   "limit": 4.5,
+   "rms": 2.794,
+   "p95": 5.58,
+   "p99": 9.092,
+   "max": 45.563,
+   "pinned_frac": 0.0885
+  },
+  "leg_right_hip_roll_joint": {
+   "limit": 4.5,
+   "rms": 2.979,
+   "p95": 5.975,
+   "p99": 9.986,
+   "max": 39.384,
+   "pinned_frac": 0.0991
+  },
+  "leg_left_hip_yaw_joint": {
+   "limit": 4.5,
+   "rms": 2.787,
+   "p95": 5.67,
+   "p99": 8.755,
+   "max": 38.368,
+   "pinned_frac": 0.0993
+  },
+  "leg_right_hip_yaw_joint": {
+   "limit": 4.5,
+   "rms": 2.747,
+   "p95": 5.611,
+   "p99": 8.648,
+   "max": 41.576,
+   "pinned_frac": 0.0959
+  },
+  "leg_left_hip_pitch_joint": {
+   "limit": 4.5,
+   "rms": 2.441,
+   "p95": 4.563,
+   "p99": 7.487,
+   "max": 34.12,
+   "pinned_frac": 0.0554
+  },
+  "leg_right_hip_pitch_joint": {
+   "limit": 4.5,
+   "rms": 2.475,
+   "p95": 4.695,
+   "p99": 7.631,
+   "max": 32.556,
+   "pinned_frac": 0.0599
+  },
+  "leg_left_knee_pitch_joint": {
+   "limit": 4.5,
+   "rms": 3.728,
+   "p95": 8.318,
+   "p99": 14.328,
+   "max": 44.581,
+   "pinned_frac": 0.1297
+  },
+  "leg_right_knee_pitch_joint": {
+   "limit": 4.5,
+   "rms": 3.943,
+   "p95": 8.85,
+   "p99": 15.884,
+   "max": 65.558,
+   "pinned_frac": 0.1272
+  },
+  "leg_left_ankle_pitch_joint": {
+   "limit": 4.5,
+   "rms": 5.702,
+   "p95": 13.112,
+   "p99": 19.392,
+   "max": 43.298,
+   "pinned_frac": 0.2774
+  },
+  "leg_right_ankle_pitch_joint": {
+   "limit": 4.5,
+   "rms": 5.75,
+   "p95": 12.998,
+   "p99": 18.752,
+   "max": 59.913,
+   "pinned_frac": 0.3018
+  },
+  "leg_left_ankle_roll_joint": {
+   "limit": 4.5,
+   "rms": 2.26,
+   "p95": 4.045,
+   "p99": 5.964,
+   "max": 43.071,
+   "pinned_frac": 0.0319
+  },
+  "leg_right_ankle_roll_joint": {
+   "limit": 4.5,
+   "rms": 2.271,
+   "p95": 4.087,
+   "p99": 5.708,
+   "max": 69.127,
+   "pinned_frac": 0.0321
+  }
+ }
+}
