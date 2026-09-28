@@ -10,6 +10,7 @@ Tasks registered (BHL's own biped env/agent unchanged except the actuator limits
   Velocity-Berkeley-Humanoid-Lite-Biped-v0   upstream reference: effort 6 N·m, vel 10 rad/s
   Velocity-DesiLite-Biped-6Nm-v0             Indian actuator, peak estimate (6 N·m)
   Velocity-DesiLite-Biped-4p5Nm-v0           Indian actuator, pessimistic/continuous (4.5 N·m)
+  Velocity-DesiLite-Biped-3p5Nm-v0           stress test: where does walking break? (3.5 N·m)
 Upstream code: references/berkeley-humanoid-lite (MIT), loaded from source via sys.path (not
 pip-installed, so the training venv is untouched).
 """
@@ -43,7 +44,7 @@ def register():
     import berkeley_humanoid_lite.tasks  # noqa: F401  registers Velocity-Berkeley-Humanoid-Lite-Biped-v0
     from berkeley_humanoid_lite.tasks.locomotion.velocity.config.biped import agents, env_cfg
 
-    for name, effort in (("6Nm", 6.0), ("4p5Nm", 4.5)):
+    for name, effort in (("6Nm", 6.0), ("4p5Nm", 4.5), ("3p5Nm", 3.5)):
         tid = f"Velocity-DesiLite-Biped-{name}-v0"
         if tid in gym.registry:
             continue
