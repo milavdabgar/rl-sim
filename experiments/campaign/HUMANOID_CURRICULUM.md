@@ -5465,3 +5465,15 @@ incremental script reading made that runner abort before writing its row. Fixes:
 picks the newest checkpoint across all matching folders and uses that checkpoint's own folder;
 runner edits are done via atomic rename from now on. C221 (Berkeley biped reference) started 11:28
 at 0.63 s/iteration (~1 h per 6000-iteration Desi run).
+
+## 2026-09-28 -- fall-rate audit (Milav asked: did LeRobot/AiNex ever really have 0% falls?)
+
+Recomputed every results row with the new all-non-timeout-terminations rule: values match for
+LeRobot/AiNex (their only fall terms are base_contact and root_height, which the old rule summed);
+only BHL uses base_orientation. Corrected C183 (0.0101 -> 0.0133, last-iteration value) and C221
+(0 -> 0.0444). Of 35 rows recorded as exactly 0% falls: 29 are LeRobot C002-C053, which predate the
+root_height detector -- LeRobot's base_contact never fired (torso has no collision, 2026-09-13), so
+those zeros mean "falls undetectable", not "no falls"; 4 are crashed pick-and-place runs and C209
+(NaN); only AiNex C004 is a plausibly genuine zero (the metric covers episodes ending in the final
+logged iteration). The Stage 1a "LeRobot 100% survival (2026-09-11)" claim above also predates the
+detector and should not be cited; the measured figure is ~0.1% falls (C212-C214). Slides updated.
