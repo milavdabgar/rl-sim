@@ -5426,3 +5426,14 @@ iters, seeds 0/1) vs the ~24 exploration baseline; C217 = 8192/20000 polish of t
 pre-queued so the 5080 stays busy -- drop it if C215/C216 collapse. 0.8 m/s because it is the most
 robust pace and the likely first real-robot target. Critic also loses base_lin_vel here (no separate
 critic group); an asymmetric critic is the follow-up if reward drops noticeably.
+
+## 2026-09-28 07:20 -- 1.4 m/s: 2/2 clean at the best quality above 0.8 m/s; 1.5 m/s re-test queued (C218-C220)
+
+C212 (seed 0): 35.64 / 0.07% falls, rc=0, zero [PHYSICS-GUARD] events, no NaN. C213 (seed 1): 35.69 /
+0.07%, but rc=137: the process hung at iter 18772 (log stale 17 min, value loss a healthy 0.0005 right
+before) and the curriculum watchdog killed it -- the known intermittent CUDA-hang class (C169, C195),
+not divergence; model_18750.pt is a clean policy. Both beat 1.3 m/s (34.59, 35.24) and match 1.1
+(34.80, 35.68). The pre-committed rule (>=2/3 clean at >=34 -> 1.4 is the top pace, re-test 1.5) is
+already met regardless of C214 (running). Queued C218-C220 = 1.5 m/s, 8192/20000, seeds 0/1/2, now
+with physics_guard: pre-guard C173-175 crashed 3/3, and C175's log carries the same physics blow-up
+signature as C209. Order after the queue: C214, C215/C216 (no base_lin_vel), C217, then C218-C220.
