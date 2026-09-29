@@ -13,6 +13,8 @@ Tasks registered (BHL's own biped env/agent unchanged except the actuator limits
   Velocity-DesiLite-Biped-3p5Nm-v0           stress test: where does walking break? (3.5 N·m)
   Velocity-DesiLite-Biped-8108-v0            4.5 N·m + D8108 on knee/ankle pitch (16 N·m, +0.3 kg each)
   Velocity-DesiLite-Biped-25to1-v0           4.5 N·m + 25:1 cycloid on knee/ankle pitch (7.5 N·m)
+  Velocity-DesiLite-Humanoid-8108-v0         FULL 22-joint humanoid (upstream BHL humanoid: + 2 x 5-joint
+                                             arms on the 5010 joint at 4.5 N·m), legs as the 8108 variant
 Upstream code: references/berkeley-humanoid-lite (MIT), loaded from source via sys.path (not
 pip-installed, so the training venv is untouched).
 """
@@ -131,7 +133,7 @@ def feet_too_close(env, asset_cfg, min_dist: float = 0.10):
     return torch.clamp(min_dist - rel_b[:, 1].abs(), min=0.0)
 
 
-def _upgrade_cfg(base_cls, strong_effort, knee_arm, ankle_arm, extra_kg):
+def _upgrade_cfg(base_cls, strong_effort, knee_arm, ankle_arm, extra_kg, arms=False):
     from isaaclab.actuators import ImplicitActuatorCfg
     from isaaclab.managers import EventTermCfg, RewardTermCfg, SceneEntityCfg
     from isaaclab.utils import configclass
@@ -154,6 +156,13 @@ def _upgrade_cfg(base_cls, strong_effort, knee_arm, ankle_arm, extra_kg):
                                                    effort_limit=strong_effort, effort_limit_sim=strong_effort,
                                                    armature=ankle_arm, **common),
             }
+            if arms:
+                # full humanoid: 10 arm joints on the standard 5010 joint (4.5 N·m, as upstream's 5010
+                # arm actuator), upstream arm gains (kp 10, kd 2)
+                self.scene.robot.actuators["arms"] = ImplicitActuatorCfg(
+                    joint_names_expr=["arm_.*_(shoulder_pitch|shoulder_roll|shoulder_yaw|elbow_pitch|elbow_roll)_joint"],
+                    effort_limit=4.5, effort_limit_sim=4.5, velocity_limit=10.0, stiffness=10, damping=2,
+                    armature=0.002)
             # Stage-4-style skill: off by default (weight 0 changes nothing); enable per run with
             # env.rewards.bend_down_height.weight=-10.0 (LeRobot C070 recipe).
             self.rewards.bend_down_height = RewardTermCfg(
@@ -233,4 +242,20 @@ def register():
                 "env_cfg_entry_point": cls,
                 "rsl_rl_cfg_entry_point": agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLiteBipedPPORunnerCfg,
             },
+        )
+
+
+    # full 22-joint humanoid (legs = Amir's lower body, arms + torso = Neel's upper body, 2026-09-29)
+    if "Velocity-DesiLite-Humanoid-8108-v0" not in gym.registry:
+        from berkeley_humanoid_lite.tasks.locomotion.velocity.config.humanoid import agents as h_agents
+        from berkeley_humanoid_lite.tasks.locomotion.velocity.config.humanoid import env_cfg as h_env_cfg
+        cls = _upgrade_cfg(h_env_cfg.BerkeleyHumanoidLiteEnvCfg, *VARIANTS["8108"], arms=True)
+        cls.__name__ = "DesiLiteHumanoid8108EnvCfg"
+        globals()[cls.__name__] = cls
+        gym.register(
+            id="Velocity-DesiLite-Humanoid-8108-v0",
+            entry_point="isaaclab.envs:ManagerBasedRLEnv",
+            disable_env_checker=True,
+            kwargs={"env_cfg_entry_point": cls,
+                    "rsl_rl_cfg_entry_point": h_agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLitePPORunnerCfg},
         )
