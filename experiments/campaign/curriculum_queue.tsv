@@ -223,6 +223,4 @@ C243	bhl_register	Velocity-DesiLite-Biped-8108-v0	4096	0	6000	-1.0	2.0	env.rewar
 C244	bhl_register	Velocity-DesiLite-Biped-8108-v0	4096	0	6000	-1.0	2.0	env.rewards.feet_too_close.weight=-5.0 env.commands.base_velocity.ranges.lin_vel_x=[-0.5,1.2]	GAIT FIX: 1.2 m/s + feet-distance penalty (C233 stance narrowed to 6 cm).
 C245	bhl_register	Velocity-DesiLite-Biped-8108-HeightCmd-v0	4096	0	6000	-1.0	2.0		BEND FIX: commanded hip height (0.33-0.47 m, resampled every 4 s, OBSERVED by the policy) + exp tracking reward + feet-distance. Replaces the failed time-based bend (C234/C235: hip range 3-5 cm).
 C246	bhl_register	Velocity-DesiLite-Biped-8108-HeightCmd-v0	4096	1	6000	-1.0	2.0		Seed-1 companion to C245.
-C241	bhl_register	Velocity-DesiLite-Biped-8108heavy-v0	4096	0	6000	-1.0	2.0		Desi-8108 weight-uncertainty check: +0.55 kg per upgraded joint (Robu lists 297 g and 620 g). Compare vs C227/C228 (+0.3 kg).
-C242	bhl_register	Velocity-DesiLite-Biped-8108heavy-v0	4096	1	6000	-1.0	2.0		Seed-1 companion to C241.
 C226	lerobot_humanoid_register	Isaac-Velocity-Flat-LeRobotHumanoid-v0	8192	0	20000	0.7	1.5	env.rewards.joint_deviation_arms.weight=0.0 env.commands.base_velocity.ranges.lin_vel_x=[0.0,1.4] STACK=isaac6 physics=newton_mjwarp	Same as C225 on Isaac Lab 3's default Newton (MuJoCo-Warp) engine.
