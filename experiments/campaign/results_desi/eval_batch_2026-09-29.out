@@ -1,0 +1,28 @@
+== C243 Velocity-DesiLite-Biped-8108-v0 vx=0.4
+  "stance_w": 0.108
+ }
+}
+== C244 Velocity-DesiLite-Biped-8108-v0 vx=1.2
+  "stance_w": 0.105
+ }
+}
+== C245 Velocity-DesiLite-Biped-8108-HeightCmd-v0 vx=0.0
+  "stance_w": 0.144
+ }
+}
+== C245 Velocity-DesiLite-Biped-8108-HeightCmd-v0 vx=0.3
+  "stance_w": 0.116
+ }
+}
+== C247 Velocity-DesiLite-Humanoid-8108-v0 vx=0.4
+  "stance_w": 0.117
+ }
+}
+== C247 Velocity-DesiLite-Humanoid-8108-v0 vx=1.0
+  "stance_w": 0.083
+ }
+}
+== C248 Velocity-DesiLite-Humanoid-8108-v0 vx=0.4
+  "stance_w": 0.12
+ }
+}

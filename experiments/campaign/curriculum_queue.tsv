@@ -225,3 +225,8 @@ C244	bhl_register	Velocity-DesiLite-Biped-8108-v0	4096	0	6000	-1.0	2.0	env.rewar
 C245	bhl_register	Velocity-DesiLite-Biped-8108-HeightCmd-v0	4096	0	6000	-1.0	2.0		BEND FIX: commanded hip height (0.33-0.47 m, resampled every 4 s, OBSERVED by the policy) + exp tracking reward + feet-distance. Replaces the failed time-based bend (C234/C235: hip range 3-5 cm).
 C246	bhl_register	Velocity-DesiLite-Biped-8108-HeightCmd-v0	4096	1	6000	-1.0	2.0		Seed-1 companion to C245.
 C248	bhl_register	Velocity-DesiLite-Humanoid-8108-v0	4096	1	6000	-1.0	2.0	env.rewards.feet_too_close.weight=-5.0	Seed-1 companion to C247.
+C249	bhl_register	Velocity-DesiLite-Humanoid-8108S-v0	4096	0	6000	-1.0	2.0	env.rewards.feet_too_close.weight=-5.0	HARDWARE-ACCURATE full humanoid (v4 BOM): D8108 on shoulder pitch (16 N·m) + legs 8108 + feet-distance. Main full-body candidate; compare falls vs C247/C248 (4.1-4.3%).
+C250	bhl_register	Velocity-Berkeley-Humanoid-Lite-v0	4096	0	6000	-1.0	2.0		REFERENCE: Berkeley's own 22-joint humanoid (6 N·m everywhere). Tells whether the full-body 4% falls come from our actuator limits or from the humanoid task itself.
+C251	bhl_register	Velocity-DesiLite-Humanoid-8108S-v0	4096	0	12000	-1.0	2.0	env.rewards.feet_too_close.weight=-5.0	LONG RUN: 12000 iters (22 joints, bigger action space; C247 may be under-trained at 6000).
+C252	bhl_register	Velocity-DesiLite-Humanoid-8108S-HeightCmd-v0	4096	0	6000	-1.0	2.0		FULL-BODY BEND: commanded hip height on the full humanoid (recipe from C245/C246, reward 42.8 -- video check pending).
+C253	bhl_register	Velocity-DesiLite-Humanoid-8108S-v0	4096	0	6000	-1.0	2.0	env.rewards.feet_too_close.weight=-5.0 env.commands.base_velocity.ranges.lin_vel_x=[-0.5,1.2]	FULL-BODY RUN: 1.2 m/s command range with arms.

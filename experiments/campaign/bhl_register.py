@@ -133,7 +133,7 @@ def feet_too_close(env, asset_cfg, min_dist: float = 0.10):
     return torch.clamp(min_dist - rel_b[:, 1].abs(), min=0.0)
 
 
-def _upgrade_cfg(base_cls, strong_effort, knee_arm, ankle_arm, extra_kg, arms=False):
+def _upgrade_cfg(base_cls, strong_effort, knee_arm, ankle_arm, extra_kg, arms=False, shoulder_effort=None):
     from isaaclab.actuators import ImplicitActuatorCfg
     from isaaclab.managers import EventTermCfg, RewardTermCfg, SceneEntityCfg
     from isaaclab.utils import configclass
@@ -163,6 +163,14 @@ def _upgrade_cfg(base_cls, strong_effort, knee_arm, ankle_arm, extra_kg, arms=Fa
                     joint_names_expr=["arm_.*_(shoulder_pitch|shoulder_roll|shoulder_yaw|elbow_pitch|elbow_roll)_joint"],
                     effort_limit=4.5, effort_limit_sim=4.5, velocity_limit=10.0, stiffness=10, damping=2,
                     armature=0.002)
+                if shoulder_effort:
+                    # hardware-accurate: D8108 on shoulder pitch (16 N·m, armature x4 like the knee upgrade)
+                    self.scene.robot.actuators["arms"].joint_names_expr = [
+                        "arm_.*_(shoulder_roll|shoulder_yaw|elbow_pitch|elbow_roll)_joint"]
+                    self.scene.robot.actuators["shoulder_pitch"] = ImplicitActuatorCfg(
+                        joint_names_expr=["arm_.*_shoulder_pitch_joint"], effort_limit=shoulder_effort,
+                        effort_limit_sim=shoulder_effort, velocity_limit=10.0, stiffness=10, damping=2,
+                        armature=0.008)
             # Stage-4-style skill: off by default (weight 0 changes nothing); enable per run with
             # env.rewards.bend_down_height.weight=-10.0 (LeRobot C070 recipe).
             self.rewards.bend_down_height = RewardTermCfg(
@@ -259,3 +267,29 @@ def register():
             kwargs={"env_cfg_entry_point": cls,
                     "rsl_rl_cfg_entry_point": h_agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLitePPORunnerCfg},
         )
+
+    # 2026-09-29 evening: hardware-accurate shoulders (D8108 on shoulder pitch, as in the v4 BOM) and the
+    # commanded-height bend on the full humanoid
+    if "Velocity-DesiLite-Humanoid-8108S-v0" not in gym.registry:
+        from berkeley_humanoid_lite.tasks.locomotion.velocity.config.humanoid import agents as h_agents
+        from berkeley_humanoid_lite.tasks.locomotion.velocity.config.humanoid import env_cfg as h_env_cfg
+        hs = _upgrade_cfg(h_env_cfg.BerkeleyHumanoidLiteEnvCfg, *VARIANTS["8108"], arms=True, shoulder_effort=16.0)
+        hs.__name__ = "DesiLiteHumanoid8108SEnvCfg"
+        globals()[hs.__name__] = hs
+
+        @configclass
+        class DesiLiteHumanoid8108SHeightCmdEnvCfg(hs):
+            def __post_init__(self):
+                super().__post_init__()
+                self.observations.policy.height_command = ObservationTermCfg(func=obs_height_command)
+                if hasattr(self.observations, "critic"):
+                    self.observations.critic.height_command = ObservationTermCfg(func=obs_height_command)
+                self.rewards.track_height_command.weight = 1.0
+                self.rewards.feet_too_close.weight = -5.0
+
+        globals()["DesiLiteHumanoid8108SHeightCmdEnvCfg"] = DesiLiteHumanoid8108SHeightCmdEnvCfg
+        for tid, cfg in (("Velocity-DesiLite-Humanoid-8108S-v0", hs),
+                         ("Velocity-DesiLite-Humanoid-8108S-HeightCmd-v0", DesiLiteHumanoid8108SHeightCmdEnvCfg)):
+            gym.register(id=tid, entry_point="isaaclab.envs:ManagerBasedRLEnv", disable_env_checker=True,
+                         kwargs={"env_cfg_entry_point": cfg,
+                                 "rsl_rl_cfg_entry_point": h_agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLitePPORunnerCfg})
