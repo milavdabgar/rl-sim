@@ -78,6 +78,59 @@ def bend_down_hip_height(env, asset_cfg, standing_height: float = 0.45, crouch_h
     return torch.square(z - (crouch_height + blend * (standing_height - crouch_height)))
 
 
+# ---- gait-quality fixes (2026-09-29), from video review of C233/C235 ------------------------------
+# (1) narrow stance / near-crossing feet at speed and in crouch -> humanoid-gym style feet-distance
+#     penalty; (2) time-based bend target failed (the policy cannot see the clock, so it holds one
+#     average crouch, C234/C235 hip range only 3-5 cm) -> a COMMANDED hip height the policy observes.
+H_MIN, H_MAX, H_PERIOD_S = 0.33, 0.47, 4.0
+
+
+def _hip_height(env, asset):
+    hips = asset.find_bodies("leg_.*_hip_roll")[0]
+    return asset.data.body_pos_w[:, hips, 2].mean(dim=1) - env.scene.env_origins[:, 2]
+
+
+def _height_command(env):
+    """Per-env target hip height, resampled uniformly in [H_MIN, H_MAX] at episode start and every
+    H_PERIOD_S seconds (once per env step, guarded by the global step counter)."""
+    import torch
+
+    if not hasattr(env, "_desi_h_cmd"):
+        env._desi_h_cmd = torch.full((env.num_envs,), H_MAX, device=env.device)
+        env._desi_h_step = -1
+    if env._desi_h_step != env.common_step_counter:
+        env._desi_h_step = env.common_step_counter
+        period = max(1, int(round(H_PERIOD_S / env.step_dt)))
+        resample = (env.episode_length_buf % period) == 0
+        n = int(resample.sum())
+        if n:
+            env._desi_h_cmd[resample] = H_MIN + (H_MAX - H_MIN) * torch.rand(n, device=env.device)
+    return env._desi_h_cmd
+
+
+def obs_height_command(env, asset_cfg=None):
+    return ((_height_command(env) - 0.40) * 5.0).unsqueeze(-1)
+
+
+def track_height_command_exp(env, asset_cfg, std: float = 0.03):
+    import torch
+
+    err = _hip_height(env, env.scene[asset_cfg.name]) - _height_command(env)
+    return torch.exp(-torch.square(err / std))
+
+
+def feet_too_close(env, asset_cfg, min_dist: float = 0.10):
+    """Lateral (base-frame y) distance between the feet below min_dist, in metres (penalty)."""
+    import isaaclab.utils.math as math_utils
+    import torch
+
+    asset = env.scene[asset_cfg.name]
+    feet = asset.find_bodies("leg_.*_ankle_roll")[0]
+    rel_w = asset.data.body_pos_w[:, feet[0]] - asset.data.body_pos_w[:, feet[1]]
+    rel_b = math_utils.quat_apply_inverse(asset.data.root_quat_w, rel_w)
+    return torch.clamp(min_dist - rel_b[:, 1].abs(), min=0.0)
+
+
 def _upgrade_cfg(base_cls, strong_effort, knee_arm, ankle_arm, extra_kg):
     from isaaclab.actuators import ImplicitActuatorCfg
     from isaaclab.managers import EventTermCfg, RewardTermCfg, SceneEntityCfg
@@ -105,6 +158,13 @@ def _upgrade_cfg(base_cls, strong_effort, knee_arm, ankle_arm, extra_kg):
             # env.rewards.bend_down_height.weight=-10.0 (LeRobot C070 recipe).
             self.rewards.bend_down_height = RewardTermCfg(
                 func=bend_down_hip_height, weight=0.0, params={"asset_cfg": SceneEntityCfg("robot")})
+            # gait-quality fixes, off by default (weight 0): env.rewards.feet_too_close.weight=-5.0,
+            # env.rewards.track_height_command.weight=1.0 (use the -HeightCmd task, which also adds the
+            # commanded height to the policy observation)
+            self.rewards.feet_too_close = RewardTermCfg(
+                func=feet_too_close, weight=0.0, params={"asset_cfg": SceneEntityCfg("robot")})
+            self.rewards.track_height_command = RewardTermCfg(
+                func=track_height_command_exp, weight=0.0, params={"asset_cfg": SceneEntityCfg("robot")})
             if extra_kg:
                 # knee motor lives in the thigh (hip_pitch link), ankle-pitch motor in the shin (knee_pitch link)
                 self.events.upgrade_motor_mass = EventTermCfg(
@@ -133,6 +193,30 @@ def register():
                 "env_cfg_entry_point": globals()[f"DesiLiteBiped{name}EnvCfg"],
                 "rsl_rl_cfg_entry_point": agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLiteBipedPPORunnerCfg,
             },
+        )
+    from isaaclab.managers import ObservationTermCfg
+    from isaaclab.utils import configclass
+
+    base8108 = _upgrade_cfg(env_cfg.BerkeleyHumanoidLiteBipedEnvCfg, *VARIANTS["8108"])
+
+    @configclass
+    class DesiLiteBiped8108HeightCmdEnvCfg(base8108):
+        def __post_init__(self):
+            super().__post_init__()
+            self.observations.policy.height_command = ObservationTermCfg(func=obs_height_command)
+            if hasattr(self.observations, "critic"):
+                self.observations.critic.height_command = ObservationTermCfg(func=obs_height_command)
+            self.rewards.track_height_command.weight = 1.0
+            self.rewards.feet_too_close.weight = -5.0
+
+    globals()["DesiLiteBiped8108HeightCmdEnvCfg"] = DesiLiteBiped8108HeightCmdEnvCfg
+    if "Velocity-DesiLite-Biped-8108-HeightCmd-v0" not in gym.registry:
+        gym.register(
+            id="Velocity-DesiLite-Biped-8108-HeightCmd-v0",
+            entry_point="isaaclab.envs:ManagerBasedRLEnv",
+            disable_env_checker=True,
+            kwargs={"env_cfg_entry_point": DesiLiteBiped8108HeightCmdEnvCfg,
+                    "rsl_rl_cfg_entry_point": agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLiteBipedPPORunnerCfg},
         )
     for name, args in VARIANTS.items():
         tid = f"Velocity-DesiLite-Biped-{name}-v0"

@@ -5525,3 +5525,23 @@ Conclusion: the "genuine lift" metric (object >3 cm while torso >0.20 m at the l
 lenient -- it is satisfied mid-fall -- and the scripted attach is a simulator shortcut. None of these
 are real pick-and-place. Videos: results/videos/arms/. Gait/arm claims corrected per
 [feedback: verify by video].
+
+## 2026-09-29 08:10 -- Desi-8108 skills judged by video + gait metrics; bend redesigned; stance fix queued
+
+New `gait_metrics.py` (kinematic replay of a rollout_log .npz in MuJoCo): achieved speed, torso tilt,
+foot clearance, single/double support, flight fraction, step rate, stance width.
+| policy (cmd) | speed | tilt | clearance | single | flight | steps/s | stance |
+|---|---|---|---|---|---|---|---|
+| C228 walk (0.4) | 0.40 | 3.7 deg | 5.8 cm | 0.64 | 0 | 3.3 | 12 cm |
+| C232 (1.0) | 0.93 | 3.8 | 10.5 | 0.89 | 0 | 3.0 | 20 cm |
+| C233 (1.2) | 1.11 | 4.3 | 9.7 | 0.92 | 0.05 | 3.0 | 6 cm |
+| C234 bend -10 | hip 0.457-0.488 m (target 0.33-0.45) | | | | | | |
+| C235 bend -40 | hip 0.409-0.455 m | | | | | | |
+Video: C233 is a genuine fast stride (long steps, strong knee flexion, clear foot lift, upright), with
+brief flight phases; C235 holds one knock-kneed crouch and shuffles. Diagnosis: the time-based bend
+target is unobservable (no clock in the policy input), so the policy averages it -- same failure as
+AiNex. Fixes queued after C238: C243/C244 = feet-distance penalty (lateral < 10 cm) at walk and
+1.2 m/s; C245/C246 = commanded hip height (0.33-0.47 m, resampled every 4 s, observed by the policy,
+exp tracking reward). Dropped C239/C240 (seed-1 of the failed bend design).
+Isaac Sim 6.1 A/B C225 (PhysX): 34.87 / 0.57% falls vs C212 35.64 / 0.07% -- slightly worse; C226
+(Newton) still queued. Videos: results/videos/desi/.
