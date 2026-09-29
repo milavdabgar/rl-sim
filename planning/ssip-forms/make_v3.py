@@ -148,3 +148,50 @@ d["idea"]["slide_summary"]["cost_summary"] = (
 )
 (HERE / "data/neel-humanoid-v3.json").write_text(json.dumps(d, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 print("data/neel-humanoid-v3.json total Rs", inr(total))
+
+
+# ---------------------------------------------------------------------------------------------
+# Amir's form v3 (2026-09-29): same LeRobot build, Rs 29,000 moved to Neel's Desi-Lite project
+# (approved by Milav), and the build is sequenced after Desi-Lite walks.
+# ---------------------------------------------------------------------------------------------
+a = copy.deepcopy(json.loads((HERE / "data/amir-lerobot-humanoid-v2.json").read_text()))
+a["doc_footer_title"] = "SSIP Fund Application v3 -- Open-Source Full-Body Humanoid (Amir Suliya)"
+a["application_no"] = a["application_no"].replace(" (rev. 2)", "") + " (rev. 3)"
+a["verified_date"] = DATE
+a["idea"]["more_info"] = (
+    "Revision 3 (" + DATE + "): scope unchanged; sequencing and budget changed. (1) The LeRobot build now "
+    "starts after the companion Desi-Lite biped (Neel, v3) walks on real hardware: Desi-Lite proves the "
+    "lab's actuator, CAN-control and sim-to-real stack on Indian parts first, and its measured limits are "
+    "the justification for importing RobStride actuators here. Simulation review (video-verified) also "
+    "showed the LeRobot walking policy needs a gait redesign before hardware, which is being done in the "
+    "meantime. (2) Rs 29,000 moved to Neel's project (approved): the safety gantry is shared with "
+    "Desi-Lite (its 4040 frame is sized for this robot's 15 kg), and contingency is reduced from "
+    "Rs 28,500 to Rs 14,500. (3) Raspberry Pi 5 8 GB prices have risen to ~Rs 20,000 (verified "
+    "2026-09-28); the reduced contingency absorbs the difference. " + a["idea"]["more_info"].split("Revision 2", 1)[0]
+)
+comps = a["components"]
+for c in comps:
+    if c["name"].startswith("Safety gantry"):
+        c["name"] = "Safety gantry / overhead harness (shared with Desi-Lite)"
+        c["specs"] = "Reuses the 4040 gantry funded in Neel's Desi-Lite project; no separate purchase."
+        c["price"] = "0"
+        c["verified_price"] = "n/a -- shared"
+    if c["name"].startswith("Arm integration"):
+        c["price"] = inr(int(c["price"].replace(",", "")) - 14000)
+a_total = sum(int(c["price"].replace(",", "")) for c in comps)
+assert a_total == 215000 - 29000, a_total
+a["total_cost_text"] = f"Rs. {inr(a_total)}"
+a["installments"] = [
+    {"task": "After Desi-Lite walks: print and assemble the legs structure; torso and ankle actuators, Pi 5, bearings/fasteners",
+     "amount": inr(115000)},
+    {"task": "Power system, spare actuator, SO-101 arm integration, full-body demo and build guide",
+     "amount": inr(a_total - 115000)},
+]
+a["idea"]["slide_summary"]["cost_summary"] = (
+    f"LeRobot legs + SO-101 arm integration -- Rs. {inr(a_total)} (v2: Rs 2,15,000; Rs 29,000 moved to "
+    "the Desi-Lite biped, gantry shared)."
+)
+a["idea"]["slide_summary"]["stages"] = ("Stage 0: wait for Desi-Lite to walk (proves the stack). Stage 1: legs, "
+                                        "power. Stage 2: arm integration and full-body demo.")
+(HERE / "data/amir-lerobot-humanoid-v3.json").write_text(json.dumps(a, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+print("data/amir-lerobot-humanoid-v3.json total Rs", inr(a_total))

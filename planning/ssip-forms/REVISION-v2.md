@@ -52,6 +52,10 @@ After v1 was approved, the lab's simulation results changed which hardware is wo
 knee/ankle-pitch joints, 5010 elsewhere, ST B-G431B-ESC1 drivers. Chosen after simulation (the only
 robot with a video-verified walking gait; ~2% falls vs 4.4% for Berkeley's reference). Two stages:
 Stage 1 bench kit (Rs 46,668, `planning/bom-india/STAGE1_desi_bench_order.md`), Stage 2 after the
-bench confirms the torque targets. Total Rs 1,83,994, about Rs 29k above v2's Rs 1,55,000; proposed
-to come from the LeRobot build budget (Amir), which is on hold until Desi-Lite walks. Amir's v2 form
-is unchanged pending that decision.
+bench confirms the torque targets. Total Rs 1,83,994, about Rs 29k above v2's Rs 1,55,000; moved from
+the LeRobot build budget (Amir); approved by Milav 2026-09-29.
+
+`amir-lerobot-humanoid-v3` (also from `make_v3.py`): same scope, Rs 2,15,000 -> Rs 1,86,000. The
+safety gantry line (Rs 15,000) is now shared with Desi-Lite (funded in Neel's v3) and contingency drops
+Rs 14,000. Build starts after Desi-Lite walks; the LeRobot walking policy needs a gait redesign (video
+review) that is being done in the meantime. The RS03 spare is kept. Programme total unchanged.
