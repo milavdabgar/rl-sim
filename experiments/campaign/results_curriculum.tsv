@@ -208,3 +208,4 @@ C235	bhl_register	Velocity-DesiLite-Biped-8108-v0	4096	0	6000	[-1.0,2.0]	0	3701	
 C236	bhl_register	Velocity-DesiLite-Biped-8108-v0	4096	1	6000	[-1.0,2.0]	0	3735	33.17	0.0237	-0.0931
 C237	bhl_register	Velocity-DesiLite-Biped-8108-v0	4096	1	6000	[-1.0,2.0]	0	3713	30.67	0.0213	-0.1019
 C238	bhl_register	Velocity-DesiLite-Biped-8108-v0	4096	1	2100	[-1.0,2.0]	0	1512	28.81	0.0256	-0.1185
+C243	bhl_register	Velocity-DesiLite-Biped-8108-v0	4096	0	6000	[-1.0,2.0]	0	3928	36.43	0.0180	-0.0808
