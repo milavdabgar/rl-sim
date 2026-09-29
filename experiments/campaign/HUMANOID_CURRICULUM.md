@@ -5545,3 +5545,11 @@ AiNex. Fixes queued after C238: C243/C244 = feet-distance penalty (lateral < 10 
 exp tracking reward). Dropped C239/C240 (seed-1 of the failed bend design).
 Isaac Sim 6.1 A/B C225 (PhysX): 34.87 / 0.57% falls vs C212 35.64 / 0.07% -- slightly worse; C226
 (Newton) still queued. Videos: results/videos/desi/.
+
+## 2026-09-29 -- removed C215-C220 from the queue (optimising a gait we know is wrong)
+
+C215-C217 (LeRobot 0.8 m/s without base_lin_vel) and C218-C220 (1.5 m/s re-test) were queued before
+the video review; both would polish the shuffling LeRobot gait. Removed (~15 GPU-h). The
+base_lin_vel-free policy is still needed for the real robot -- it will be redone on top of the
+gait-redesign recipe. Kept C226 (Isaac Sim 6.1 Newton A/B): it answers a simulator question, not a
+gait question.
