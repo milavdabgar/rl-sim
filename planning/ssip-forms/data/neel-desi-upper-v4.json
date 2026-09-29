@@ -1,0 +1,218 @@
+{
+  "doc_footer_title": "SSIP Fund Application v4 -- Desi-Lite Humanoid: Upper Body (Neel)",
+  "project_title": "Desi-Lite Humanoid, Upper Body: Torso, Two Arms and Onboard Computer from Indian-Retail Parts",
+  "department": "ICT",
+  "academic_year": "2026-27",
+  "end_user": "GPP RL lab",
+  "verified_date": "2026-09-29",
+  "leader": {
+    "name": "Joshi Neel Subhashchandra",
+    "enrollment": "246260332012",
+    "branch_sem": "ICT, Sem 5",
+    "sem": "5",
+    "mobile": "9081735115",
+    "email": "n.s.joshi147@gmail.com"
+  },
+  "members": [
+    {
+      "name": "Shaikh Jeeshan Shahezad",
+      "enrollment": "246260332032",
+      "branch_sem": "ICT, Sem 5",
+      "sem": "5",
+      "mobile": "9978644686",
+      "email": "zeeshanshaikh2464@gmail.com"
+    },
+    {
+      "name": "Kella Yuvraj Jatinbhai",
+      "enrollment": "246260332013",
+      "branch_sem": "ICT, Sem 5",
+      "sem": "5",
+      "mobile": "8849955151",
+      "email": "yuvrajkella@gmail.com"
+    },
+    {
+      "name": "Musla Rehan Daudbhai",
+      "enrollment": "246260332017",
+      "branch_sem": "ICT, Sem 5",
+      "sem": "5",
+      "mobile": "8799646232",
+      "email": "muslarehan@gmail.com"
+    }
+  ],
+  "bank": {
+    "full_name": "Joshi Neel Subhashchandra",
+    "account_no": "321601000010581",
+    "bank_name": "Indian Overseas Bank",
+    "ifsc": "IOBA0003216"
+  },
+  "mentor": {
+    "name": "Mr Milav J Dabgar",
+    "mobile": "8128576285",
+    "email": "milav.dabgar@gmail.com",
+    "first_name": "Milav",
+    "middle_name": "J",
+    "surname": "Dabgar",
+    "aadhar": "259830994284",
+    "dob": "13-04-1992",
+    "gender": "Male",
+    "address_line1": "18, Aangan Villa",
+    "address_line2": "Near Dhaniyana Chokdi",
+    "city": "Palanpur",
+    "state": "Gujarat",
+    "pincode": "385001",
+    "specialization": "Data Science, AI, ML, RL",
+    "total_experience": "11",
+    "experience_academic": "9.5",
+    "experience_industrial": "1.5",
+    "current_job": "Lecturer",
+    "institute_name": "Dept of ECE, GP Palanpur",
+    "qualification": "M.E. in ECE",
+    "phd_guided": "0",
+    "masters_guided": "0",
+    "publications": "1",
+    "patents": "0"
+  },
+  "idea": {
+    "problem": "A walking robot only becomes a useful humanoid when it has arms that can reach, carry and balance, and an onboard computer that runs the learned controller without a tether. Open humanoid designs rely on imported actuators and computers; GPP RL Lab needs to show that the whole upper body -- actuators, motor-driver firmware, CAN control and the onboard brain -- can be built from parts sold in India, as one robot with the companion lower-body project.",
+    "solution": "Build the upper body of Desi-Lite, the lab's 22-joint humanoid based on the open-source Berkeley Humanoid Lite: an aluminium-extrusion torso carrying a Raspberry Pi 5 (runs the RL policy, two CAN buses), and two 5-joint arms (shoulder pitch/roll/yaw, elbow pitch/roll) made from the same printed 15:1 cycloidal actuators as the legs -- Pro-Range D8108 on shoulder pitch (where Berkeley uses its large actuator), 5010 on the other eight -- each with an AS5600 encoder and an ST B-G431B-ESC1 driver, plus simple servo claws. The companion project (Amir) builds the 12-joint legs; together they deliver one complete humanoid.",
+    "innovation": "Designed by simulation: the full 22-joint robot is trained in NVIDIA Isaac Lab to walk with its arms on, with every joint limited to what the Indian actuator can deliver, and judged by video and gait metrics. Same actuator, driver and firmware across all 22 joints means one parts list, one set of spares and one sim-to-real actuator model for the whole robot.",
+    "users": "Indian engineering colleges, labs and robotics start-ups that want a learning-based legged robot without import dependence. The product is the reproducible build (Indian bill of materials with verified suppliers, printable files, firmware setup, trained policies) and training/integration support.",
+    "other_uses": "The arm is a reusable low-cost actuator testbed for manipulation research (pick-and-place, teleoperation, imitation learning with the lab's SO-101 arms). The onboard-computer stack is shared by the lab's other robots.",
+    "more_info": "Revision 4 (2026-09-29): the lab builds ONE humanoid. Neel's project moves from the legs (v3) to the upper body so each project's scope matches its approved budget: upper body Rs 1.55 lakh, lower body (Amir) Rs 2.15 lakh. Parts follow Berkeley's official BOM (arms: 2 large + 8 small actuators, servo claws; torso: computer, USB-CAN per bus, aluminium frame, regulators, monitoring). Simulation: the complete 22-joint robot (these legs plus the two 5-joint arms) was also trained in Isaac Lab to walk with its arms on. Every part verified in stock at Indian stores on 2026-09-29 (Robu, Robodo, Quartz, Robocraze, Robokits, Sharvi, element14 India, MISUMI India, Amazon.in). Arm joints are bought after the lower-body bench kit confirms the actuator torque targets.",
+    "sketch_note": "diagram: Isaac Lab training of the full 22-joint humanoid -> ONNX policy -> torso Raspberry Pi 5 with two USB-CAN buses -> 10 arm drivers (2 D8108 + 8 5010 cycloidal actuators) and, on bus 2, the companion legs; IMU and encoders close the loop",
+    "prior_art": "Berkeley Humanoid Lite (open source, sub-$5,000, RL walking on hardware) is the base design; we credit and build on it. What we add: an all-Indian-retail parts list with verified suppliers, simulation-driven actuator sizing (the knee/ankle upgrade), and measured actuator models for sim-to-real transfer on locally made hardware -- none of which exists for Indian builders today.",
+    "sketch_image": "images/neel-desi-upper-v4-sketch.jpg",
+    "roadmap_image": "images/roadmap-overview-v4.jpg",
+    "slide_summary": {
+      "origin": "One humanoid for the lab, built from Indian parts; this project delivers its torso, arms and brain.",
+      "how_it_works": "Berkeley Humanoid Lite design: two 5-joint arms on printed cycloidal actuators (D8108 shoulders, 5010 elsewhere), ST FOC drivers on CAN, Raspberry Pi 5 running the Isaac Lab policy.",
+      "stages": "Stage 1: torso + computer + one arm on the bench. Stage 2: second arm, grippers, full-body integration.",
+      "market": "Indian colleges, labs and start-ups: reproducible build, parts list, policies, support.",
+      "cost_summary": "Desi-Lite upper body (10 arm joints, torso, Pi 5, grippers) -- Rs. 1,50,000 of Rs 1,55,000."
+    }
+  },
+  "components": [
+    {
+      "sr": 1,
+      "name": "Pro-Range D8108 100KV motor x2 (shoulder pitch)",
+      "specs": "Berkeley uses its large actuator on shoulder pitch; ~16 N·m for lifting.",
+      "link": "https://robu.in/product/pro-range-d8108-100kv-cww-brushless-drone-motor/",
+      "link_label": "robu.in",
+      "verified_price": "Rs 9,239 each at robu.in (in stock)",
+      "verified_date": "2026-09-29",
+      "price": "18,478"
+    },
+    {
+      "sr": 2,
+      "name": "5010 360KV motor x9 (8 shoulder roll/yaw + elbow joints + 1 spare)",
+      "specs": "4.5 N·m through 15:1 cycloid (simulated arm limit 4 N·m).",
+      "link": "https://robu.in/product/5010-360kv-high-torque-brushless-motors-multicopter-quadcopter-multi-axis-aircraft/",
+      "link_label": "robu.in",
+      "verified_price": "Rs 1,799 at robu.in; Rs 1,435 at robodo.in",
+      "verified_date": "2026-09-29",
+      "price": "16,191"
+    },
+    {
+      "sr": 3,
+      "name": "ST B-G431B-ESC1 FOC motor driver x11 (10 + 1 spare)",
+      "specs": "Same driver and firmware as the legs.",
+      "link": "https://in.element14.com/stmicroelectronics/b-g431b-esc1/discovery-kit-electronic-speed/dp/3247670",
+      "link_label": "element14 India",
+      "verified_price": "element14 India: 2,157 in stock; Rs 2,790.70 list (Evelta)",
+      "verified_date": "2026-09-29",
+      "price": "30,800"
+    },
+    {
+      "sr": 4,
+      "name": "Gearbox bearings: MR106 x140, 6701 x20, 6811ZZ x4, 6809ZZ x16, AS5600 x11",
+      "specs": "Berkeley BOM per joint: 13 MR106 + 2 x 6701 + 2 output bearings; one encoder per joint.",
+      "link": "https://www.amazon.in/dp/B0H5X4P7J3",
+      "link_label": "amazon.in",
+      "verified_price": "Rs 730/10 (Amazon, 17+ in stock); Rs 1,513/10 (Amazon); MISUMI Rs 1,714.27 / Rs 1,234.56; Rs 144 (robu)",
+      "verified_date": "2026-09-29",
+      "price": "41,440"
+    },
+    {
+      "sr": 5,
+      "name": "Onboard computer: Raspberry Pi 5 8 GB + active cooler",
+      "specs": "Runs the walking/arm policy (ONNX) and both CAN buses.",
+      "link": "https://robu.in/product/raspberry-pi-5-model-8gb/",
+      "link_label": "robu.in",
+      "verified_price": "Rs 19,999 (robu.in), Rs 19,750 (robodo.in); cooler Rs 438 (Quartz)",
+      "verified_date": "2026-09-29",
+      "price": "20,437"
+    },
+    {
+      "sr": 6,
+      "name": "Bus: USB-CAN adapter x2, USB 3.0 hub x2",
+      "specs": "Separate CAN buses for arms and legs, as in Berkeley's design.",
+      "link": "https://robu.in/product/usb-to-can-adapter-model-a-stm32-chip-solution-multiple-working-modes-multi-system-compatible/",
+      "link_label": "robu.in",
+      "verified_price": "Rs 2,189 (robu / robocraze), Rs 192.45 (Sharvi)",
+      "verified_date": "2026-09-29",
+      "price": "4,763"
+    },
+    {
+      "sr": 7,
+      "name": "Grippers: metal claw + MG996R servo x2",
+      "specs": "Simple hands for pick-and-place demos (as Berkeley's servo claws).",
+      "link": "https://robodo.in/products/metal-mechanical-arm-gripper-claw-for-mg995-sg5010-servo",
+      "link_label": "robodo.in",
+      "verified_price": "Rs 385 (Robodo), Rs 259 (Quartz)",
+      "verified_date": "2026-09-29",
+      "price": "1,288"
+    },
+    {
+      "sr": 8,
+      "name": "Torso frame: 2020 V-slot profile 2 m, 24 corner brackets, T-nuts",
+      "specs": "Berkeley's torso is an aluminium-extrusion frame.",
+      "link": "https://robokits.co.in/robot-parts/aluminium-profile-accessories/black-anodized-aluminium-2020-v-slot-profile-1meter",
+      "link_label": "robokits.co.in",
+      "verified_price": "Rs 414/m (Robokits), Rs 22 (Robocraze), Rs 125/10 (Robocraze)",
+      "verified_date": "2026-09-29",
+      "price": "1,731"
+    },
+    {
+      "sr": 9,
+      "name": "Power distribution: 24V-to-5V 5A converter x2, 100V/50A volt-amp meter, ACS712 current sensor",
+      "specs": "Clean 5 V for the Pi; battery voltage/current monitoring.",
+      "link": "https://robocraze.com/products/24v-12v-to-5v-5a-power-module-dc-dc-xy-3606-step-down-converter-with-usb-fast-charging",
+      "link_label": "robocraze.com",
+      "verified_price": "Rs 119 (Robocraze), Rs 369 (Robodo), Rs 77 (Robocraze)",
+      "verified_date": "2026-09-29",
+      "price": "684"
+    },
+    {
+      "sr": 10,
+      "name": "Printing: PLA+ 4 kg, M3 heat-set inserts, fastener kits",
+      "specs": "Arm actuator housings, arm links, torso shell.",
+      "link": "https://robodo.in/products/black-pla-plus-3d-printer-filament-1-75mm-3d-printing-filaments-1-kg-spool-dimensional-accuracy-0-02-mm",
+      "link_label": "robodo.in",
+      "verified_price": "Rs 750/kg (Robodo), Rs 43/10 (Quartz), Rs 252/kit (Quartz)",
+      "verified_date": "2026-09-29",
+      "price": "4,536"
+    },
+    {
+      "sr": 11,
+      "name": "Spares and contingency (driver, bearings, re-prints, cabling)",
+      "specs": "Fall damage and printed-part iterations.",
+      "link": "",
+      "link_label": "",
+      "verified_price": "estimate",
+      "verified_date": "2026-09-29",
+      "price": "9,652"
+    }
+  ],
+  "total_cost_text": "Rs. 1,50,000",
+  "installments": [
+    {
+      "task": "Stage 1: torso frame, Raspberry Pi 5, CAN buses, power distribution, one arm (5 joints) on the bench",
+      "amount": "80,000"
+    },
+    {
+      "task": "Stage 2: second arm, grippers, spares; full-body integration with the legs and demo",
+      "amount": "70,000"
+    }
+  ],
+  "application_no": "GPP/ICT/2026-27/01 (rev. 4)"
+}

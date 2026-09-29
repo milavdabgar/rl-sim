@@ -1,0 +1,20 @@
+\documentclass[border=12pt]{standalone}
+\input{common.tex}
+\begin{document}
+\begin{tikzpicture}[node distance=1.0cm and 1.1cm]
+\node[font=\bfseries\large] (t) {DESI-LITE UPPER BODY: TORSO, ARMS AND ONBOARD BRAIN};
+\node[sim, below=0.9cm of t, xshift=-5.2cm, text width=3.3cm] (train) {Isaac Lab training\\full 22-joint humanoid\\walking with arms on};
+\node[sim, right=of train, text width=3.2cm] (dr) {Randomization\\mass, friction,\\measured actuator\\model + latency};
+\node[sim, right=of dr, text width=2.4cm] (exp) {Policy export\\(ONNX)};
+\node[hw, below=1.5cm of exp, text width=4.2cm, minimum height=1.6cm] (pc) {Torso: Raspberry Pi 5\\2 x USB-CAN (arms, legs),\\5 V rail, current monitor};
+\node[hw, below=1.3cm of pc, text width=5.6cm, minimum height=2.4cm] (robot) {Two 5-joint arms (10 joints)\\2 x D8108 (shoulder pitch)\\8 x 5010 (shoulder roll/yaw, elbow)\\B-G431B-ESC1, AS5600,\\printed 15:1 cycloid + servo claws};
+\node[hw, left=2.2cm of robot, text width=3.3cm] (legs) {Desi-Lite legs\\(companion project)\\12 joints on CAN bus 2};
+\draw[arr] (train) -- node[lbl, above]{trained\\policy} (dr);
+\draw[arr] (dr) -- node[lbl, above]{robust\\policy} (exp);
+\draw[arr] (exp) -- node[lbl, right]{deployed policy} (pc);
+\draw[arr] (pc) -- node[lbl, right]{arm joint targets (CAN 1)} (robot);
+\draw[arr] (pc.west) -| node[lbl, pos=0.3, above]{leg targets (CAN 2)} (legs.north);
+\draw[arr] (robot.south) -- ++(0,-0.8) -| node[lbl, pos=0.25, below]{feedback: IMU, joint angles/velocities} (train.south);
+\node[lbl, below=0.25cm of robot, xshift=4.8cm, text width=3.0cm, draw, dashed, rounded corners] {2020 aluminium torso\\frame, shared gantry};
+\end{tikzpicture}
+\end{document}

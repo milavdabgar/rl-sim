@@ -1,0 +1,221 @@
+{
+  "doc_footer_title": "SSIP Fund Application v4 -- Desi-Lite Humanoid: Lower Body (Amir Suliya)",
+  "project_title": "Desi-Lite Humanoid, Lower Body: Reinforcement-Learning Walking Legs Built from Indian-Retail Parts",
+  "department": "EC",
+  "academic_year": "2026-27",
+  "end_user": "GPP RL lab",
+  "verified_date": "2026-09-29",
+  "leader": {
+    "name": "Chhudaliya Amirbhai Jabirbhai",
+    "enrollment": "246260311003",
+    "branch_sem": "EC, Sem 5",
+    "sem": "5",
+    "mobile": "9274247721",
+    "email": "amirsuliya723@gmail.com"
+  },
+  "members": [
+    {
+      "name": "Modi Jainilkumar Dipakbhai",
+      "enrollment": "246260311011",
+      "branch_sem": "EC, Sem 5",
+      "sem": "5",
+      "mobile": "9328169030",
+      "email": "jainilmodi3112@gmail.com"
+    },
+    {
+      "name": "Gamar Jigneshbhai Kanabhai",
+      "enrollment": "246260311006",
+      "branch_sem": "EC, Sem 5",
+      "sem": "5",
+      "mobile": "8320834856",
+      "email": "jkgamar001@gmail.com"
+    },
+    {
+      "name": "Patel Priyalben Jayprakash",
+      "enrollment": "236260311004",
+      "branch_sem": "EC, Sem 5",
+      "sem": "5",
+      "mobile": "9875032753",
+      "email": "Piyalpatel2008@gmail.com"
+    }
+  ],
+  "bank": {
+    "full_name": "Amir Jabirbhai Chhudaliya",
+    "account_no": "70870100040626",
+    "bank_name": "Bank of Baroda",
+    "ifsc": "BARB0DBPALN"
+  },
+  "mentor": {
+    "name": "Mr Nirav J Chauhan",
+    "mobile": "9974308107",
+    "email": "niravjchauhan.ec@gmail.com",
+    "first_name": "Nirav",
+    "middle_name": "J",
+    "surname": "Chauhan",
+    "aadhar": "656401329465",
+    "dob": "07-08-1989",
+    "gender": "Male",
+    "address_line1": "A52, Gokuldham Greens",
+    "address_line2": "Near RTO",
+    "city": "Palanpur",
+    "state": "Gujarat",
+    "pincode": "385001",
+    "specialization": "Antenna and Wireless Communication",
+    "total_experience": "14",
+    "experience_academic": "14",
+    "experience_industrial": "0",
+    "masters_guided": "4",
+    "publications": "6",
+    "patents": "2 (applied)",
+    "current_job": "Lecturer",
+    "institute_name": "Dept of ECE, GP Palanpur",
+    "qualification": "M.E. in ECE"
+  },
+  "idea": {
+    "problem": "Humanoid robots that learn to walk in simulation and then walk on real hardware are built almost entirely from imported actuators (RobStride, CubeMars, Unitree), which for an Indian college means customs duty, import paperwork against grant money, and multi-week delays -- before anyone knows whether the team can make such a robot work. GPP RL Lab needs to prove that it can build the whole stack itself (actuators, motor-driver firmware, CAN control, and a simulation-trained walking policy) on parts it can buy locally, before committing import budgets.",
+    "solution": "Build the legs of Desi-Lite, the lab's 22-joint humanoid: a 12-joint lower body based on the open-source Berkeley Humanoid Lite (UC Berkeley; 3D-printed cycloidal-gearbox actuators, walking demonstrated on real hardware with an RL policy), re-engineered around parts in stock at Indian online stores. Each joint is a brushless motor, a printed 15:1 cycloidal gearbox, an AS5600 magnetic encoder and an ST B-G431B-ESC1 field-oriented-control driver on a CAN bus. Joint torque was sized in simulation first: measuring the walking policy's torque demand showed the knee and ankle-pitch joints are the torque-starved ones, so those four use the larger Pro-Range D8108 motor (~16 N·m) and the other eight use the 5010 motor. Built in two stages: a two-joint bench kit that measures real torque, backlash and latency, then the full legs on a safety gantry. The companion project (Neel) builds the torso, arms and onboard computer of the same robot, so the two projects together deliver one complete humanoid.",
+    "innovation": "The design was chosen by simulation, not by guesswork. In NVIDIA Isaac Lab (4,096 robots in parallel) the D8108 variant falls in about 2% of episodes versus 4.4% for Berkeley's own reference robot and ~10% for an all-5010 build, and its gait was checked frame by frame on video (upright torso, alternating single support, 6-10 cm foot clearance, 1.1 m/s strides). The deliverable is a walking robot plus the measured actuator models that make simulation match it.",
+    "users": "Indian engineering colleges, labs and robotics start-ups that want a learning-based legged robot without import dependence. The product is the reproducible build (Indian bill of materials with verified suppliers, printable files, firmware setup, trained policies) and training/integration support.",
+    "other_uses": "The actuator design is reusable for arms, quadrupeds and exoskeleton joints. The robot is the lab's real-world test bed for sim-to-real research and a teaching platform. Its measured limits (joint torque, printed-gear wear, payload) form the evidence for importing higher-grade actuators for the full-size LeRobot humanoid later.",
+    "more_info": "Revision 4 (2026-09-29): the lab builds ONE humanoid instead of two bipeds. Earlier revisions planned an imported-actuator LeRobot humanoid here; after simulation review the lab chose the Desi-Lite design (only robot with a video-verified walking gait, every part in Indian stock). The robot is split by budget: this project (Rs 2.15 lakh) builds the 12-joint legs plus power, gantry and bench rig; Neel's (Rs 1.55 lakh) builds the upper body. The LeRobot plan and its BOM are kept as a later option. Simulation: 12-joint legs walk at 0.4-1.2 m/s with 5-10 cm foot clearance; all-5010 joints fall ~10% of episodes, D8108 on knee/ankle pitch ~2%; the complete 22-joint robot (these legs plus the two 5-joint arms) was also trained in Isaac Lab to walk with its arms on. Bearing counts follow Berkeley's official BOM (6811 on the D8108 joints, 6809 on the 5010 joints, 6803 on the linkages). Every part verified in stock at Indian stores on 2026-09-29; MR106 bearings are split across Quartz (81 in stock) and Amazon 10-packs.",
+    "sketch_note": "diagram: Isaac Lab training (torque-sized actuator models) -> policy -> PC/Raspberry Pi over USB-CAN -> 12 B-G431B-ESC1 drivers -> 5010 and D8108 cycloidal actuators on the Desi-Lite legs, IMU and encoders closing the loop; bench joints measure real torque/latency and feed them back",
+    "prior_art": "Berkeley Humanoid Lite (open source, sub-$5,000, RL walking on hardware) is the base design; we credit and build on it. What we add: an all-Indian-retail parts list with verified suppliers, simulation-driven actuator sizing (the knee/ankle upgrade), and measured actuator models for sim-to-real transfer on locally made hardware -- none of which exists for Indian builders today.",
+    "sketch_image": "images/amir-desi-lower-v4-sketch.jpg",
+    "roadmap_image": "images/roadmap-overview-v4.jpg",
+    "slide_summary": {
+      "origin": "One humanoid for the lab, built from Indian parts; this project delivers its walking legs.",
+      "how_it_works": "Berkeley Humanoid Lite design, 12 printed cycloidal joints (D8108 on knees/ankles, 5010 elsewhere), ST FOC drivers on CAN, walking policy trained in Isaac Lab.",
+      "stages": "Stage 1: two-joint bench kit + torque rig. Stage 2: full legs on the gantry, then integration with the upper body.",
+      "market": "Indian colleges, labs and start-ups: reproducible build, parts list, policies, support.",
+      "cost_summary": "Desi-Lite lower body (12 joints, power, gantry, bench rig) -- Rs. 2,05,000 of Rs 2,15,000 approved."
+    }
+  },
+  "components": [
+    {
+      "sr": 1,
+      "name": "Pro-Range D8108 100KV motor x5 (4 knee/ankle-pitch + 1 spare)",
+      "specs": "~16 N·m through 15:1 cycloid; 240 g class, 8 mm shaft.",
+      "link": "https://robu.in/product/pro-range-d8108-100kv-cww-brushless-drone-motor/",
+      "link_label": "robu.in",
+      "verified_price": "Rs 9,239 each at robu.in (in stock)",
+      "verified_date": "2026-09-29",
+      "price": "46,195"
+    },
+    {
+      "sr": 2,
+      "name": "5010 360KV motor x9 (8 hip/ankle-roll joints + 1 spare)",
+      "specs": "Berkeley Humanoid Lite 5010 joint motor, 4.5 N·m through 15:1.",
+      "link": "https://robu.in/product/5010-360kv-high-torque-brushless-motors-multicopter-quadcopter-multi-axis-aircraft/",
+      "link_label": "robu.in",
+      "verified_price": "Rs 1,799 at robu.in; Rs 1,435 at robodo.in (21 in stock)",
+      "verified_date": "2026-09-29",
+      "price": "16,191"
+    },
+    {
+      "sr": 3,
+      "name": "ST B-G431B-ESC1 FOC motor driver x13 (12 + 1 spare)",
+      "specs": "STM32G431, CAN; Recoil open-source firmware.",
+      "link": "https://in.element14.com/stmicroelectronics/b-g431b-esc1/discovery-kit-electronic-speed/dp/3247670",
+      "link_label": "element14 India",
+      "verified_price": "element14 India: 2,157 in stock; Rs 2,790.70 list (Evelta)",
+      "verified_date": "2026-09-29",
+      "price": "36,400"
+    },
+    {
+      "sr": 4,
+      "name": "Sensing and bus: AS5600 encoder x13, BNO085 IMU, USB-CAN adapter x2",
+      "specs": "Joint angles, body orientation, leg CAN bus (+ bench).",
+      "link": "https://robu.in/product/magnetic-encoder-sensor-module-as5600/",
+      "link_label": "robu.in",
+      "verified_price": "Rs 144 (robu) / Rs 2,095 (robocraze) / Rs 2,189 (robu)",
+      "verified_date": "2026-09-29",
+      "price": "8,345"
+    },
+    {
+      "sr": 5,
+      "name": "Gearbox bearings: MR106 x171, 6701 x30, 6811ZZ x10, 6809ZZ x18",
+      "specs": "Berkeley BOM per joint: 13 MR106 + 2 x 6701 + 2 output bearings (6811 on D8108 joints, 6809 on 5010 joints).",
+      "link": "https://in.misumi-ec.com/vona2/detail/221000058301/?HissuCode=6809ZZ",
+      "link_label": "in.misumi-ec.com",
+      "verified_price": "Rs 60 (Quartz, 81 in stock) + Rs 730/10 (Amazon); Rs 1,513/10 (Amazon); Rs 1,714.27 / Rs 1,234.56 (MISUMI)",
+      "verified_date": "2026-09-29",
+      "price": "55,334"
+    },
+    {
+      "sr": 6,
+      "name": "Linkage bearings 6803ZZ x6",
+      "specs": "Berkeley BOM: pitch-actuator linkages on the legs.",
+      "link": "https://in.misumi-ec.com/vona2/detail/221000058301/?HissuCode=6803ZZ",
+      "link_label": "in.misumi-ec.com",
+      "verified_price": "Rs 557.16 (MISUMI India)",
+      "verified_date": "2026-09-29",
+      "price": "3,343"
+    },
+    {
+      "sr": 7,
+      "name": "Printing: PLA+ 5 kg, M3 heat-set inserts, fastener kits",
+      "specs": "Actuator housings/cycloids and leg structure (lab P1S).",
+      "link": "https://robodo.in/products/black-pla-plus-3d-printer-filament-1-75mm-3d-printing-filaments-1-kg-spool-dimensional-accuracy-0-02-mm",
+      "link_label": "robodo.in",
+      "verified_price": "Rs 750/kg (Robodo), Rs 43/10 (Quartz), Rs 252/kit (Quartz)",
+      "verified_date": "2026-09-29",
+      "price": "6,054"
+    },
+    {
+      "sr": 8,
+      "name": "Power (whole robot): 24V 10A SMPS x2, 6S LiPo, balance charger, e-stop, wiring",
+      "specs": "Tethered trials first, battery after.",
+      "link": "https://robodo.in/products/maxicom-24v-10a-switching-switch-power-supply",
+      "link_label": "robodo.in",
+      "verified_price": "Rs 885 (Robodo), Rs 6,819 (Robu), Rs 1,719 (Quartz)",
+      "verified_date": "2026-09-29",
+      "price": "11,053"
+    },
+    {
+      "sr": 9,
+      "name": "Safety gantry: 4040 aluminium profile x6 + T-nuts",
+      "specs": "Overhead tether for all walking trials (shared with the upper body).",
+      "link": "https://robokits.co.in/mechanical-parts/aluminium-profile-accessories/astro-anodized-heavy-duty-industrial-grade-aluminium-4040-t-slot-profile",
+      "link_label": "robokits.co.in",
+      "verified_price": "Rs 876 (Robokits), Rs 120/10 (ThinkRobotics)",
+      "verified_date": "2026-09-29",
+      "price": "5,736"
+    },
+    {
+      "sr": 10,
+      "name": "Bench torque rig: load cell, HX711, Arduino Nano; dowel pins, grub screws",
+      "specs": "Measures real joint stall torque on a lever.",
+      "link": "https://quartzcomponents.com/products/hx711-load-cell-amplifier-module",
+      "link_label": "quartzcomponents.com",
+      "verified_price": "Rs 110 (Robodo), Rs 38 / Rs 180 (Quartz), Rs 150/10 (ThinkRobotics)",
+      "verified_date": "2026-09-29",
+      "price": "636"
+    },
+    {
+      "sr": 11,
+      "name": "Spares and contingency (drivers x2, bearings, re-prints, connectors)",
+      "specs": "Printed-gear wear and fall damage.",
+      "link": "",
+      "link_label": "",
+      "verified_price": "estimate",
+      "verified_date": "2026-09-29",
+      "price": "15,713"
+    }
+  ],
+  "total_cost_text": "Rs. 2,05,000",
+  "installments": [
+    {
+      "task": "Stage 1: two-joint bench kit (1 x 5010 + 1 x D8108 joint, spares, torque rig) -- measure torque, backlash, latency",
+      "amount": "46,826"
+    },
+    {
+      "task": "Stage 2a: remaining leg joints (motors, drivers, encoders, bearings) -- only after the bench meets the torque targets",
+      "amount": "1,18,174"
+    },
+    {
+      "task": "Stage 2b: power, gantry, IMU, printing, spares; walking trials and integration with the upper body",
+      "amount": "40,000"
+    }
+  ],
+  "application_no": "GPP/EC/2026-27/01 (rev. 4)"
+}

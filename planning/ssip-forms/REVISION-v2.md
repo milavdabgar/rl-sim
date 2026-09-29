@@ -59,3 +59,18 @@ the LeRobot build budget (Amir); approved by Milav 2026-09-29.
 safety gantry line (Rs 15,000) is now shared with Desi-Lite (funded in Neel's v3) and contingency drops
 Rs 14,000. Build starts after Desi-Lite walks; the LeRobot walking policy needs a gait redesign (video
 review) that is being done in the meantime. The RS03 spare is kept. Programme total unchanged.
+
+# v4 (2026-09-29): one humanoid, split by budget
+
+The lab builds ONE robot, the 22-joint **Desi-Lite humanoid** (Berkeley Humanoid Lite on Indian parts),
+instead of Desi legs plus a separate LeRobot. Scopes are swapped so each budget matches its part:
+
+| Project | v4 scope | Budget used / approved |
+|---|---|---|
+| Amir (`amir-desi-lower-v4`) | Lower body: 12-joint legs, whole-robot power, gantry, bench torque rig | 2,05,000 / 2,15,000 |
+| Neel (`neel-desi-upper-v4`) | Upper body: torso frame, two 5-joint arms, Raspberry Pi 5, CAN buses, grippers | 1,50,000 / 1,55,000 |
+
+The v3 ₹29k transfer is no longer needed. Earlier files (v1, v2 and v3, the LeRobot plan and its BOM) are kept
+unchanged. Bearing counts now follow Berkeley's official BOM sheet: 5010 joints use 6809ZZ, not 6811, and
+the leg linkages use 6x 6803. BOM: `planning/bom-india/FULLBODY_desi_bom.md`. Simulation of the full robot:
+`Velocity-DesiLite-Humanoid-8108-v0` (C247/C248).
