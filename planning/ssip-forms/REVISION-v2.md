@@ -44,3 +44,14 @@ After v1 was approved, the lab's simulation results changed which hardware is wo
   Confirm this before ordering.
 - **Estimates:** lines marked "estimate" have not been checked against a live listing.
 - **Sketches:** the v2 sketches are rendered from TikZ sources in `images/src-v2/`.
+
+# v3 (2026-09-29): Neel's project only
+
+`neel-humanoid-v3` (from `make_v3.py`) replaces v2's eight imported RobStride actuators with the
+**Desi-Lite biped**: Berkeley Humanoid Lite legs built from Indian-retail parts, D8108 motors on the 4
+knee/ankle-pitch joints, 5010 elsewhere, ST B-G431B-ESC1 drivers. Chosen after simulation (the only
+robot with a video-verified walking gait; ~2% falls vs 4.4% for Berkeley's reference). Two stages:
+Stage 1 bench kit (Rs 46,668, `planning/bom-india/STAGE1_desi_bench_order.md`), Stage 2 after the
+bench confirms the torque targets. Total Rs 1,83,994, about Rs 29k above v2's Rs 1,55,000; proposed
+to come from the LeRobot build budget (Amir), which is on hold until Desi-Lite walks. Amir's v2 form
+is unchanged pending that decision.

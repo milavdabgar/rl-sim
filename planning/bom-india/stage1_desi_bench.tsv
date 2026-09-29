@@ -1,0 +1,35 @@
+#item	qty_needed	listings_to_buy	note	url
+Joint motor: Pro-Range D8108 100KV (knee/ankle-pitch joint)	2	2	1 for the bench joint + 1 spare; CW/CCW irrelevant for a joint (prop-thread only)	https://robu.in/product/pro-range-d8108-100kv-cww-brushless-drone-motor/
+Joint motor: Pro-Range D8108 100KV (knee/ankle-pitch joint)	2	2	1 for the bench joint + 1 spare; CW/CCW irrelevant for a joint (prop-thread only)	https://robu.in/product/pro-range-d8108-100kv-cw-brushless-drone-motor
+5010 360KV motor (standard Berkeley joint)	2	2	1 bench joint + 1 spare	https://robu.in/product/5010-360kv-high-torque-brushless-motors-multicopter-quadcopter-multi-axis-aircraft/
+5010 360KV motor (standard Berkeley joint)	2	2	1 bench joint + 1 spare	https://robodo.in/products/5010-360kv-high-torque-brushless-motor-for-drone
+5010 360KV motor (standard Berkeley joint)	2	2	1 bench joint + 1 spare	https://xyzhobby.com/product/5010-360kv-high-torque-brushless-motor-for-drone/
+ST B-G431B-ESC1 motor driver (FOC, CAN)	3	3	2 joints + 1 spare; element14 India is the only verified Indian seller	https://in.element14.com/stmicroelectronics/b-g431b-esc1/discovery-kit-electronic-speed/dp/3247670
+AS5600 magnetic encoder	3	3	one per joint + spare	https://robu.in/product/magnetic-encoder-sensor-module-as5600/
+AS5600 magnetic encoder	3	3	one per joint + spare	https://sharvielectronics.com/product/as5600-12-bit-magnetic-encoder-sensor-module/
+MR106ZZ bearing 6x10x3 (cycloid pins, 13 per joint)	30	30	2 joints x 13 + spares (Quartz sells singles)	https://quartzcomponents.com/products/m10r5-zz-miniature-deep-groove-ball-bearing-5-10-4-mm-double-metal-shielded-copy
+MR106ZZ bearing 6x10x3 (cycloid pins, 13 per joint)	30	4	Amazon listing is an 8-pack	https://www.amazon.in/MR106ZZ-6x10x3mm-Bearings-Robotics-Projects/dp/B07HKQ76NT
+6701 bearing 12x18x4 (2 per joint)	4	1	Amazon listings are 10-packs	https://www.amazon.in/uxcell-6701-2RS-Groove-Bearings-Double/dp/B082PQ8DC2
+6701 bearing 12x18x4 (2 per joint)	4	1	Amazon listings are 10-packs	https://www.amazon.in/FastEddy-Bearings-12x18x4-Shielded-Bearing/dp/B00LN4F8F4
+6811 bearing 55x72x9 (2 per joint)	4	4	output bearing	https://in.misumi-ec.com/vona2/detail/221000058301/?HissuCode=6811ZZ
+6811 bearing 55x72x9 (2 per joint)	4	4	output bearing	https://www.industrybuying.com/deep-groove-ball-bearings-ntn-PO.BE.DE.182036
+M3 brass heat-set inserts (pack of 10)	60	6		https://quartzcomponents.com/products/m3-x-4mm-brass-heat-set-threaded-round-insert-nut-10-pcs
+M3 brass heat-set inserts (pack of 10)	60	6		https://thinkrobotics.com/products/brass-heat-set-inserts-for-plastic
+M3 fastener assortment kit	1	1		https://quartzcomponents.com/products/bolts-and-nuts-kit-m3
+M3 fastener assortment kit	1	1		https://www.makerbazar.in/products/100pcs-assorted-m3-nut-bolt-washer-screw-pack-kits-ss304
+USB-CAN adapter	1	1	PC talks to both drivers over CAN	https://robu.in/product/usb-to-can-adapter-model-a-stm32-chip-solution-multiple-working-modes-multi-system-compatible/
+USB-CAN adapter	1	1	PC talks to both drivers over CAN	https://robocraze.com/products/waveshare-usb-to-can-a-adapter-stm32-chip-solution-with-multi-working-modes
+24V 10A 240W SMPS (bench power)	1	1		https://robodo.in/products/maxicom-24v-10a-switching-switch-power-supply
+24V 10A 240W SMPS (bench power)	1	1		https://sharvielectronics.com/product/24v-10a-smps-240w-dc-metal-power-supply-non-water-proof/
+PLA+ filament 1 kg	2	2	gearbox + housing prints and iterations	https://robodo.in/products/black-pla-plus-3d-printer-filament-1-75mm-3d-printing-filaments-1-kg-spool-dimensional-accuracy-0-02-mm
+PLA+ filament 1 kg	2	2	gearbox + housing prints and iterations	https://quartzcomponents.com/products/3d-printing-filaments-pla-1kg-1-75mm-bottel-green
+XT60 connector pair	4	4		https://robodo.in/products/premium-quality-xt60-male-female-bullet-connector-plugs-for-esc-battery
+XT60 connector pair	4	4		https://robocraze.com/products/xt60-connector-pair
+14 AWG silicone wire	1	1		https://robu.in/product/high-quality-ultra-flexible-14awg-silicone-wire-red/
+14 AWG silicone wire	1	1		https://www.amazon.in/Silicone-Electrical-Separete-Temperature-Resistance/dp/B088R77SSH
+Torque rig: 5 kg load cell	1	1	on a 10 cm lever -> measures joint stall torque	https://quartzcomponents.com/products/load-cell-5kg-with-hx711-a-d-module-weight-sensor
+Torque rig: 5 kg load cell	1	1	on a 10 cm lever -> measures joint stall torque	https://robodo.in/products/portable-electronic-weight-sensor-load-cell-weighing-sensor-scale-10-kg-driver
+Torque rig: HX711 amplifier	1	1		https://quartzcomponents.com/products/hx711-load-cell-amplifier-module
+Torque rig: HX711 amplifier	1	1		https://robodo.in/products/hx711-weighing-sensor-dual-channel-24-bit-precision-a-d-weight-pressure-sensor
+Torque rig: Arduino Nano	1	1	reads the load cell	https://quartzcomponents.com/products/nano-soldered-without-cable
+Torque rig: Arduino Nano	1	1	reads the load cell	https://robocraze.com/products/nano-development-board-compatible-with-arduino

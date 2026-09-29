@@ -1,0 +1,20 @@
+\documentclass[border=12pt]{standalone}
+\input{common.tex}
+\begin{document}
+\begin{tikzpicture}[node distance=1.0cm and 1.1cm]
+\node[font=\bfseries\large] (t) {DESI-LITE: RL WALKING BIPED FROM INDIAN PARTS};
+\node[sim, below=0.9cm of t, xshift=-5.2cm, text width=3.3cm] (train) {Isaac Lab training\\4,096 robots, PPO\\torque-sized joints};
+\node[sim, right=of train, text width=3.2cm] (dr) {Randomization\\mass, friction,\\measured actuator\\model + latency};
+\node[sim, right=of dr, text width=2.4cm] (exp) {Policy export\\(25 Hz)};
+\node[hw, below=1.5cm of exp, text width=3.4cm] (pc) {PC / Raspberry Pi\\+ USB-CAN adapter};
+\node[hw, below=1.3cm of pc, text width=4.6cm, minimum height=2.4cm] (robot) {Desi-Lite legs (12 joints)\\4 x D8108 (knee, ankle pitch)\\8 x 5010 (hips, ankle roll)\\B-G431B-ESC1 drivers, AS5600,\\printed 15:1 cycloid gearboxes};
+\node[hw, left=2.2cm of robot, text width=3.3cm] (bench) {Stage 1 bench joints\\+ load-cell torque rig\\torque, backlash,\\latency};
+\draw[arr] (train) -- node[lbl, above]{trained\\policy} (dr);
+\draw[arr] (dr) -- node[lbl, above]{robust\\policy} (exp);
+\draw[arr] (exp) -- node[lbl, right]{deployed policy} (pc);
+\draw[arr] (pc) -- node[lbl, right]{joint targets over CAN} (robot);
+\draw[darr] (bench.north) |- node[lbl, pos=0.25, left]{measured\\model} (dr.south west);
+\draw[arr] (robot.south) -- ++(0,-0.8) -| node[lbl, pos=0.25, below]{feedback: IMU, joint angles/velocities} (train.south);
+\node[lbl, below=0.25cm of robot, xshift=4.8cm, text width=3.0cm, draw, dashed, rounded corners] {Safety gantry for\\all walking trials};
+\end{tikzpicture}
+\end{document}
