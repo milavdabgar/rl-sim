@@ -27,3 +27,17 @@ Stock verified live 2026-10-01 unless marked.
 
 Open: Pi Zero 2 W restock (alternative: Radxa ZERO 3W); plain MTF-01 (Rs 2.5-3k) is sold out at drkstore/fpvstore --
 if it restocks, buy 2 and save ~Rs 8k; check motor stock depth (9) at RC Mumbai before ordering.
+
+## Wider sweep (2026-10-01, Robu / Robokits / element14 / FlyRobo / Indian Robo Store / Robocraze / Quartz)
+| Option | Store | Price | Stock (live) | Note |
+|---|---|---|---|---|
+| Holybro Pixhawk 6C Mini (H7, genuine, isolated dual IMU) | Indian Robo Store | 21,599 | IN | Research-standard PX4 autopilot; ~2x Kakute H7 price |
+| Holybro Pixhawk 6C + PM02 + M9N GPS | Indian Robo Store | 32,900 | IN | |
+| Holybro Pixhawk 6C + PM07 + M8N | Robu | 50,289 | OUT | |
+| Holybro Pixhawk 6X module | Robu 33,047 / Robokits 27,729 | | OUT / pre-order | |
+| HPXGRC H743 FC (ICM42688P, baro, 16 MB) | Robokits | 4,790 | IN | Cheapest H7; check PX4/ArduPilot target before choosing |
+| HPXGRC BLHeli-32 8S 70A 4-in-1 ESC | Robokits | 3,093 | unverified | |
+| ZeroDrag Strix H7 | Robu | 12,129 | OUT | |
+| Holybro X500 V2 frame kit | Indian Robo Store | ~15,000 | unverified | PX4 reference frame (bigger, slower, carries companion) |
+| Raspberry Pi Zero 2 W | Robu / Quartz / Robocraze | 1,699-2,210 | OUT everywhere checked | element14 page unreadable |
+| Raspberry Pi 5 4 GB | Robocraze | 14,181 | OUT | |
