@@ -41,3 +41,17 @@ if it restocks, buy 2 and save ~Rs 8k; check motor stock depth (9) at RC Mumbai 
 | Holybro X500 V2 frame kit | Indian Robo Store | ~15,000 | unverified | PX4 reference frame (bigger, slower, carries companion) |
 | Raspberry Pi Zero 2 W | Robu / Quartz / Robocraze | 1,699-2,210 | OUT everywhere checked | element14 page unreadable |
 | Raspberry Pi 5 4 GB | Robocraze | 14,181 | OUT | |
+
+## Confirmation pass (2026-10-01 evening, real-browser checks of Robu / FlyRobo / Robokits / element14)
+Decision: keep the 5" H7 design above. Reasons and second sources:
+- FC: Kakute H7 v1.3 (IoTCart, IN, 9 units) is the cheapest genuine H7 that runs PX4 + ArduPilot + Betaflight.
+  Pixhawk 6C is IN at Robu (Rs 33,739 plastic / 35,699 aluminium) but two would take ~61% of the budget.
+  HPXGRC H743 (Robokits Rs 4,790) supports only Betaflight + ArduPilot (target DAKEFPVH743), no PX4 -> rejected.
+  All Kakute H7 variants at Robu: OUT. Robu Pixhawk 6C Mini: OUT (Indian Robo Store: IN at Rs 21,599).
+- Motors: T-Motor Slatts 2306.3 1700KV IN at RC Mumbai (Rs 1,899) and Robu (Rs 2,969) -> two sources.
+- 6S 1300: CNHL at RC Mumbai (Rs 3,199) and Orange/Bonka at Robu (Rs 4,159-4,249) -> two sources.
+- Flow + range: MTF-01P at Probots (Rs 10,999, IN); alternative Holybro H-Flow at Robu (Rs 17,999, IN).
+- Companion: Raspberry Pi Zero 2 W IN at element14 India (OUT at Robu/Quartz/Robocraze); fallback Pi CM5 4GB
+  (Robu Rs 15,610, IN) on a carrier, or Pi 4 (Robu, IN).
+- 4-in-1 ESC: Robu all OUT; AIKON AK32PIN V2 at RC Mumbai IN (only verified source).
+- X500 V2 frame: OUT at Robu; FlyRobo carries only Radiolink Pixhawk clones and a 915 MHz ELRS receiver.
