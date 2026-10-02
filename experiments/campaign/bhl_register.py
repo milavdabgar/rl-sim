@@ -179,7 +179,7 @@ def _upgrade_cfg(base_cls, strong_effort, knee_arm, ankle_arm, extra_kg, arms=Fa
             # env.rewards.track_height_command.weight=1.0 (use the -HeightCmd task, which also adds the
             # commanded height to the policy observation)
             self.rewards.feet_too_close = RewardTermCfg(
-                func=feet_too_close, weight=0.0, params={"asset_cfg": SceneEntityCfg("robot")})
+                func=feet_too_close, weight=0.0, params={"asset_cfg": SceneEntityCfg("robot"), "min_dist": 0.10})
             self.rewards.track_height_command = RewardTermCfg(
                 func=track_height_command_exp, weight=0.0, params={"asset_cfg": SceneEntityCfg("robot")})
             if extra_kg:
