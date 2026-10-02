@@ -1,0 +1,271 @@
+#!/usr/bin/env python3
+"""FINAL BOM, all four SSIP projects (2026-10-02) -> BOM_final_<date>.csv, BOM_final.md, bom_final.tex (-> PDF).
+
+Scope (decided 2026-10-01/02):
+  testbeds  Foundational testbeds: v2 lines unchanged + 1 x ST STEVAL-EDUKIT01 reference pendulum rig
+  drone     Darshan: 2 x 5" H7 research quads (sim-to-real RL control under measured latency) + 3 global-shutter
+            cameras that double as the lab's tracking / human motion-capture system (humanoid imitation data)
+  lower     Amir: Desi-Lite humanoid lower body (12-joint legs, whole-robot power, gantry, bench rig)
+  upper     Neel: Desi-Lite humanoid upper body (torso, 2 x 5-joint arms, Pi 5, CAN, grippers)
+Prices are per listing, GST-inclusive as shown on the store (element14 India shows ex-GST: +18% applied).
+Stock verified live 2026-09-28 .. 2026-10-02 (verified_*.tsv, headful-browser checks for Robu/element14/MISUMI).
+"""
+import csv
+import sys
+
+DATE = sys.argv[1] if len(sys.argv) > 1 else "2026-10-02"
+GST = 1.18
+TITLE = {
+    "testbeds": "Foundational Sim-to-Real Control Testbeds (pendulum, cart-pole, SO-101)",
+    "drone": "Sim-to-Real RL Flight Control + Lab Motion Capture (Darshan)",
+    "lower": "Desi-Lite Humanoid: Lower Body (Amir)",
+    "upper": "Desi-Lite Humanoid: Upper Body (Neel)",
+}
+BUDGET = {"testbeds": 116000, "drone": 110000, "lower": 215000, "upper": 155000}
+ROWS = []
+
+
+def R(proj, sect, item, qty, buy, s1, p1, u1, s2="", p2=None, u2="", note="", status="IN-STOCK"):
+    ROWS.append(dict(proj=proj, sect=sect, item=item, qty=qty, buy=buy, s1=s1, p1=p1, u1=u1, s2=s2, p2=p2, u2=u2,
+                     note=note, status=status, est=round(p1 * buy) if p1 else 0))
+
+
+# ---------------- testbeds: v2 lines + EDUKIT01 ----------------
+for x in csv.DictReader(open("BOM_v2_2026-09-28.csv")):
+    if not x["Project"].startswith("Foundational"):
+        continue
+    f = lambda k: float(x[k]) if x[k] not in ("", None) else None
+    R("testbeds", x["Section"], x["Item"], x["Qty needed"], int(x["Listings to buy"] or 1), x["Option 1 store"],
+      f("Option 1 price (Rs, per listing)"), x["Option 1 link"], x["Option 2 store"],
+      f("Option 2 price (Rs, per listing)"), x["Option 2 link"], x["Notes"], x["Status"])
+R("testbeds", "Stage 1: rotary pendulum", "ST STEVAL-EDUKIT01 rotary inverted pendulum kit (reference rig)", 1, 1,
+  "element14 India", round(17450.32 * GST, 2),
+  "https://in.element14.com/stmicroelectronics/steval-edukit01/evaluation-kit-motor-control/dp/3886271",
+  note="Rs 17,450.32 + 18% GST; UK stock, 4-6 business days. Validates the pendulum recipe before the DIY rigs")
+
+# ---------------- drone (Darshan) ----------------
+RCM = "RC Mumbai"
+d = "drone"
+R(d, "Flight control", "Holybro Kakute H7 v1.3 (STM32H743; PX4 / ArduPilot / Betaflight)", 2, 2, "IoTCart", 11052.78,
+  "https://iotcart.in/product/holybro-kakute-h7-v13-flight-controller", "Probots (H7 v1.5 stack)", 19699,
+  "https://probots.co.in/holybro-kakute-h7-v1-5-stack-tekko32-metal-65a.html", "9 in stock at IoTCart; Robu all OUT")
+R(d, "Propulsion", "AIKON AK32PIN V2 35A 6S 4-in-1 32-bit ESC (bidirectional DShot RPM telemetry)", 2, 2, RCM, 4769,
+  "https://rcmumbai.com/products/aikon-ak32pin-v2-4-in-1-35a-6s", note="Only verified in-stock source (Robu 4-in-1s OUT)")
+R(d, "Propulsion", "T-Motor Slatts 2306.3 1700KV (6S)", "8 + 1 spare", 9, RCM, 1899,
+  "https://rcmumbai.com/products/t-motor-slatts-2306-3-1700kv-fpv-drone-motor-grey", "Robu", 2969,
+  "https://robu.in/product/t-motor-slattfpv-2306-3-fpv-motor-grey-1700kv/", "Confirm 9 in stock before ordering")
+R(d, "Airframe", "5\" carbon frame (Mini Long Range Ultralight) + printed prop guards (lab P1S)", 2, 2, RCM, 2799,
+  "https://rcmumbai.com/products/mini-long-range-frame-5-ultralight-fpv", RCM + " (Gordo 5X)", 4999,
+  "https://rcmumbai.com/products/shendrones-gordo-5x")
+R(d, "Airframe", "HQ Durable 5x4.8x3 props (2CW+2CCW)", 6, 6, RCM, 199,
+  "https://rcmumbai.com/products/hq-durable-prop-new-5x4-8x3v1s-2cw-2ccw-color-light-red-poly-carbonate")
+R(d, "Power", "6S 1300 mAh 120C LiPo (CNHL MiniStar)", 4, 4, RCM, 3199,
+  "https://rcmumbai.com/products/cnhl-ministar-1300mah-22-2v-6s-120c-lipo-battery-with-xt60-plug", "Robu (Orange 130C)", 4159,
+  "https://robu.in/product/orange-1300mah-6s-130c-22-2v-ultra-light-lithium-polymer-battery-pack-li-po/")
+R(d, "Power", "LiPo balance charger (2-6S)", 1, 1, "Quartz Components", 1719,
+  "https://quartzcomponents.com/products/imax-b6-80w-6a-charger-discharger-1-6-cells", RCM + " (iCharger 106B+)", 7999,
+  "https://rcmumbai.com/products/icharger-106b", "Same charger model as the Desi power line")
+R(d, "Power", "XT60 current sensor", 1, 1, RCM, 600, "https://rcmumbai.com/products/hglrc-amass-xt60-current-sensor-1pc")
+R(d, "Radio", "RadioMaster Pocket (ExpressLRS)", 1, 1, RCM, 5600, "https://rcmumbai.com/products/radiomaster-pocket")
+R(d, "Radio", "RadioMaster XR1 Nano ELRS receiver", 2, 2, RCM, 1839,
+  "https://rcmumbai.com/products/radiomaster-xr1-nano-multi-frequency-expresslrs-receiver-dual-band", RCM + " (Matek R24-V)", 1999,
+  "https://rcmumbai.com/products/mateksys-elrs-2-4ghz-vario-receiver-elrs-r24-v")
+R(d, "Companion", "Raspberry Pi Zero 2 W", 2, 2, "element14 India", round(1676.23 * GST, 2),
+  "https://in.element14.com/raspberry-pi/raspberry-pi-zero-wh-v2/sbc-rpi-zero-2-w-512mb-1ghz/dp/4531088", "Robu", 2079,
+  "https://robu.in/product/raspberry-pi-zero-2-w/", "Rs 1,676.23 + GST; OUT at Robu/Quartz/Robocraze today")
+R(d, "Tracking / motion capture", "Arducam 120 fps global-shutter USB camera (mono, 800p)", 3, 3, "Amazon.in", 6418,
+  "https://www.amazon.in/dp/B0FXWWF55X", "Amazon.in (Logitech C270, colour 30 fps)", 2195, "https://www.amazon.in/dp/B008QS9J6Y",
+  "Overhead AprilTag tracking (drone ground truth) + multi-view human motion capture for Desi imitation data")
+R(d, "Tracking / motion capture", "Camera mounts / light stands + AprilTag prints", 3, 3, "estimate", 500, "",
+  note="Estimate; any photo light stand", status="ESTIMATE")
+R(d, "Test stand", "Thrust/latency stand: 5 kg load cell, HX711, optical RPM sensor", 1, 1, "Quartz / Robocraze", 300,
+  "https://quartzcomponents.com/products/hx711-load-cell-amplifier-module", note="Shares the Desi bench-rig design")
+R(d, "Safety", "Nylon safety net 10x10 ft + XT60s, wiring", 1, 1, "Amazon.in / Robodo", 1732,
+  "https://www.amazon.in/s?k=nylon+safety+net+10x10", status="ESTIMATE")
+
+# ---------------- humanoid: lower body (Amir) ----------------
+L, U = "lower", "upper"
+D8108 = ("Robu", 9239, "https://robu.in/product/pro-range-d8108-100kv-cww-brushless-drone-motor/", "Robu (CW listing)", 9239,
+         "https://robu.in/product/pro-range-d8108-100kv-cw-brushless-drone-motor")
+M5010 = ("Robu", 1799, "https://robu.in/product/5010-360kv-high-torque-brushless-motors-multicopter-quadcopter-multi-axis-aircraft/",
+         "Robodo", 1435, "https://robodo.in/products/5010-360kv-high-torque-brushless-motor-for-drone")
+ESC = ("element14 India", 2800, "https://in.element14.com/stmicroelectronics/b-g431b-esc1/discovery-kit-electronic-speed/dp/3247670", "", None, "")
+AS = ("Robu", 144, "https://robu.in/product/magnetic-encoder-sensor-module-as5600/", "Sharvi", 135.91,
+      "https://sharvielectronics.com/product/as5600-12-bit-magnetic-encoder-sensor-module/")
+CAN = ("Robu", 2189, "https://robu.in/product/usb-to-can-adapter-model-a-stm32-chip-solution-multiple-working-modes-multi-system-compatible/",
+       "Robocraze", 2189, "https://robocraze.com/products/waveshare-usb-to-can-a-adapter-stm32-chip-solution-with-multi-working-modes")
+MR_Q = ("Quartz Components", 60, "https://quartzcomponents.com/products/m10r5-zz-miniature-deep-groove-ball-bearing-5-10-4-mm-double-metal-shielded-copy",
+        "Amazon.in (10-pack)", 730, "https://www.amazon.in/dp/B0H5X4P7J3")
+MR_A = ("Amazon.in (XERFU 10-pack)", 730, "https://www.amazon.in/dp/B0H5X4P7J3", "Amazon.in (uxcell 20-pack)", 2542,
+        "https://www.amazon.in/dp/B0CM6JWCWP")
+B6701 = ("Amazon.in (10-pack)", 1513, "https://www.amazon.in/uxcell-6701-2RS-Groove-Bearings-Double/dp/B082PQ8DC2", "Amazon.in (FastEddy 10-pack)", 2924,
+         "https://www.amazon.in/FastEddy-Bearings-12x18x4-Shielded-Bearing/dp/B00LN4F8F4")
+B6811 = ("MISUMI India", 1714.27, "https://in.misumi-ec.com/vona2/detail/221000058301/?HissuCode=6811ZZ", "IndustryBuying", 1769,
+         "https://www.industrybuying.com/deep-groove-ball-bearings-ntn-PO.BE.DE.182036")
+B6809 = ("MISUMI India", 1234.56, "https://in.misumi-ec.com/vona2/detail/221000058301/?HissuCode=6809ZZ", "", None, "")
+B6803 = ("MISUMI India", 557.16, "https://in.misumi-ec.com/vona2/detail/221000058301/?HissuCode=6803ZZ", "", None, "")
+PLA = ("Robodo", 750, "https://robodo.in/products/black-pla-plus-3d-printer-filament-1-75mm-3d-printing-filaments-1-kg-spool-dimensional-accuracy-0-02-mm",
+       "Quartz Components", 785, "https://quartzcomponents.com/products/3d-printing-filaments-pla-1kg-1-75mm-bottel-green")
+INS = ("Quartz Components", 43, "https://quartzcomponents.com/products/m3-x-4mm-brass-heat-set-threaded-round-insert-nut-10-pcs",
+       "ThinkRobotics", 49.99, "https://thinkrobotics.com/products/brass-heat-set-inserts-for-plastic")
+M3K = ("Quartz Components", 252, "https://quartzcomponents.com/products/bolts-and-nuts-kit-m3", "MakerBazar", 289,
+       "https://www.makerbazar.in/products/100pcs-assorted-m3-nut-bolt-washer-screw-pack-kits-ss304")
+
+
+def RR(proj, sect, item, qty, buy, src, note="", status="IN-STOCK"):
+    R(proj, sect, item, qty, buy, *src, note=note, status=status)
+
+
+RR(L, "Actuators", "Pro-Range D8108 100KV motor (knee + ankle pitch)", "4 + 1 spare", 5, D8108,
+   "Robu shows no count; Stage 1 buys 2, confirm 3 more before Stage 2")
+RR(L, "Actuators", "5010 360KV motor (hips + ankle roll)", "8 + 1 spare", 9, M5010, "Robodo accepted 21 in cart; XYZ Hobby also IN")
+RR(L, "Actuators", "ST B-G431B-ESC1 FOC driver (CAN)", "12 + 1 spare", 13, ESC, "2,157 in stock; price = Evelta list estimate")
+RR(L, "Sensing", "AS5600 magnetic encoder", 13, 13, AS)
+R(L, "Sensing", "BNO085 9-DOF IMU", 1, 1, "Robocraze", 2095,
+  "https://robocraze.com/products/bno085-9-dof-orientation-imu-sensor-fusion-nano-breakout-board", "Robocraze (7Semi)", 2272,
+  "https://robocraze.com/products/bno085-imu-9-dof-orientation-qwiic-fusion-breakout-7semi")
+RR(L, "Sensing", "USB-CAN adapter (leg bus + bench)", 2, 2, CAN)
+RR(L, "Gearbox bearings", "MR106ZZ 6x10x3 (Quartz singles, 81 in stock)", 81, 81, MR_Q)
+RR(L, "Gearbox bearings", "MR106ZZ 6x10x3 (10-packs, remainder)", 90, 9, MR_A, "171 total = 12 joints x 13 + spares")
+RR(L, "Gearbox bearings", "6701 12x18x4", 30, 3, B6701)
+RR(L, "Gearbox bearings", "6811ZZ 55x72x9 (D8108 joints)", 10, 10, B6811, "MISUMI ships <= 5 days")
+RR(L, "Gearbox bearings", "6809ZZ 45x58x7 (5010 joints)", 18, 18, B6809, "Berkeley BOM: 6809 on the 5010 actuator")
+RR(L, "Gearbox bearings", "6803ZZ 17x26x5 (leg pitch linkages)", 6, 6, B6803)
+RR(L, "Printing & fasteners", "PLA+ filament 1 kg", 5, 5, PLA)
+RR(L, "Printing & fasteners", "M3 brass heat-set inserts (pack of 10)", 360, 36, INS)
+RR(L, "Printing & fasteners", "M3 fastener assortment kit", 3, 3, M3K)
+R(L, "Printing & fasteners", "6 mm steel dowel pins, pack of 10 (output rollers)", 20, 2, "ThinkRobotics", 149.99,
+  "https://thinkrobotics.com/products/dowel-pins-assembly-pins", "ThinkRobotics (SS)", 149.99,
+  "https://thinkrobotics.com/products/stainless-steel-dowel-pins-assembly-pins-pack-of-10")
+R(L, "Power (whole robot)", "24V 10A 240W SMPS (tethered trials)", 2, 2, "Robodo", 885,
+  "https://robodo.in/products/maxicom-24v-10a-switching-switch-power-supply", "Sharvi", 935,
+  "https://sharvielectronics.com/product/24v-10a-smps-240w-dc-metal-power-supply-non-water-proof/")
+R(L, "Power (whole robot)", "6S 5200 mAh 35C LiPo (robot battery, Orange)", 1, 1, "Robu", 6819, "https://robu.in/product/orange-5200mah-6s-35c-22-2-v-lithium-polymer-battery-pack-li-po-copy/")
+R(L, "Power (whole robot)", "LiPo balance charger", 1, 1, "Quartz Components", 1719, "https://quartzcomponents.com/products/imax-b6-80w-6a-charger-discharger-1-6-cells")
+R(L, "Power (whole robot)", "Emergency stop button (22 mm)", 1, 1, "Quartz Components", 67, "https://quartzcomponents.com/products/emergency-off-22-5-mm-new", "Robocraze", 90, "https://robocraze.com/products/ywbl-wh-mushroom-emergency-stop-push-button-switch-22mm")
+R(L, "Power (whole robot)", "XT60 pairs + 14 AWG silicone wire", 1, 1, "Robodo / Robu", 678, "https://robu.in/product/high-quality-ultra-flexible-14awg-silicone-wire-red/")
+R(L, "Safety gantry", "4040 aluminium T-slot profile (1 m)", 6, 6, "Robokits", 876,
+  "https://robokits.co.in/mechanical-parts/aluminium-profile-accessories/astro-anodized-heavy-duty-industrial-grade-aluminium-4040-t-slot-profile",
+  "Robokits (black)", 1114,
+  "https://robokits.co.in/mechanical-parts/aluminium-profile-accessories/astro-black-anodized-heavy-duty-industrial-aluminium-alloy-4040-t-slot-profile")
+R(L, "Safety gantry", "T-nuts (pack of 10)", 4, 4, "ThinkRobotics", 120, "https://thinkrobotics.com/products/hammer-drop-in-t-nut")
+R(L, "Bench torque rig", "5 kg load cell + HX711 + Arduino Nano", 1, 1, "Robodo / Quartz", 328,
+  "https://quartzcomponents.com/products/hx711-load-cell-amplifier-module")
+
+# ---------------- humanoid: upper body (Neel) ----------------
+RR(U, "Actuators", "Pro-Range D8108 100KV motor (shoulder pitch)", 2, 2, D8108)
+RR(U, "Actuators", "5010 360KV motor (shoulder roll/yaw, elbow)", "8 + 1 spare", 9, M5010)
+RR(U, "Actuators", "ST B-G431B-ESC1 FOC driver (CAN)", "10 + 1 spare", 11, ESC)
+RR(U, "Sensing", "AS5600 magnetic encoder", 11, 11, AS)
+RR(U, "Gearbox bearings", "MR106ZZ 6x10x3 (10-packs)", 140, 14, MR_A)
+RR(U, "Gearbox bearings", "6701 12x18x4", 20, 2, B6701)
+RR(U, "Gearbox bearings", "6811ZZ 55x72x9 (shoulder pitch)", 4, 4, B6811)
+RR(U, "Gearbox bearings", "6809ZZ 45x58x7 (5010 arm joints)", 16, 16, B6809)
+R(U, "Compute & bus", "Raspberry Pi 5 8 GB (onboard computer)", 1, 1, "Robu", 19999, "https://robu.in/product/raspberry-pi-5-model-8gb/",
+  "Robodo", 19750, "https://robodo.in/products/raspberry-pi-5-model-8gb")
+R(U, "Compute & bus", "Raspberry Pi 5 active cooler", 1, 1, "Quartz Components", 438, "https://quartzcomponents.com/products/official-raspberry-pi-5-active-cooler")
+RR(U, "Compute & bus", "USB-CAN adapter (arm bus + spare)", 2, 2, CAN)
+R(U, "Compute & bus", "USB 3.0 hub, 4-port", 2, 2, "Sharvi", 192.45, "https://sharvielectronics.com/product/4-port-usb-hub-3-0-usb/",
+  "Robocraze", 242, "https://robocraze.com/products/smartelex-usb-hub-with-4x-usb-2-0-ports")
+R(U, "Grippers", "Metal gripper claw (MG995/MG996 size)", 2, 2, "Robodo", 385, "https://robodo.in/products/metal-mechanical-arm-gripper-claw-for-mg995-sg5010-servo")
+R(U, "Grippers", "MG996R metal-gear servo", 2, 2, "Quartz Components", 259, "https://quartzcomponents.com/products/mg996",
+  "MakerBazar", 239, "https://www.makerbazar.in/products/towerpro-mg996r-digital-high-torque-servo-motor")
+R(U, "Torso frame", "2020 V-slot profile 1 m", 2, 2, "Robokits", 414,
+  "https://robokits.co.in/robot-parts/aluminium-profile-accessories/black-anodized-aluminium-2020-v-slot-profile-1meter")
+R(U, "Torso frame", "2020 corner bracket", 24, 24, "Robocraze", 22, "https://robocraze.com/products/aluminium-profile-angle-bracket-l-joint-corner")
+R(U, "Torso frame", "M5 drop-in T-nut (pack of 10)", 3, 3, "Robocraze", 125, "https://robocraze.com/products/hammer-drop-in-t-nut-m5-10-6-t")
+R(U, "Power distribution", "24V/12V-to-5V 5A converter (XY-3606)", 2, 2, "Robocraze", 119,
+  "https://robocraze.com/products/24v-12v-to-5v-5a-power-module-dc-dc-xy-3606-step-down-converter-with-usb-fast-charging",
+  "MakerBazar", 129, "https://www.makerbazar.in/products/24v-12v-to-5v-5a-power-module-dc-dc-xy-3606-power-converter")
+R(U, "Power distribution", "100V/50A volt-amp meter", 1, 1, "Robodo", 369, "https://robodo.in/products/0-28-inch-digital-voltmeter-ammeter-dc-100v-50a-led-amp-volt-meter-1-pcs")
+R(U, "Power distribution", "ACS712 20A current sensor", 1, 1, "Robocraze", 77, "https://robocraze.com/products/20a-acs712-current-sensor")
+RR(U, "Printing & fasteners", "PLA+ filament 1 kg", 4, 4, PLA)
+RR(U, "Printing & fasteners", "M3 brass heat-set inserts (pack of 10)", 240, 24, INS)
+RR(U, "Printing & fasteners", "M3 fastener assortment kit", 2, 2, M3K)
+
+# spares/contingency lines to land each humanoid project at its v4 total
+for proj, target in (("lower", 205000), ("upper", 150000)):
+    tot = sum(r["est"] for r in ROWS if r["proj"] == proj)
+    R(proj, "Spares & contingency", "Spare drivers/bearings, re-prints, connectors, fall damage", 1, 1, "various", target - tot, "",
+      status="CONTINGENCY")
+
+# ---------------- outputs ----------------
+COLS = ["Project", "Section", "Item", "Qty needed", "Listings to buy", "Status", "Option 1 store", "Option 1 price (Rs/listing)",
+        "Option 1 link", "Option 2 store", "Option 2 price (Rs/listing)", "Option 2 link", "Est. cost (Rs)", "Notes"]
+with open(f"BOM_final_{DATE}.csv", "w", newline="") as f:
+    w = csv.writer(f)
+    w.writerow(COLS)
+    for r in ROWS:
+        w.writerow([TITLE[r["proj"]], r["sect"], r["item"], r["qty"], r["buy"], r["status"], r["s1"],
+                    f"{r['p1']:.2f}" if r["p1"] else "", r["u1"], r["s2"], f"{r['p2']:.2f}" if r["p2"] else "", r["u2"],
+                    r["est"], r["note"]])
+
+
+def inr(n):
+    s = str(int(round(n)))
+    if len(s) <= 3:
+        return s
+    h, t = s[:-3], s[-3:]
+    p = []
+    while len(h) > 2:
+        p.insert(0, h[-2:]); h = h[:-2]
+    return ",".join(([h] if h else []) + p + [t])
+
+
+totals = {p: sum(r["est"] for r in ROWS if r["proj"] == p) for p in TITLE}
+md = [f"# Final BOM -- all four SSIP projects (stock verified {DATE})", "",
+      "Prices per listing; element14 India prices +18% GST. Stock changes daily: re-run `verify_stock.py` on order day.", "",
+      "| Project | Estimated (Rs) | Approved (Rs) |", "|---|---|---|"]
+md += [f"| {TITLE[p]} | {inr(totals[p])} | {inr(BUDGET[p])} |" for p in TITLE]
+md += [f"| **Total** | **{inr(sum(totals.values()))}** | **{inr(sum(BUDGET.values()))}** |", ""]
+for p in TITLE:
+    md += [f"## {TITLE[p]} -- Rs {inr(totals[p])} of {inr(BUDGET[p])}", "",
+           "| Section | Item | Qty | Buy | Option 1 | Option 2 | Est. (Rs) | Notes |", "|---|---|---|---|---|---|---|---|"]
+    for r in ROWS:
+        if r["proj"] != p:
+            continue
+        o1 = f"[{r['s1']}]({r['u1']}) Rs {r['p1']:,.0f}" if r["u1"] else (f"{r['s1']} Rs {r['p1']:,.0f}" if r["p1"] else r["s1"])
+        o2 = f"[{r['s2']}]({r['u2']}) Rs {r['p2']:,.0f}" if r["u2"] and r["p2"] else (r["s2"] or "--")
+        md.append(f"| {r['sect']} | {r['item']} | {r['qty']} | {r['buy']} | {o1} | {o2} | {inr(r['est'])} | {r['note']} |")
+    md.append("")
+open("BOM_final.md", "w").write("\n".join(md) + "\n")
+
+
+def tex(s):
+    s = str(s)
+    for a, b in (("\\", r"\textbackslash{}"), ("&", r"\&"), ("%", r"\%"), ("$", r"\$"), ("#", r"\#"), ("_", r"\_"),
+                 ("{", r"\{"), ("}", r"\}"), ("~", r"\textasciitilde{}"), ("^", r"\^{}"), ("·", r"$\cdot$"), ("≤", r"$\le$")):
+        s = s.replace(a, b)
+    return s
+
+
+def href(u, t):
+    return r"\href{" + u.replace("%", r"\%").replace("#", r"\#") + "}{" + tex(t) + "}" if u else tex(t)
+
+
+T = [r"""\documentclass[9pt,a4paper,landscape]{extarticle}
+\usepackage[margin=1.2cm]{geometry}\usepackage{longtable,booktabs,array}\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}\usepackage{fontspec}\setmainfont{DejaVu Sans}\renewcommand{\arraystretch}{1.15}
+\begin{document}""",
+     r"{\Large\textbf{Final Bill of Materials -- four SSIP projects}}\\[2pt] GP Palanpur RL Lab \quad stock verified " + DATE +
+     r" \quad (element14 prices +18\% GST; stock changes daily -- re-check on order day)\\[6pt]",
+     r"\begin{tabular}{@{}lrr@{}}\toprule Project & Estimated (Rs) & Approved (Rs)\\\midrule"]
+T += [f"{tex(TITLE[p])} & {inr(totals[p])} & {inr(BUDGET[p])}\\\\" for p in TITLE]
+T += [r"\midrule\textbf{Total} & \textbf{" + inr(sum(totals.values())) + r"} & \textbf{" + inr(sum(BUDGET.values())) +
+      r"}\\\bottomrule\end{tabular}"]
+for p in TITLE:
+    T += [r"\clearpage\section*{" + tex(TITLE[p]) + " -- Rs " + inr(totals[p]) + "}",
+          r"\begin{longtable}{@{}p{3.0cm}p{6.2cm}p{1.2cm}p{0.7cm}p{4.0cm}p{3.6cm}rp{4.2cm}@{}}\toprule",
+          r"Section & Item & Qty & Buy & Option 1 & Option 2 & Est. & Notes\\\midrule\endhead"]
+    for r in ROWS:
+        if r["proj"] != p:
+            continue
+        o1 = href(r["u1"], f"{r['s1']} Rs {r['p1']:,.0f}" if r["p1"] else r["s1"])
+        o2 = href(r["u2"], f"{r['s2']} Rs {r['p2']:,.0f}") if r["u2"] and r["p2"] else tex(r["s2"] or "--")
+        T.append(f"{tex(r['sect'])} & {tex(r['item'])} & {tex(r['qty'])} & {r['buy']} & {o1} & {o2} & {inr(r['est'])} & {tex(r['note'])}\\\\")
+    T += [r"\midrule\multicolumn{6}{r}{\textbf{Estimated total}} & \textbf{" + inr(totals[p]) + r"} & \\\bottomrule\end{longtable}"]
+T.append(r"\end{document}")
+open("bom_final.tex", "w", encoding="utf-8").write("\n".join(T) + "\n")
+for p in TITLE:
+    print(f"{p:9} Rs {inr(totals[p]):>9} / {inr(BUDGET[p]):>9}  ({sum(1 for r in ROWS if r['proj'] == p)} lines)")
+print("total", inr(sum(totals.values())), "/", inr(sum(BUDGET.values())))
