@@ -1,0 +1,6 @@
+- env.events.add_base_mass.params.mass_distribution_params=[-1.0,2.0]
+- agent.run_name=C267
+- env.rewards.feet_too_close.weight=-20.0
+- env.rewards.feet_too_close.params.min_dist=0.14
+- env.rewards.feet_air_time.weight=4.0
+- env.rewards.feet_air_time.params.threshold=0.6
