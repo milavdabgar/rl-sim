@@ -233,3 +233,4 @@ C264	bhl_register	Velocity-DesiLite-Humanoid-8108S-v0	4096	0	20000	[-1.0,2.0]	0	
 C265	bhl_register	Velocity-DesiLite-Humanoid-8108S-v0	4096	0	12000	[-1.0,2.0]	0	13264	29.22	0.0374	-0.1526
 C266	bhl_register	Velocity-DesiLite-Humanoid-8108S-v0	4096	2	6000	[-1.0,2.0]	0	6668	30.05	0.0433	-0.1399
 C267	bhl_register	Velocity-DesiLite-Humanoid-8108S-v0	4096	0	12000	[-1.0,2.0]	0	12993	31.00	0.0276	-0.1331
+C268	bhl_register	Velocity-DesiLite-Humanoid-8108S-v0	4096	1	12000	[-1.0,2.0]	0	12662	30.30	0.0270	-0.1317
