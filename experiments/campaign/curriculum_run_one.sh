@@ -66,6 +66,7 @@ if [[ " $EXTRA " == *" STACK=isaac6 "* ]]; then
 fi
 echo "[STACK] $STACK ($PY)" >> "$LOG"
 RESUME_ARGS=""
+ITERS_TOTAL="$ITERS"   # results row records the full budget even when resumed
 # Fix (2026-09-28, C214): a resumed run gets a NEW "{timestamp}_{ID}" folder, so several folders can
 # match *_$ID. Pick the newest non-empty checkpoint across ALL of them and take its own folder
 # (previously the folder came from the first match, which could lack the chosen checkpoint).
@@ -114,11 +115,16 @@ fall_rate=$(tail -n +"${LAST_IT_LINE:-1}" "$LOG" | grep -oE "Episode_Termination
   | awk -F'[/: ]+' '$2 != "time_out" {s += $3} END {printf "%.4f", s}')
 action_rate=$(grep -oE "action_rate_l2: -?[0-9.]+" "$LOG" | tail -1 | grep -oE '\-?[0-9.]+$')
 if [ "$RC" = "0" ] && grep -q '^Traceback (most recent call last):' "$LOG"; then RC=1; fi
+# Fix (2026-10-05, C256/C269/C280): after a power-cut resume the console log can miss the resumed segment,
+# so the scrape above recorded 0% falls. Prefer the trainer's own TensorBoard scalars (highest step across all
+# "{timestamp}_{ID}" folders); fall back to the log scrape if they can't be read.
+TB=$("$HOME/code/rl-sim/venv-isaac/bin/python" "$C/tb_final_metrics.py" "$ID" 2>/dev/null)
+if [ -n "$TB" ]; then read -r reward fall_rate action_rate _ <<< "$TB"; fi
 
 RESULTS="$C/results_curriculum.tsv"
 [ -f "$RESULTS" ] || printf 'id\tregister\ttask\tenvs\tseed\titers\tmass_range\trc\twall_s\treward\tfall_rate\taction_rate_l2\n' > "$RESULTS"
 printf '%s\t%s\t%s\t%s\t%s\t%s\t[%s,%s]\t%s\t%s\t%s\t%s\t%s\n' \
-  "$ID" "$REGISTER" "$TASK" "$ENVS" "$SEED" "$ITERS" "$MASS_LO" "$MASS_HI" \
+  "$ID" "$REGISTER" "$TASK" "$ENVS" "$SEED" "${ITERS_TOTAL:-$ITERS}" "$MASS_LO" "$MASS_HI" \
   "$RC" "$((END-START))" "${reward:-NA}" "${fall_rate:-NA}" "${action_rate:-NA}" >> "$RESULTS"
 
 [ "$RC" = "0" ] && gzip -f "$LOG"
