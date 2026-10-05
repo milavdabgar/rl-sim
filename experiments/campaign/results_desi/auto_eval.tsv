@@ -28,3 +28,4 @@ C276	(reviewed manually before auto-eval)
 C277	(reviewed manually before auto-eval)
 C278	(reviewed manually before auto-eval)
 C279	Velocity-DesiLite-Humanoid-8108S-HeightCmdCurr-v0	vx=0.0	speed=0.042 tilt_rms=5.5 hip_range=[0.343, 0.465] clearance_cm=2.7 flight=0.0 step_hz=1.07 stance_w=0.135
+C280	Velocity-DesiLite-Humanoid-8108S-HeightCmdCurr-v0	vx=0.0	speed=0.013 tilt_rms=6.0 hip_range=[0.339, 0.4] clearance_cm=2.2 flight=0.0 step_hz=0.21 stance_w=0.062
