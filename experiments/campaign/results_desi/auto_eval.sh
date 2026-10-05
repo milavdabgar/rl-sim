@@ -15,7 +15,8 @@ grep -E "Humanoid-8108S" curriculum_queue.tsv | cut -f1,3,9 | while IFS=$'\t' re
   D=$(ls -d logs/rsl_rl/*/*_$ID 2>/dev/null | tail -1); CK=$(ls $D/model_*.pt 2>/dev/null | sort -V | tail -1)
   [ -n "$CK" ] || continue
   NPZ=$R/${ID}_vx$VX.npz; MP4=$V/desi_${ID}_vx$VX.mp4
-  [ -f $NPZ ] || timeout 900 $HOME/code/rl-sim/venv-isaac/bin/python rollout_log.py --task $TASK --checkpoint $CK --vx $VX --seconds 12 --out $NPZ > $R/${ID}_vx$VX.log 2>&1
+  OV=""; [[ "$TASK" == *HeightCmdCurr* ]] && OV="desi_h_ramp_steps=0"   # eval: full height range, not curriculum step 0
+  [ -f $NPZ ] || timeout 900 $HOME/code/rl-sim/venv-isaac/bin/python rollout_log.py --task $TASK --checkpoint $CK --vx $VX --seconds 16 --out $NPZ $OV > $R/${ID}_vx$VX.log 2>&1
   (cd results_desi/mjcf && $HOME/code/rl-sim/venv/bin/python $C/render_mujoco_replay.py --mjcf bhl_scene.xml --rollout $NPZ --out $MP4 --title "$ID vx=$VX" >/dev/null 2>&1)
   ffmpeg -loglevel error -y -i $MP4 -vf "fps=1,scale=320:-1,tile=6x2" -frames:v 1 $SH/${ID}_vx$VX.jpg
   M=$(cd results_desi/mjcf && $HOME/code/rl-sim/venv/bin/python $C/gait_metrics.py --mjcf bhl_scene.xml $NPZ 2>/dev/null | python3 -c "import json,sys; d=list(json.load(sys.stdin).values())[0]; print(' '.join(f'{k}={d[k]}' for k in ('speed','tilt_rms','hip_range','clearance_cm','flight','step_hz','stance_w')))" 2>/dev/null)
