@@ -106,7 +106,12 @@ def _height_command(env):
         resample = (env.episode_length_buf % period) == 0
         n = int(resample.sum())
         if n:
-            env._desi_h_cmd[resample] = H_MIN + (H_MAX - H_MIN) * torch.rand(n, device=env.device)
+            # optional curriculum (cfg.desi_h_ramp_steps > 0): the lowest commanded height eases from
+            # H_MAX - 0.03 down to H_MIN linearly over that many env steps (shallow crouches first)
+            ramp = getattr(env.cfg, "desi_h_ramp_steps", 0)
+            frac = min(1.0, env.common_step_counter / ramp) if ramp else 1.0
+            lo = (H_MAX - 0.03) - frac * ((H_MAX - 0.03) - H_MIN)
+            env._desi_h_cmd[resample] = lo + (H_MAX - lo) * torch.rand(n, device=env.device)
     return env._desi_h_cmd
 
 
@@ -293,3 +298,18 @@ def register():
             gym.register(id=tid, entry_point="isaaclab.envs:ManagerBasedRLEnv", disable_env_checker=True,
                          kwargs={"env_cfg_entry_point": cfg,
                                  "rsl_rl_cfg_entry_point": h_agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLitePPORunnerCfg})
+
+    # 2026-10-05: bend-down with a height curriculum (C269/C277/C278 plateaued at ~6% falls)
+    if "Velocity-DesiLite-Humanoid-8108S-HeightCmdCurr-v0" not in gym.registry:
+        @configclass
+        class DesiLiteHumanoid8108SHeightCmdCurrEnvCfg(DesiLiteHumanoid8108SHeightCmdEnvCfg):
+            def __post_init__(self):
+                super().__post_init__()
+                # 24 env steps per PPO iteration; ramp over the first ~7000 of 12000 iterations
+                self.desi_h_ramp_steps = 24 * 7000
+
+        globals()["DesiLiteHumanoid8108SHeightCmdCurrEnvCfg"] = DesiLiteHumanoid8108SHeightCmdCurrEnvCfg
+        gym.register(id="Velocity-DesiLite-Humanoid-8108S-HeightCmdCurr-v0", entry_point="isaaclab.envs:ManagerBasedRLEnv",
+                     disable_env_checker=True,
+                     kwargs={"env_cfg_entry_point": DesiLiteHumanoid8108SHeightCmdCurrEnvCfg,
+                             "rsl_rl_cfg_entry_point": h_agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLitePPORunnerCfg})
