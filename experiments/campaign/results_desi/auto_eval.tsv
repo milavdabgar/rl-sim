@@ -31,3 +31,4 @@ C279	Velocity-DesiLite-Humanoid-8108S-HeightCmdCurr-v0	vx=0.0	speed=0.042 tilt_r
 C280	Velocity-DesiLite-Humanoid-8108S-HeightCmdCurr-v0	vx=0.0	speed=0.013 tilt_rms=6.0 hip_range=[0.339, 0.4] clearance_cm=2.2 flight=0.0 step_hz=0.21 stance_w=0.062
 C281	Velocity-DesiLite-Humanoid-8108S-Reach-v0	vx=0.4	speed=0.283 tilt_rms=8.2 hip_range=[0.452, 0.504] clearance_cm=8.3 flight=0.02 step_hz=3.64 stance_w=0.138
 C282	Velocity-DesiLite-Humanoid-8108S-Reach-v0	vx=0.4	speed=0.001 tilt_rms=1.7 hip_range=[0.49, 0.495] clearance_cm=0.0 flight=0.0 step_hz=0.0 stance_w=0.102
+C283	Velocity-DesiLite-Humanoid-8108S-Reach2-v0	vx=0.4	speed=0.369 tilt_rms=4.6 hip_range=[0.454, 0.508] clearance_cm=4.2 flight=0.003 step_hz=6.0 stance_w=0.169
