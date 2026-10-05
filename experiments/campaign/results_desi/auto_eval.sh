@@ -1,0 +1,23 @@
+#!/bin/bash
+# Auto visual check (2026-10-05): for every newly finished Desi humanoid run, roll out the final policy, render a
+# MuJoCo replay video, compute gait metrics and a 12-frame contact sheet, so no run is judged on reward alone.
+# Output: results/videos/desi/desi_<ID>_vx<V>.mp4, results_desi/sheets/<ID>_vx<V>.jpg, results_desi/auto_eval.tsv
+C=$HOME/code/rl-sim/experiments/campaign; R=$C/results_desi/rollouts; V=$HOME/code/rl-sim/results/videos/desi
+SH=$C/results_desi/sheets; OUT=$C/results_desi/auto_eval.tsv; mkdir -p $SH
+export ISAACLAB_DIR=$HOME/code/rl-sim/references/IsaacLab REGISTER_MODULE=bhl_register LD_LIBRARY_PATH=$HOME/code/rl-sim/compat-libs
+exec 9>$C/results_desi/.auto_eval.lock; flock -n 9 || exit 0
+cd $C
+grep -E "Humanoid-8108S" curriculum_queue.tsv | cut -f1,3,9 | while IFS=$'\t' read ID TASK EXTRA; do
+  grep -qx "$ID" state/curriculum_done.txt || continue
+  grep -q "^$ID	" $OUT 2>/dev/null && continue
+  case "$TASK" in *HeightCmd*) VX=0.0;; *) VX=0.4;; esac
+  [[ "$EXTRA" == *"lin_vel_x=[-0.5,1."* ]] && VX=1.2
+  D=$(ls -d logs/rsl_rl/*/*_$ID 2>/dev/null | tail -1); CK=$(ls $D/model_*.pt 2>/dev/null | sort -V | tail -1)
+  [ -n "$CK" ] || continue
+  NPZ=$R/${ID}_vx$VX.npz; MP4=$V/desi_${ID}_vx$VX.mp4
+  [ -f $NPZ ] || timeout 900 $HOME/code/rl-sim/venv-isaac/bin/python rollout_log.py --task $TASK --checkpoint $CK --vx $VX --seconds 12 --out $NPZ > $R/${ID}_vx$VX.log 2>&1
+  (cd results_desi/mjcf && $HOME/code/rl-sim/venv/bin/python $C/render_mujoco_replay.py --mjcf bhl_scene.xml --rollout $NPZ --out $MP4 --title "$ID vx=$VX" >/dev/null 2>&1)
+  ffmpeg -loglevel error -y -i $MP4 -vf "fps=1,scale=320:-1,tile=6x2" -frames:v 1 $SH/${ID}_vx$VX.jpg
+  M=$(cd results_desi/mjcf && $HOME/code/rl-sim/venv/bin/python $C/gait_metrics.py --mjcf bhl_scene.xml $NPZ 2>/dev/null | python3 -c "import json,sys; d=list(json.load(sys.stdin).values())[0]; print(' '.join(f'{k}={d[k]}' for k in ('speed','tilt_rms','hip_range','clearance_cm','flight','step_hz','stance_w')))" 2>/dev/null)
+  printf '%s\t%s\tvx=%s\t%s\n' "$ID" "$TASK" "$VX" "${M:-RENDER_FAILED}" >> $OUT
+done

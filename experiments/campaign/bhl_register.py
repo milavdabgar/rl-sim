@@ -138,6 +138,58 @@ def feet_too_close(env, asset_cfg, min_dist: float = 0.10):
     return torch.clamp(min_dist - rel_b[:, 1].abs(), min=0.0)
 
 
+# ---- arm reaching (2026-10-05): first manipulation skill on the full humanoid ----------------------
+# Right-hand target, expressed relative to the right shoulder in the robot's base frame, resampled per env
+# every R_PERIOD_S seconds from a box in front of / below the shoulder; observed by the policy.
+R_LO, R_HI, R_PERIOD_S = (0.08, -0.22, -0.30), (0.30, -0.02, 0.05), 4.0
+
+
+def _reach_bodies(asset):
+    if not hasattr(asset, "_desi_reach_ids"):
+        try:
+            hand = asset.find_bodies("arm_right_hand_link")[0][0]
+        except Exception:
+            hand = asset.find_bodies("arm_right_elbow_roll")[0][0]
+        asset._desi_reach_ids = (asset.find_bodies("arm_right_shoulder_pitch")[0][0], hand)
+    return asset._desi_reach_ids
+
+
+def _reach_command(env):
+    import torch
+
+    if not hasattr(env, "_desi_r_cmd"):
+        env._desi_r_cmd = torch.zeros(env.num_envs, 3, device=env.device)
+        env._desi_r_step = -1
+    if env._desi_r_step != env.common_step_counter:
+        env._desi_r_step = env.common_step_counter
+        period = max(1, int(round(R_PERIOD_S / env.step_dt)))
+        resample = (env.episode_length_buf % period) == 0
+        n = int(resample.sum())
+        if n:
+            lo = torch.tensor(R_LO, device=env.device); hi = torch.tensor(R_HI, device=env.device)
+            env._desi_r_cmd[resample] = lo + (hi - lo) * torch.rand(n, 3, device=env.device)
+    return env._desi_r_cmd
+
+
+def _hand_rel_shoulder_b(env, asset):
+    import isaaclab.utils.math as math_utils
+
+    sh, hand = _reach_bodies(asset)
+    rel_w = asset.data.body_pos_w[:, hand] - asset.data.body_pos_w[:, sh]
+    return math_utils.quat_apply_inverse(asset.data.root_quat_w, rel_w)
+
+
+def obs_reach_command(env, asset_cfg=None):
+    return _reach_command(env) * 5.0
+
+
+def track_reach_exp(env, asset_cfg, std: float = 0.06):
+    import torch
+
+    err = _hand_rel_shoulder_b(env, env.scene[asset_cfg.name]) - _reach_command(env)
+    return torch.exp(-torch.square(err).sum(dim=1) / std ** 2)
+
+
 def _upgrade_cfg(base_cls, strong_effort, knee_arm, ankle_arm, extra_kg, arms=False, shoulder_effort=None):
     from isaaclab.actuators import ImplicitActuatorCfg
     from isaaclab.managers import EventTermCfg, RewardTermCfg, SceneEntityCfg
@@ -312,4 +364,29 @@ def register():
         gym.register(id="Velocity-DesiLite-Humanoid-8108S-HeightCmdCurr-v0", entry_point="isaaclab.envs:ManagerBasedRLEnv",
                      disable_env_checker=True,
                      kwargs={"env_cfg_entry_point": DesiLiteHumanoid8108SHeightCmdCurrEnvCfg,
+                             "rsl_rl_cfg_entry_point": h_agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLitePPORunnerCfg})
+
+    # 2026-10-05: right-arm reaching while walking (full humanoid, final walking recipe)
+    if "Velocity-DesiLite-Humanoid-8108S-Reach-v0" not in gym.registry:
+        from isaaclab.managers import RewardTermCfg as _RT, SceneEntityCfg as _SE
+
+        @configclass
+        class DesiLiteHumanoid8108SReachEnvCfg(globals()["DesiLiteHumanoid8108SEnvCfg"]):
+            def __post_init__(self):
+                super().__post_init__()
+                self.observations.policy.reach_command = ObservationTermCfg(func=obs_reach_command)
+                if hasattr(self.observations, "critic"):
+                    self.observations.critic.reach_command = ObservationTermCfg(func=obs_reach_command)
+                self.rewards.track_reach = _RT(func=track_reach_exp, weight=2.0, params={"asset_cfg": _SE("robot")})
+                # arm-posture penalties would fight the reach: keep only a light one
+                for k in ("joint_deviation_shoulder", "joint_deviation_elbow"):
+                    if hasattr(self.rewards, k):
+                        getattr(self.rewards, k).weight = -0.1
+                self.rewards.feet_too_close.weight = -20.0
+                self.rewards.feet_too_close.params["min_dist"] = 0.14
+
+        globals()["DesiLiteHumanoid8108SReachEnvCfg"] = DesiLiteHumanoid8108SReachEnvCfg
+        gym.register(id="Velocity-DesiLite-Humanoid-8108S-Reach-v0", entry_point="isaaclab.envs:ManagerBasedRLEnv",
+                     disable_env_checker=True,
+                     kwargs={"env_cfg_entry_point": DesiLiteHumanoid8108SReachEnvCfg,
                              "rsl_rl_cfg_entry_point": h_agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLitePPORunnerCfg})
