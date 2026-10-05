@@ -390,3 +390,23 @@ def register():
                      disable_env_checker=True,
                      kwargs={"env_cfg_entry_point": DesiLiteHumanoid8108SReachEnvCfg,
                              "rsl_rl_cfg_entry_point": h_agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLitePPORunnerCfg})
+
+    # 2026-10-05: reach v2 -- C281 video: the NON-reaching left arm flailed because both arms' posture
+    # penalties were relaxed. Relax only the right arm; keep the left arm at the upstream posture weight.
+    if "Velocity-DesiLite-Humanoid-8108S-Reach2-v0" not in gym.registry:
+        import isaaclab.envs.mdp as _mdp
+
+        @configclass
+        class DesiLiteHumanoid8108SReach2EnvCfg(DesiLiteHumanoid8108SReachEnvCfg):
+            def __post_init__(self):
+                super().__post_init__()
+                for k, j in (("joint_deviation_shoulder", "arm_right_shoulder_.*"), ("joint_deviation_elbow", "arm_right_elbow_.*")):
+                    getattr(self.rewards, k).params["asset_cfg"] = _SE("robot", joint_names=[j])
+                self.rewards.joint_deviation_left_arm = _RT(
+                    func=_mdp.joint_deviation_l1, weight=-1.0, params={"asset_cfg": _SE("robot", joint_names=["arm_left_.*"])})
+
+        globals()["DesiLiteHumanoid8108SReach2EnvCfg"] = DesiLiteHumanoid8108SReach2EnvCfg
+        gym.register(id="Velocity-DesiLite-Humanoid-8108S-Reach2-v0", entry_point="isaaclab.envs:ManagerBasedRLEnv",
+                     disable_env_checker=True,
+                     kwargs={"env_cfg_entry_point": DesiLiteHumanoid8108SReach2EnvCfg,
+                             "rsl_rl_cfg_entry_point": h_agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLitePPORunnerCfg})
