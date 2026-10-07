@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""FINAL BOM, all four SSIP projects (2026-10-02) -> BOM_final_<date>.csv, BOM_final.md, bom_final.tex (-> PDF).
+"""FINAL BOM, all four SSIP projects (2026-10-02) -> BOM_final_<date>.csv, BOM_final.md, SSIP_Final_BOM_All_Four_Projects.tex (-> PDF).
 
 Scope (decided 2026-10-01/02):
   testbeds  Foundational testbeds: v2 lines unchanged + 1 x ST STEVAL-EDUKIT01 reference pendulum rig
@@ -273,7 +273,7 @@ for p in TITLE:
         T.append(f"{tex(r['sect'])} & {tex(r['item'])} & {tex(r['qty'])} & {r['buy']} & {o1} & {o2} & {inr(r['est'])} & {tex(r['note'])}\\\\")
     T += [r"\midrule\multicolumn{6}{r}{\textbf{Estimated total}} & \textbf{" + inr(totals[p]) + r"} & \\\bottomrule\end{longtable}"]
 T.append(r"\end{document}")
-open("bom_final.tex", "w", encoding="utf-8").write("\n".join(T) + "\n")
+open("SSIP_Final_BOM_All_Four_Projects.tex", "w", encoding="utf-8").write("\n".join(T) + "\n")
 for p in TITLE:
     print(f"{p:9} Rs {inr(totals[p]):>9} / {inr(BUDGET[p]):>9}  ({sum(1 for r in ROWS if r['proj'] == p)} lines)")
 print("total", inr(sum(totals.values())), "/", inr(sum(BUDGET.values())))
