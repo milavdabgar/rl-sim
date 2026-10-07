@@ -1,0 +1,274 @@
+% Simple deck for diploma students: what the RL lab has done and what happens next.
+% Plain language, one idea per slide, big text. Media is shared with ../key_experiments (symlinks thumbs/, videos/).
+\documentclass[aspectratio=169,14pt]{beamer}
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{multimedia}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit}
+\usepackage{amssymb}
+\usepackage{xcolor}
+
+\newcommand{\yes}{\textcolor{green!55!black}{\checkmark}}
+\newcommand{\soon}{\textcolor{orange!85!black}{$\bullet$}}
+\tikzset{box/.style={draw, rounded corners, fill=blue!8, minimum height=1.1cm, text width=2.8cm, align=center, font=\small},
+         go/.style={-{Stealth[length=3mm]}, thick}}
+\newcommand{\clip}[3]{%
+  \begin{minipage}[t]{0.23\linewidth}\centering
+    \movie[externalviewer]{\includegraphics[width=\linewidth]{thumbs/#1.png}}{videos/#1.mp4}\\[2pt]
+    {\footnotesize\textbf{#2}\\ #3}
+  \end{minipage}}
+
+\title{Teaching Robots to Walk}
+\subtitle{What our robotics lab has done, and what we build next}
+\author{GP Palanpur RL Lab}
+\date{October 2026}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The big idea in one line}
+  \centering
+  \Large We do not program every step of a robot.\\[10pt]
+  \textbf{We let the robot practise and learn --- like a child learning to walk.}\\[18pt]
+  \normalsize This is called \textbf{Reinforcement Learning (RL)}.
+\end{frame}
+
+\begin{frame}{How a robot learns: try, score, improve}
+  \centering
+  \begin{tikzpicture}[node distance=1.2cm and 1.6cm]
+    \node[box] (try) {\textbf{Try}\\ move the legs};
+    \node[box, right=of try] (score) {\textbf{Score}\\ +points for walking\\ $-$points for falling};
+    \node[box, right=of score] (improve) {\textbf{Improve}\\ do more of what scored well};
+    \draw[go] (try) -- (score);
+    \draw[go] (score) -- (improve);
+    \draw[go] (improve.south) -- ++(0,-0.9) -| (try.south);
+    \node[below=1.2cm of score, font=\small] {repeat millions of times};
+  \end{tikzpicture}
+  \vspace{8pt}
+
+  The ``score'' is called the \textbf{reward}. The robot's ``brain'' is a small neural network.
+\end{frame}
+
+\begin{frame}{Why we practise in a computer first}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+    \textbf{Real robot}
+    \begin{itemize}
+      \item Falls and breaks
+      \item Learns one try at a time
+      \item Costs money every crash
+    \end{itemize}
+    \column{0.5\textwidth}
+    \textbf{Robot in a simulator}
+    \begin{itemize}
+      \item Falls cost nothing
+      \item \textbf{4,096 robots practise at the same time}
+      \item One night = years of practice
+    \end{itemize}
+  \end{columns}
+  \vspace{10pt}
+  \begin{block}{Our lab computer}
+    A gaming graphics card (NVIDIA RTX 5080) runs the simulator \textbf{NVIDIA Isaac Lab}, day and night.
+  \end{block}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Step 1: we started with simple robots}
+  \begin{tabular}{@{}lll@{}}
+    Robot & What it learned & Result \\
+    \hline
+    Pendulum (a stick on a motor) & stand upright and balance & \yes \\
+    Drone (in simulation) & hover in one place & \yes \\
+    Robot arm & reach and push objects & \yes \\
+    Two drones & hover together & \yes \\
+  \end{tabular}
+  \vspace{12pt}
+
+  \textbf{Our research question:} real robots react a little late (a few milliseconds of \emph{delay}).
+  We found a way to train robots that still work with that delay --- first on the pendulum, then on the drone.
+\end{frame}
+
+\begin{frame}{Step 2: humanoid robots --- and an important lesson}
+  \begin{columns}[T]
+    \column{0.55\textwidth}
+    We trained two humanoid robots in the simulator (AiNex and LeRobot).
+    \begin{itemize}
+      \item The \textbf{numbers} said: ``walking well, few falls''
+      \item Then we \textbf{watched the videos}: the walk looked strange
+    \end{itemize}
+    \column{0.45\textwidth}
+    \begin{alertblock}{Lesson}
+      Numbers can lie.\\ \textbf{Always watch the robot.}
+    \end{alertblock}
+    \vspace{6pt}
+    Now every training run is turned into a video automatically and checked.
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Step 3: our own robot --- Desi-Lite}
+  \begin{columns}[T]
+    \column{0.55\textwidth}
+    \begin{itemize}
+      \item A humanoid robot with \textbf{22 joints} (12 in the legs, 5 in each arm)
+      \item Based on an open design from UC Berkeley
+      \item \textbf{Every part can be bought from Indian online shops} --- no import, no waiting
+      \item Body parts are \textbf{3D printed} in our lab
+    \end{itemize}
+    \column{0.45\textwidth}
+    \includegraphics[width=\linewidth]{thumbs/desi_walk.png}\\
+    {\footnotesize Desi-Lite walking in the simulator}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{What is inside one joint?}
+  \centering
+  \begin{tikzpicture}[node distance=0.5cm and 0.5cm, box/.append style={text width=2.5cm, font=\footnotesize}]
+    \node[box] (m) {\textbf{Motor}\\ (like a drone motor) spins fast};
+    \node[box, right=of m] (g) {\textbf{Gearbox}\\ 15:1 --- slower but 15$\times$ stronger};
+    \node[box, right=of g] (s) {\textbf{Sensor}\\ measures the joint angle};
+    \node[box, right=of s] (d) {\textbf{Driver board}\\ controls the motor current};
+    \draw[go] (m) -- (g); \draw[go] (g) -- (s); \draw[go] (s) -- (d);
+  \end{tikzpicture}
+  \vspace{4pt}
+
+  \begin{columns}[c]
+    \column{0.6\textwidth}
+    \small Like bicycle gears: a low gear makes climbing easy but slow. Our gearbox trades speed for strength.
+    \medskip
+
+    \small The knees and ankles need the most strength, so they get a \textbf{bigger motor (D8108)}.
+    We found this \emph{in the simulator first}, before buying anything.
+    \column{0.3\textwidth}
+    \includegraphics[width=0.75\linewidth]{cycloid_disc.png}\\
+    {\scriptsize our printed gear (designed in Python)}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The simulator helped us choose the right motor}
+  \centering
+  \begin{tabular}{@{}lc@{}}
+    Robot version (same practice time) & Falls \\
+    \hline
+    Original design, small motors everywhere & \textcolor{red!70!black}{\textbf{33 in 100}} \\
+    Desi-Lite, bigger motors in knees and ankles & \textcolor{green!50!black}{\textbf{2 to 4 in 100}} \\
+  \end{tabular}
+  \vspace{14pt}
+
+  \Large A \textbf{Rs 9,239} motor in the right place\\ made the robot about \textbf{10 times} steadier.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{What Desi-Lite can do today (in the simulator)}
+  \small
+  \begin{tabular}{@{}p{4.6cm}p{7.6cm}c@{}}
+    Skill & How well & \\
+    \hline
+    Stand & steady & \yes \\
+    Walk & upright, feet well apart, about 3 falls in 100 tries & \yes \\
+    Run (1.2 m/s, a fast jog) & both feet leave the ground & \yes \\
+    Carry 4 kg on its body & walks normally & \yes \\
+    Bend down & crouches by 12 cm --- not reliable yet & \soon \\
+    Reach with its hand & hand reaches the target within 4 cm & \yes \\
+    Bend down and reach & learning now & \soon \\
+    Pick up an object & next & \soon \\
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{Watch it (click to play)}
+  \centering
+  \clip{desi_walk}{Walk}{feet apart, upright}\hfill
+  \clip{desi_run_1.2ms}{Run}{1.2 m/s}\hfill
+  \clip{desi_bend}{Bend down}{crouch on command}\hfill
+  \clip{desi_reach}{Reach}{right hand to a target}
+  \vspace{14pt}
+
+  \small Videos open in a video player (VLC). The robot is the same in all four --- only the training is different.
+\end{frame}
+
+\begin{frame}{Mistakes we caught by watching the videos}
+  \small
+  \begin{tabular}{@{}p{5.6cm}p{6.6cm}@{}}
+    What we saw & How we fixed it \\
+    \hline
+    Tiny, fast, shuffling steps & Gave more points for lifting the feet \\
+    Feet almost touching each other & Asked for at least 14 cm between the feet \\
+    The robot could not bend down & Told the robot \emph{how low} to go, starting with small bends \\
+    When reaching, the \emph{other} arm waved around & Asked only the reaching arm to move freely \\
+  \end{tabular}
+  \vspace{10pt}
+
+  \begin{block}{This is real engineering}
+    Try $\rightarrow$ watch $\rightarrow$ find the problem $\rightarrow$ fix $\rightarrow$ try again.
+  \end{block}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Our four projects (funded by SSIP)}
+  \centering
+  \begin{tikzpicture}[node distance=0.6cm and 0.6cm]
+    \node[box, text width=5.2cm] (t) {\textbf{1. Control testbeds}\\ balancing pendulum, cart-pole, robot arms, 3D printer};
+    \node[box, text width=5.2cm, right=of t] (d) {\textbf{2. Drones + cameras}\\ two research drones; cameras that track robots and record people moving};
+    \node[box, text width=5.2cm, below=of t] (l) {\textbf{3. Desi-Lite legs}\\ 12 leg joints, battery, safety frame};
+    \node[box, text width=5.2cm, right=of l] (u) {\textbf{4. Desi-Lite upper body}\\ two arms, body frame, onboard computer};
+    \node[draw, dashed, rounded corners, fit=(l)(u), inner sep=6pt, label=below:{\small one humanoid robot, built by two teams}] {};
+  \end{tikzpicture}
+  \vspace{4pt}
+
+  \small Total cost about \textbf{Rs 5.7 lakh}, every part checked in stock at Indian shops.
+\end{frame}
+
+\begin{frame}{What happens next}
+  \begin{enumerate}
+    \item \textbf{Order the first parts} --- two joints and a torque-testing rig
+    \item \textbf{3D print and build one joint}, measure how strong it really is
+    \item Put the real measurements back into the simulator and \textbf{train again}
+    \item Build the legs and test walking on a \textbf{safety frame} (so it cannot fall hard)
+    \item Add the arms; teach \textbf{pick and place}
+    \item In parallel: make the real pendulum balance, then fly the real drones
+  \end{enumerate}
+  \vspace{4pt}
+  \begin{alertblock}{Our golden rule}
+    Measure the real robot, update the simulator, and only then trust the simulator.
+  \end{alertblock}
+\end{frame}
+
+\begin{frame}{What you will learn by joining}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+    \textbf{Hands-on}
+    \begin{itemize}
+      \item 3D printing and assembly
+      \item Soldering and wiring motors
+      \item Motor drivers, sensors, CAN bus
+      \item Testing with a load cell
+    \end{itemize}
+    \column{0.5\textwidth}
+    \textbf{Computer}
+    \begin{itemize}
+      \item Python and Linux
+      \item Robot simulation (Isaac Lab, MuJoCo)
+      \item How neural networks learn
+      \item CAD with code (CadQuery)
+    \end{itemize}
+  \end{columns}
+  \vspace{10pt}
+  \centering\large No experience needed --- curiosity is enough.
+\end{frame}
+
+\begin{frame}
+  \centering
+  \Huge Thank you\\[12pt]
+  \large Questions?
+\end{frame}
+
+\end{document}
