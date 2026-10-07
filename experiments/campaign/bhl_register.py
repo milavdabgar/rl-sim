@@ -410,3 +410,22 @@ def register():
                      disable_env_checker=True,
                      kwargs={"env_cfg_entry_point": DesiLiteHumanoid8108SReach2EnvCfg,
                              "rsl_rl_cfg_entry_point": h_agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLitePPORunnerCfg})
+
+    # 2026-10-07: crouch + reach (towards pick-and-place): reach v2 + commanded hip height (observed) with the
+    # bend-down height curriculum, so the hand can be brought down to table / low-shelf height.
+    if "Velocity-DesiLite-Humanoid-8108S-CrouchReach-v0" not in gym.registry:
+        @configclass
+        class DesiLiteHumanoid8108SCrouchReachEnvCfg(DesiLiteHumanoid8108SReach2EnvCfg):
+            def __post_init__(self):
+                super().__post_init__()
+                self.observations.policy.height_command = ObservationTermCfg(func=obs_height_command)
+                if hasattr(self.observations, "critic"):
+                    self.observations.critic.height_command = ObservationTermCfg(func=obs_height_command)
+                self.rewards.track_height_command.weight = 1.0
+                self.desi_h_ramp_steps = 24 * 7000
+
+        globals()["DesiLiteHumanoid8108SCrouchReachEnvCfg"] = DesiLiteHumanoid8108SCrouchReachEnvCfg
+        gym.register(id="Velocity-DesiLite-Humanoid-8108S-CrouchReach-v0", entry_point="isaaclab.envs:ManagerBasedRLEnv",
+                     disable_env_checker=True,
+                     kwargs={"env_cfg_entry_point": DesiLiteHumanoid8108SCrouchReachEnvCfg,
+                             "rsl_rl_cfg_entry_point": h_agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLitePPORunnerCfg})
