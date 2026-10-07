@@ -1,0 +1,22 @@
+\documentclass[border=12pt]{standalone}
+\input{common.tex}
+\begin{document}
+\begin{tikzpicture}[node distance=1.0cm and 1.1cm]
+\node[font=\bfseries\large] (t) {RL FLIGHT CONTROL ON MEASURED RESEARCH QUADS + LAB MOTION CAPTURE};
+\node[hw, below=0.9cm of t, xshift=-5.6cm, text width=3.4cm] (stand) {Thrust / latency stand\\+ ESC RPM telemetry};
+\node[sim, right=of stand, text width=3.2cm] (twin) {Simulator twin\\of this drone\\(motor model, delay)};
+\node[sim, right=of twin, text width=3.2cm] (train) {Isaac Lab / PyBullet RL\\latency + physics\\randomization};
+\node[hw, below=1.5cm of train, text width=3.6cm] (pi) {Pi Zero 2 W policy\\$\rightarrow$ Kakute H7 (PX4)};
+\node[hw, below=1.3cm of pi, text width=4.6cm, minimum height=2.0cm] (quad) {Two 5'' quads: T-Motor 2306,\\32-bit ESC (RPM), ELRS,\\printed prop guards};
+\node[hw, left=2.4cm of quad, text width=3.6cm, minimum height=2.0cm] (cam) {3 global-shutter cameras\\+ AprilTags (120 fps)};
+\node[sim, below=1.0cm of cam, text width=3.6cm] (mocap) {Human motion capture\\$\rightarrow$ Desi-Lite humanoid};
+\draw[arr] (stand) -- node[lbl, above]{measured} (twin);
+\draw[arr] (twin) -- (train);
+\draw[arr] (train) -- node[lbl, right]{trained policy} (pi);
+\draw[arr] (pi) -- node[lbl, right]{rate / thrust commands} (quad);
+\draw[arr] (cam) -- node[lbl, above]{ground-truth pose} (quad);
+\draw[arr] (cam) -- (mocap);
+\draw[darr] (quad.east) -- ++(1.2,0) |- node[lbl, pos=0.25, right]{flight logs} (train.east);
+\node[lbl, below=0.25cm of quad, text width=4.4cm, align=center, draw, dashed, rounded corners] {Baseline: PX4's own controller\\under the same measured delay};
+\end{tikzpicture}
+\end{document}

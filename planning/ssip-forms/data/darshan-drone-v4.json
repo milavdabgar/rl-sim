@@ -1,0 +1,214 @@
+{
+  "doc_footer_title": "SSIP Fund Application v4 -- RL Flight Control + Lab Motion Capture (Darshan)",
+  "project_title": "Sim-to-Real RL Flight Control on Measured Research Quadcopters, with Lab Motion Capture",
+  "department": "ICT",
+  "academic_year": "2026-27",
+  "end_user": "GPP RL lab",
+  "verified_date": "2026-10-07",
+  "leader": {
+    "name": "Thakkar Darshan Jagdishbhai",
+    "enrollment": "236260332060",
+    "branch_sem": "ICT, Sem 5",
+    "sem": "5",
+    "mobile": "9328635926",
+    "email": "darshanthakkar1102@gmail.com"
+  },
+  "members": [
+    {
+      "name": "Patel Saurav Neetaben Rajeshbhai",
+      "enrollment": "236260332047",
+      "branch_sem": "ICT, Sem 5",
+      "sem": "5",
+      "mobile": "7359791090",
+      "email": "psaurav834@gmail.com"
+    },
+    {
+      "name": "Shreeya Brahmbhatt",
+      "enrollment": "246260332001",
+      "branch_sem": "ICT, Sem 5",
+      "sem": "5",
+      "mobile": "8799133851",
+      "email": "shreeyabrahmbhatt08@gmail.com"
+    },
+    {
+      "name": "Joshi Bhavya Nareshkumar",
+      "enrollment": "246260332011",
+      "branch_sem": "ICT, Sem 5",
+      "sem": "5",
+      "mobile": "7567380984",
+      "email": "joshibhavya873@gmail.com"
+    },
+    {
+      "name": "Yuvraj N. Rajput",
+      "enrollment": "196260311015",
+      "branch_sem": "ICT, Sem 5",
+      "sem": "5",
+      "mobile": "8160664564",
+      "email": "rajputyuvraj224@gmail.com"
+    },
+    {
+      "name": "Vyas Kaushik Kumar Ashokbhai",
+      "enrollment": "226260332029",
+      "branch_sem": "ICT, Sem 5",
+      "sem": "5",
+      "mobile": "9510073393",
+      "email": "kvyas0854@gmail.com"
+    }
+  ],
+  "bank": {
+    "full_name": "Thakkar Darshan Jagdishbhai",
+    "account_no": "001003001010570",
+    "bank_name": "The Ranuj Nagrik Sahakari Bank Ltd.",
+    "ifsc": "HDFCOCRANUJ"
+  },
+  "mentor": {
+    "name": "Mr Milav J Dabgar",
+    "mobile": "8128576285",
+    "email": "milav.dabgar@gmail.com",
+    "first_name": "Milav",
+    "middle_name": "J",
+    "surname": "Dabgar",
+    "aadhar": "259830994284",
+    "dob": "13-04-1992",
+    "gender": "Male",
+    "address_line1": "18, Aangan Villa",
+    "address_line2": "Near Dhaniyana Chokdi",
+    "city": "Palanpur",
+    "state": "Gujarat",
+    "pincode": "385001",
+    "specialization": "Data Science, AI, ML, RL",
+    "total_experience": "11",
+    "experience_academic": "9.5",
+    "experience_industrial": "1.5",
+    "current_job": "Lecturer",
+    "institute_name": "Dept of ECE, GP Palanpur",
+    "qualification": "M.E. in ECE",
+    "phd_guided": "0",
+    "masters_guided": "0",
+    "publications": "1",
+    "patents": "0"
+  },
+  "idea": {
+    "problem": "Learned (reinforcement-learning) flight controllers usually fail on real drones because the real control loop has delay and motor dynamics the simulator does not model. GPP RL Lab's strongest simulation result is a latency-robust training recipe that closed this delay gap for a simulated quadcopter; it now needs a real aircraft whose motors and delay can be measured. Separately, the lab's humanoid needs real human motion data to learn natural movement, and every project needs ground-truth position tracking -- which the lab does not have.",
+    "solution": "Build two identical 5-inch research quadcopters from parts sold in India: Holybro Kakute H7 flight controller (runs PX4, ArduPilot and Betaflight, so the lab can run its own controllers), a 32-bit 4-in-1 ESC with per-motor RPM telemetry, T-Motor 2306 6S motors, ExpressLRS radio and a Raspberry Pi Zero 2 W companion computer. A thrust test stand plus the RPM telemetry give the real motor model, from which the simulator twin of THIS drone is built; the RL controller is then trained for disturbance rejection and trajectory tracking under the measured delay and compared with PX4's own controller. Three 120 fps global-shutter cameras with AprilTags give ground-truth position for the drones and double as the lab's multi-view human motion-capture system, recording demonstrations that are retargeted to the Desi-Lite humanoid.",
+    "innovation": "The drone is the lab's fast real-robot testbed for its central research claim (latency-robust sim-to-real transfer across very different robots): the loop from simulation to flight to measurement takes days, and a crash costs hundreds of rupees. The same camera system serves all four projects (drone tracking, humanoid imitation data, SO-101 object poses, pendulum ground truth), replacing separate per-project sensors.",
+    "users": "Indian colleges and labs that want an affordable, measured research quadcopter with a matched simulator and trained policies (teaching and research kit); robotics and animation teams that need low-cost multi-view motion capture.",
+    "other_uses": "The thrust/latency stand is shared with the humanoid's torque rig; the camera system is the lab's general tracking and motion-capture tool; the second drone enables payload/wind robustness and, later, drone + humanoid coordination.",
+    "more_info": "Revision 4 (2026-10-07): hardware re-selected for research quality from parts verified in stock at Indian stores (RC Mumbai, IoTCart, Robu, element14 India, Amazon.in). Rejected: F450 + Pixhawk 2.4.8 clone + A2212 (slow motors, no RPM feedback, unmeasured delay) and a 690 mm perception hexacopter (~Rs 3.1 lakh for one aircraft, unsafe indoors). A 3.5-inch ducted build would be safer but its PX4-capable parts were not in Indian stock; prop guards are printed on the lab P1S instead. v1's goal (motion data for humanoid imitation learning) is kept, using fixed cameras instead of drone-borne ones. Flights on campus are research flights by a government educational institution in a green zone, exempt from type certificate, UIN and remote pilot certificate under the Drone Rules 2021 (zone to be checked on the DGCA airspace map before flying).",
+    "sketch_note": "diagram: thrust stand + ESC RPM telemetry -> measured motor/delay model -> simulator twin -> RL training with latency and physics randomization -> policy on Pi Zero 2 W -> Kakute H7 (PX4) -> 5\" quad; overhead global-shutter cameras track the drones and record human demonstrations for the humanoid",
+    "prior_art": "RL flight control and sim-to-real transfer for quadcopters are active research areas (e.g. RL policies flown on Crazyflies), and markerless multi-view motion capture is established. The contribution is a real-flight test of the lab's specific latency-robustness method on a measured, Indian-sourced research quad, and a shared low-cost tracking/motion-capture system feeding the lab's humanoid.",
+    "sketch_image": "images/darshan-drone-v4-sketch.jpg",
+    "roadmap_image": "images/roadmap-overview-v4.jpg",
+    "slide_summary": {
+      "origin": "Real-hardware test of the lab's latency-robust control recipe, plus a camera system serving all four projects.",
+      "how_it_works": "5\" Kakute H7 quads with RPM telemetry; simulator twin from thrust-stand data; RL vs PX4 under measured delay; overhead cameras for tracking and human motion capture.",
+      "stages": "Stage 1: one drone, thrust stand, cameras -- measure, build the twin, first RL flights. Stage 2: second drone, payload/wind robustness.",
+      "market": "Indian colleges/labs: measured research quad + simulator + policies; low-cost motion capture.",
+      "cost_summary": "Two 5\" H7 research quads + lab camera tracking/motion capture -- Rs. 1,08,297 of Rs 1,10,000."
+    }
+  },
+  "components": [
+    {
+      "sr": 1,
+      "name": "Flight control: Holybro Kakute H7 v1.3 (STM32H743; PX4 / ArduPilot / Betaflight) x2",
+      "specs": "1 BOM line(s); stores: IoTCart",
+      "link": "https://iotcart.in/product/holybro-kakute-h7-v13-flight-controller",
+      "link_label": "iotcart.in",
+      "verified_price": "itemised in the final BOM",
+      "verified_date": "2026-10-07",
+      "price": "22,106"
+    },
+    {
+      "sr": 2,
+      "name": "Propulsion: AIKON AK32PIN V2 35A 6S 4-in-1 32-bit ESC (bidirectional DShot RPM telemetry) x2; T-Motor Slatts 2306.3 1700KV (6S) x8 + 1 spare",
+      "specs": "2 BOM line(s); stores: RC Mumbai",
+      "link": "https://rcmumbai.com/products/t-motor-slatts-2306-3-1700kv-fpv-drone-motor-grey",
+      "link_label": "rcmumbai.com",
+      "verified_price": "itemised in the final BOM",
+      "verified_date": "2026-10-07",
+      "price": "26,629"
+    },
+    {
+      "sr": 3,
+      "name": "Airframe: 5\" carbon frame (Mini Long Range Ultralight) + printed prop guards (lab P1S) x2; HQ Durable 5x4.8x3 props (2CW+2CCW) x6",
+      "specs": "2 BOM line(s); stores: RC Mumbai",
+      "link": "https://rcmumbai.com/products/mini-long-range-frame-5-ultralight-fpv",
+      "link_label": "rcmumbai.com",
+      "verified_price": "itemised in the final BOM",
+      "verified_date": "2026-10-07",
+      "price": "6,792"
+    },
+    {
+      "sr": 4,
+      "name": "Power: 6S 1300 mAh 120C LiPo (CNHL MiniStar) x4; LiPo balance charger (2-6S) x1; XT60 current sensor x1",
+      "specs": "3 BOM line(s); stores: Quartz Components, RC Mumbai",
+      "link": "https://rcmumbai.com/products/cnhl-ministar-1300mah-22-2v-6s-120c-lipo-battery-with-xt60-plug",
+      "link_label": "rcmumbai.com",
+      "verified_price": "itemised in the final BOM",
+      "verified_date": "2026-10-07",
+      "price": "15,115"
+    },
+    {
+      "sr": 5,
+      "name": "Radio: RadioMaster Pocket (ExpressLRS) x1; RadioMaster XR1 Nano ELRS receiver x2",
+      "specs": "2 BOM line(s); stores: RC Mumbai",
+      "link": "https://rcmumbai.com/products/radiomaster-pocket",
+      "link_label": "rcmumbai.com",
+      "verified_price": "itemised in the final BOM",
+      "verified_date": "2026-10-07",
+      "price": "9,278"
+    },
+    {
+      "sr": 6,
+      "name": "Companion: Raspberry Pi Zero 2 W x2",
+      "specs": "1 BOM line(s); stores: element14 India",
+      "link": "https://in.element14.com/raspberry-pi/raspberry-pi-zero-wh-v2/sbc-rpi-zero-2-w-512mb-1ghz/dp/4531088",
+      "link_label": "in.element14.com",
+      "verified_price": "itemised in the final BOM",
+      "verified_date": "2026-10-07",
+      "price": "3,956"
+    },
+    {
+      "sr": 7,
+      "name": "Tracking / motion capture: Arducam 120 fps global-shutter USB camera (mono, 800p) x3; Camera mounts / light stands + AprilTag prints x3",
+      "specs": "2 BOM line(s); stores: Amazon.in",
+      "link": "https://www.amazon.in/dp/B0FXWWF55X",
+      "link_label": "amazon.in",
+      "verified_price": "itemised in the final BOM",
+      "verified_date": "2026-10-07",
+      "price": "22,389"
+    },
+    {
+      "sr": 8,
+      "name": "Test stand: Thrust/latency stand: 5 kg load cell, HX711, optical RPM sensor x1",
+      "specs": "1 BOM line(s); stores: Quartz / Robocraze",
+      "link": "https://quartzcomponents.com/products/hx711-load-cell-amplifier-module",
+      "link_label": "quartzcomponents.com",
+      "verified_price": "itemised in the final BOM",
+      "verified_date": "2026-10-07",
+      "price": "300"
+    },
+    {
+      "sr": 9,
+      "name": "Safety: Nylon net 6x10 ft, 30-ply (4 panels = indoor flight cage) x4; XT60 pairs + 14 AWG silicone wire x1",
+      "specs": "2 BOM line(s); stores: Amazon.in (Essoti), Robodo / Robu",
+      "link": "https://www.amazon.in/dp/B0BYJY2TDG",
+      "link_label": "amazon.in",
+      "verified_price": "itemised in the final BOM",
+      "verified_date": "2026-10-07",
+      "price": "1,732"
+    }
+  ],
+  "total_cost_text": "Rs. 1,08,297",
+  "installments": [
+    {
+      "task": "Stage 1: first quad, thrust/latency stand, cameras, radio, charger, batteries -- measure, build the simulator twin, first RL flights",
+      "amount": "65,000"
+    },
+    {
+      "task": "Stage 2: second quad, spares, safety net -- payload / wind robustness and repeatability",
+      "amount": "43,297"
+    }
+  ],
+  "application_no": "GPP/ICT/2026-27/02 (rev. 4)"
+}

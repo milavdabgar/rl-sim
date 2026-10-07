@@ -1,0 +1,165 @@
+{
+  "doc_footer_title": "SSIP Fund Application v4 -- Foundational Sim-to-Real Control Testbeds",
+  "project_title": "Foundational Sim-to-Real Control Testbeds: Inverted Pendulum, Cart-Pole, and Robotic Arm",
+  "department": "EC",
+  "academic_year": "2026-27",
+  "end_user": "GPP RL lab",
+  "verified_date": "2026-10-07",
+  "leader": {
+    "name": "Mali Bhavin Ashokbhai",
+    "enrollment": "246260311010",
+    "branch_sem": "EC, Sem 5",
+    "sem": "5",
+    "mobile": "9825700495",
+    "email": "bhavinmali324@gmail.com"
+  },
+  "members": [
+    {
+      "name": "Sunasara Mohammad Juber",
+      "enrollment": "246260311022",
+      "branch_sem": "EC, Sem 5",
+      "sem": "5",
+      "mobile": "9898666113",
+      "email": "mohammadsunasara9898@gmail.com"
+    },
+    {
+      "name": "Prajapati Rushilkumar Navinchandra",
+      "enrollment": "246260311017",
+      "branch_sem": "EC, Sem 5",
+      "sem": "5",
+      "mobile": "7990100649",
+      "email": "rushilprajapati804@gmail.com"
+    },
+    {
+      "name": "Prajapati Kailash Ramsibhai",
+      "enrollment": "246260311016",
+      "branch_sem": "EC, Sem 5",
+      "sem": "5",
+      "mobile": "8799090554",
+      "email": "kailashprajapati7745@gmail.com"
+    },
+    {
+      "name": "Chaudhary Kalpesh Rameshbhai",
+      "enrollment": "246260311002",
+      "branch_sem": "EC, Sem 5",
+      "sem": "5",
+      "mobile": "9313681102",
+      "email": "kalpeshratda79@gmail.com"
+    }
+  ],
+  "bank": {
+    "full_name": "Bhabvin Ashokkumar Mali",
+    "account_no": "35465344591",
+    "bank_name": "State Bank of India",
+    "ifsc": "SBIN0002654"
+  },
+  "mentor": {
+    "name": "Mr Nirav J Chauhan",
+    "mobile": "9974308107",
+    "email": "niravjchauhan.ec@gmail.com",
+    "first_name": "Nirav",
+    "middle_name": "J",
+    "surname": "Chauhan",
+    "aadhar": "656401329465",
+    "dob": "07-08-1989",
+    "gender": "Male",
+    "address_line1": "A52, Gokuldham Greens",
+    "address_line2": "Near RTO",
+    "city": "Palanpur",
+    "state": "Gujarat",
+    "pincode": "385001",
+    "specialization": "Antenna and Wireless Communication",
+    "total_experience": "14",
+    "experience_academic": "14",
+    "experience_industrial": "0",
+    "masters_guided": "4",
+    "publications": "6",
+    "patents": "2 (applied)",
+    "current_job": "Lecturer",
+    "institute_name": "Dept of ECE, GP Palanpur",
+    "qualification": "M.E. in ECE"
+  },
+  "idea": {
+    "problem": "GPP RL Lab's goal this SSIP cycle is a sim-to-real reinforcement-learning pipeline good enough to build products on: policies trained purely in simulation (with physics domain randomization and robustness to control delay) that then run on real hardware. In simulation the lab has already shown the key ingredient -- a latency-robust control recipe (a learned world-model belief state + physics randomization + curriculum warm-starting) that kept a rotary pendulum performing under realistic 10-20 ms control delay where every simpler fix scored near zero, and that transferred to a simulated quadcopter. None of this has been proven on real hardware yet. Betting the larger builds this cycle (the open LeRobot humanoid and the RL-controlled drones) on an untested pipeline would be a bad R&D bet.",
+    "solution": "Build three classical testbeds -- a rotary inverted pendulum, a cart-pole rig, and a standalone SO-101 robotic-arm pair -- and use them to prove the pipeline end to end: measure each rig's real latency and physics, set the simulation's randomization ranges from those measurements, train in simulation, and deploy through a real-time control bridge. The pendulum comes first because it is the exact system the latency-robust recipe was developed on in simulation, so it is the cleanest possible real-world test of the lab's main research result. The cart-pole checks the pipeline generalizes to a second dynamics model, and the SO-101 pair (validated here on reach and pick-place) is handed over as working hardware to become the arms of the companion open-humanoid project. Once working, the validated pipeline is packaged as a fixed-fee integration engagement for small robotics teams.",
+    "innovation": "Most student control projects stop at a simulation demo or a hand-tuned PID loop. Here the deliverable is a measured, repeatable sim-to-real transfer -- with the real rig's delay and physics fed back into the simulator -- on three different control problems, including the first real-hardware test of a latency-robustness method the lab developed and verified in simulation. That is what the first due-diligence pass on a technology looks like: not 'did it work once' but 'does it transfer reliably enough to stake bigger builds on it'.",
+    "users": "Small robotics manufacturers, automation startups and engineering colleges that need RL-trained controllers on real hardware but cannot build a domain-randomization and sim-to-real deployment pipeline in-house, and cannot access the tooling built for well-funded labs. The product is the validated, documented pipeline itself -- including the step that measures a customer's real system and tunes the simulator to it -- offered as licensing or integration engagements.",
+    "other_uses": "The same pipeline, and the measure-then-randomize method, is reused directly by the two companion projects: the SO-101 arm pair built here becomes the open humanoid's arms, and the latency-robust recipe proven on the pendulum is the same one the drone project deploys in flight. The testbeds also remain as teaching rigs for the lab's RL course material.",
+    "more_info": "Revision 4 (2026-10-07): scope unchanged; one addition and updated sources. (1) Added an ST STEVAL-EDUKIT01 rotary inverted pendulum kit (element14 India) as a known-good reference rig: the lab validates the latency-robust policy on it first, then on the two DIY rigs built from the parts below. (2) The companion humanoid is now the Desi-Lite humanoid (Amir lower body, Neel upper body); the P1S prints its actuator housings and links (all parts fit the 256 mm bed). (3) The SO-101 arm pair is now the lab's main manipulation platform. All lines re-verified live on 2026-10-07. ",
+    "sketch_note": "diagram: rotary inverted pendulum (Stage 1) -> cart-pole rig (Stage 2) -> SO-101 arm pair (Stage 3), one common measure-randomize-train-deploy pipeline validated at each stage, arm pair handed off to the open LeRobot humanoid project",
+    "prior_art": "Sim-to-real transfer via domain randomization is standard in the RL/robot-learning literature. What's missing commercially is a packaged, affordable version of it: general-purpose simulators (MuJoCo, Isaac Sim) and emerging real-to-sim-to-real platforms (e.g. SceniX/World Labs) target well-capitalized robotics labs, not the much larger population of small manufacturers and colleges who need the same capability at a fraction of the engineering investment. That gap -- not the underlying RL technique -- is the commercial opportunity this project validates.",
+    "sketch_image": "images/mali-control-fundamentals-sketch.jpg",
+    "roadmap_image": "images/roadmap-overview-v2.jpg",
+    "slide_summary": {
+      "origin": "The lab's latency-robust control recipe works in simulation; this project is its first real-hardware test, cheaply, before the bigger builds depend on it.",
+      "how_it_works": "Measure each rig, randomize the simulator around the measurements, train, deploy via a real-time control bridge on a pendulum, a cart-pole and an SO-101 arm; the arm is handed to the humanoid project.",
+      "stages": "Stage 1: pendulum (latency-robust recipe on real hardware). Stage 2: cart-pole. Stage 3: SO-101 arm pair, handed over as working hardware.",
+      "market": "Small robotics manufacturers, robotics startups, and engineering colleges who need this pipeline but can't build it in-house; sold as a packaged toolkit / integration engagement.",
+      "cost_summary": "Pendulum (ST EDUKIT01 + DIY), cart-pole, SO-101 arms, P1S printer -- Rs. 1,08,283 of Rs 1,16,000."
+    }
+  },
+  "components": [
+    {
+      "sr": 1,
+      "name": "Shared fabrication: Bambu Lab P1S 3D printer x1",
+      "specs": "1 BOM line(s); stores: Robocraze",
+      "link": "https://robocraze.com/products/bambu-lab-p1s-3d-printer",
+      "link_label": "robocraze.com",
+      "verified_price": "itemised in the final BOM",
+      "verified_date": "2026-10-07",
+      "price": "50,999"
+    },
+    {
+      "sr": 2,
+      "name": "Stage 1: rotary pendulum: Arduino Nano (compatible) x2; NEMA17 stepper motor x2; TMC2209 stepper driver x2; AS5600 magnetic encoder x2; 608ZZ bearing x6; 5mm-8mm flexible shaft coupling x2; 12V 5A SMPS x2; ST STEVAL-EDUKIT01 rotary inverted pendulum kit (reference rig) x1",
+      "specs": "8 BOM line(s); stores: Quartz Components, Robu, element14 India",
+      "link": "https://in.element14.com/stmicroelectronics/steval-edukit01/evaluation-kit-motor-control/dp/3886271",
+      "link_label": "in.element14.com",
+      "verified_price": "itemised in the final BOM",
+      "verified_date": "2026-10-07",
+      "price": "25,427"
+    },
+    {
+      "sr": 3,
+      "name": "Stage 2: cart-pole: MGN12 400mm linear rail + block x1; GT2 belt (closed loop 610mm) x1; GT2 20T 5mm pulley x2; 2020 V-slot profile 1 m x2; Limit switch (cart end stops) x4",
+      "specs": "5 BOM line(s); stores: Robocraze, Robodo, Robokits",
+      "link": "https://robokits.co.in/mechanical-parts/cnc-router-xyz-axis-part/astro-lm-guide-rail-block/lm-guideways-miniature-linear-guide-linear-slider-400mm-mgn12-mgn12h",
+      "link_label": "robokits.co.in",
+      "verified_price": "itemised in the final BOM",
+      "verified_date": "2026-10-07",
+      "price": "2,105"
+    },
+    {
+      "sr": 4,
+      "name": "Shared consumables: M3 fastener assortment kit x1; PLA+ filament 1 kg x2",
+      "specs": "2 BOM line(s); stores: Quartz Components, Robodo",
+      "link": "https://robodo.in/products/black-pla-plus-3d-printer-filament-1-75mm-3d-printing-filaments-1-kg-spool-dimensional-accuracy-0-02-mm",
+      "link_label": "robodo.in",
+      "verified_price": "itemised in the final BOM",
+      "verified_date": "2026-10-07",
+      "price": "1,752"
+    },
+    {
+      "sr": 5,
+      "name": "Stage 3: SO-101 arm pair: SO-101 arm kit (leader+follower) x1",
+      "specs": "1 BOM line(s); stores: ThinkRobotics",
+      "link": "https://thinkrobotics.com/products/so-arm101-hugging-face-lerobot",
+      "link_label": "thinkrobotics.com",
+      "verified_price": "itemised in the final BOM",
+      "verified_date": "2026-10-07",
+      "price": "28,000"
+    }
+  ],
+  "total_cost_text": "Rs. 1,08,283",
+  "installments": [
+    {
+      "task": "3D printer + EDUKIT01 reference pendulum + DIY pendulum and cart-pole rigs; validate the sim-to-real control pipeline",
+      "amount": "80,000"
+    },
+    {
+      "task": "SO-101 arm pair, consumables, integration testing and documentation",
+      "amount": "28,283"
+    }
+  ],
+  "application_no": "GPP/EC/2026-27/02 (rev. 4)"
+}
