@@ -104,7 +104,7 @@
       "how_it_works": "5\" Kakute H7 quads with RPM telemetry; simulator twin from thrust-stand data; RL vs PX4 under measured delay; overhead cameras for tracking and human motion capture.",
       "stages": "Stage 1: one drone, thrust stand, cameras -- measure, build the twin, first RL flights. Stage 2: second drone, payload/wind robustness.",
       "market": "Indian colleges/labs: measured research quad + simulator + policies; low-cost motion capture.",
-      "cost_summary": "Two 5\" H7 research quads + lab camera tracking/motion capture -- Rs. 1,08,297 of Rs 1,10,000."
+      "cost_summary": "Two 5\" H7 research quads + lab camera tracking/motion capture -- Rs. 1,08,699 of Rs 1,10,000."
     }
   },
   "components": [
@@ -170,13 +170,13 @@
     },
     {
       "sr": 7,
-      "name": "Tracking / motion capture: Arducam 120 fps global-shutter USB camera (mono, 800p) x3; Camera mounts / light stands + AprilTag prints x3",
-      "specs": "2 BOM line(s); stores: Amazon.in",
+      "name": "Tracking / motion capture: Arducam 120 fps global-shutter USB camera (mono, 800p) x3; Camera light stand, 9 ft aluminium (1/4\" screw); AprilTags printed in-house x3",
+      "specs": "2 BOM line(s); stores: Amazon.in, Amazon.in (Digitek DLS-9FT)",
       "link": "https://www.amazon.in/dp/B0FXWWF55X",
       "link_label": "amazon.in",
       "verified_price": "itemised in the final BOM",
       "verified_date": "2026-10-07",
-      "price": "22,389"
+      "price": "22,791"
     },
     {
       "sr": 8,
@@ -199,7 +199,7 @@
       "price": "1,732"
     }
   ],
-  "total_cost_text": "Rs. 1,08,297",
+  "total_cost_text": "Rs. 1,08,699",
   "installments": [
     {
       "task": "Stage 1: first quad, thrust/latency stand, cameras, radio, charger, batteries -- measure, build the simulator twin, first RL flights",
@@ -207,7 +207,7 @@
     },
     {
       "task": "Stage 2: second quad, spares, safety net -- payload / wind robustness and repeatability",
-      "amount": "43,297"
+      "amount": "43,699"
     }
   ],
   "application_no": "GPP/ICT/2026-27/02 (rev. 4)"

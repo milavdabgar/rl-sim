@@ -81,8 +81,8 @@ R(d, "Companion", "Raspberry Pi Zero 2 W", 2, 2, "element14 India", round(1676.2
 R(d, "Tracking / motion capture", "Arducam 120 fps global-shutter USB camera (mono, 800p)", 3, 3, "Amazon.in", 6963,
   "https://www.amazon.in/dp/B0FXWWF55X", "Amazon.in (Logitech C270, colour 30 fps)", 2195, "https://www.amazon.in/dp/B008QS9J6Y",
   "Overhead AprilTag tracking (drone ground truth) + multi-view human motion capture for Desi imitation data")
-R(d, "Tracking / motion capture", "Camera mounts / light stands + AprilTag prints", 3, 3, "estimate", 500, "",
-  note="Estimate; any photo light stand", status="ESTIMATE")
+R(d, "Tracking / motion capture", "Camera light stand, 9 ft aluminium (1/4\" screw); AprilTags printed in-house", 3, 3, "Amazon.in (Digitek DLS-9FT)", 634,
+  "https://www.amazon.in/dp/B088GXTJM3", "Amazon.in (Sonia LS-250)", 889, "https://www.amazon.in/dp/B078FVPLM2")
 R(d, "Test stand", "Thrust/latency stand: 5 kg load cell, HX711, optical RPM sensor", 1, 1, "Quartz / Robocraze", 300,
   "https://quartzcomponents.com/products/hx711-load-cell-amplifier-module", note="Shares the Desi bench-rig design")
 R(d, "Safety", "Nylon net 6x10 ft, 30-ply (4 panels = indoor flight cage)", 4, 4, "Amazon.in (Essoti)", 307,

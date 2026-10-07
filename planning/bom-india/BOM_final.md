@@ -5,10 +5,10 @@ Prices per listing; element14 India prices +18% GST. Stock changes daily: re-run
 | Project | Estimated (Rs) | Approved (Rs) |
 |---|---|---|
 | Foundational Sim-to-Real Control Testbeds (pendulum, cart-pole, SO-101) | 1,08,283 | 1,16,000 |
-| Sim-to-Real RL Flight Control + Lab Motion Capture (Darshan) | 1,08,297 | 1,10,000 |
+| Sim-to-Real RL Flight Control + Lab Motion Capture (Darshan) | 1,08,699 | 1,10,000 |
 | Desi-Lite Humanoid: Lower Body (Amir) | 2,05,000 | 2,15,000 |
 | Desi-Lite Humanoid: Upper Body (Neel) | 1,50,000 | 1,55,000 |
-| **Total** | **5,71,580** | **5,96,000** |
+| **Total** | **5,71,982** | **5,96,000** |
 
 ## Foundational Sim-to-Real Control Testbeds (pendulum, cart-pole, SO-101) -- Rs 1,08,283 of 1,16,000
 
@@ -32,7 +32,7 @@ Prices per listing; element14 India prices +18% GST. Stock changes daily: re-run
 | Stage 3: SO-101 arm pair | SO-101 arm kit (leader+follower) | 1 | 1 | [ThinkRobotics](https://thinkrobotics.com/products/so-arm101-hugging-face-lerobot) Rs 28,000 | [Amazon.in](https://www.amazon.in/Robotic-Arm-Kit-Servo-Motors/dp/B0FH8CPXP7) Rs 66,856 | 28,000 | Handed over to the LeRobot humanoid as its arms |
 | Stage 1: rotary pendulum | ST STEVAL-EDUKIT01 rotary inverted pendulum kit (reference rig) | 1 | 1 | [element14 India](https://in.element14.com/stmicroelectronics/steval-edukit01/evaluation-kit-motor-control/dp/3886271) Rs 20,591 | -- | 20,591 | Rs 17,450.32 + 18% GST; UK stock, 4-6 business days. Validates the pendulum recipe before the DIY rigs |
 
-## Sim-to-Real RL Flight Control + Lab Motion Capture (Darshan) -- Rs 1,08,297 of 1,10,000
+## Sim-to-Real RL Flight Control + Lab Motion Capture (Darshan) -- Rs 1,08,699 of 1,10,000
 
 | Section | Item | Qty | Buy | Option 1 | Option 2 | Est. (Rs) | Notes |
 |---|---|---|---|---|---|---|---|
@@ -48,7 +48,7 @@ Prices per listing; element14 India prices +18% GST. Stock changes daily: re-run
 | Radio | RadioMaster XR1 Nano ELRS receiver | 2 | 2 | [RC Mumbai](https://rcmumbai.com/products/radiomaster-xr1-nano-multi-frequency-expresslrs-receiver-dual-band) Rs 1,839 | [RC Mumbai (Matek R24-V)](https://rcmumbai.com/products/mateksys-elrs-2-4ghz-vario-receiver-elrs-r24-v) Rs 1,999 | 3,678 |  |
 | Companion | Raspberry Pi Zero 2 W | 2 | 2 | [element14 India](https://in.element14.com/raspberry-pi/raspberry-pi-zero-wh-v2/sbc-rpi-zero-2-w-512mb-1ghz/dp/4531088) Rs 1,978 | [Robu](https://robu.in/product/raspberry-pi-zero-2-w/) Rs 2,079 | 3,956 | Rs 1,676.23 + GST; OUT at Robu/Quartz/Robocraze today |
 | Tracking / motion capture | Arducam 120 fps global-shutter USB camera (mono, 800p) | 3 | 3 | [Amazon.in](https://www.amazon.in/dp/B0FXWWF55X) Rs 6,963 | [Amazon.in (Logitech C270, colour 30 fps)](https://www.amazon.in/dp/B008QS9J6Y) Rs 2,195 | 20,889 | Overhead AprilTag tracking (drone ground truth) + multi-view human motion capture for Desi imitation data |
-| Tracking / motion capture | Camera mounts / light stands + AprilTag prints | 3 | 3 | estimate Rs 500 | -- | 1,500 | Estimate; any photo light stand |
+| Tracking / motion capture | Camera light stand, 9 ft aluminium (1/4" screw); AprilTags printed in-house | 3 | 3 | [Amazon.in (Digitek DLS-9FT)](https://www.amazon.in/dp/B088GXTJM3) Rs 634 | [Amazon.in (Sonia LS-250)](https://www.amazon.in/dp/B078FVPLM2) Rs 889 | 1,902 |  |
 | Test stand | Thrust/latency stand: 5 kg load cell, HX711, optical RPM sensor | 1 | 1 | [Quartz / Robocraze](https://quartzcomponents.com/products/hx711-load-cell-amplifier-module) Rs 300 | -- | 300 | Shares the Desi bench-rig design |
 | Safety | Nylon net 6x10 ft, 30-ply (4 panels = indoor flight cage) | 4 | 4 | [Amazon.in (Essoti)](https://www.amazon.in/dp/B0BYJY2TDG) Rs 307 | -- | 1,228 |  |
 | Safety | XT60 pairs + 14 AWG silicone wire | 1 | 1 | [Robodo / Robu](https://robu.in/product/high-quality-ultra-flexible-14awg-silicone-wire-red/) Rs 504 | -- | 504 |  |

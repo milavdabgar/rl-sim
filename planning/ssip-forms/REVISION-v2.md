@@ -85,7 +85,7 @@ are kept unchanged.
 | Form | Project | Total / approved (Rs) |
 |---|---|---|
 | `mali-control-fundamentals-v4.pdf` | Testbeds: pendulum (ST EDUKIT01 reference + DIY), cart-pole, SO-101 arms, P1S | 1,08,283 / 1,16,000 |
-| `darshan-drone-v4.pdf` | Two 5" Kakute H7 research quads + 3-camera lab tracking / human motion capture | 1,08,297 / 1,10,000 |
+| `darshan-drone-v4.pdf` | Two 5" Kakute H7 research quads + 3-camera lab tracking / human motion capture | 1,08,699 / 1,10,000 |
 | `amir-desi-lower-v4.pdf` | Desi-Lite lower body: 12-joint legs, whole-robot power, gantry, bench rig | 2,05,000 / 2,15,000 |
 | `neel-desi-upper-v4.pdf` | Desi-Lite upper body: torso, two 5-joint arms, Pi 5, CAN, grippers | 1,50,000 / 1,55,000 |
-| **Total** | | **5,71,580 / 5,96,000** |
+| **Total** | | **5,71,982 / 5,96,000** |
