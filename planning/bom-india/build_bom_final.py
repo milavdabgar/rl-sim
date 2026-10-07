@@ -13,7 +13,7 @@ Stock verified live 2026-09-28 .. 2026-10-02 (verified_*.tsv, headful-browser ch
 import csv
 import sys
 
-DATE = sys.argv[1] if len(sys.argv) > 1 else "2026-10-02"
+DATE = sys.argv[1] if len(sys.argv) > 1 else "2026-10-07"
 GST = 1.18
 TITLE = {
     "testbeds": "Foundational Sim-to-Real Control Testbeds (pendulum, cart-pole, SO-101)",
@@ -38,6 +38,11 @@ for x in csv.DictReader(open("BOM_v2_2026-09-28.csv")):
     R("testbeds", x["Section"], x["Item"], x["Qty needed"], int(x["Listings to buy"] or 1), x["Option 1 store"],
       f("Option 1 price (Rs, per listing)"), x["Option 1 link"], x["Option 2 store"],
       f("Option 2 price (Rs, per listing)"), x["Option 2 link"], x["Notes"], x["Status"])
+for r in ROWS:
+    if r["proj"] == "testbeds" and "coupling" in r["item"].lower():   # v2 sources OUT on 2026-10-07
+        r.update(s1="Robu", p1=179.0, u1="https://robu.in/product/flexible-coupling-enclasp-metal-bellow-coupling-od20mm-x-l25mm-bore-5x8mm/",
+                 s2="Robu (25 mm)", p2=319.0, u2="https://robu.in/product/flexible-aluminium-coupling-od-25mm-x-l-32mm-bore-5x8mm/",
+                 note="Robodo/Robocraze couplings out of stock 2026-10-07", est=round(179.0 * r["buy"]))
 R("testbeds", "Stage 1: rotary pendulum", "ST STEVAL-EDUKIT01 rotary inverted pendulum kit (reference rig)", 1, 1,
   "element14 India", round(17450.32 * GST, 2),
   "https://in.element14.com/stmicroelectronics/steval-edukit01/evaluation-kit-motor-control/dp/3886271",
@@ -73,15 +78,17 @@ R(d, "Radio", "RadioMaster XR1 Nano ELRS receiver", 2, 2, RCM, 1839,
 R(d, "Companion", "Raspberry Pi Zero 2 W", 2, 2, "element14 India", round(1676.23 * GST, 2),
   "https://in.element14.com/raspberry-pi/raspberry-pi-zero-wh-v2/sbc-rpi-zero-2-w-512mb-1ghz/dp/4531088", "Robu", 2079,
   "https://robu.in/product/raspberry-pi-zero-2-w/", "Rs 1,676.23 + GST; OUT at Robu/Quartz/Robocraze today")
-R(d, "Tracking / motion capture", "Arducam 120 fps global-shutter USB camera (mono, 800p)", 3, 3, "Amazon.in", 6418,
+R(d, "Tracking / motion capture", "Arducam 120 fps global-shutter USB camera (mono, 800p)", 3, 3, "Amazon.in", 6963,
   "https://www.amazon.in/dp/B0FXWWF55X", "Amazon.in (Logitech C270, colour 30 fps)", 2195, "https://www.amazon.in/dp/B008QS9J6Y",
   "Overhead AprilTag tracking (drone ground truth) + multi-view human motion capture for Desi imitation data")
 R(d, "Tracking / motion capture", "Camera mounts / light stands + AprilTag prints", 3, 3, "estimate", 500, "",
   note="Estimate; any photo light stand", status="ESTIMATE")
 R(d, "Test stand", "Thrust/latency stand: 5 kg load cell, HX711, optical RPM sensor", 1, 1, "Quartz / Robocraze", 300,
   "https://quartzcomponents.com/products/hx711-load-cell-amplifier-module", note="Shares the Desi bench-rig design")
-R(d, "Safety", "Nylon safety net 10x10 ft + XT60s, wiring", 1, 1, "Amazon.in / Robodo", 1732,
-  "https://www.amazon.in/s?k=nylon+safety+net+10x10", status="ESTIMATE")
+R(d, "Safety", "Nylon net 6x10 ft, 30-ply (4 panels = indoor flight cage)", 4, 4, "Amazon.in (Essoti)", 307,
+  "https://www.amazon.in/dp/B0BYJY2TDG")
+R(d, "Safety", "XT60 pairs + 14 AWG silicone wire", 1, 1, "Robodo / Robu", 504,
+  "https://robu.in/product/high-quality-ultra-flexible-14awg-silicone-wire-red/")
 
 # ---------------- humanoid: lower body (Amir) ----------------
 L, U = "lower", "upper"
@@ -98,7 +105,7 @@ MR_Q = ("Quartz Components", 60, "https://quartzcomponents.com/products/m10r5-zz
         "Amazon.in (10-pack)", 730, "https://www.amazon.in/dp/B0H5X4P7J3")
 MR_A = ("Amazon.in (XERFU 10-pack)", 730, "https://www.amazon.in/dp/B0H5X4P7J3", "Amazon.in (uxcell 20-pack)", 2542,
         "https://www.amazon.in/dp/B0CM6JWCWP")
-B6701 = ("Amazon.in (10-pack)", 1513, "https://www.amazon.in/uxcell-6701-2RS-Groove-Bearings-Double/dp/B082PQ8DC2", "Amazon.in (FastEddy 10-pack)", 2924,
+B6701 = ("Amazon.in (10-pack)", 1473, "https://www.amazon.in/uxcell-6701-2RS-Groove-Bearings-Double/dp/B082PQ8DC2", "Amazon.in (FastEddy 10-pack)", 2924,
          "https://www.amazon.in/FastEddy-Bearings-12x18x4-Shielded-Bearing/dp/B00LN4F8F4")
 B6811 = ("MISUMI India", 1714.27, "https://in.misumi-ec.com/vona2/detail/221000058301/?HissuCode=6811ZZ", "IndustryBuying", 1769,
          "https://www.industrybuying.com/deep-groove-ball-bearings-ntn-PO.BE.DE.182036")
@@ -142,12 +149,12 @@ R(L, "Power (whole robot)", "24V 10A 240W SMPS (tethered trials)", 2, 2, "Robodo
   "https://sharvielectronics.com/product/24v-10a-smps-240w-dc-metal-power-supply-non-water-proof/")
 R(L, "Power (whole robot)", "6S 5200 mAh 35C LiPo (robot battery, Orange)", 1, 1, "Robu", 6819, "https://robu.in/product/orange-5200mah-6s-35c-22-2-v-lithium-polymer-battery-pack-li-po-copy/")
 R(L, "Power (whole robot)", "LiPo balance charger", 1, 1, "Quartz Components", 1719, "https://quartzcomponents.com/products/imax-b6-80w-6a-charger-discharger-1-6-cells")
-R(L, "Power (whole robot)", "Emergency stop button (22 mm)", 1, 1, "Quartz Components", 67, "https://quartzcomponents.com/products/emergency-off-22-5-mm-new", "Robocraze", 90, "https://robocraze.com/products/ywbl-wh-mushroom-emergency-stop-push-button-switch-22mm")
+R(L, "Power (whole robot)", "Emergency stop button (22 mm)", 1, 1, "Quartz Components", 67, "https://quartzcomponents.com/products/emergency-off-22-5-mm-new", "", None, "")
 R(L, "Power (whole robot)", "XT60 pairs + 14 AWG silicone wire", 1, 1, "Robodo / Robu", 678, "https://robu.in/product/high-quality-ultra-flexible-14awg-silicone-wire-red/")
-R(L, "Safety gantry", "4040 aluminium T-slot profile (1 m)", 6, 6, "Robokits", 876,
-  "https://robokits.co.in/mechanical-parts/aluminium-profile-accessories/astro-anodized-heavy-duty-industrial-grade-aluminium-4040-t-slot-profile",
-  "Robokits (black)", 1114,
-  "https://robokits.co.in/mechanical-parts/aluminium-profile-accessories/astro-black-anodized-heavy-duty-industrial-aluminium-alloy-4040-t-slot-profile")
+R(L, "Safety gantry", "4040 aluminium T-slot profile (1 m)", 6, 6, "Robokits (black)", 1114,
+  "https://robokits.co.in/mechanical-parts/aluminium-profile-accessories/astro-black-anodized-heavy-duty-industrial-aluminium-alloy-4040-t-slot-profile",
+  "Robokits (silver)", 1177,
+  "https://robokits.co.in/mechanical-parts/aluminium-profile-accessories/astro-anodized-heavy-duty-industrial-grade-aluminium-4040-t-slot-profile")
 R(L, "Safety gantry", "T-nuts (pack of 10)", 4, 4, "ThinkRobotics", 120, "https://thinkrobotics.com/products/hammer-drop-in-t-nut")
 R(L, "Bench torque rig", "5 kg load cell + HX711 + Arduino Nano", 1, 1, "Robodo / Quartz", 328,
   "https://quartzcomponents.com/products/hx711-load-cell-amplifier-module")
@@ -172,13 +179,14 @@ R(U, "Grippers", "MG996R metal-gear servo", 2, 2, "Quartz Components", 259, "htt
   "MakerBazar", 239, "https://www.makerbazar.in/products/towerpro-mg996r-digital-high-torque-servo-motor")
 R(U, "Torso frame", "2020 V-slot profile 1 m", 2, 2, "Robokits", 414,
   "https://robokits.co.in/robot-parts/aluminium-profile-accessories/black-anodized-aluminium-2020-v-slot-profile-1meter")
-R(U, "Torso frame", "2020 corner bracket", 24, 24, "Robocraze", 22, "https://robocraze.com/products/aluminium-profile-angle-bracket-l-joint-corner")
+R(U, "Torso frame", "2020 cast corner bracket (pack of 4)", 24, 6, "Robu (EasyMech)", 239, "https://robu.in/product/easymech-cast-corner-bracket-for-20x20-aluminium-profile-silver-4-pcs/", "Robu (L-plate)", 125, "https://robu.in/product/easymech-l-shape-corner-bracket-plate-for-2020-series-aluminium-profile/")
 R(U, "Torso frame", "M5 drop-in T-nut (pack of 10)", 3, 3, "Robocraze", 125, "https://robocraze.com/products/hammer-drop-in-t-nut-m5-10-6-t")
 R(U, "Power distribution", "24V/12V-to-5V 5A converter (XY-3606)", 2, 2, "Robocraze", 119,
   "https://robocraze.com/products/24v-12v-to-5v-5a-power-module-dc-dc-xy-3606-step-down-converter-with-usb-fast-charging",
   "MakerBazar", 129, "https://www.makerbazar.in/products/24v-12v-to-5v-5a-power-module-dc-dc-xy-3606-power-converter")
 R(U, "Power distribution", "100V/50A volt-amp meter", 1, 1, "Robodo", 369, "https://robodo.in/products/0-28-inch-digital-voltmeter-ammeter-dc-100v-50a-led-amp-volt-meter-1-pcs")
-R(U, "Power distribution", "ACS712 20A current sensor", 1, 1, "Robocraze", 77, "https://robocraze.com/products/20a-acs712-current-sensor")
+R(U, "Power distribution", "ACS712 20A current sensor", 1, 1, "Zbotic", 81.42, "https://zbotic.in/product/acs712-20a-range-current-sensor-module/",
+  "Quartz Components (30A)", 71, "https://quartzcomponents.com/products/acs712-30a-current-sensor-module")
 RR(U, "Printing & fasteners", "PLA+ filament 1 kg", 4, 4, PLA)
 RR(U, "Printing & fasteners", "M3 brass heat-set inserts (pack of 10)", 240, 24, INS)
 RR(U, "Printing & fasteners", "M3 fastener assortment kit", 2, 2, M3K)

@@ -25,7 +25,7 @@
 \title[RL for Robotics]{Reinforcement Learning for Robotics}
 \subtitle{Key experiments and achievements of the \texttt{rl-sim} project}
 \author[Milav Dabgar]{Milav Dabgar}
-\date{September 2026}
+\date{October 2026}
 
 \begin{document}
 
@@ -75,6 +75,7 @@
     \item \textbf{cron} picks the next row every 15 min; single-flight lock; results appended to a TSV; auto-commit to git
     \item \textbf{Auto-resume} from the newest checkpoint after power cuts (several survived)
     \item \textbf{Watchdogs}: hung-CUDA detector, fail-fast abort when PPO losses go NaN
+    \item \textbf{Automatic visual check}: every finished humanoid run is replayed, rendered to video and measured (gait, crouch, hand position) --- no run is judged on reward alone
     \item \textbf{Two-phase protocol}: cheap \emph{exploration} runs (4096 envs, 3000 iters, 2 seeds) $\rightarrow$ promote winners to \emph{polish} runs (8192 envs, 20\,000 iters, 3 seeds)
   \end{itemize}
   \vspace{4pt}
@@ -241,7 +242,8 @@
       Jump & \no & \half\ scripted hop \\
       \bottomrule
     \end{tabular}\\[3pt]
-    {\scriptsize $^*$1 in 3 long runs diverges (NaN) at 1.1 and 1.3\,m/s.}
+    {\scriptsize $^*$1 in 3 long runs diverges (NaN) at 1.1 and 1.3\,m/s.\\
+    \textbf{Video review (29 Sep):} both gaits looked unnatural and AiNex's bend-walk barely walked --- the numbers had hidden it. This is what led to Desi-Lite.}
   \end{columns}
 \end{frame}
 
@@ -333,6 +335,73 @@
   \end{block}
 \end{frame}
 
+
+% ======================================================================
+\section{Desi-Lite: the humanoid we are building}
+
+\begin{frame}{Desi-Lite: an open humanoid from Indian-retail parts}
+  \begin{columns}[T]
+    \column{0.52\textwidth}
+    \small
+    \begin{itemize}
+      \item Based on \textbf{Berkeley Humanoid Lite} (open source, walks on real hardware with an RL policy)
+      \item 22 joints: 12 legs + two 5-joint arms; printed 15:1 cycloidal actuators, ST B-G431B-ESC1 FOC drivers on CAN
+      \item \textbf{Sized in simulation first}: measured torque showed knees and ankles starved at 6\,N$\cdot$m (pinned 10--14\% of the time) $\Rightarrow$ Pro-Range \textbf{D8108} (16\,N$\cdot$m) on knee, ankle pitch and shoulder pitch; 5010 elsewhere
+      \item Every part in stock at Indian online stores (verified live)
+    \end{itemize}
+    \column{0.48\textwidth}
+    \footnotesize
+    \begin{tabular}{@{}lr@{}}
+      \toprule
+      Full 22-joint humanoid, 6000 PPO iters & Falls \\
+      \midrule
+      Berkeley original (6\,N$\cdot$m everywhere) & \textbf{33\%} \\
+      Desi-Lite (D8108 knees/ankles) & \textbf{4\%} \\
+      Desi-Lite, 12\,000 iters & \textbf{1.9\%} \\
+      \bottomrule
+    \end{tabular}\\[6pt]
+    \begin{block}{Design decision, made by simulation}
+      The D8108 upgrade is what lets the full robot learn to walk; it costs Rs\,9,239 per motor and is in stock.
+    \end{block}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Desi-Lite skills in simulation (verified by video and gait metrics)}
+  \footnotesize
+  \begin{tabular}{@{}p{3.6cm}cp{2.0cm}p{6.6cm}@{}}
+    \toprule
+    Skill & Status & Falls & What the video / metrics show \\
+    \midrule
+    Walking 0.4\,m/s & \yes & 2.7--2.8\% & Upright (3.5--4\textdegree\ tilt), 15--17\,cm stance on 3 seeds, 3.5--4.5 steps/s \\
+    Running 1.0--1.2\,m/s & \yes & 2.3--3.6\% & Real flight phase (22--30\% of time airborne), 13--14\,cm foot clearance \\
+    Carrying +4\,kg on torso & \yes & 2.9--3.4\% & Walks normally, 14.5\,cm stance \\
+    Running 1.5\,m/s & \half & 3.7--4.8\% & Reaches only 1.3\,m/s \\
+    Bend-down (commanded height) & \half & 3.8--5.5\% & Deep crouch (hips 34$\rightarrow$46\,cm) with feet apart on 1 of 2 seeds \\
+    Right-arm reaching & \yes & 3.2--3.7\% & Hand inside the target area 98.5--99.8\% of the time (about 4\,cm error); left arm still \\
+    Crouch + reach & running & --- & Towards pick-and-place (C288--C290) \\
+    Pick-and-place & \no & --- & Next \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{Watching the robot found what the reward hid}
+  \footnotesize
+  \begin{tabular}{@{}p{4.6cm}p{4.4cm}p{4.6cm}@{}}
+    \toprule
+    Seen in the video & Fix & Result \\
+    \midrule
+    Full humanoid: short, fast shuffling steps (6\,Hz, 4\,cm lift) & Stronger feet air-time reward & 3.5\,Hz, 11.5\,cm lift \\
+    Feet too close together & Penalty weight alone: worked on 1 of 2 seeds $\Rightarrow$ raise the target spacing 10$\rightarrow$14\,cm & 15--17\,cm on 3 of 3 seeds \\
+    Bend-down: robot could not see a time-based target & Commanded hip height the policy observes + shallow-first curriculum & Crouch range 3\,cm $\rightarrow$ 12\,cm \\
+    Reaching: the \emph{other} arm flailed & Posture penalty relaxed on the reaching arm only & Left arm still \\
+    ``Arm overhead'' in the video & Measured the hand from the replay & Camera angle illusion: hand in target 99.8\% \\
+    \bottomrule
+  \end{tabular}
+  \begin{alertblock}{Teaching point}
+    Reward and fall rate can look fine while the gait is wrong --- and a video can look wrong while the robot is right. Use both, plus a measurement.
+  \end{alertblock}
+\end{frame}
+
 % ======================================================================
 \section{Simulation videos}
 
@@ -349,6 +418,17 @@
   {\scriptsize Recorded with Isaac Sim 6 from the trained checkpoints (\texttt{record\_videos.sh}); mp4 files are in \texttt{videos/}.}
 \end{frame}
 
+\begin{frame}{Videos: Desi-Lite full humanoid (click to play)}
+  \centering
+  \clip{desi_walk}{Walking}{0.4 m/s, wide stance (C268)}\hfill
+  \clip{desi_run_1.2ms}{Running}{1.2 m/s, flight phase (C263)}\\[2pt]
+  \clip{desi_bend}{Bend-down}{commanded hip height (C279)}\hfill
+  \clip{desi_reach}{Right-arm reaching}{while walking slowly (C284)}
+  \vspace{4pt}
+
+  {\scriptsize Isaac Lab rollouts replayed kinematically in MuJoCo (Isaac Sim 5.1 cannot render on this machine).}
+\end{frame}
+
 % ======================================================================
 \section{Lessons}
 
@@ -360,6 +440,7 @@
     \item \textbf{Curriculum beats learning everything at once}: warm-starts rescued physics DR, pick-and-place, standing
     \item \textbf{Scale helps up to a point}: more parallel envs gave +51\% at 0.8\,m/s, only +2\% at 1.1\,m/s
     \item \textbf{Automate the boring parts}: queue, auto-resume and watchdogs let a single GPU run for weeks through power cuts
+    \item \textbf{Watch the robot}: video review overturned our ``walking'' claims for two robots and steered the hardware choice
   \end{enumerate}
 \end{frame}
 
@@ -369,73 +450,64 @@
 \begin{frame}{From simulation to real robots: what the results told us}
   \begin{columns}[T]
     \column{0.5\textwidth}
-    \textbf{Why we are not buying the AiNex}
+    \textbf{Dropped or deferred}
     \begin{itemize}
-      \item Hobby position servos: too slow to follow a 50\,Hz learned policy
-      \item Our simulated AiNex motors were guesses, not measurements
-      \item Its best pick-and-place result used a simulator-only ``attach'' shortcut
-      \item Stock software = recorded poses played back, no feedback
+      \item \textbf{AiNex}: hobby servos too slow for a 50\,Hz policy; best pick-and-place used a simulator-only attach
+      \item \textbf{LeRobot humanoid}: 12 imported RobStride motors ($\approx$Rs\,4.2\,lakh full robot); simulated gait needs a redesign --- kept as a later option
     \end{itemize}
     \column{0.5\textwidth}
-    \textbf{Where our results are strongest}
+    \textbf{Chosen}
     \begin{itemize}
-      \item \textbf{LeRobot humanoid}: walks at 0.8\,m/s, runs at 1.3\,m/s (in sim)
-      \item \textbf{Drone}: latency-robust hover closed the delay gap (in sim)
-      \item \textbf{Pendulum}: where the latency-robust method was developed
+      \item \textbf{Desi-Lite humanoid}: walks, runs, reaches in simulation; all parts in Indian stock
+      \item \textbf{Drone}: our strongest latency-robust result
+      \item \textbf{Testbeds}: where the latency-robust method was developed
     \end{itemize}
   \end{columns}
   \vspace{6pt}
   \begin{block}{Decision}
-    Spend the hardware budget on robots whose simulation results can actually transfer:
-    the open LeRobot humanoid, a real drone, and the classic control testbeds.
+    Build \textbf{one} humanoid well instead of two: the 22-joint Desi-Lite, split between two projects by budget.
   \end{block}
 \end{frame}
 
-\begin{frame}{The four projects, revised (v2)}
+\begin{frame}{The four projects (v4) and the final BOM}
   \footnotesize
-  \begin{tabular}{@{}p{2.9cm}p{8.2cm}r@{}}
+  \begin{tabular}{@{}p{3.0cm}p{8.3cm}rr@{}}
     \toprule
-    Project & What it builds now & Budget (Rs.) \\
+    Project & What it builds & BOM (Rs.) & Approved \\
     \midrule
-    Control testbeds & Rotary pendulum, cart-pole, SO-101 arm pair. Pendulum = first real test of our latency-robust method & 1,16,000 \\
-    LeRobot: build + arms (Amir) & 3D-printed structure, torso/ankle motors, power, safety gantry, SO-101 arms mounted at the shoulders & 2,15,000 \\
-    LeRobot: RL walking (Neel) & \textbf{Was: buy AiNex.} Now: 8 hip/knee motors, CAN-FD, IMU, and the sim-to-real walking controller & 1,55,000 \\
-    RL flight control (Darshan) & \textbf{Was: aerial motion capture.} Now: fly our latency-robust hover policy, then two drones & 1,10,000 \\
+    Control testbeds & Rotary pendulum + cart-pole, ST STEVAL-EDUKIT01 reference pendulum, SO-101 arms, P1S printer & 1,08,057 & 1,16,000 \\
+    Desi-Lite lower body (Amir) & 12-joint legs (4 D8108 + 8 5010), whole-robot power, safety gantry, bench torque rig & 2,05,000 & 2,15,000 \\
+    Desi-Lite upper body (Neel) & Torso frame, two 5-joint arms, Raspberry Pi 5, CAN buses, grippers & 1,50,000 & 1,55,000 \\
+    Drone + lab motion capture (Darshan) & Two 5'' H7 research quads (Kakute H7, 32-bit ESC with RPM telemetry, ELRS) + 3 global-shutter cameras for tracking and human motion capture & 1,06,662 & 1,10,000 \\
     \midrule
-    \textbf{Total} & down from 6,96,800 in v1 & \textbf{5,96,000} \\
+    \textbf{Total} & every line live-verified with Indian store links & \textbf{5,69,719} & \textbf{5,96,000} \\
     \bottomrule
   \end{tabular}
   \vspace{6pt}
   \begin{block}{How they fit together}
-    The testbeds prove the pipeline and hand the SO-101 arms to the humanoid; Amir and Neel build
-    one LeRobot humanoid together; the drone reuses the pendulum's latency-robust method.
+    One shared sim-to-real pipeline; the drone is its fast real-robot testbed and its cameras record
+    human demonstrations for the humanoid. BOM: \texttt{planning/bom-india/bom\_final.pdf}.
   \end{block}
 \end{frame}
 
-\begin{frame}{Building the LeRobot humanoid}
+\begin{frame}{Building Desi-Lite: stage 1 first}
   \begin{columns}[T]
-    \column{0.55\textwidth}
+    \column{0.5\textwidth}
     \small
-    \begin{tabular}{@{}lccr@{}}
-      \toprule
-      RobStride motor & Qty & Peak torque & USD each \\
-      \midrule
-      00 (torso) & 2 & 14 N$\cdot$m & 125 \\
-      02 (hip yaw) & 2 & 17 N$\cdot$m & 145 \\
-      03 (hip / knee) & 4 & 60 N$\cdot$m & 225 \\
-      05 (ankle linkage) & 4 & 5.5 N$\cdot$m & 110 \\
-      \midrule
-      \multicolumn{3}{@{}l}{12 motors, all in stock (Seeed Studio)} & $\approx$1,880 \\
-      \bottomrule
-    \end{tabular}\\[4pt]
-    {\scriptsize $\approx$ Rs.\,2.2 lakh landed (duty + GST + shipping).}
-    \column{0.45\textwidth}
-    \small
+    \textbf{Stage 1 bench kit (Rs\,46,826)}
     \begin{itemize}
-      \item 48\,V quasi-direct-drive motors on a CAN-FD bus --- the kind real RL-walking humanoids use
-      \item $\sim$3.8\,kg of printed PLA+; the 391\,mm thigh parts go to a print service
-      \item Raspberry Pi 5 runs the policy at 50\,Hz
-      \item Every walking trial under a safety gantry
+      \item One 5010 joint and one D8108 joint, spare motors, drivers, encoders, bearings
+      \item Load-cell torque rig on a 10\,cm lever
+      \item Measure torque, backlash, latency $\Rightarrow$ put the measurements back into the simulator
+    \end{itemize}
+    \textbf{Go/no-go for stage 2}: $\geq$4.5\,N$\cdot$m continuous on the 5010 joint, $\geq$16\,N$\cdot$m on the D8108 joint.
+    \column{0.5\textwidth}
+    \small
+    \textbf{D8108 actuator, designed in CadQuery}
+    \begin{itemize}
+      \item 15:1 printed cycloid: 16 ring pins, 1.2\,mm eccentricity, $\approx$91\,mm housing
+      \item 6701 / 6811 / MR106 bearings, 6\,mm dowel output pins
+      \item No interference over a full input turn; STEP + STL ready to print
     \end{itemize}
   \end{columns}
 \end{frame}
@@ -443,11 +515,11 @@
 \begin{frame}{What we should be doing next}
   \small
   \begin{enumerate}
-    \item \textbf{Simulation (running now on the RTX 5080)}: LeRobot at 1.4\,m/s, 3 seeds, with the new physics blow-up guard
-    \item \textbf{Pendulum first}: measure its real delay, randomise the simulator around it, deploy the latency-robust policy --- our first real sim-to-real result
-    \item \textbf{Single-leg rig}: measure the real RobStride response and delay; retrain the walking policy with that motor model, and \emph{without} sensors the real robot lacks (base velocity)
-    \item \textbf{Drone test stand}: measure thrust and delay, retrain hover with the Pixhawk's command interface, fly inside a safety net
-    \item \textbf{Then}: full LeRobot legs on the gantry $\rightarrow$ standing $\rightarrow$ walking; SO-101 arms; second drone
+    \item \textbf{Order the stage 1 bench kit}; print and test the D8108 actuator on the torque rig
+    \item \textbf{Simulation (running now)}: crouch + reach $\rightarrow$ pick-and-place on Desi-Lite; make bend-down reliable across seeds
+    \item \textbf{Pendulum first}: measure its real delay, deploy the latency-robust policy --- first real sim-to-real result
+    \item \textbf{Drone}: build its simulator twin from thrust-stand and RPM data; then disturbance rejection under measured delay vs PX4
+    \item \textbf{Then}: Desi-Lite legs on the gantry $\rightarrow$ standing $\rightarrow$ walking; arms and grippers
   \end{enumerate}
   \begin{alertblock}{Rule for every step}
     Measure the real system, put the measurements into the simulator, and only then trust a simulated result.

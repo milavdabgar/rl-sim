@@ -1,16 +1,16 @@
-# Final BOM -- all four SSIP projects (stock verified 2026-10-02)
+# Final BOM -- all four SSIP projects (stock verified 2026-10-07)
 
 Prices per listing; element14 India prices +18% GST. Stock changes daily: re-run `verify_stock.py` on order day.
 
 | Project | Estimated (Rs) | Approved (Rs) |
 |---|---|---|
-| Foundational Sim-to-Real Control Testbeds (pendulum, cart-pole, SO-101) | 1,08,057 | 1,16,000 |
-| Sim-to-Real RL Flight Control + Lab Motion Capture (Darshan) | 1,06,662 | 1,10,000 |
+| Foundational Sim-to-Real Control Testbeds (pendulum, cart-pole, SO-101) | 1,08,283 | 1,16,000 |
+| Sim-to-Real RL Flight Control + Lab Motion Capture (Darshan) | 1,08,297 | 1,10,000 |
 | Desi-Lite Humanoid: Lower Body (Amir) | 2,05,000 | 2,15,000 |
 | Desi-Lite Humanoid: Upper Body (Neel) | 1,50,000 | 1,55,000 |
-| **Total** | **5,69,719** | **5,96,000** |
+| **Total** | **5,71,580** | **5,96,000** |
 
-## Foundational Sim-to-Real Control Testbeds (pendulum, cart-pole, SO-101) -- Rs 1,08,057 of 1,16,000
+## Foundational Sim-to-Real Control Testbeds (pendulum, cart-pole, SO-101) -- Rs 1,08,283 of 1,16,000
 
 | Section | Item | Qty | Buy | Option 1 | Option 2 | Est. (Rs) | Notes |
 |---|---|---|---|---|---|---|---|
@@ -20,7 +20,7 @@ Prices per listing; element14 India prices +18% GST. Stock changes daily: re-run
 | Stage 1: rotary pendulum | TMC2209 stepper driver | 2 | 2 | [Robu](https://robu.in/product/tmc2209-stepper-motor-driver-module-with-heatsink/) Rs 689 | [Robu](https://robu.in/product/tmc2209-v3-0-stepper-motor-driver-module/) Rs 1,219 | 1,378 | One per rig |
 | Stage 1: rotary pendulum | AS5600 magnetic encoder | 2 | 2 | [Robu](https://robu.in/product/magnetic-encoder-sensor-module-as5600/) Rs 144 | [Sharvi Electronics](https://sharvielectronics.com/product/as5600-12-bit-magnetic-encoder-sensor-module/) Rs 136 | 288 | Pole angle sensor, one per rig |
 | Stage 1: rotary pendulum | 608ZZ bearing | 6 | 6 | [Quartz Components](https://quartzcomponents.com/products/607-zz-miniature-deep-groove-ball-bearing-7-19-6-mm-double-metal-shielded-copy) Rs 23 | [Robocraze](https://robocraze.com/products/radial-ball-bearing-608zz-for-3d-printer) Rs 39 | 138 | Pendulum pivot and idlers |
-| Stage 1: rotary pendulum | 5mm-8mm flexible shaft coupling | 2 | 2 | [Robodo](https://robodo.in/products/aluminium-flexible-coupling-coupler-helical-shaft-5mm-x-8mm-for-cnc-motor) Rs 66 | [Robocraze](https://robocraze.com/products/5mm-to-8mm-flexible-coupling) Rs 67 | 132 | Motor shaft to arm |
+| Stage 1: rotary pendulum | 5mm-8mm flexible shaft coupling | 2 | 2 | [Robu](https://robu.in/product/flexible-coupling-enclasp-metal-bellow-coupling-od20mm-x-l25mm-bore-5x8mm/) Rs 179 | [Robu (25 mm)](https://robu.in/product/flexible-aluminium-coupling-od-25mm-x-l-32mm-bore-5x8mm/) Rs 319 | 358 | Robodo/Robocraze couplings out of stock 2026-10-07 |
 | Stage 1: rotary pendulum | 12V 5A SMPS | 2 | 2 | [Quartz Components](https://quartzcomponents.com/products/12v-5a-smps-dc-switching-power-supply) Rs 438 | [Robocraze](https://robocraze.com/products/12v-5a-smps) Rs 452 | 876 | One per rig |
 | Stage 2: cart-pole | MGN12 400mm linear rail + block | 1 | 1 | [Robokits](https://robokits.co.in/mechanical-parts/cnc-router-xyz-axis-part/astro-lm-guide-rail-block/lm-guideways-miniature-linear-guide-linear-slider-400mm-mgn12-mgn12h) Rs 1,128 | [Prayog India](https://www.prayogindia.in/product/mgn12h-linear-guide-rail-0-5m/) Rs 2,299 | 1,128 | Cart guide |
 | Stage 2: cart-pole | GT2 belt (closed loop 610mm) | 1 | 1 | [Robocraze](https://robocraze.com/products/gt2-rubber-timing-belt-closed-loop-6mm-width-for-3d-printer-cnc-6mm-width-and-610-mm-long) Rs 43 | [roboticsdna.in](https://roboticsdna.in/product/gt2-timing-belt-200mm-width-6mm-closed-loop-rubber-belt-for-3d-printer/) Rs 54 | 43 | Cart drive belt |
@@ -32,7 +32,7 @@ Prices per listing; element14 India prices +18% GST. Stock changes daily: re-run
 | Stage 3: SO-101 arm pair | SO-101 arm kit (leader+follower) | 1 | 1 | [ThinkRobotics](https://thinkrobotics.com/products/so-arm101-hugging-face-lerobot) Rs 28,000 | [Amazon.in](https://www.amazon.in/Robotic-Arm-Kit-Servo-Motors/dp/B0FH8CPXP7) Rs 66,856 | 28,000 | Handed over to the LeRobot humanoid as its arms |
 | Stage 1: rotary pendulum | ST STEVAL-EDUKIT01 rotary inverted pendulum kit (reference rig) | 1 | 1 | [element14 India](https://in.element14.com/stmicroelectronics/steval-edukit01/evaluation-kit-motor-control/dp/3886271) Rs 20,591 | -- | 20,591 | Rs 17,450.32 + 18% GST; UK stock, 4-6 business days. Validates the pendulum recipe before the DIY rigs |
 
-## Sim-to-Real RL Flight Control + Lab Motion Capture (Darshan) -- Rs 1,06,662 of 1,10,000
+## Sim-to-Real RL Flight Control + Lab Motion Capture (Darshan) -- Rs 1,08,297 of 1,10,000
 
 | Section | Item | Qty | Buy | Option 1 | Option 2 | Est. (Rs) | Notes |
 |---|---|---|---|---|---|---|---|
@@ -47,10 +47,11 @@ Prices per listing; element14 India prices +18% GST. Stock changes daily: re-run
 | Radio | RadioMaster Pocket (ExpressLRS) | 1 | 1 | [RC Mumbai](https://rcmumbai.com/products/radiomaster-pocket) Rs 5,600 | -- | 5,600 |  |
 | Radio | RadioMaster XR1 Nano ELRS receiver | 2 | 2 | [RC Mumbai](https://rcmumbai.com/products/radiomaster-xr1-nano-multi-frequency-expresslrs-receiver-dual-band) Rs 1,839 | [RC Mumbai (Matek R24-V)](https://rcmumbai.com/products/mateksys-elrs-2-4ghz-vario-receiver-elrs-r24-v) Rs 1,999 | 3,678 |  |
 | Companion | Raspberry Pi Zero 2 W | 2 | 2 | [element14 India](https://in.element14.com/raspberry-pi/raspberry-pi-zero-wh-v2/sbc-rpi-zero-2-w-512mb-1ghz/dp/4531088) Rs 1,978 | [Robu](https://robu.in/product/raspberry-pi-zero-2-w/) Rs 2,079 | 3,956 | Rs 1,676.23 + GST; OUT at Robu/Quartz/Robocraze today |
-| Tracking / motion capture | Arducam 120 fps global-shutter USB camera (mono, 800p) | 3 | 3 | [Amazon.in](https://www.amazon.in/dp/B0FXWWF55X) Rs 6,418 | [Amazon.in (Logitech C270, colour 30 fps)](https://www.amazon.in/dp/B008QS9J6Y) Rs 2,195 | 19,254 | Overhead AprilTag tracking (drone ground truth) + multi-view human motion capture for Desi imitation data |
+| Tracking / motion capture | Arducam 120 fps global-shutter USB camera (mono, 800p) | 3 | 3 | [Amazon.in](https://www.amazon.in/dp/B0FXWWF55X) Rs 6,963 | [Amazon.in (Logitech C270, colour 30 fps)](https://www.amazon.in/dp/B008QS9J6Y) Rs 2,195 | 20,889 | Overhead AprilTag tracking (drone ground truth) + multi-view human motion capture for Desi imitation data |
 | Tracking / motion capture | Camera mounts / light stands + AprilTag prints | 3 | 3 | estimate Rs 500 | -- | 1,500 | Estimate; any photo light stand |
 | Test stand | Thrust/latency stand: 5 kg load cell, HX711, optical RPM sensor | 1 | 1 | [Quartz / Robocraze](https://quartzcomponents.com/products/hx711-load-cell-amplifier-module) Rs 300 | -- | 300 | Shares the Desi bench-rig design |
-| Safety | Nylon safety net 10x10 ft + XT60s, wiring | 1 | 1 | [Amazon.in / Robodo](https://www.amazon.in/s?k=nylon+safety+net+10x10) Rs 1,732 | -- | 1,732 |  |
+| Safety | Nylon net 6x10 ft, 30-ply (4 panels = indoor flight cage) | 4 | 4 | [Amazon.in (Essoti)](https://www.amazon.in/dp/B0BYJY2TDG) Rs 307 | -- | 1,228 |  |
+| Safety | XT60 pairs + 14 AWG silicone wire | 1 | 1 | [Robodo / Robu](https://robu.in/product/high-quality-ultra-flexible-14awg-silicone-wire-red/) Rs 504 | -- | 504 |  |
 
 ## Desi-Lite Humanoid: Lower Body (Amir) -- Rs 2,05,000 of 2,15,000
 
@@ -64,7 +65,7 @@ Prices per listing; element14 India prices +18% GST. Stock changes daily: re-run
 | Sensing | USB-CAN adapter (leg bus + bench) | 2 | 2 | [Robu](https://robu.in/product/usb-to-can-adapter-model-a-stm32-chip-solution-multiple-working-modes-multi-system-compatible/) Rs 2,189 | [Robocraze](https://robocraze.com/products/waveshare-usb-to-can-a-adapter-stm32-chip-solution-with-multi-working-modes) Rs 2,189 | 4,378 |  |
 | Gearbox bearings | MR106ZZ 6x10x3 (Quartz singles, 81 in stock) | 81 | 81 | [Quartz Components](https://quartzcomponents.com/products/m10r5-zz-miniature-deep-groove-ball-bearing-5-10-4-mm-double-metal-shielded-copy) Rs 60 | [Amazon.in (10-pack)](https://www.amazon.in/dp/B0H5X4P7J3) Rs 730 | 4,860 |  |
 | Gearbox bearings | MR106ZZ 6x10x3 (10-packs, remainder) | 90 | 9 | [Amazon.in (XERFU 10-pack)](https://www.amazon.in/dp/B0H5X4P7J3) Rs 730 | [Amazon.in (uxcell 20-pack)](https://www.amazon.in/dp/B0CM6JWCWP) Rs 2,542 | 6,570 | 171 total = 12 joints x 13 + spares |
-| Gearbox bearings | 6701 12x18x4 | 30 | 3 | [Amazon.in (10-pack)](https://www.amazon.in/uxcell-6701-2RS-Groove-Bearings-Double/dp/B082PQ8DC2) Rs 1,513 | [Amazon.in (FastEddy 10-pack)](https://www.amazon.in/FastEddy-Bearings-12x18x4-Shielded-Bearing/dp/B00LN4F8F4) Rs 2,924 | 4,539 |  |
+| Gearbox bearings | 6701 12x18x4 | 30 | 3 | [Amazon.in (10-pack)](https://www.amazon.in/uxcell-6701-2RS-Groove-Bearings-Double/dp/B082PQ8DC2) Rs 1,473 | [Amazon.in (FastEddy 10-pack)](https://www.amazon.in/FastEddy-Bearings-12x18x4-Shielded-Bearing/dp/B00LN4F8F4) Rs 2,924 | 4,419 |  |
 | Gearbox bearings | 6811ZZ 55x72x9 (D8108 joints) | 10 | 10 | [MISUMI India](https://in.misumi-ec.com/vona2/detail/221000058301/?HissuCode=6811ZZ) Rs 1,714 | [IndustryBuying](https://www.industrybuying.com/deep-groove-ball-bearings-ntn-PO.BE.DE.182036) Rs 1,769 | 17,143 | MISUMI ships <= 5 days |
 | Gearbox bearings | 6809ZZ 45x58x7 (5010 joints) | 18 | 18 | [MISUMI India](https://in.misumi-ec.com/vona2/detail/221000058301/?HissuCode=6809ZZ) Rs 1,235 | -- | 22,222 | Berkeley BOM: 6809 on the 5010 actuator |
 | Gearbox bearings | 6803ZZ 17x26x5 (leg pitch linkages) | 6 | 6 | [MISUMI India](https://in.misumi-ec.com/vona2/detail/221000058301/?HissuCode=6803ZZ) Rs 557 | -- | 3,343 |  |
@@ -75,12 +76,12 @@ Prices per listing; element14 India prices +18% GST. Stock changes daily: re-run
 | Power (whole robot) | 24V 10A 240W SMPS (tethered trials) | 2 | 2 | [Robodo](https://robodo.in/products/maxicom-24v-10a-switching-switch-power-supply) Rs 885 | [Sharvi](https://sharvielectronics.com/product/24v-10a-smps-240w-dc-metal-power-supply-non-water-proof/) Rs 935 | 1,770 |  |
 | Power (whole robot) | 6S 5200 mAh 35C LiPo (robot battery, Orange) | 1 | 1 | [Robu](https://robu.in/product/orange-5200mah-6s-35c-22-2-v-lithium-polymer-battery-pack-li-po-copy/) Rs 6,819 | -- | 6,819 |  |
 | Power (whole robot) | LiPo balance charger | 1 | 1 | [Quartz Components](https://quartzcomponents.com/products/imax-b6-80w-6a-charger-discharger-1-6-cells) Rs 1,719 | -- | 1,719 |  |
-| Power (whole robot) | Emergency stop button (22 mm) | 1 | 1 | [Quartz Components](https://quartzcomponents.com/products/emergency-off-22-5-mm-new) Rs 67 | [Robocraze](https://robocraze.com/products/ywbl-wh-mushroom-emergency-stop-push-button-switch-22mm) Rs 90 | 67 |  |
+| Power (whole robot) | Emergency stop button (22 mm) | 1 | 1 | [Quartz Components](https://quartzcomponents.com/products/emergency-off-22-5-mm-new) Rs 67 | -- | 67 |  |
 | Power (whole robot) | XT60 pairs + 14 AWG silicone wire | 1 | 1 | [Robodo / Robu](https://robu.in/product/high-quality-ultra-flexible-14awg-silicone-wire-red/) Rs 678 | -- | 678 |  |
-| Safety gantry | 4040 aluminium T-slot profile (1 m) | 6 | 6 | [Robokits](https://robokits.co.in/mechanical-parts/aluminium-profile-accessories/astro-anodized-heavy-duty-industrial-grade-aluminium-4040-t-slot-profile) Rs 876 | [Robokits (black)](https://robokits.co.in/mechanical-parts/aluminium-profile-accessories/astro-black-anodized-heavy-duty-industrial-aluminium-alloy-4040-t-slot-profile) Rs 1,114 | 5,256 |  |
+| Safety gantry | 4040 aluminium T-slot profile (1 m) | 6 | 6 | [Robokits (black)](https://robokits.co.in/mechanical-parts/aluminium-profile-accessories/astro-black-anodized-heavy-duty-industrial-aluminium-alloy-4040-t-slot-profile) Rs 1,114 | [Robokits (silver)](https://robokits.co.in/mechanical-parts/aluminium-profile-accessories/astro-anodized-heavy-duty-industrial-grade-aluminium-4040-t-slot-profile) Rs 1,177 | 6,684 |  |
 | Safety gantry | T-nuts (pack of 10) | 4 | 4 | [ThinkRobotics](https://thinkrobotics.com/products/hammer-drop-in-t-nut) Rs 120 | -- | 480 |  |
 | Bench torque rig | 5 kg load cell + HX711 + Arduino Nano | 1 | 1 | [Robodo / Quartz](https://quartzcomponents.com/products/hx711-load-cell-amplifier-module) Rs 328 | -- | 328 |  |
-| Spares & contingency | Spare drivers/bearings, re-prints, connectors, fall damage | 1 | 1 | various Rs 15,721 | -- | 15,721 |  |
+| Spares & contingency | Spare drivers/bearings, re-prints, connectors, fall damage | 1 | 1 | various Rs 14,413 | -- | 14,413 |  |
 
 ## Desi-Lite Humanoid: Upper Body (Neel) -- Rs 1,50,000 of 1,55,000
 
@@ -91,7 +92,7 @@ Prices per listing; element14 India prices +18% GST. Stock changes daily: re-run
 | Actuators | ST B-G431B-ESC1 FOC driver (CAN) | 10 + 1 spare | 11 | [element14 India](https://in.element14.com/stmicroelectronics/b-g431b-esc1/discovery-kit-electronic-speed/dp/3247670) Rs 2,800 | -- | 30,800 |  |
 | Sensing | AS5600 magnetic encoder | 11 | 11 | [Robu](https://robu.in/product/magnetic-encoder-sensor-module-as5600/) Rs 144 | [Sharvi](https://sharvielectronics.com/product/as5600-12-bit-magnetic-encoder-sensor-module/) Rs 136 | 1,584 |  |
 | Gearbox bearings | MR106ZZ 6x10x3 (10-packs) | 140 | 14 | [Amazon.in (XERFU 10-pack)](https://www.amazon.in/dp/B0H5X4P7J3) Rs 730 | [Amazon.in (uxcell 20-pack)](https://www.amazon.in/dp/B0CM6JWCWP) Rs 2,542 | 10,220 |  |
-| Gearbox bearings | 6701 12x18x4 | 20 | 2 | [Amazon.in (10-pack)](https://www.amazon.in/uxcell-6701-2RS-Groove-Bearings-Double/dp/B082PQ8DC2) Rs 1,513 | [Amazon.in (FastEddy 10-pack)](https://www.amazon.in/FastEddy-Bearings-12x18x4-Shielded-Bearing/dp/B00LN4F8F4) Rs 2,924 | 3,026 |  |
+| Gearbox bearings | 6701 12x18x4 | 20 | 2 | [Amazon.in (10-pack)](https://www.amazon.in/uxcell-6701-2RS-Groove-Bearings-Double/dp/B082PQ8DC2) Rs 1,473 | [Amazon.in (FastEddy 10-pack)](https://www.amazon.in/FastEddy-Bearings-12x18x4-Shielded-Bearing/dp/B00LN4F8F4) Rs 2,924 | 2,946 |  |
 | Gearbox bearings | 6811ZZ 55x72x9 (shoulder pitch) | 4 | 4 | [MISUMI India](https://in.misumi-ec.com/vona2/detail/221000058301/?HissuCode=6811ZZ) Rs 1,714 | [IndustryBuying](https://www.industrybuying.com/deep-groove-ball-bearings-ntn-PO.BE.DE.182036) Rs 1,769 | 6,857 |  |
 | Gearbox bearings | 6809ZZ 45x58x7 (5010 arm joints) | 16 | 16 | [MISUMI India](https://in.misumi-ec.com/vona2/detail/221000058301/?HissuCode=6809ZZ) Rs 1,235 | -- | 19,753 |  |
 | Compute & bus | Raspberry Pi 5 8 GB (onboard computer) | 1 | 1 | [Robu](https://robu.in/product/raspberry-pi-5-model-8gb/) Rs 19,999 | [Robodo](https://robodo.in/products/raspberry-pi-5-model-8gb) Rs 19,750 | 19,999 |  |
@@ -101,13 +102,13 @@ Prices per listing; element14 India prices +18% GST. Stock changes daily: re-run
 | Grippers | Metal gripper claw (MG995/MG996 size) | 2 | 2 | [Robodo](https://robodo.in/products/metal-mechanical-arm-gripper-claw-for-mg995-sg5010-servo) Rs 385 | -- | 770 |  |
 | Grippers | MG996R metal-gear servo | 2 | 2 | [Quartz Components](https://quartzcomponents.com/products/mg996) Rs 259 | [MakerBazar](https://www.makerbazar.in/products/towerpro-mg996r-digital-high-torque-servo-motor) Rs 239 | 518 |  |
 | Torso frame | 2020 V-slot profile 1 m | 2 | 2 | [Robokits](https://robokits.co.in/robot-parts/aluminium-profile-accessories/black-anodized-aluminium-2020-v-slot-profile-1meter) Rs 414 | -- | 828 |  |
-| Torso frame | 2020 corner bracket | 24 | 24 | [Robocraze](https://robocraze.com/products/aluminium-profile-angle-bracket-l-joint-corner) Rs 22 | -- | 528 |  |
+| Torso frame | 2020 cast corner bracket (pack of 4) | 24 | 6 | [Robu (EasyMech)](https://robu.in/product/easymech-cast-corner-bracket-for-20x20-aluminium-profile-silver-4-pcs/) Rs 239 | [Robu (L-plate)](https://robu.in/product/easymech-l-shape-corner-bracket-plate-for-2020-series-aluminium-profile/) Rs 125 | 1,434 |  |
 | Torso frame | M5 drop-in T-nut (pack of 10) | 3 | 3 | [Robocraze](https://robocraze.com/products/hammer-drop-in-t-nut-m5-10-6-t) Rs 125 | -- | 375 |  |
 | Power distribution | 24V/12V-to-5V 5A converter (XY-3606) | 2 | 2 | [Robocraze](https://robocraze.com/products/24v-12v-to-5v-5a-power-module-dc-dc-xy-3606-step-down-converter-with-usb-fast-charging) Rs 119 | [MakerBazar](https://www.makerbazar.in/products/24v-12v-to-5v-5a-power-module-dc-dc-xy-3606-power-converter) Rs 129 | 238 |  |
 | Power distribution | 100V/50A volt-amp meter | 1 | 1 | [Robodo](https://robodo.in/products/0-28-inch-digital-voltmeter-ammeter-dc-100v-50a-led-amp-volt-meter-1-pcs) Rs 369 | -- | 369 |  |
-| Power distribution | ACS712 20A current sensor | 1 | 1 | [Robocraze](https://robocraze.com/products/20a-acs712-current-sensor) Rs 77 | -- | 77 |  |
+| Power distribution | ACS712 20A current sensor | 1 | 1 | [Zbotic](https://zbotic.in/product/acs712-20a-range-current-sensor-module/) Rs 81 | [Quartz Components (30A)](https://quartzcomponents.com/products/acs712-30a-current-sensor-module) Rs 71 | 81 |  |
 | Printing & fasteners | PLA+ filament 1 kg | 4 | 4 | [Robodo](https://robodo.in/products/black-pla-plus-3d-printer-filament-1-75mm-3d-printing-filaments-1-kg-spool-dimensional-accuracy-0-02-mm) Rs 750 | [Quartz Components](https://quartzcomponents.com/products/3d-printing-filaments-pla-1kg-1-75mm-bottel-green) Rs 785 | 3,000 |  |
 | Printing & fasteners | M3 brass heat-set inserts (pack of 10) | 240 | 24 | [Quartz Components](https://quartzcomponents.com/products/m3-x-4mm-brass-heat-set-threaded-round-insert-nut-10-pcs) Rs 43 | [ThinkRobotics](https://thinkrobotics.com/products/brass-heat-set-inserts-for-plastic) Rs 50 | 1,032 |  |
 | Printing & fasteners | M3 fastener assortment kit | 2 | 2 | [Quartz Components](https://quartzcomponents.com/products/bolts-and-nuts-kit-m3) Rs 252 | [MakerBazar](https://www.makerbazar.in/products/100pcs-assorted-m3-nut-bolt-washer-screw-pack-kits-ss304) Rs 289 | 504 |  |
-| Spares & contingency | Spare drivers/bearings, re-prints, connectors, fall damage | 1 | 1 | various Rs 9,652 | -- | 9,652 |  |
+| Spares & contingency | Spare drivers/bearings, re-prints, connectors, fall damage | 1 | 1 | various Rs 8,822 | -- | 8,822 |  |
 
