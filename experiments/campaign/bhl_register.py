@@ -429,3 +429,28 @@ def register():
                      disable_env_checker=True,
                      kwargs={"env_cfg_entry_point": DesiLiteHumanoid8108SCrouchReachEnvCfg,
                              "rsl_rl_cfg_entry_point": h_agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLitePPORunnerCfg})
+
+    # 2026-10-09: push robustness (sim-to-real): random velocity kicks every 8-12 s, as in Berkeley's (disabled)
+    # push_robot event; for the final walking recipe and for crouch + reach.
+    import isaaclab.envs.mdp as _mdp2
+    from isaaclab.managers import EventTermCfg as _ET
+
+    def _with_push(base, name):
+        @configclass
+        class PushCfg(base):
+            def __post_init__(self):
+                super().__post_init__()
+                self.events.push_robot = _ET(func=_mdp2.push_by_setting_velocity, mode="interval",
+                                             interval_range_s=(8.0, 12.0),
+                                             params={"velocity_range": {"x": (-0.5, 0.5), "y": (-0.5, 0.5)}})
+        PushCfg.__name__ = name
+        globals()[name] = PushCfg
+        return PushCfg
+
+    for tid, base in (("Velocity-DesiLite-Humanoid-8108S-Push-v0", globals()["DesiLiteHumanoid8108SEnvCfg"]),
+                      ("Velocity-DesiLite-Humanoid-8108S-CrouchReachPush-v0", DesiLiteHumanoid8108SCrouchReachEnvCfg)):
+        if tid not in gym.registry:
+            cfg = _with_push(base, tid.replace("Velocity-", "").replace("-v0", "").replace("-", "") + "EnvCfg")
+            gym.register(id=tid, entry_point="isaaclab.envs:ManagerBasedRLEnv", disable_env_checker=True,
+                         kwargs={"env_cfg_entry_point": cfg,
+                                 "rsl_rl_cfg_entry_point": h_agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLitePPORunnerCfg})
