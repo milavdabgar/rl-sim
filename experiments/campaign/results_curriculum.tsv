@@ -269,3 +269,4 @@ C300	bhl_register	Velocity-DesiLite-Humanoid-8108S-Push-v0	4096	1	12000	[-1.0,2.
 C301	bhl_register	Velocity-DesiLite-Humanoid-8108S-CrouchReachPush-v0	4096	0	12000	[-1.0,2.0]	0	12841	41.56	0.0653	-0.4952
 C302	bhl_register	Velocity-DesiLite-Humanoid-8108S-CrouchReachPush-v0	4096	1	12000	[-1.0,2.0]	0	12816	41.53	0.0498	-0.5134
 C303	bhl_register	Velocity-DesiLite-Humanoid-8108S-Push-v0	4096	0	12000	[-1.0,2.0]	0	12639	10.79	0.2080	-0.2703
+C304	bhl_register	Velocity-DesiLite-Humanoid-8108S-Push-v0	4096	0	12000	[-1.0,2.0]	0	12709	19.17	0.0776	-0.2126
