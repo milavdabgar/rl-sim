@@ -52,3 +52,4 @@ C300	Velocity-DesiLite-Humanoid-8108S-Push-v0	vx=0.4	speed=0.513 tilt_rms=4.0 hi
 C301	Velocity-DesiLite-Humanoid-8108S-CrouchReachPush-v0	vx=0.0	speed=0.014 tilt_rms=2.7 hip_range=[0.35, 0.465] clearance_cm=3.4 flight=0.0 step_hz=0.07 stance_w=0.159 hand_in_box=0.925 hand_span_cm=[3.7, 8.0, 11.8] hand_z_p5_p95_cm=[-19.6, -7.8]
 C302	Velocity-DesiLite-Humanoid-8108S-CrouchReachPush-v0	vx=0.0	speed=0.018 tilt_rms=5.8 hip_range=[0.36, 0.424] clearance_cm=2.3 flight=0.0 step_hz=0.21 stance_w=0.158 hand_in_box=0.998 hand_span_cm=[11.3, 8.9, 19.0] hand_z_p5_p95_cm=[-21.5, -2.6]
 C303	Velocity-DesiLite-Humanoid-8108S-Push-v0	vx=0.4	speed=0.375 tilt_rms=4.5 hip_range=[0.451, 0.509] clearance_cm=8.9 flight=0.011 step_hz=3.64 stance_w=0.16
+C304	Velocity-DesiLite-Humanoid-8108S-Push-v0	vx=0.4	speed=0.3 tilt_rms=3.7 hip_range=[0.46, 0.5] clearance_cm=9.4 flight=0.011 step_hz=4.36 stance_w=0.13
