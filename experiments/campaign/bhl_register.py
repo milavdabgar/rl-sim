@@ -100,6 +100,8 @@ def _height_command(env):
     if not hasattr(env, "_desi_h_cmd"):
         env._desi_h_cmd = torch.full((env.num_envs,), H_MAX, device=env.device)
         env._desi_h_step = -1
+    if getattr(env.cfg, "desi_h_external", False):   # touch task: the object placement event sets the height
+        return env._desi_h_cmd
     if env._desi_h_step != env.common_step_counter:
         env._desi_h_step = env.common_step_counter
         period = max(1, int(round(H_PERIOD_S / env.step_dt)))
@@ -188,6 +190,105 @@ def track_reach_exp(env, asset_cfg, std: float = 0.06):
 
     err = _hand_rel_shoulder_b(env, env.scene[asset_cfg.name]) - _reach_command(env)
     return torch.exp(-torch.square(err).sum(dim=1) / std ** 2)
+
+
+# ---- pick-and-place stage 1: TOUCH (2026-10-14) -------------------------------------------------------
+# A 5 cm, 0.3 kg box rests on a floating 25x30 cm table top placed in front of the robot's right shoulder. Every
+# T_PERIOD_S (and at reset) the robot gets a new commanded hip height h (the crouch skill it already has) and the
+# table + box are re-placed so the box sits at a reachable spot for that crouch:
+#   box centre - right shoulder (base frame): x in T_LO..T_HI etc.; shoulder z = hip z + SH_ABOVE_HIP (MJCF FK).
+# The policy observes the box centre relative to its right shoulder (base frame) in the slot the reach target
+# used, so reach/crouch policies (C302/C306) warm-start without padding. Reward: hand-tip distance to the box
+# (dense) + REAL hand-box contact from a contact sensor on the box (no attach shortcut) - knocking the box away.
+T_LO, T_HI, T_PERIOD_S = (0.18, -0.18, -0.30), (0.30, -0.04, -0.12), 5.0
+SH_OFF_B, SH_ABOVE_HIP = (0.0, -0.133), 0.221      # right shoulder rel. base (x, y) and above the hip roll
+HAND_TIP = (-0.005, 0.027, -0.108)                 # finger-tip point in the hand-link frame (2x the hand COM offset)
+BOX_HALF, TABLE_SIZE = 0.025, (0.25, 0.30, 0.03)
+
+
+def place_table_box(env, env_ids):
+    """Event (reset + interval): new crouch height and a new table/box spot in front of the right shoulder."""
+    import isaaclab.utils.math as math_utils
+    import torch
+
+    if env_ids is None:
+        env_ids = torch.arange(env.num_envs, device=env.device)
+    n = len(env_ids)
+    if n == 0:
+        return
+    _height_command(env)                                   # make sure the buffer exists
+    h = H_MIN + (H_MAX - H_MIN) * torch.rand(n, device=env.device)
+    env._desi_h_cmd[env_ids] = h
+    robot = env.scene["robot"]
+    root = robot.data.root_pos_w[env_ids]
+    yaw = math_utils.euler_xyz_from_quat(robot.data.root_quat_w[env_ids])[2]
+    lo = torch.tensor(T_LO, device=env.device); hi = torch.tensor(T_HI, device=env.device)
+    rel = lo + (hi - lo) * torch.rand(n, 3, device=env.device)          # box centre rel. shoulder, base frame
+    bx, by = SH_OFF_B[0] + rel[:, 0], SH_OFF_B[1] + rel[:, 1]
+    c, s_ = torch.cos(yaw), torch.sin(yaw)
+    ground = env.scene.env_origins[env_ids, 2]
+    box = torch.stack([root[:, 0] + c * bx - s_ * by, root[:, 1] + s_ * bx + c * by,
+                       ground + h + SH_ABOVE_HIP + rel[:, 2]], dim=1)
+    quat = math_utils.quat_from_euler_xyz(torch.zeros_like(yaw), torch.zeros_like(yaw), yaw)
+    tx = TABLE_SIZE[0] / 2 - 0.04                           # table near edge 4 cm in front of the box: clear of the torso
+    table = torch.stack([box[:, 0] + c * tx, box[:, 1] + s_ * tx,
+                         box[:, 2] - BOX_HALF - TABLE_SIZE[2] / 2], dim=1)
+    zero = torch.zeros(n, 6, device=env.device)
+    env.scene["table"].write_root_pose_to_sim(torch.cat([table, quat], 1), env_ids)
+    env.scene["table"].write_root_velocity_to_sim(zero, env_ids)
+    env.scene["box"].write_root_pose_to_sim(torch.cat([box + torch.tensor([0, 0, 0.002], device=env.device), quat], 1), env_ids)
+    env.scene["box"].write_root_velocity_to_sim(zero, env_ids)
+    if not hasattr(env, "_desi_box_home"):
+        env._desi_box_home = torch.zeros(env.num_envs, 3, device=env.device)
+    env._desi_box_home[env_ids] = box
+
+
+def _box_rel_shoulder_b(env):
+    import isaaclab.utils.math as math_utils
+
+    robot = env.scene["robot"]
+    sh, _ = _reach_bodies(robot)
+    rel_w = env.scene["box"].data.root_pos_w - robot.data.body_pos_w[:, sh]
+    return math_utils.quat_apply_inverse(robot.data.root_quat_w, rel_w)
+
+
+def obs_box_rel(env, asset_cfg=None):
+    return _box_rel_shoulder_b(env) * 5.0
+
+
+def _hand_tip_w(env):
+    import isaaclab.utils.math as math_utils
+    import torch
+
+    robot = env.scene["robot"]
+    _, hand = _reach_bodies(robot)
+    off = torch.tensor(HAND_TIP, device=env.device).expand(env.num_envs, 3)
+    return robot.data.body_pos_w[:, hand] + math_utils.quat_apply(robot.data.body_quat_w[:, hand], off)
+
+
+def touch_dist_exp(env, std: float = 0.08):
+    import torch
+
+    d2 = torch.square(_hand_tip_w(env) - env.scene["box"].data.root_pos_w).sum(dim=1)
+    return torch.exp(-d2 / std ** 2)
+
+
+def box_hand_force(env):
+    f = env.scene["box_contact"].data.force_matrix_w          # (N, 1, M, 3): box vs right forearm/hand
+    return f.norm(dim=-1).sum(dim=(1, 2))
+
+
+def touch_contact(env, min_force: float = 0.5):
+    return (box_hand_force(env) > min_force).float()
+
+
+def box_displacement(env):
+    """Box distance from where it was placed (m); penalty -> touch it, don't swipe it off the table."""
+    import torch
+
+    if not hasattr(env, "_desi_box_home"):
+        return torch.zeros(env.num_envs, device=env.device)
+    return (env.scene["box"].data.root_pos_w - env._desi_box_home).norm(dim=1).clamp(max=0.5)
 
 
 def _upgrade_cfg(base_cls, strong_effort, knee_arm, ankle_arm, extra_kg, arms=False, shoulder_effort=None):
@@ -454,3 +555,59 @@ def register():
             gym.register(id=tid, entry_point="isaaclab.envs:ManagerBasedRLEnv", disable_env_checker=True,
                          kwargs={"env_cfg_entry_point": cfg,
                                  "rsl_rl_cfg_entry_point": h_agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLitePPORunnerCfg})
+
+    # 2026-10-14: pick-and-place stage 1 (touch a box on a table), from the crouch+reach skill.
+    if "Velocity-DesiLite-Humanoid-8108S-Touch-v0" not in gym.registry:
+        import isaaclab.sim as sim_utils
+        from isaaclab.assets import RigidObjectCfg
+        from isaaclab.sensors import ContactSensorCfg
+        from isaaclab.utils.noise import AdditiveUniformNoiseCfg as _Unoise
+
+        @configclass
+        class DesiLiteHumanoid8108STouchEnvCfg(globals()["DesiLiteHumanoid8108SCrouchReachEnvCfg"]):
+            def __post_init__(self):
+                super().__post_init__()
+                self.scene.table = RigidObjectCfg(
+                    prim_path="{ENV_REGEX_NS}/table",
+                    spawn=sim_utils.CuboidCfg(
+                        size=TABLE_SIZE, rigid_props=sim_utils.RigidBodyPropertiesCfg(kinematic_enabled=True),
+                        collision_props=sim_utils.CollisionPropertiesCfg(),
+                        visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=(0.55, 0.38, 0.2))),
+                    init_state=RigidObjectCfg.InitialStateCfg(pos=(0.25, -0.15, 0.6)))
+                self.scene.box = RigidObjectCfg(
+                    prim_path="{ENV_REGEX_NS}/box",
+                    spawn=sim_utils.CuboidCfg(
+                        size=(2 * BOX_HALF,) * 3, rigid_props=sim_utils.RigidBodyPropertiesCfg(),
+                        mass_props=sim_utils.MassPropertiesCfg(mass=0.3),
+                        collision_props=sim_utils.CollisionPropertiesCfg(), activate_contact_sensors=True,
+                        physics_material=sim_utils.RigidBodyMaterialCfg(static_friction=0.8, dynamic_friction=0.6),
+                        visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=(0.9, 0.15, 0.1))),
+                    init_state=RigidObjectCfg.InitialStateCfg(pos=(0.25, -0.15, 0.65)))
+                self.scene.box_contact = ContactSensorCfg(
+                    prim_path="{ENV_REGEX_NS}/box", history_length=1,
+                    filter_prim_paths_expr=["{ENV_REGEX_NS}/robot/arm_right_hand_link",
+                                            "{ENV_REGEX_NS}/robot/arm_right_elbow_roll"])
+                # stand still: the box comes to the robot (walking to it is stage 1b)
+                r = self.commands.base_velocity.ranges
+                r.lin_vel_x = r.lin_vel_y = r.ang_vel_z = (0.0, 0.0)
+                self.commands.base_velocity.heading_command = False
+                self.commands.base_velocity.rel_standing_envs = 1.0
+                self.events.reset_base.params["velocity_range"] = {k: (0.0, 0.0) for k in ("x", "y", "z", "roll", "pitch", "yaw")}
+                self.events.place_table_box = _ET(func=place_table_box, mode="reset")
+                self.events.replace_table_box = _ET(func=place_table_box, mode="interval", interval_range_s=(T_PERIOD_S, T_PERIOD_S))
+                self.desi_h_external = True
+                self.desi_h_ramp_steps = 0
+                # the reach-target slot now carries the box position (perception noise ~1 cm)
+                self.observations.policy.reach_command = ObservationTermCfg(func=obs_box_rel, noise=_Unoise(n_min=-0.05, n_max=0.05))
+                if hasattr(self.observations, "critic"):
+                    self.observations.critic.reach_command = ObservationTermCfg(func=obs_box_rel)
+                self.rewards.track_reach = None
+                self.rewards.touch_dist = _RT(func=touch_dist_exp, weight=2.0, params={"std": 0.08})
+                self.rewards.touch_contact = _RT(func=touch_contact, weight=3.0)
+                self.rewards.box_displacement = _RT(func=box_displacement, weight=-10.0)
+
+        globals()["DesiLiteHumanoid8108STouchEnvCfg"] = DesiLiteHumanoid8108STouchEnvCfg
+        gym.register(id="Velocity-DesiLite-Humanoid-8108S-Touch-v0", entry_point="isaaclab.envs:ManagerBasedRLEnv",
+                     disable_env_checker=True,
+                     kwargs={"env_cfg_entry_point": DesiLiteHumanoid8108STouchEnvCfg,
+                             "rsl_rl_cfg_entry_point": h_agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLitePPORunnerCfg})

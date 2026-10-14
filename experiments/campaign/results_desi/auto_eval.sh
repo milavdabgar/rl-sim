@@ -10,7 +10,7 @@ cd $C
 grep -E "Humanoid-8108S" curriculum_queue.tsv | cut -f1,3,9 | while IFS=$'\t' read ID TASK EXTRA; do
   grep -qx "$ID" state/curriculum_done.txt || continue
   grep -q "^$ID	" $OUT 2>/dev/null && continue
-  case "$TASK" in *HeightCmd*|*CrouchReach*) VX=0.0;; *) VX=0.4;; esac
+  case "$TASK" in *HeightCmd*|*CrouchReach*|*Touch*) VX=0.0;; *) VX=0.4;; esac
   [[ "$EXTRA" == *"lin_vel_x=[-0.5,1."* ]] && VX=1.2
   D=$(ls -d logs/rsl_rl/*/*_$ID 2>/dev/null | tail -1); CK=$(ls $D/model_*.pt 2>/dev/null | sort -V | tail -1)
   [ -n "$CK" ] || continue
@@ -21,5 +21,6 @@ grep -E "Humanoid-8108S" curriculum_queue.tsv | cut -f1,3,9 | while IFS=$'\t' re
   ffmpeg -loglevel error -y -i $MP4 -vf "fps=1,scale=320:-1,tile=6x2" -frames:v 1 $SH/${ID}_vx$VX.jpg
   M=$(cd results_desi/mjcf && $HOME/code/rl-sim/venv/bin/python $C/gait_metrics.py --mjcf bhl_scene.xml $NPZ 2>/dev/null | python3 -c "import json,sys; d=list(json.load(sys.stdin).values())[0]; print(' '.join(f'{k}={d[k]}' for k in ('speed','tilt_rms','hip_range','clearance_cm','flight','step_hz','stance_w')))" 2>/dev/null)
   [[ "$TASK" == *Reach* ]] && M="$M $(cd results_desi/mjcf && $HOME/code/rl-sim/venv/bin/python $C/results_desi/reach_metrics.py bhl_scene.xml $NPZ 2>/dev/null)"
+  [[ "$TASK" == *Touch* ]] && M="$M $($HOME/code/rl-sim/venv/bin/python $C/results_desi/touch_metrics.py $NPZ 2>/dev/null)"
   printf '%s\t%s\tvx=%s\t%s\n' "$ID" "$TASK" "$VX" "${M:-RENDER_FAILED}" >> $OUT
 done

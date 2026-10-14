@@ -70,6 +70,10 @@ if sensor is not None:
 
 steps = int(args.seconds / env.unwrapped.step_dt)
 T, P, Q, J, C = [], [], [], [], []
+has_box = "box" in env.unwrapped.scene.keys()
+BX, TB, BF, TIP, BQ, TQ = [], [], [], [], [], []
+if has_box:
+    import bhl_register as _br
 obs = env.get_observations()
 obs = obs[0] if isinstance(obs, tuple) else obs
 with torch.inference_mode():
@@ -82,9 +86,18 @@ with torch.inference_mode():
         if foot_ids is not None:
             f = sensor.data.net_forces_w[0, foot_ids].norm(dim=-1).cpu().numpy()
             C.append(f > 1.0)
+        if has_box:   # touch task: object poses + real hand-box contact force (env 0)
+            BX.append((env.unwrapped.scene["box"].data.root_pos_w[0] - origin).cpu().numpy())
+            TB.append((env.unwrapped.scene["table"].data.root_pos_w[0] - origin).cpu().numpy())
+            BF.append(float(_br.box_hand_force(env.unwrapped)[0]))
+            BQ.append(env.unwrapped.scene["box"].data.root_quat_w[0].cpu().numpy())
+            TQ.append(env.unwrapped.scene["table"].data.root_quat_w[0].cpu().numpy())
+            TIP.append((_br._hand_tip_w(env.unwrapped)[0] - origin).cpu().numpy())
 np.savez(args.out, t=np.array(T), root_pos=np.array(P), root_quat_wxyz=np.array(Q),
          joint_names=np.array(robot.joint_names), joint_pos=np.array(J),
-         foot_contact=np.array(C) if C else np.zeros((0, 2), bool), step_dt=env.unwrapped.step_dt)
+         foot_contact=np.array(C) if C else np.zeros((0, 2), bool), step_dt=env.unwrapped.step_dt,
+         **({"box_pos": np.array(BX), "table_pos": np.array(TB), "box_hand_force": np.array(BF),
+             "hand_tip": np.array(TIP), "box_quat_wxyz": np.array(BQ), "table_quat_wxyz": np.array(TQ)} if has_box else {}))
 print(f"[rollout_log] {len(T)} steps -> {args.out}", flush=True)
 env.close()
 app.close()
