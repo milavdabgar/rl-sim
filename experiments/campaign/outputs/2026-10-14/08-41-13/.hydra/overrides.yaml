@@ -1,0 +1,2 @@
+- agent.run_name=TOUCHTEST
+- env.rewards.feet_too_close.weight=-80.0
