@@ -75,9 +75,14 @@ for path in a.rollouts:
                 peaks.append(cur)
                 cur = None
     disp = d["root_pos"][-1, :2] - d["root_pos"][s, :2]
-    lat = np.abs(foot[s:, 0, :2] - foot[s:, 1, :2])
-    heading = disp / (np.linalg.norm(disp) + 1e-9)
-    stance_w = np.abs(lat @ np.array([-heading[1], heading[0]])).mean()
+    lat = foot[s:, 0, :2] - foot[s:, 1, :2]
+    if np.linalg.norm(disp) > 0.3:   # walking: sideways w.r.t. the travel direction
+        heading = disp / np.linalg.norm(disp)
+        stance_w = np.abs(lat @ np.array([-heading[1], heading[0]])).mean()
+    else:   # standing (fix 2026-10-16): drift direction is random -> use the robot's own lateral axis (yaw)
+        q = d["root_quat_wxyz"][s:]
+        yaw = np.arctan2(2 * (q[:, 0] * q[:, 3] + q[:, 1] * q[:, 2]), 1 - 2 * (q[:, 2] ** 2 + q[:, 3] ** 2))
+        stance_w = np.abs(lat[:, 0] * -np.sin(yaw) + lat[:, 1] * np.cos(yaw)).mean()
     rows[os.path.basename(path)] = {
         "speed": round(float(np.linalg.norm(disp) / ((T - s) * dt)), 3),
         "tilt_rms": round(float(np.sqrt((tilt[s:] ** 2).mean())), 1),

@@ -243,6 +243,76 @@ def place_table_box(env, env_ids):
     env._desi_box_home[env_ids] = box
 
 
+# ---- touch v2 (2026-10-16), from the C316/C317 videos + a USD check: (1) BHL's hand link has NO collision shape
+# (only the forearm does) -> the hand passed through the box and "touches" were forearm bumps: the Touch2 robot USD
+# adds a hand capsule (assets/berkeley_humanoid_lite_hand_collider.usda); (2) the kinematic table jumped every 5 s
+# while the robot leaned its torso on it -> falls 23-34%: the table now stays put for the whole episode (only the box
+# moves on it) and robot-table contact is penalised; (3) box-displacement penalty capped (no "fall to end it" incentive).
+HAND_USD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "berkeley_humanoid_lite_hand_collider.usda")
+
+
+def place_table_v2(env, env_ids):
+    """Reset event: crouch height + table for the whole episode (centred on the box region), then a first box."""
+    import isaaclab.utils.math as math_utils
+    import torch
+
+    if env_ids is None:
+        env_ids = torch.arange(env.num_envs, device=env.device)
+    n = len(env_ids)
+    if n == 0:
+        return
+    _height_command(env)
+    h = H_MIN + (H_MAX - H_MIN) * torch.rand(n, device=env.device)
+    env._desi_h_cmd[env_ids] = h
+    robot = env.scene["robot"]
+    root = robot.data.root_pos_w[env_ids]
+    yaw = math_utils.euler_xyz_from_quat(robot.data.root_quat_w[env_ids])[2]
+    dz = T_LO[2] + (T_HI[2] - T_LO[2]) * torch.rand(n, device=env.device)
+    # box region centre rel. base (x, y); the table is centred 2 cm beyond it so the near edge clears the torso
+    mx = SH_OFF_B[0] + (T_LO[0] + T_HI[0]) / 2 + 0.02
+    my = SH_OFF_B[1] + (T_LO[1] + T_HI[1]) / 2
+    c, s_ = torch.cos(yaw), torch.sin(yaw)
+    top = env.scene.env_origins[env_ids, 2] + h + SH_ABOVE_HIP + dz - BOX_HALF
+    table = torch.stack([root[:, 0] + c * mx - s_ * my, root[:, 1] + s_ * mx + c * my, top - TABLE_SIZE[2] / 2], dim=1)
+    quat = math_utils.quat_from_euler_xyz(torch.zeros_like(yaw), torch.zeros_like(yaw), yaw)
+    env.scene["table"].write_root_pose_to_sim(torch.cat([table, quat], 1), env_ids)
+    env.scene["table"].write_root_velocity_to_sim(torch.zeros(n, 6, device=env.device), env_ids)
+    if not hasattr(env, "_desi_table_pose"):
+        env._desi_table_pose = torch.zeros(env.num_envs, 4, device=env.device)   # x, y, top z, yaw
+    env._desi_table_pose[env_ids] = torch.stack([table[:, 0], table[:, 1], top, yaw], dim=1)
+    replace_box_v2(env, env_ids)
+
+
+def replace_box_v2(env, env_ids):
+    """Reset (via place_table_v2) + interval event: the box goes to a new random spot on the (unmoved) table."""
+    import isaaclab.utils.math as math_utils
+    import torch
+
+    if env_ids is None:
+        env_ids = torch.arange(env.num_envs, device=env.device)
+    n = len(env_ids)
+    if n == 0 or not hasattr(env, "_desi_table_pose"):
+        return
+    tp = env._desi_table_pose[env_ids]
+    # box offset from the table centre (table frame): the box region T_LO..T_HI (x, y), minus the 2 cm shift
+    ox = (T_HI[0] - T_LO[0]) * (torch.rand(n, device=env.device) - 0.5) - 0.02
+    oy = (T_HI[1] - T_LO[1]) * (torch.rand(n, device=env.device) - 0.5)
+    c, s_ = torch.cos(tp[:, 3]), torch.sin(tp[:, 3])
+    box = torch.stack([tp[:, 0] + c * ox - s_ * oy, tp[:, 1] + s_ * ox + c * oy, tp[:, 2] + BOX_HALF + 0.002], dim=1)
+    quat = math_utils.quat_from_euler_xyz(torch.zeros_like(c), torch.zeros_like(c), tp[:, 3])
+    env.scene["box"].write_root_pose_to_sim(torch.cat([box, quat], 1), env_ids)
+    env.scene["box"].write_root_velocity_to_sim(torch.zeros(n, 6, device=env.device), env_ids)
+    if not hasattr(env, "_desi_box_home"):
+        env._desi_box_home = torch.zeros(env.num_envs, 3, device=env.device)
+    env._desi_box_home[env_ids] = box
+
+
+def robot_table_contact(env, min_force: float = 1.0):
+    """1 when any robot body other than the right hand/forearm presses on the table (no leaning on it)."""
+    f = env.scene["table_contact"].data.force_matrix_w
+    return (f.norm(dim=-1).sum(dim=(1, 2)) > min_force).float()
+
+
 def _box_rel_shoulder_b(env):
     import isaaclab.utils.math as math_utils
 
@@ -282,13 +352,13 @@ def touch_contact(env, min_force: float = 0.5):
     return (box_hand_force(env) > min_force).float()
 
 
-def box_displacement(env):
+def box_displacement(env, cap: float = 0.5):
     """Box distance from where it was placed (m); penalty -> touch it, don't swipe it off the table."""
     import torch
 
     if not hasattr(env, "_desi_box_home"):
         return torch.zeros(env.num_envs, device=env.device)
-    return (env.scene["box"].data.root_pos_w - env._desi_box_home).norm(dim=1).clamp(max=0.5)
+    return (env.scene["box"].data.root_pos_w - env._desi_box_home).norm(dim=1).clamp(max=cap)
 
 
 def _upgrade_cfg(base_cls, strong_effort, knee_arm, ankle_arm, extra_kg, arms=False, shoulder_effort=None):
@@ -610,4 +680,30 @@ def register():
         gym.register(id="Velocity-DesiLite-Humanoid-8108S-Touch-v0", entry_point="isaaclab.envs:ManagerBasedRLEnv",
                      disable_env_checker=True,
                      kwargs={"env_cfg_entry_point": DesiLiteHumanoid8108STouchEnvCfg,
+                             "rsl_rl_cfg_entry_point": h_agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLitePPORunnerCfg})
+
+    # 2026-10-16: touch v2 (see place_table_v2 notes): hand collider, table fixed per episode, no leaning on it.
+    if "Velocity-DesiLite-Humanoid-8108S-Touch2-v0" not in gym.registry:
+        @configclass
+        class DesiLiteHumanoid8108STouch2EnvCfg(globals()["DesiLiteHumanoid8108STouchEnvCfg"]):
+            def __post_init__(self):
+                super().__post_init__()
+                self.scene.robot.spawn.usd_path = HAND_USD
+                # every robot body that has a collision shape, except the right forearm/hand (one match per pattern)
+                others = ["base", "arm_right_shoulder_yaw", "arm_left_shoulder_yaw", "arm_left_elbow_roll",
+                          "arm_left_hand_link"] + [f"leg_{s}_{j}" for s in ("left", "right")
+                                                   for j in ("hip_pitch", "knee_pitch", "ankle_roll")]
+                self.scene.table.spawn.activate_contact_sensors = True
+                self.scene.table_contact = ContactSensorCfg(
+                    prim_path="{ENV_REGEX_NS}/table", history_length=1,
+                    filter_prim_paths_expr=["{ENV_REGEX_NS}/robot/" + b for b in others])
+                self.events.place_table_box = _ET(func=place_table_v2, mode="reset")
+                self.events.replace_table_box = _ET(func=replace_box_v2, mode="interval", interval_range_s=(T_PERIOD_S, T_PERIOD_S))
+                self.rewards.robot_table_contact = _RT(func=robot_table_contact, weight=-3.0)
+                self.rewards.box_displacement = _RT(func=box_displacement, weight=-5.0, params={"cap": 0.1})
+
+        globals()["DesiLiteHumanoid8108STouch2EnvCfg"] = DesiLiteHumanoid8108STouch2EnvCfg
+        gym.register(id="Velocity-DesiLite-Humanoid-8108S-Touch2-v0", entry_point="isaaclab.envs:ManagerBasedRLEnv",
+                     disable_env_checker=True,
+                     kwargs={"env_cfg_entry_point": DesiLiteHumanoid8108STouch2EnvCfg,
                              "rsl_rl_cfg_entry_point": h_agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLitePPORunnerCfg})

@@ -1,0 +1,40 @@
+#usda 1.0
+(
+    defaultPrim = "berkeley_humanoid_lite"
+)
+
+def Xform "berkeley_humanoid_lite" (
+    prepend references = @/home/milav/code/rl-sim/references/berkeley-humanoid-lite/source/berkeley_humanoid_lite_assets/data/robots/berkeley_humanoid/berkeley_humanoid_lite/usd/berkeley_humanoid_lite.usd@
+)
+{
+    over "arm_right_hand_link"
+    {
+        def Capsule "hand_collider" (
+            prepend apiSchemas = ["PhysicsCollisionAPI"]
+        )
+        {
+            uniform token axis = "Z"
+            double height = 0.07
+            uniform token purpose = "guide"
+            double radius = 0.022
+            double3 xformOp:translate = (-0.0025, 0.0135, -0.06)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+
+    over "arm_left_hand_link"
+    {
+        def Capsule "hand_collider" (
+            prepend apiSchemas = ["PhysicsCollisionAPI"]
+        )
+        {
+            uniform token axis = "Z"
+            double height = 0.07
+            uniform token purpose = "guide"
+            double radius = 0.022
+            double3 xformOp:translate = (-0.0025, 0.0135, -0.06)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+}
+
