@@ -361,6 +361,20 @@ def box_displacement(env, cap: float = 0.5):
     return (env.scene["box"].data.root_pos_w - env._desi_box_home).norm(dim=1).clamp(max=cap)
 
 
+def box_off_table(env, drop: float = 0.02):
+    """1 while the box is below the table top (knocked off); the capped displacement term alone made swiping it off cheap."""
+    import torch
+
+    if not hasattr(env, "_desi_table_pose"):
+        return torch.zeros(env.num_envs, device=env.device)
+    return (env.scene["box"].data.root_pos_w[:, 2] < env._desi_table_pose[:, 2] + BOX_HALF - drop).float()
+
+
+def touch_force_excess(env, soft: float = 15.0, span: float = 50.0):
+    """0 for a gentle touch, rising to 1 at soft+span newtons -> touch, don't slap (C318 it3000 hit 137 N)."""
+    return ((box_hand_force(env) - soft) / span).clamp(0.0, 1.0)
+
+
 def _upgrade_cfg(base_cls, strong_effort, knee_arm, ankle_arm, extra_kg, arms=False, shoulder_effort=None):
     from isaaclab.actuators import ImplicitActuatorCfg
     from isaaclab.managers import EventTermCfg, RewardTermCfg, SceneEntityCfg
@@ -706,4 +720,20 @@ def register():
         gym.register(id="Velocity-DesiLite-Humanoid-8108S-Touch2-v0", entry_point="isaaclab.envs:ManagerBasedRLEnv",
                      disable_env_checker=True,
                      kwargs={"env_cfg_entry_point": DesiLiteHumanoid8108STouch2EnvCfg,
+                             "rsl_rl_cfg_entry_point": h_agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLitePPORunnerCfg})
+
+    # Touch v3 (2026-10-17): C318 at it3000 touched every target with no leaning, but slapped the box off the table
+    # (137 N) because the displacement penalty is capped at 10 cm -> add box-off-table and excess-force penalties.
+    if "Velocity-DesiLite-Humanoid-8108S-Touch3-v0" not in gym.registry:
+        @configclass
+        class DesiLiteHumanoid8108STouch3EnvCfg(globals()["DesiLiteHumanoid8108STouch2EnvCfg"]):
+            def __post_init__(self):
+                super().__post_init__()
+                self.rewards.box_off_table = _RT(func=box_off_table, weight=-4.0)
+                self.rewards.touch_force_excess = _RT(func=touch_force_excess, weight=-2.0)
+
+        globals()["DesiLiteHumanoid8108STouch3EnvCfg"] = DesiLiteHumanoid8108STouch3EnvCfg
+        gym.register(id="Velocity-DesiLite-Humanoid-8108S-Touch3-v0", entry_point="isaaclab.envs:ManagerBasedRLEnv",
+                     disable_env_checker=True,
+                     kwargs={"env_cfg_entry_point": DesiLiteHumanoid8108STouch3EnvCfg,
                              "rsl_rl_cfg_entry_point": h_agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLitePPORunnerCfg})
