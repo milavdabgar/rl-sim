@@ -1,0 +1,6 @@
+Routine monitoring. Keep it cheap unless something needs action:
+(1) tail curriculum.log, nvidia-smi, and grep the running run's log for [RESUME]/[WARM] after any reboot;
+(2) for every run finished since the last check, look at its auto_eval contact sheet and metrics (verify visually, not by reward alone);
+(3) run `python3 refill_queue.py --hours` and, if fewer than 5 days are planned, extend backlog_queue.tsv and SCHEDULE.md (smoke-test new row types first);
+(4) prune or re-order backlog rows that a result made pointless.
+Reply in 3-6 lines with the per-robot skill checklist only if something changed; otherwise one line "OK: <run> at <iter>, <h> h planned".
