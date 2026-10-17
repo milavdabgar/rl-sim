@@ -1,0 +1,78 @@
+# Rolling GPU schedule (RTX 5080)
+
+**Rule (2026-10-17):** the GPU must never idle. From 7 to 17 Oct, 106 of 239 h had no run going, because the queue ran dry while waiting on a session.
+
+- Keep **≥ 5 days** of planned work in `curriculum_queue.tsv` + `backlog_queue.tsv` at all times.
+- Extend the plan at every check-in.
+
+## How it works
+
+| Piece | Role |
+|---|---|
+| `curriculum_queue.tsv` | Rows run in order (cron */15 + @reboot; resumes from the newest checkpoint after a power cut). |
+| `backlog_queue.tsv` | The pre-planned rest of the week. When the queue has no pending row, `curriculum.sh` → `refill_queue.py` moves the next backlog row in. |
+| AUTO-FILL | If the backlog is empty too, `refill_queue.py` appends "keep training the best of the last 15 runs". This is a safety net, not a plan. |
+| `queue_watch.sh` (cron hourly :07) | Logs hours left to `state/queue_watch.log`. Below 48 h, it pastes a reminder into the `rl-sim` tmux session (at most every 12 h). |
+| `WARM=Cxxx` / `WARM=Ca\|Cb` | Warm start from that run's final policy, resolved when the row starts. With several runs listed, it picks the one with the lowest fall rate, so rows can be queued days before their sources finish. |
+| `python3 refill_queue.py --hours` | Total / queue / backlog hours left. |
+
+Throughput estimates at 4096 envs:
+- Touch tasks: about 1.9 s per iteration (12000 iterations ≈ 6.3 h).
+- Everything else: about 1.08 s per iteration (≈ 3.6 h).
+
+## Week of 17–23 Oct (projected 17 Oct 14:20; ends about Fri 23 22:00)
+
+**Tracks**
+- **A — sim-to-real:** DR stages 1→3 for the generalist (C312 line) and the push specialist (C308 line), then long polishes as ONNX export candidates.
+- **B — pick-and-place:**
+  - Gentle touch (Touch3).
+  - Walk to table + touch: near, then far.
+  - The same with DR.
+
+| Start | Run | Task | Envs | h | Source | Purpose |
+|---|---|---|---|---|---|---|
+| Sat 17 14:46 | C320 | Touch3 | 4096 | 6.3 | queue | gentle touch from C312 |
+| Sat 17 21:06 | C322 | CrouchReachPushDR | 4096 | 3.6 | queue | A: generalist DR stage 1 (C312) |
+| Sun 18 00:42 | C323 | TouchWalk | 4096 | 6.3 | queue | B: walk-to (near), best of C320/C321 |
+| Sun 18 07:02 | C324 | TouchWalk | 4096 | 6.3 | queue | B: same, 30 N force limit |
+| Sun 18 13:22 | C325 | CrouchReachPushDR | 4096 | 3.6 | queue | A: generalist DR stage 2 |
+| Sun 18 16:58 | C326 | TouchWalk | 4096 | 6.3 | queue | B: walk-to (far) |
+| Sun 18 23:18 | C327 | PushDR | 4096 | 3.6 | queue | A: push specialist DR stage 1 (C308) |
+| Mon 19 02:54 | C328 | TouchWalk | 4096 | 6.3 | queue | B: far, seed 2 |
+| Mon 19 09:14 | C329 | PushDR | 4096 | 3.6 | backlog | A: push DR stage 2 |
+| Mon 19 12:50 | C330 | CrouchReachPushDR | 4096 | 3.6 | backlog | A: generalist DR stage 3 (40 ms, 35 % weaker, 0.75 m/s kicks) |
+| Mon 19 16:26 | C331 | TouchWalkDR | 4096 | 6.3 | backlog | B: walk-to far + DR stage 1 |
+| Mon 19 22:46 | C332 | PushDR | 4096 | 3.6 | backlog | A: push DR stage 3 |
+| Tue 20 02:22 | C333 | CrouchReachPushDR | 4096 | 3.6 | backlog | A: stage 3 seed 2 |
+| Tue 20 05:58 | C334 | TouchWalkDR | 4096 | 6.3 | backlog | B: DR stage 1 seed 2 |
+| Tue 20 12:18 | C335 | CrouchReachPushDR | 4096 | 6.0 | backlog | A: generalist long polish → **export candidate** |
+| Tue 20 18:18 | C336 | TouchWalkDR | 4096 | 6.3 | backlog | B: DR stage 2 |
+| Wed 21 00:38 | C337 | PushDR | 4096 | 6.0 | backlog | A: push long polish → **export candidate** |
+| Wed 21 06:38 | C338 | TouchWalkDR | 4096 | 6.3 | backlog | B: DR stage 2 seed 2 |
+| Wed 21 12:58 | C339 | CrouchReachPushDR | 8192 | 7.2 | backlog | A: 8192-env batch test |
+| Wed 21 20:10 | C340 | TouchWalkDR | 8192 | 12.7 | backlog | B: 8192 envs |
+| Thu 22 08:50 | C341 | PushDR | 8192 | 7.2 | backlog | A: 8192 envs |
+| Thu 22 16:02 | C342 | CrouchReachPushDR | 4096 | 3.6 | backlog | A: further seed |
+| Thu 22 19:38 | C343 | TouchWalkDR | 4096 | 6.3 | backlog | B: further seed |
+| Fri 23 01:58 | C344 | PushDR | 4096 | 3.6 | backlog | A: further seed |
+| Fri 23 05:34 | C345 | CrouchReachPushDR | 4096 | 6.0 | backlog | A: final generalist polish |
+| Fri 23 11:34 | C346 | TouchWalkDR | 4096 | 10.6 | backlog | B: walk-to + touch polish |
+
+## Non-GPU work this week (inserted at the top of the backlog as each becomes ready)
+
+1. **Gripper:**
+   - Add a 1-DOF gripper to the Desi USD/MJCF.
+   - Build a grasp-and-lift env and smoke-test it.
+   - Then add grasp rows ahead of the remaining backlog (stage 2 of pick-and-place).
+2. **Policy export:** ONNX export + latency check of the C312 / C308 policies now, and of the DR polishes (C335, C337) when they finish.
+3. **8192 envs:** throughput check (C339–C341). If samples per hour are clearly better, switch the remaining backlog rows.
+4. **Drone RL sim:** CPU only (Mac mini, `gym_pybullet_drones` not installed yet), so it never competes with the 5080.
+
+## Review cadence
+
+- **At each check-in:**
+  - Look at finished runs (auto_eval video + metrics).
+  - Cut rows that a result made pointless.
+  - Re-order the backlog.
+  - Append rows so the plan always reaches about 7 days out.
+- **Each weekend:** write next week's table here.

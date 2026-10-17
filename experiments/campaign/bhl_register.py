@@ -872,3 +872,11 @@ def register():
                      disable_env_checker=True,
                      kwargs={"env_cfg_entry_point": DesiLiteHumanoid8108STouchWalkEnvCfg,
                              "rsl_rl_cfg_entry_point": h_agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLitePPORunnerCfg})
+
+    # 2026-10-17: walk-to-table + touch with the sim-to-real DR (latency, weaker motors), for the rolling week plan.
+    if "Velocity-DesiLite-Humanoid-8108S-TouchWalkDR-v0" not in gym.registry:
+        cfg = _with_dr(globals()["DesiLiteHumanoid8108STouchWalkEnvCfg"], "DesiLiteHumanoid8108STouchWalkDREnvCfg")
+        gym.register(id="Velocity-DesiLite-Humanoid-8108S-TouchWalkDR-v0", entry_point="isaaclab.envs:ManagerBasedRLEnv",
+                     disable_env_checker=True,
+                     kwargs={"env_cfg_entry_point": cfg,
+                             "rsl_rl_cfg_entry_point": h_agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLitePPORunnerCfg})

@@ -54,7 +54,12 @@ while :; do
   NEXT=$(awk -F'\t' 'NR>1{print}' "$C/curriculum_queue.tsv" | while IFS= read -r line; do
            id=$(cut -f1 <<<"$line")
            grep -qxF "$id" "$C/state/curriculum_done.txt" || { echo "$line"; break; }; done)
-  [ -z "$NEXT" ] && { log "curriculum queue empty -- idle until more rows are added"; commit progress; break; }
+  # Never idle (2026-10-17): an empty queue pulls the next pre-planned row from backlog_queue.tsv, or an AUTO-FILL row.
+  if [ -z "$NEXT" ]; then
+    R=$(python3 "$C/refill_queue.py" 2>>"$C/curriculum.log")
+    if [ -n "$R" ]; then log "$R"; continue; fi
+    log "curriculum queue empty -- idle until more rows are added"; commit progress; break
+  fi
 
   id=$(cut -f1 <<<"$NEXT"); register=$(cut -f2 <<<"$NEXT"); task=$(cut -f3 <<<"$NEXT")
   envs=$(cut -f4 <<<"$NEXT"); seed=$(cut -f5 <<<"$NEXT"); iters=$(cut -f6 <<<"$NEXT")
