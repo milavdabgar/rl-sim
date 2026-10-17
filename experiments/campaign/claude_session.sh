@@ -21,11 +21,7 @@ ensure_session() {
   return 0
 }
 
-paste() {
-  local f; f=$(mktemp); printf '%s' "$1" > "$f"
-  tmux load-buffer -b claude_checkin "$f"; tmux paste-buffer -b claude_checkin -t rl-sim:0.0
-  sleep 1; tmux send-keys -t rl-sim:0.0 Enter; rm -f "$f"
-}
+paste() { "$C/notify_session.sh" "$1"; }
 
 case "${1:-checkin}" in
   start)

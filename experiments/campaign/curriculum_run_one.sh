@@ -160,12 +160,7 @@ printf '%s\t%s\t%s\t%s\t%s\t%s\t[%s,%s]\t%s\t%s\t%s\t%s\t%s\n' \
 MSG_FILE=$(mktemp)
 printf 'Curriculum experiment %s finished: rc=%s reward=%s fall_rate=%s action_rate_l2=%s (%s)\n' \
   "$ID" "$RC" "${reward:-NA}" "${fall_rate:-NA}" "${action_rate:-NA}" "$TASK" > "$MSG_FILE"
-if tmux has-session -t rl-sim 2>/dev/null; then
-  tmux load-buffer -b curriculum_notify "$MSG_FILE"
-  tmux paste-buffer -b curriculum_notify -t rl-sim:0.0
-  sleep 1
-  tmux send-keys -t rl-sim:0.0 Enter
-fi
+"$C/notify_session.sh" < "$MSG_FILE"
 rm -f "$MSG_FILE"
 
 exit 0

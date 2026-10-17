@@ -9,7 +9,5 @@ awk -v t="$TOTAL" 'BEGIN{exit !(t < 48)}' || exit 0
 date +%s > "$ST"
 MSG=$(mktemp)
 echo "SCHEDULE: only ${TOTAL}h of GPU work left (queue ${Q}h, backlog ${B}h) -- extend backlog_queue.tsv / SCHEDULE.md now." > "$MSG"
-if tmux has-session -t rl-sim 2>/dev/null; then
-  tmux load-buffer -b queue_watch "$MSG"; tmux paste-buffer -b queue_watch -t rl-sim:0.0; sleep 1; tmux send-keys -t rl-sim:0.0 Enter
-fi
+"$C/notify_session.sh" < "$MSG"
 rm -f "$MSG"
