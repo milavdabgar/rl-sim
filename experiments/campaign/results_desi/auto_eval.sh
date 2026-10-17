@@ -22,5 +22,9 @@ grep -E "Humanoid-8108S" curriculum_queue.tsv | cut -f1,3,9 | while IFS=$'\t' re
   M=$(cd results_desi/mjcf && $HOME/code/rl-sim/venv/bin/python $C/gait_metrics.py --mjcf bhl_scene.xml $NPZ 2>/dev/null | python3 -c "import json,sys; d=list(json.load(sys.stdin).values())[0]; print(' '.join(f'{k}={d[k]}' for k in ('speed','tilt_rms','hip_range','clearance_cm','flight','step_hz','stance_w')))" 2>/dev/null)
   [[ "$TASK" == *Reach* ]] && M="$M $(cd results_desi/mjcf && $HOME/code/rl-sim/venv/bin/python $C/results_desi/reach_metrics.py bhl_scene.xml $NPZ 2>/dev/null)"
   [[ "$TASK" == *Touch* ]] && M="$M $($HOME/code/rl-sim/venv/bin/python $C/results_desi/touch_metrics.py $NPZ 2>/dev/null)"
+  # 2026-10-17: deterministic fall rate over 256 envs (training's Episode_Termination includes PPO action noise:
+  # C321 trained at 34% "falls" but falls 7.2% with mean actions)
+  EF=$(timeout 1800 $HOME/code/rl-sim/venv-isaac/bin/python eval_falls.py --task $TASK --checkpoint $CK --num_envs 256 --seconds 25 $OV 2>/dev/null | grep -oE "fall_rate=\S+( contact_frac=\S+ box_off_table_frac=\S+)?" | sed 's/^fall_rate/det_fall_rate/')
+  M="$M ${EF:-det_fall_rate=NA}"
   printf '%s\t%s\tvx=%s\t%s\n' "$ID" "$TASK" "$VX" "${M:-RENDER_FAILED}" >> $OUT
 done
