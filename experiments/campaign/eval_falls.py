@@ -37,8 +37,13 @@ for ov in args.overrides:
     obj = cfg
     parts = k.split(".")
     for p in parts[:-1]:
-        obj = getattr(obj, p)
-    setattr(obj, parts[-1], type(getattr(obj, parts[-1]))(eval(v)) if getattr(obj, parts[-1]) is not None else eval(v))
+        obj = obj[p] if isinstance(obj, dict) else getattr(obj, p)
+    old = obj.get(parts[-1]) if isinstance(obj, dict) else getattr(obj, parts[-1])
+    new = type(old)(eval(v)) if old is not None else eval(v)
+    if isinstance(obj, dict):
+        obj[parts[-1]] = new
+    else:
+        setattr(obj, parts[-1], new)
 env = RslRlVecEnvWrapper(gym.make(args.task, cfg=cfg))
 runner = OnPolicyRunner(env, agent.to_dict(), log_dir=None, device=agent.device)
 runner.load(args.checkpoint)
