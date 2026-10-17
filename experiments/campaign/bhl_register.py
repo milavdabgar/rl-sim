@@ -813,7 +813,7 @@ def register():
             def __post_init__(self):
                 super().__post_init__()
                 self.rewards.box_off_table = _RT(func=box_off_table, weight=-4.0)
-                self.rewards.touch_force_excess = _RT(func=touch_force_excess, weight=-2.0)
+                self.rewards.touch_force_excess = _RT(func=touch_force_excess, weight=-2.0, params={"soft": 15.0, "span": 50.0})
 
         globals()["DesiLiteHumanoid8108STouch3EnvCfg"] = DesiLiteHumanoid8108STouch3EnvCfg
         gym.register(id="Velocity-DesiLite-Humanoid-8108S-Touch3-v0", entry_point="isaaclab.envs:ManagerBasedRLEnv",
