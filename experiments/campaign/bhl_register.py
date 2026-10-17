@@ -251,8 +251,9 @@ def place_table_box(env, env_ids):
 HAND_USD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "berkeley_humanoid_lite_hand_collider.usda")
 
 
-def place_table_v2(env, env_ids):
-    """Reset event: crouch height + table for the whole episode (centred on the box region), then a first box."""
+def place_table_v2(env, env_ids, extra_x=(0.0, 0.0), extra_y=(0.0, 0.0), yaw_jitter: float = 0.0):
+    """Reset event: crouch height + table for the whole episode (centred on the box region), then a first box.
+    extra_x/extra_y/yaw_jitter (TouchWalk): the table starts further away / turned, so the robot must walk to it."""
     import isaaclab.utils.math as math_utils
     import torch
 
@@ -271,7 +272,12 @@ def place_table_v2(env, env_ids):
     # box region centre rel. base (x, y); the table is centred 2 cm beyond it so the near edge clears the torso
     mx = SH_OFF_B[0] + (T_LO[0] + T_HI[0]) / 2 + 0.02
     my = SH_OFF_B[1] + (T_LO[1] + T_HI[1]) / 2
+    if extra_x != (0.0, 0.0) or extra_y != (0.0, 0.0):
+        mx = mx + extra_x[0] + (extra_x[1] - extra_x[0]) * torch.rand(n, device=env.device)
+        my = my + extra_y[0] + (extra_y[1] - extra_y[0]) * torch.rand(n, device=env.device)
     c, s_ = torch.cos(yaw), torch.sin(yaw)
+    if yaw_jitter > 0.0:
+        yaw = yaw + yaw_jitter * (2.0 * torch.rand(n, device=env.device) - 1.0)
     top = env.scene.env_origins[env_ids, 2] + h + SH_ABOVE_HIP + dz - BOX_HALF
     table = torch.stack([root[:, 0] + c * mx - s_ * my, root[:, 1] + s_ * mx + c * my, top - TABLE_SIZE[2] / 2], dim=1)
     quat = math_utils.quat_from_euler_xyz(torch.zeros_like(yaw), torch.zeros_like(yaw), yaw)
@@ -373,6 +379,82 @@ def box_off_table(env, drop: float = 0.02):
 def touch_force_excess(env, soft: float = 15.0, span: float = 50.0):
     """0 for a gentle touch, rising to 1 at soft+span newtons -> touch, don't slap (C318 it3000 hit 137 N)."""
     return ((box_hand_force(env) - soft) / span).clamp(0.0, 1.0)
+
+
+def obs_goto_command(env, command_name: str = "base_velocity", gain: float = 1.5, deadband: float = 0.04):
+    """TouchWalk: the velocity command becomes "walk until the box is in reach" (box rel. shoulder -> centre of the
+    reach region, face the table). Written into the command term so track_lin_vel/ang_vel reward following it; on
+    the real robot a perception module computes the same command from the box pose."""
+    import isaaclab.utils.math as math_utils
+    import torch
+
+    cmd = env.command_manager.get_term(command_name).vel_command_b
+    if not hasattr(env, "_desi_table_pose"):
+        return cmd.clone()
+    rel = _box_rel_shoulder_b(env)
+    ex = rel[:, 0] - (T_LO[0] + T_HI[0]) / 2
+    ey = rel[:, 1] - (T_LO[1] + T_HI[1]) / 2
+    far = torch.sqrt(ex ** 2 + ey ** 2) > deadband
+    robot_yaw = math_utils.euler_xyz_from_quat(env.scene["robot"].data.root_quat_w)[2]
+    eyaw = math_utils.wrap_to_pi(env._desi_table_pose[:, 3] - robot_yaw)
+    cmd[:, 0] = torch.where(far, (gain * ex).clamp(-0.3, 0.6), torch.zeros_like(ex))
+    cmd[:, 1] = torch.where(far, (gain * ey).clamp(-0.2, 0.2), torch.zeros_like(ey))
+    cmd[:, 2] = torch.where(eyaw.abs() > 0.05, eyaw.clamp(-0.5, 0.5), torch.zeros_like(eyaw))
+    return cmd.clone()
+
+
+def scale_effort_limits(env, env_ids, scale_range=(0.8, 1.0)):
+    """Startup DR: each env's motors are 0-20% weaker than nominal (per joint) -> margin for real motor strength."""
+    import torch
+
+    robot = env.scene["robot"]
+    if not hasattr(env, "_desi_effort0"):
+        env._desi_effort0 = robot.data.joint_effort_limits.clone()
+    if env_ids is None:
+        env_ids = torch.arange(env.num_envs, device=env.device)
+    lo, hi = scale_range
+    s = lo + (hi - lo) * torch.rand(len(env_ids), env._desi_effort0.shape[1], device=env.device)
+    robot.write_joint_effort_limit_to_sim(env._desi_effort0[env_ids] * s, env_ids=env_ids)
+
+
+def _delayed_joint_action_cls():
+    """Joint position action whose new target reaches the motors 0..max_delay_substeps physics steps (5 ms each)
+    late, per env, resampled every episode: models CAN-bus + motor-driver latency for sim-to-real."""
+    import torch
+    from isaaclab.envs.mdp.actions.joint_actions import JointPositionAction
+
+    class DelayedJointPositionAction(JointPositionAction):
+        def __init__(self, cfg, env):
+            super().__init__(cfg, env)
+            self._delay = torch.zeros(self.num_envs, dtype=torch.long, device=self.device)
+            self._substep = 0
+            off = self._offset if isinstance(self._offset, torch.Tensor) else torch.zeros_like(self._raw_actions)
+            self._prev_target = off.expand_as(self._raw_actions).clone()
+            self._processed_actions = self._prev_target.clone()
+            print(f"[DR] delayed joint position action: 0-{cfg.max_delay_substeps} physics steps of latency", flush=True)
+
+        def process_actions(self, actions):
+            self._prev_target = self._processed_actions.clone()
+            super().process_actions(actions)
+            self._substep = 0
+
+        def apply_actions(self):
+            new = (self._substep >= self._delay).unsqueeze(1)
+            self._asset.set_joint_position_target(torch.where(new, self._processed_actions, self._prev_target),
+                                                  joint_ids=self._joint_ids)
+            self._substep += 1
+
+        def reset(self, env_ids=None):
+            super().reset(env_ids)
+            ids = slice(None) if env_ids is None else env_ids
+            off = self._offset if isinstance(self._offset, torch.Tensor) else torch.zeros_like(self._raw_actions)
+            off = off.expand_as(self._raw_actions)
+            self._prev_target[ids] = off[ids]
+            self._processed_actions[ids] = off[ids]
+            n = self._delay[ids].numel()
+            self._delay[ids] = torch.randint(0, self.cfg.max_delay_substeps + 1, (n,), device=self.device)
+
+    return DelayedJointPositionAction
 
 
 def _upgrade_cfg(base_cls, strong_effort, knee_arm, ankle_arm, extra_kg, arms=False, shoulder_effort=None):
@@ -736,4 +818,56 @@ def register():
         gym.register(id="Velocity-DesiLite-Humanoid-8108S-Touch3-v0", entry_point="isaaclab.envs:ManagerBasedRLEnv",
                      disable_env_checker=True,
                      kwargs={"env_cfg_entry_point": DesiLiteHumanoid8108STouch3EnvCfg,
+                             "rsl_rl_cfg_entry_point": h_agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLitePPORunnerCfg})
+
+    # 2026-10-17: sim-to-real DR (motor latency 0-20 ms, motors 0-20% weaker) on top of Berkeley's friction / mass /
+    # PD-gain / joint-offset randomisation; for the generalist (C312) and the push specialist (C308).
+    from isaaclab.envs.mdp.actions.actions_cfg import JointPositionActionCfg as _JPA
+
+    @configclass
+    class DelayedJointPositionActionCfg(_JPA):
+        class_type: type = _delayed_joint_action_cls()
+        max_delay_substeps: int = 4
+
+    def _with_dr(base, name):
+        @configclass
+        class DRCfg(base):
+            def __post_init__(self):
+                super().__post_init__()
+                a = self.actions.joint_pos
+                self.actions.joint_pos = DelayedJointPositionActionCfg(
+                    asset_name=a.asset_name, joint_names=a.joint_names, scale=a.scale,
+                    preserve_order=a.preserve_order, use_default_offset=a.use_default_offset)
+                self.events.scale_effort = _ET(func=scale_effort_limits, mode="startup",
+                                               params={"scale_range": (0.8, 1.0)})
+        DRCfg.__name__ = name
+        globals()[name] = DRCfg
+        return DRCfg
+
+    for tid, base in (("Velocity-DesiLite-Humanoid-8108S-CrouchReachPushDR-v0", globals()["DesiLiteHumanoid8108SCrouchReachPushEnvCfg"]),
+                      ("Velocity-DesiLite-Humanoid-8108S-PushDR-v0", globals()["DesiLiteHumanoid8108SPushEnvCfg"])):
+        if tid not in gym.registry:
+            cfg = _with_dr(base, tid.replace("Velocity-", "").replace("-v0", "").replace("-", "") + "EnvCfg")
+            gym.register(id=tid, entry_point="isaaclab.envs:ManagerBasedRLEnv", disable_env_checker=True,
+                         kwargs={"env_cfg_entry_point": cfg,
+                                 "rsl_rl_cfg_entry_point": h_agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLitePPORunnerCfg})
+
+    # 2026-10-17: pick-and-place stage 1b (walk to the table, then touch): the table starts 0.3-1.2 m further
+    # away, up to 0.25 m to the side and turned up to 20 deg; the velocity command is computed from the box pose.
+    if "Velocity-DesiLite-Humanoid-8108S-TouchWalk-v0" not in gym.registry:
+        @configclass
+        class DesiLiteHumanoid8108STouchWalkEnvCfg(globals()["DesiLiteHumanoid8108STouch3EnvCfg"]):
+            def __post_init__(self):
+                super().__post_init__()
+                self.events.place_table_box = _ET(func=place_table_v2, mode="reset",
+                                                  params={"extra_x": (0.3, 1.2), "extra_y": (-0.25, 0.25),
+                                                          "yaw_jitter": 0.35})
+                self.observations.policy.velocity_commands = ObservationTermCfg(func=obs_goto_command)
+                if hasattr(self.observations, "critic"):
+                    self.observations.critic.velocity_commands = ObservationTermCfg(func=obs_goto_command)
+
+        globals()["DesiLiteHumanoid8108STouchWalkEnvCfg"] = DesiLiteHumanoid8108STouchWalkEnvCfg
+        gym.register(id="Velocity-DesiLite-Humanoid-8108S-TouchWalk-v0", entry_point="isaaclab.envs:ManagerBasedRLEnv",
+                     disable_env_checker=True,
+                     kwargs={"env_cfg_entry_point": DesiLiteHumanoid8108STouchWalkEnvCfg,
                              "rsl_rl_cfg_entry_point": h_agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLitePPORunnerCfg})

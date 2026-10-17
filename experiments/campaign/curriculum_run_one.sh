@@ -65,6 +65,20 @@ if [[ " $EXTRA " == *" STACK=isaac6 "* ]]; then
   export OMNI_KIT_ACCEPT_EULA=YES VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/nvidia_icd.json
 fi
 echo "[STACK] $STACK ($PY)" >> "$LOG"
+# Lazy warm start (2026-10-17): a row whose overrides contain WARM=<SRC_ID> starts from SRC's final policy, copied
+# when the row STARTS (so rows can be queued before their source run has finished). Skipped if this ID already
+# has a checkpoint (power-cut resume); if SRC has no checkpoint the run trains from scratch and the log says so.
+WARM_SRC=$(grep -oE '(^| )WARM=C[0-9]+' <<<" $EXTRA" | sed 's/.*WARM=//')
+if [ -n "$WARM_SRC" ]; then
+  EXTRA=$(sed -E 's/(^| )WARM=C[0-9]+//' <<<"$EXTRA")
+  if ! find "$C"/logs/rsl_rl/*/*"_${ID}" -maxdepth 1 -name "model_*.pt" -size +0c 2>/dev/null | grep -q .; then
+    if "$HOME/code/rl-sim/venv-isaac/bin/python" "$C/warm_start_ckpt.py" "$WARM_SRC" "$ID" 0 0 >> "$LOG" 2>&1; then
+      echo "[WARM] $ID starts from $WARM_SRC's final checkpoint" >> "$LOG"
+    else
+      echo "[WARM] FAILED to warm start $ID from $WARM_SRC -- training from scratch" >> "$LOG"
+    fi
+  fi
+fi
 RESUME_ARGS=""
 ITERS_TOTAL="$ITERS"   # results row records the full budget even when resumed
 # Fix (2026-09-28, C214): a resumed run gets a NEW "{timestamp}_{ID}" folder, so several folders can
