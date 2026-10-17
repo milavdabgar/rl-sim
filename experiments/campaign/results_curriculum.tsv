@@ -285,3 +285,4 @@ C316	bhl_register	Velocity-DesiLite-Humanoid-8108S-Touch-v0	4096	1	12000	[-1.0,2
 C317	bhl_register	Velocity-DesiLite-Humanoid-8108S-Touch-v0	4096	3	12000	[-1.0,2.0]	0	21738	28.21	0.2258	-0.7496
 C318	bhl_register	Velocity-DesiLite-Humanoid-8108S-Touch2-v0	4096	1	12000	[-1.0,2.0]	0	22936	53.76	0.0880	-1.2210
 C319	bhl_register	Velocity-DesiLite-Humanoid-8108S-Touch3-v0	4096	1	12000	[-1.0,2.0]	134	570	34.68	0.4824	-1.0021
+C321	bhl_register	Velocity-DesiLite-Humanoid-8108S-Touch3-v0	4096	2	12000	[-1.0,2.0]	0	23328	40.51	0.3356	-1.3734
