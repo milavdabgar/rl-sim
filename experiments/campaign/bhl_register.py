@@ -454,6 +454,7 @@ def _delayed_joint_action_cls():
             n = self._delay[ids].numel()
             self._delay[ids] = torch.randint(0, self.cfg.max_delay_substeps + 1, (n,), device=self.device)
 
+    globals()["DelayedJointPositionAction"] = DelayedJointPositionAction   # Hydra resolves class_type by "module:name"
     return DelayedJointPositionAction
 
 
