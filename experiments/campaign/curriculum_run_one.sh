@@ -68,9 +68,18 @@ echo "[STACK] $STACK ($PY)" >> "$LOG"
 # Lazy warm start (2026-10-17): a row whose overrides contain WARM=<SRC_ID> starts from SRC's final policy, copied
 # when the row STARTS (so rows can be queued before their source run has finished). Skipped if this ID already
 # has a checkpoint (power-cut resume); if SRC has no checkpoint the run trains from scratch and the log says so.
-WARM_SRC=$(grep -oE '(^| )WARM=C[0-9]+' <<<" $EXTRA" | sed 's/.*WARM=//')
+# WARM=C320|C321 picks, among the listed runs, the one with the lowest final fall rate in results_curriculum.tsv.
+WARM_SRC=$(grep -oE '(^| )WARM=C[0-9]+(\|C[0-9]+)*' <<<" $EXTRA" | sed 's/.*WARM=//')
+if [[ "$WARM_SRC" == *"|"* ]]; then
+  CANDS="$WARM_SRC"
+  WARM_SRC=$(tr '|' '\n' <<<"$CANDS" | while read -r c; do
+               awk -F'\t' -v c="$c" '$1==c && $11!="NA" {f=$11} END {if (f!="") print f, c}' "$C/results_curriculum.tsv"; done \
+             | sort -g | head -1 | cut -d' ' -f2)
+  [ -z "$WARM_SRC" ] && WARM_SRC=${CANDS%%|*}
+  echo "[WARM] candidates $CANDS -> $WARM_SRC (lowest fall rate)" >> "$LOG"
+fi
 if [ -n "$WARM_SRC" ]; then
-  EXTRA=$(sed -E 's/(^| )WARM=C[0-9]+//' <<<"$EXTRA")
+  EXTRA=$(sed -E 's/(^| )WARM=C[0-9]+(\|C[0-9]+)*//' <<<"$EXTRA")
   if ! find "$C"/logs/rsl_rl/*/*"_${ID}" -maxdepth 1 -name "model_*.pt" -size +0c 2>/dev/null | grep -q .; then
     if "$HOME/code/rl-sim/venv-isaac/bin/python" "$C/warm_start_ckpt.py" "$WARM_SRC" "$ID" 0 0 >> "$LOG" 2>&1; then
       echo "[WARM] $ID starts from $WARM_SRC's final checkpoint" >> "$LOG"
