@@ -66,4 +66,4 @@ msg = f"eval_falls {args.task} episodes={falls + timeouts} falls={falls} fall_ra
 if has_box:
     msg += f" contact_frac={contact / n:.3f} box_off_table_frac={off / n:.3f}"
 print(msg, flush=True)
-app.close()
+os._exit(0)   # app.close() hangs on this machine after a headless run (seen 2026-10-17: 25 min to timeout)
