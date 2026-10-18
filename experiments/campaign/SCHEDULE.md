@@ -34,7 +34,7 @@ Throughput estimates at 4096 envs:
 | Sat 17 14:46 | C320 | Touch3 | 4096 | 6.3 | queue | gentle touch from C312 |
 | Sat 17 21:06 | C322 | CrouchReachPushDR | 4096 | 3.6 | queue | A: generalist DR stage 1 (C312) |
 | Sun 18 00:42 | C323 | TouchWalk | 4096 | 6.3 | queue | B: walk-to (near), best of C320/C321 |
-| Sun 18 07:02 | C324 | TouchWalk | 4096 | 6.3 | queue | B: same, 30 N force limit |
+| Sun 18 07:02 | C324 | TouchWalk | 4096 | 6.3 | queue | B: same, 30 N force limit (done: 695 N presses, deep squat; dropped, C326 now from C323) |
 | Sun 18 13:22 | C325 | CrouchReachPushDR | 4096 | 3.6 | queue | A: generalist DR stage 2 |
 | Sun 18 16:58 | C326 | TouchWalk | 4096 | 6.3 | queue | B: walk-to (far) |
 | Sun 18 23:18 | C327 | PushDR | 4096 | 3.6 | queue | A: push specialist DR stage 1 (C308) |
@@ -57,6 +57,10 @@ Throughput estimates at 4096 envs:
 | Fri 23 01:58 | C344 | PushDR | 4096 | 3.6 | backlog | A: further seed |
 | Fri 23 05:34 | C345 | CrouchReachPushDR | 4096 | 6.0 | backlog | A: final generalist polish |
 | Fri 23 11:34 | C346 | TouchWalkDR | 4096 | 10.6 | backlog | B: walk-to + touch polish |
+| Sat 24 ~00:00 | C347 | TouchWalkDR | 4096 | 6.3 | backlog | B: DR stage 3 (40 ms, 35 % weaker) |
+| Sat 24 ~06:20 | C348 | PushDR | 4096 | 3.6 | backlog | A: push stage 3, another seed |
+| Sat 24 ~09:55 | C349 | CrouchReachPushDR | 4096 | 3.6 | backlog | A: generalist stage 3, another seed |
+| Sat 24 ~13:30 | C350 | TouchWalkDR | 4096 | 10.6 | backlog | B: DR stage 3 long polish → **export candidate** |
 
 ## Non-GPU work this week (inserted at the top of the backlog as each becomes ready)
 
