@@ -72,11 +72,19 @@ echo "[STACK] $STACK ($PY)" >> "$LOG"
 WARM_SRC=$(grep -oE '(^| )WARM=C[0-9]+(\|C[0-9]+)*' <<<" $EXTRA" | sed 's/.*WARM=//')
 if [[ "$WARM_SRC" == *"|"* ]]; then
   CANDS="$WARM_SRC"
-  WARM_SRC=$(tr '|' '\n' <<<"$CANDS" | while read -r c; do
-               awk -F'\t' -v c="$c" '$1==c && $11!="NA" {f=$11} END {if (f!="") print f, c}' "$C/results_curriculum.tsv"; done \
-             | sort -g | head -1 | cut -d' ' -f2)
+  # 2026-10-19: prefer auto_eval's deterministic fall rate (training falls include PPO action noise and misranked
+  # C320/C321); use training falls only if some candidate has no det_fall_rate yet.
+  DET=$(tr '|' '\n' <<<"$CANDS" | while read -r c; do
+          grep -P "^$c\t" "$C/results_desi/auto_eval.tsv" 2>/dev/null | grep -oP 'det_fall_rate=\K[0-9.]+' | tail -1 | sed "s/$/ $c/"; done)
+  if [ "$(wc -l <<<"$DET")" -eq "$(tr '|' '\n' <<<"$CANDS" | wc -l)" ] && [ -n "$DET" ]; then
+    WARM_SRC=$(sort -g <<<"$DET" | head -1 | cut -d' ' -f2); HOW="deterministic eval"
+  else
+    WARM_SRC=$(tr '|' '\n' <<<"$CANDS" | while read -r c; do
+                 awk -F'\t' -v c="$c" '$1==c && $11!="NA" {f=$11} END {if (f!="") print f, c}' "$C/results_curriculum.tsv"; done \
+               | sort -g | head -1 | cut -d' ' -f2); HOW="training"
+  fi
   [ -z "$WARM_SRC" ] && WARM_SRC=${CANDS%%|*}
-  echo "[WARM] candidates $CANDS -> $WARM_SRC (lowest fall rate)" >> "$LOG"
+  echo "[WARM] candidates $CANDS -> $WARM_SRC (lowest $HOW fall rate)" >> "$LOG"
 fi
 if [ -n "$WARM_SRC" ]; then
   EXTRA=$(sed -E 's/(^| )WARM=C[0-9]+(\|C[0-9]+)*//' <<<"$EXTRA")
