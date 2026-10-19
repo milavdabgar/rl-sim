@@ -44,9 +44,9 @@ Throughput estimates at 4096 envs:
 | Mon 19 16:26 | C331 | TouchWalkDR | 4096 | 6.3 | backlog | B: walk-to far + DR stage 1 |
 | Mon 19 22:46 | C332 | PushDR | 4096 | 3.6 | backlog | A: push DR stage 3 |
 | Tue 20 02:22 | C333 | CrouchReachPushDR | 4096 | 3.6 | backlog | A: stage 3 seed 2 |
-| Tue 20 05:58 | C334 | TouchWalkDR | 4096 | 6.3 | backlog | B: DR stage 1 seed 2 |
+| Tue 20 05:58 | C334 | TouchWalkDR | 4096 | 6.3 | backlog | B: gentle DR ramp (10 ms, 10 %) from C328 — C331 at 20 ms/20 % never learned (det falls 56 % vs C328's 38 % untrained) |
 | Tue 20 12:18 | C335 | CrouchReachPushDR | 4096 | 6.0 | backlog | A: generalist long polish → **export candidate** |
-| Tue 20 18:18 | C336 | TouchWalkDR | 4096 | 6.3 | backlog | B: DR stage 2 |
+| Tue 20 18:18 | C336 | TouchWalkDR | 4096 | 6.3 | backlog | B: DR stage 1 after the ramp (from C334/C331) |
 | Wed 21 00:38 | C337 | PushDR | 4096 | 6.0 | backlog | A: push long polish → **export candidate** |
 | Wed 21 06:38 | C338 | TouchWalkDR | 4096 | 6.3 | backlog | B: DR stage 2 seed 2 |
 | Wed 21 12:58 | C339 | CrouchReachPushDR | 8192 | 7.2 | backlog | A: 8192-env batch test |
