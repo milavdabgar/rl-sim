@@ -64,6 +64,8 @@ Throughput estimates at 4096 envs:
 | Sun 25 ~00:10 | C351 | PushDR | 4096 | 6.0 | backlog | A: push stage 2 long polish → **export candidate** |
 | Sun 25 ~06:10 | C352 | CrouchReachPushDR | 4096 | 6.0 | backlog | A: generalist stage 3 long polish → **export candidate** |
 | Sun 25 ~12:10 | C353 | TouchWalkDR | 4096 | 6.3 | backlog | B: DR stage 3, another seed |
+| Sun 25 ~18:30 | C354 | TouchWalkDR | 4096 | 6.3 | backlog | B: DR stage 1, another seed (ramp line works: C334 26 % falls vs C331 56 %) |
+| Mon 26 ~00:50 | C355 | CrouchReachPushDR | 4096 | 3.6 | backlog | A: generalist further polish |
 
 ## Non-GPU work this week (inserted at the top of the backlog as each becomes ready)
 
