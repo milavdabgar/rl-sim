@@ -67,6 +67,13 @@ Throughput estimates at 4096 envs:
 | Sun 25 ~18:30 | C354 | TouchWalkDR | 4096 | 6.3 | backlog | B: DR stage 1, another seed (ramp line works: C334 26 % falls vs C331 56 %) |
 | Mon 26 ~00:50 | C355 | CrouchReachPushDR | 4096 | 3.6 | backlog | A: generalist further polish |
 
+
+**Revision 20 Oct (walk to table + touch with DR):**
+- Training straight at 20 ms latency / 20 % weaker motors failed twice: C331 and C336 ended at 56 % and 50 % noise-free falls.
+- The 10 ms / 10 % run C334 does better at the 20 ms test (26 %).
+- So every TouchWalkDR row from C338 on now ramps in small steps from C334: 15 ms / 15 % → 20 ms / 20 % → 25 ms / 25 %, with default friction.
+- The task column below is unchanged; the backlog file has the per-row levels.
+
 ## Non-GPU work this week (inserted at the top of the backlog as each becomes ready)
 
 1. **Gripper:**
