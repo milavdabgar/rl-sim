@@ -1,0 +1,9 @@
+{
+  "run": "C339",
+  "checkpoint": "logs/rsl_rl/humanoid/2026-10-21_08-36-46_C339/model_11999.pt",
+  "obs_dim": 79,
+  "action_dim": 22,
+  "control_hz": 25,
+  "output": "joint position offsets (scaled, as in the training env's action term)",
+  "check": "max|onnx-torch|=9.16e-05 cpu_latency=6us"
+}

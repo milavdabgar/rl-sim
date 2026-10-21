@@ -87,7 +87,7 @@ Throughput estimates at 4096 envs:
    - Build a grasp-and-lift env and smoke-test it.
    - Then add grasp rows ahead of the remaining backlog (stage 2 of pick-and-place).
 2. **Policy export:** ONNX export + latency check of the C312 / C308 policies now, and of the DR polishes (C335, C337) when they finish.
-3. **8192 envs:** throughput check (C339–C341). Measured on C339: 1.49 s/iter at 8192 vs 1.08 at 4096, so 1.45x the samples per hour; decide on quality when C339 finishes. If samples per hour are clearly better, switch the remaining backlog rows.
+3. **8192 envs:** throughput check (C339–C341). Measured on C339: 1.49 s/iter at 8192 vs 1.08 at 4096, so 1.45x the samples per hour; Decided 21 Oct: C339 (8192 envs, 12000 iterations, about 5 h) fell 1.9 % (noise-free) vs C335 (4096 envs, 20000 iterations, about 6 h) at 2.7 %. **All remaining backlog rows now use 8192 envs**, and the 20000-iteration polishes are cut to 14000. The plan is now about 152 h, so the per-row start times in the table are later than shown. If samples per hour are clearly better, switch the remaining backlog rows.
 4. **Drone RL sim:** CPU only (Mac mini, `gym_pybullet_drones` not installed yet), so it never competes with the 5080.
 
 ## Review cadence
