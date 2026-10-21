@@ -73,6 +73,7 @@ Throughput estimates at 4096 envs:
 | Tue 27 ~00:20 | C360 | TouchWalkDR | 4096 | 6.3 | backlog | B: ramp step 3, another seed |
 | Tue 27 ~06:40 | C361 | PushDR | 4096 | 3.6 | backlog | A: push stage 2, another seed |
 | Tue 27 ~10:20 | C362 | CrouchReachPushDR | 8192 | 5.0 | backlog | Generalist stage 3, next seed from best of C358/C355/C339 (added 10-22) |
+| Tue 27 ~15:20 | C363 | TouchWalkDR | 4096 | 6.3 | backlog | Touch ramp step 3, next seed from best of C360/C359/C356/C338 (added 10-22) |
 
 
 **Revision 20 Oct (walk to table + touch with DR):**
