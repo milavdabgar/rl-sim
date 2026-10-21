@@ -26,9 +26,10 @@ def done_ids():
 
 
 def est_hours(r, done_iters=0):
-    """Wall hours from observed throughput at 4096 envs: touch tasks ~1.9 s/iter, the rest ~1.08 s/iter."""
+    """Wall hours from observed throughput at 4096 envs: touch tasks ~1.9 s/iter, the rest ~1.08 s/iter.
+    Iteration time grows sublinearly with envs (C339: 8192 envs 1.49 s/iter vs 1.08 at 4096, i.e. x1.38 = 2**0.47)."""
     spi = 1.9 if "Touch" in r[2] else 1.08
-    return max(int(r[5]) - done_iters, 0) * spi * int(r[3]) / 4096 / 3600
+    return max(int(r[5]) - done_iters, 0) * spi * (int(r[3]) / 4096) ** 0.47 / 3600
 
 
 def progress(rid):
