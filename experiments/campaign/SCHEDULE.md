@@ -70,6 +70,8 @@ Throughput estimates at 4096 envs:
 | Mon 26 ~10:50 | C357 | PushDR | 4096 | 3.6 | backlog | A: push stage 2, another seed |
 | Mon 26 ~14:25 | C358 | CrouchReachPushDR | 4096 | 3.6 | backlog | A: generalist stage 3, another seed |
 | Mon 26 ~18:00 | C359 | TouchWalkDR | 4096 | 6.3 | backlog | B: ramp step 4, another seed |
+| Tue 27 ~00:20 | C360 | TouchWalkDR | 4096 | 6.3 | backlog | B: ramp step 3, another seed |
+| Tue 27 ~06:40 | C361 | PushDR | 4096 | 3.6 | backlog | A: push stage 2, another seed |
 
 
 **Revision 20 Oct (walk to table + touch with DR):**
@@ -85,7 +87,7 @@ Throughput estimates at 4096 envs:
    - Build a grasp-and-lift env and smoke-test it.
    - Then add grasp rows ahead of the remaining backlog (stage 2 of pick-and-place).
 2. **Policy export:** ONNX export + latency check of the C312 / C308 policies now, and of the DR polishes (C335, C337) when they finish.
-3. **8192 envs:** throughput check (C339–C341). If samples per hour are clearly better, switch the remaining backlog rows.
+3. **8192 envs:** throughput check (C339–C341). Measured on C339: 1.49 s/iter at 8192 vs 1.08 at 4096, so 1.45x the samples per hour; decide on quality when C339 finishes. If samples per hour are clearly better, switch the remaining backlog rows.
 4. **Drone RL sim:** CPU only (Mac mini, `gym_pybullet_drones` not installed yet), so it never competes with the 5080.
 
 ## Review cadence
