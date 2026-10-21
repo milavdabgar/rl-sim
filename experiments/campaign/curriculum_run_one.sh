@@ -75,7 +75,11 @@ if [[ "$WARM_SRC" == *"|"* ]]; then
   # 2026-10-19: prefer auto_eval's deterministic fall rate (training falls include PPO action noise and misranked
   # C320/C321); use training falls only if some candidate has no det_fall_rate yet.
   DET=$(tr '|' '\n' <<<"$CANDS" | while read -r c; do
-          grep -P "^$c\t" "$C/results_desi/auto_eval.tsv" 2>/dev/null | grep -oP 'det_fall_rate=\K[0-9.]+' | tail -1 | sed "s/$/ $c/"; done)
+          grep -P "^$c\t" "$C/results_desi/auto_eval.tsv" 2>/dev/null | tail -1 | python3 -c "
+import re,sys
+l=sys.stdin.read(); f=re.findall(r'det_fall_rate=([0-9.]+)',l); c=re.findall(r'contact_frac=([0-9.]+)',l)
+# 2026-10-21: C340 stopped touching (contact 0) and won on falls alone; a touch run below 30% contact scores 1.0
+if f: print(1.0 if 'targets_touched' in l and c and float(c[-1])<0.3 else float(f[-1]), '$c')"; done)
   if [ "$(wc -l <<<"$DET")" -eq "$(tr '|' '\n' <<<"$CANDS" | wc -l)" ] && [ -n "$DET" ]; then
     WARM_SRC=$(sort -g <<<"$DET" | head -1 | cut -d' ' -f2); HOW="deterministic eval"
   else
