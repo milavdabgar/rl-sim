@@ -109,3 +109,5 @@ Throughput estimates at 4096 envs:
   - Re-order the backlog.
   - Append rows so the plan always reaches about 7 days out.
 - **Each weekend:** write next week's table here.
+
+**2026-10-22 15:00, C343 result.** The walk-to-table + touch run at 20 ms latency and 20% weaker motors, started from C338, stopped touching. It got 0/4 targets and stood 54 cm from the box; the contact sheet confirms it never walks. It joins C331, C336 and C340 as runs that lost touching. C343 is removed from every TouchWalk WARM list, and C338 (4/4 touches, 22.8% falls) is now the fallback in every list. The WARM gate already scores a non-touching run as 1.0.
