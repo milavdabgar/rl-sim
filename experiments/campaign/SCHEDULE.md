@@ -113,3 +113,5 @@ Throughput estimates at 4096 envs:
 - **Each weekend:** write next week's table here.
 
 **2026-10-22 15:00, C343 result.** The walk-to-table + touch run at 20 ms latency and 20% weaker motors, started from C338, stopped touching. It got 0/4 targets and stood 54 cm from the box; the contact sheet confirms it never walks. It joins C331, C336 and C340 as runs that lost touching. C343 is removed from every TouchWalk WARM list, and C338 (4/4 touches, 22.8% falls) is now the fallback in every list. The WARM gate already scores a non-touching run as 1.0.
+
+**2026-10-23 02:00, C345 result.** The first stage-2 all-skills run with tracking weight 3.0 (from C325) walks again: 0.26 m/s in Isaac at a 0.4 command, 0.36 m/s in MuJoCo, 5.4% det falls, crouch + reach intact. C349's WARM list is now C345|C322 rather than C345|C325, so the chain continues from the stage-2 policy instead of falling back to C325 on a 0.4-point fall-rate difference.
