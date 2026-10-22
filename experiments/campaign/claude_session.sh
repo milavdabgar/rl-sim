@@ -14,6 +14,7 @@ ensure_session() {
     return 1   # already running
   fi
   tmux kill-session -t rl-sim 2>/dev/null
+  export SHELL=/bin/bash   # cron sets SHELL=/bin/sh; tmux would give every new window dash
   tmux new-session -d -s rl-sim -x 220 -y 50 -c "$HOME/code/rl-sim" \
     "bash -lc '$CLAUDE --dangerously-skip-permissions --resume $SID; exec bash'"
   log "started tmux rl-sim: claude --resume $SID"
