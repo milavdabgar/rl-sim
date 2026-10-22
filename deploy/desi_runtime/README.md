@@ -33,6 +33,7 @@ venv/bin/python -m deploy.desi_runtime.sim2sim results/policies/desi_C329 --vx 0
   | Policy | Nominal | Latency + weak motors + kicks |
   |---|---|---|
   | C329 kick-resistant | 0/10 falls, 0.44 m/s | 0/10 falls, 0.43–0.46 m/s |
+  | C344 kick-resistant (from C329) | 0/10 falls, 0.43 m/s | 1/10 falls, 0.44 m/s |
   | C322 all-skills | 0/10 falls, 0.31 m/s | 0/10 falls, 0.30–0.33 m/s |
   | C325 all-skills | 0/10 falls, 0.31 m/s | 3/10 falls |
   | C339 all-skills | 0/10 falls, but **0.02 m/s** | 4/10 falls |
@@ -46,3 +47,5 @@ venv/bin/python -m deploy.desi_runtime.sim2sim results/policies/desi_C329 --vx 0
 2. Measure each joint's direction, offset and limits into `calibration.yaml`.
 3. Check the IMU mounting with the robot tilted by hand: projected gravity should read about (0, 0, -1) when upright, and +x when the nose pitches down.
 4. On the gantry, go DAMP → STAND → POLICY at zero command, and keep a hand on DAMP.
+
+At the harsher stage-2 conditions (30 ms, motors 30% weaker, kicks of 0.75 m/s), C329 and C344 both fall in 7/10 episodes, so neither is ready for a robot that slow.
