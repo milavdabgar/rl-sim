@@ -1,0 +1,48 @@
+# desi_runtime: running the exported policies on Desi-Lite
+
+```
+sensors -> RobotState -> ObsBuilder -> ONNX policy (25 Hz) -> q* = default + 0.25 a -> PD in the motor drivers
+              ^ backend (MuJoCo / hardware)    ^ spec from the run's env.yaml        ^ Controller: modes + safety
+```
+
+| File | What it does |
+|---|---|
+| `spec.py` | Loads `results/policies/desi_<ID>.onnx` and the `deploy` block in its `.json`. That block holds the obs terms in order, joint order, default pose, action scale, kp/kd, effort limits, command ranges and task constants. `experiments/campaign/export_onnx.py` writes it from the training run's `params/env.yaml`. |
+| `obs.py` | Rebuilds the training observation term by term, and refuses a policy with an unknown term. Also includes the TouchWalk goto command in numpy. |
+| `controller.py` | The DAMP / STAND / POLICY state machine. Faults latch into DAMP: tilt over 50°, NaN, a joint above 25 rad/s, or 5 late ticks in a row. Commands are clipped to the training ranges and rate-limited. |
+| `backends/mujoco_backend.py` | Closed-loop MuJoCo with the Desi 8108 build: torque limits, armature, +0.3 kg motors. PD is applied implicitly, as in Isaac, with optional latency and weaker motors. A gantry option holds the base during STAND. |
+| `backends/hardware.py` | Raspberry Pi 5 + USB-CAN + Recoil drivers + BNO085. It handles calibration, IMU mounting and stale-motor detection. **CAN frame encode/decode is still to do**: copy the frame layout from the Recoil firmware. |
+| `run_robot.py`, `imu_bno085.py`, `calibration_template.yaml` | Operator console, IMU driver, joint calibration file. |
+| `sim2sim.py` | Runs a policy through the whole runtime in MuJoCo and reports falls and speed. |
+| `tests/test_units.py` | Offline checks: obs layouts of every exported policy, gravity, goto, safety latching, IMU mounting. |
+| `tests/test_obs_parity.py` | Compares the obs builder value by value against an Isaac dump from `experiments/campaign/obs_parity_dump.py`. |
+
+```bash
+venv/bin/python -m deploy.desi_runtime.tests.test_units
+venv/bin/python -m deploy.desi_runtime.sim2sim results/policies/desi_C329 --vx 0.4 --seconds 20 --episodes 10 \
+    --latency-ms 20 --effort-scale 0.8 --push 0.5
+```
+
+## Verified (2026-10-22)
+
+- **Obs parity with Isaac:** C339 (all-skills), C329 (kick-resistant walking) and C338 (walk to table + touch) were checked over 250 steps each.
+  - Every term matches to within 7e-7.
+  - ONNX matches the torch policy's actions to within 2e-4.
+- **Sim-to-sim in MuJoCo:** 10 episodes of 20 s at a 0.4 m/s command, nominal and then with 20 ms latency, motors 20% weaker and kicks of up to 0.5 m/s:
+
+  | Policy | Nominal | Latency + weak motors + kicks |
+  |---|---|---|
+  | C329 kick-resistant | 0/10 falls, 0.44 m/s | 0/10 falls, 0.43–0.46 m/s |
+  | C322 all-skills | 0/10 falls, 0.31 m/s | 0/10 falls, 0.30–0.33 m/s |
+  | C325 all-skills | 0/10 falls, 0.31 m/s | 3/10 falls |
+  | C339 all-skills | 0/10 falls, but **0.02 m/s** | 4/10 falls |
+
+  C339 doesn't walk in Isaac either, which led to the 2026-10-22 queue revision in `experiments/campaign/SCHEDULE.md`.
+- **Candidates for the first robot tests:** C329 for walking and C322 for walking with crouch and reach.
+
+## Before the first powered test
+
+1. Fill in `RecoilBus.encode_setpoint` / `decode_feedback` from the firmware.
+2. Measure each joint's direction, offset and limits into `calibration.yaml`.
+3. Check the IMU mounting with the robot tilted by hand: projected gravity should read about (0, 0, -1) when upright, and +x when the nose pitches down.
+4. On the gantry, go DAMP → STAND → POLICY at zero command, and keep a hand on DAMP.

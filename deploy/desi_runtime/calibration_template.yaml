@@ -1,0 +1,28 @@
+# Desi-Lite joint calibration for backends/hardware.py. Copy to calibration.yaml and measure every value on the robot.
+# simulator angle = direction * motor angle + offset; limits are in the simulator frame (MJCF ranges shown, tighten to
+# the printed parts' real stops). Joint names and order follow the policy spec; extra entries are ignored.
+# conjugate of the BNO085's orientation in the base frame (x forward, y left, z up); identity if its axes match the base
+imu_to_base_quat_wxyz: [1.0, 0.0, 0.0, 0.0]
+joints:
+  - {name: arm_left_shoulder_pitch_joint,  bus: can0, can_id: 1,  direction: 1, offset: 0.0, lower: -1.571, upper: 0.785}
+  - {name: arm_left_shoulder_roll_joint,   bus: can0, can_id: 2,  direction: 1, offset: 0.0, lower: -0.262, upper: 1.309}
+  - {name: arm_left_shoulder_yaw_joint,    bus: can0, can_id: 3,  direction: 1, offset: 0.0, lower: -0.785, upper: 0.785}
+  - {name: arm_left_elbow_pitch_joint,     bus: can0, can_id: 4,  direction: 1, offset: 0.0, lower: 0.0,    upper: 1.571}
+  - {name: arm_left_elbow_roll_joint,      bus: can0, can_id: 5,  direction: 1, offset: 0.0, lower: -0.785, upper: 0.785}
+  - {name: arm_right_shoulder_pitch_joint, bus: can1, can_id: 1,  direction: 1, offset: 0.0, lower: -0.785, upper: 1.571}
+  - {name: arm_right_shoulder_roll_joint,  bus: can1, can_id: 2,  direction: 1, offset: 0.0, lower: -1.309, upper: 0.262}
+  - {name: arm_right_shoulder_yaw_joint,   bus: can1, can_id: 3,  direction: 1, offset: 0.0, lower: -0.785, upper: 0.785}
+  - {name: arm_right_elbow_pitch_joint,    bus: can1, can_id: 4,  direction: 1, offset: 0.0, lower: -1.571, upper: 0.0}
+  - {name: arm_right_elbow_roll_joint,     bus: can1, can_id: 5,  direction: 1, offset: 0.0, lower: -0.785, upper: 0.785}
+  - {name: leg_left_hip_roll_joint,        bus: can2, can_id: 1,  direction: 1, offset: 0.0, lower: -0.175, upper: 1.571}
+  - {name: leg_left_hip_yaw_joint,         bus: can2, can_id: 2,  direction: 1, offset: 0.0, lower: -0.982, upper: 0.589}
+  - {name: leg_left_hip_pitch_joint,       bus: can2, can_id: 3,  direction: 1, offset: 0.0, lower: -1.898, upper: 0.982}
+  - {name: leg_left_knee_pitch_joint,      bus: can2, can_id: 4,  direction: 1, offset: 0.0, lower: 0.0,    upper: 2.443}
+  - {name: leg_left_ankle_pitch_joint,     bus: can2, can_id: 5,  direction: 1, offset: 0.0, lower: -0.785, upper: 0.785}
+  - {name: leg_left_ankle_roll_joint,      bus: can2, can_id: 6,  direction: 1, offset: 0.0, lower: -0.262, upper: 0.262}
+  - {name: leg_right_hip_roll_joint,       bus: can3, can_id: 1,  direction: 1, offset: 0.0, lower: -1.571, upper: 0.175}
+  - {name: leg_right_hip_yaw_joint,        bus: can3, can_id: 2,  direction: 1, offset: 0.0, lower: -0.589, upper: 0.982}
+  - {name: leg_right_hip_pitch_joint,      bus: can3, can_id: 3,  direction: 1, offset: 0.0, lower: -1.898, upper: 0.982}
+  - {name: leg_right_knee_pitch_joint,     bus: can3, can_id: 4,  direction: 1, offset: 0.0, lower: 0.0,    upper: 2.443}
+  - {name: leg_right_ankle_pitch_joint,    bus: can3, can_id: 5,  direction: 1, offset: 0.0, lower: -0.785, upper: 0.785}
+  - {name: leg_right_ankle_roll_joint,     bus: can3, can_id: 6,  direction: 1, offset: 0.0, lower: -0.262, upper: 0.262}
