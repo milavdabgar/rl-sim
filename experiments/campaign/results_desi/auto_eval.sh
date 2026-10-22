@@ -22,6 +22,14 @@ grep -E "Humanoid-8108S" curriculum_queue.tsv | cut -f1,3,9 | while IFS=$'\t' re
   M=$(cd results_desi/mjcf && $HOME/code/rl-sim/venv/bin/python $C/gait_metrics.py --mjcf bhl_scene.xml $NPZ 2>/dev/null | python3 -c "import json,sys; d=list(json.load(sys.stdin).values())[0]; print(' '.join(f'{k}={d[k]}' for k in ('speed','tilt_rms','hip_range','clearance_cm','flight','step_hz','stance_w')))" 2>/dev/null)
   [[ "$TASK" == *Reach* ]] && M="$M $(cd results_desi/mjcf && $HOME/code/rl-sim/venv/bin/python $C/results_desi/reach_metrics.py bhl_scene.xml $NPZ 2>/dev/null)"
   [[ "$TASK" == *Touch* ]] && M="$M $($HOME/code/rl-sim/venv/bin/python $C/results_desi/touch_metrics.py $NPZ 2>/dev/null)"
+  # 2026-10-22: the generalist is filmed standing (vx=0) and C330-C342 had stopped walking unnoticed: also measure the
+  # speed it reaches at a 0.4 m/s command (curriculum_run_one.sh WARM rejects walk_speed < 0.2)
+  if [[ "$TASK" == *CrouchReach* ]]; then
+    WNPZ=$R/${ID}_walk0.4.npz
+    [ -f $WNPZ ] || timeout 900 $HOME/code/rl-sim/venv-isaac/bin/python rollout_log.py --task $TASK --checkpoint $CK --vx 0.4 --seconds 10 --out $WNPZ $OV > $R/${ID}_walk0.4.log 2>&1
+    WS=$($HOME/code/rl-sim/venv/bin/python -c "import numpy as np; d=np.load('$WNPZ'); p=d['root_pos'][:, :2]; t=d['t']; print(round(float(np.linalg.norm(p[-1]-p[50])/(t[-1]-t[50])), 3))" 2>/dev/null)
+    M="$M walk_speed=${WS:-NA}"
+  fi
   # 2026-10-17: deterministic fall rate over 256 envs (training's Episode_Termination includes PPO action noise:
   # C321 trained at 34% "falls" but falls 7.2% with mean actions)
   EF=$(timeout 1800 $HOME/code/rl-sim/venv-isaac/bin/python eval_falls.py --task $TASK --checkpoint $CK --num_envs 256 --seconds 25 $OV 2>/dev/null | grep -oE "fall_rate=\S+( contact_frac=\S+ box_off_table_frac=\S+)?" | sed 's/^fall_rate/det_fall_rate/')

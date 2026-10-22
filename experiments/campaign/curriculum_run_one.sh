@@ -79,7 +79,9 @@ if [[ "$WARM_SRC" == *"|"* ]]; then
 import re,sys
 l=sys.stdin.read(); f=re.findall(r'det_fall_rate=([0-9.]+)',l); c=re.findall(r'contact_frac=([0-9.]+)',l)
 # 2026-10-21: C340 stopped touching (contact 0) and won on falls alone; a touch run below 30% contact scores 1.0
-if f: print(1.0 if 'targets_touched' in l and c and float(c[-1])<0.3 else float(f[-1]), '$c')"; done)
+# 2026-10-22: C330-C342 stopped walking (0 m/s at a 0.4 command) and won on falls alone; walk_speed < 0.2 scores 1.0
+w=re.findall(r'walk_speed=([0-9.-]+)',l)
+if f: print(1.0 if ('targets_touched' in l and c and float(c[-1])<0.3) or (w and float(w[-1])<0.2) else float(f[-1]), '$c')"; done)
   if [ "$(wc -l <<<"$DET")" -eq "$(tr '|' '\n' <<<"$CANDS" | wc -l)" ] && [ -n "$DET" ]; then
     WARM_SRC=$(sort -g <<<"$DET" | head -1 | cut -d' ' -f2); HOW="deterministic eval"
   else
