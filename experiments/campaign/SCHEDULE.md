@@ -5,6 +5,14 @@
 - Keep **≥ 5 days** of planned work in `curriculum_queue.tsv` + `backlog_queue.tsv` at all times.
 - Extend the plan at every check-in.
 
+
+**Revision 2026-10-22 (generalist stopped walking):** the robot-side runtime's sim2sim check showed C339 does not walk.
+Re-measured in Isaac at a 0.4 m/s command: C312 0.48, C322 0.30, C325 0.21, C330/C335/C339/C342 ~0 m/s. The stage-3 DR
+jump (C330: 40 ms = a full control step, push 0.75) made standing still the optimum, and every WARM pick since won on
+falls alone (they were only ever filmed and scored at vx=0). Fixes: auto_eval measures walk_speed at vx=0.4 for
+CrouchReach runs; WARM scores walk_speed < 0.2 as 1.0; generalist rows C345-C364 moved to stage 2 (delay 6, effort 0.7,
+push 0.5) with track_lin_vel_xy_exp 2.0 -> 3.0, warm-started from the walkers C325/C322 (smoke-tested).
+
 ## How it works
 
 | Piece | Role |
