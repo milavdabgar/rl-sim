@@ -51,3 +51,5 @@ venv/bin/python -m deploy.desi_runtime.sim2sim results/policies/desi_C329 --vx 0
 
 At the harsher stage-2 conditions (30 ms, motors 30% weaker, kicks of 0.75 m/s), C329 and C344 both fall in 7/10 episodes, so neither is ready for a robot that slow.
 For all-skills policies at 30 ms latency, motors 30% weaker and 0.5 m/s kicks, C345 falls in 5/10 episodes and C322 in 7/10.
+
+**Open issue (2026-10-23):** the touch policies output huge raw actions (C338 averages |a| = 17, up to 84), so q* = default + 0.25·a sits far past the joint limits and the motors run at their torque limit. The walking policies are milder (C329 averages 4.6). Before running a touch policy on the robot, check in MuJoCo that clipping q* to the calibrated limits doesn't change its behavior.
