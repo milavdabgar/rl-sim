@@ -124,3 +124,5 @@ Throughput estimates at 4096 envs:
 - Ruled out: inherited action std. C338's std is 5-10 per joint, but capping it at 1.0 (WARM_MAX_STD, kept in warm_start_ckpt.py but no longer used) collapsed the same way.
 - Fix 1: the touch chain restarts from C334 (4/4 touches, 25.8% det falls). C338 is replaced by C334 in every TouchWalk WARM list. C347 restarted at 08:12 from C334 and learns to touch normally (touch reward 0.97 by iteration 59, action-rate penalty -0.8).
 - Fix 2: C347 had first warm-started from C346 because it started before cron's auto_eval scored C346, so the fallback to training falls was used. curriculum_run_one.sh now runs auto_eval and waits until every finished candidate has a row.
+
+**2026-10-23 15:05, C347 result.** The first 20 ms / 20% touch run that kept touching. It started from C334 after warm starts from C338 kept collapsing, and gets 4/4 targets, contact 0.87, but 46.8% det falls (C338: 22.8% at 15 ms). C350, the 20 ms long polish, now warm-starts from C347 directly; its list would have picked C334 on falls and redone C347. Watch C350's first ~60 iterations for the C338-style collapse (action-rate penalty in the hundreds).
