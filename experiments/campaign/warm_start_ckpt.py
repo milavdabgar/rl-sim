@@ -32,6 +32,19 @@ for layer, extra in (("actor.0.weight", xa), ("critic.0.weight", xc)):
         for k in ("exp_avg", "exp_avg_sq"):
             if st is not None and k in st:
                 st[k] = torch.cat([st[k], torch.zeros(st[k].shape[0], extra)], dim=1)
+# 2026-10-23: the TouchWalk chain's action std crept up run after run (C338: 5-10 on most joints, vs 1-2 for the push
+# walkers); C343/C346 warm-started at that noise, almost never touched under it, and dropped touching. WARM_MAX_STD
+# caps the inherited std (and clears its Adam moments) so the new run explores near its parent's mean policy.
+max_std = float(os.environ.get("WARM_MAX_STD", "0") or 0)
+if max_std > 0 and "std" in sd:
+    before = sd["std"].mean().item()
+    sd["std"] = sd["std"].clamp(max=max_std)
+    if opt is not None and names.index("std") in opt["state"]:
+        st = opt["state"][names.index("std")]
+        for k in ("exp_avg", "exp_avg_sq"):
+            if k in st:
+                st[k].zero_()
+    print(f"std capped at {max_std}: mean {before:.2f} -> {sd['std'].mean().item():.2f}")
 ck["iter"] = 0
 ck["infos"] = {"warm_start_from": f}
 out = f"logs/rsl_rl/{exp}/{time.strftime('%Y-%m-%d_%H-%M-%S')}_{new}"

@@ -74,6 +74,16 @@ if [[ "$WARM_SRC" == *"|"* ]]; then
   CANDS="$WARM_SRC"
   # 2026-10-19: prefer auto_eval's deterministic fall rate (training falls include PPO action noise and misranked
   # C320/C321); use training falls only if some candidate has no det_fall_rate yet.
+  # 2026-10-23: C347 started minutes after C346 finished, before cron's auto_eval had scored C346; the fallback to
+  # training falls picked C346, which had stopped touching. Run auto_eval now (flock'd, so it no-ops while cron's copy
+  # runs) until every finished candidate has a row, for up to an hour.
+  DONE_CANDS=$(tr '|' '\n' <<<"$CANDS" | while read -r c; do grep -qxF "$c" "$C/state/curriculum_done.txt" && echo "$c"; done)
+  for _ in $(seq 120); do
+    MISSING=$(for c in $DONE_CANDS; do grep -qP "^$c\t" "$C/results_desi/auto_eval.tsv" || echo "$c"; done)
+    [ -z "$MISSING" ] && break
+    [ -z "${WAITED:-}" ] && echo "[WARM] waiting for auto_eval of" $MISSING >> "$LOG" && WAITED=1
+    "$C/results_desi/auto_eval.sh" >/dev/null 2>&1; sleep 30
+  done
   DET=$(tr '|' '\n' <<<"$CANDS" | while read -r c; do
           grep -P "^$c\t" "$C/results_desi/auto_eval.tsv" 2>/dev/null | tail -1 | python3 -c "
 import re,sys
@@ -82,7 +92,8 @@ l=sys.stdin.read(); f=re.findall(r'det_fall_rate=([0-9.]+)',l); c=re.findall(r'c
 # 2026-10-22: C330-C342 stopped walking (0 m/s at a 0.4 command) and won on falls alone; walk_speed < 0.2 scores 1.0
 w=re.findall(r'walk_speed=([0-9.-]+)',l)
 if f: print(1.0 if ('targets_touched' in l and c and float(c[-1])<0.3) or (w and float(w[-1])<0.2) else float(f[-1]), '$c')"; done)
-  if [ "$(wc -l <<<"$DET")" -eq "$(tr '|' '\n' <<<"$CANDS" | wc -l)" ] && [ -n "$DET" ]; then
+  # candidates that never ran (pruned rows) no longer force the training-falls fallback
+  if [ -n "$DET" ] && [ "$(wc -l <<<"$DET")" -ge "$(grep -c . <<<"$DONE_CANDS")" ]; then
     WARM_SRC=$(sort -g <<<"$DET" | head -1 | cut -d' ' -f2); HOW="deterministic eval"
   else
     WARM_SRC=$(tr '|' '\n' <<<"$CANDS" | while read -r c; do
@@ -92,6 +103,9 @@ if f: print(1.0 if ('targets_touched' in l and c and float(c[-1])<0.3) or (w and
   [ -z "$WARM_SRC" ] && WARM_SRC=${CANDS%%|*}
   echo "[WARM] candidates $CANDS -> $WARM_SRC (lowest $HOW fall rate)" >> "$LOG"
 fi
+WARM_MAX_STD=$(grep -oE '(^| )WARM_MAX_STD=[0-9.]+' <<<" $EXTRA" | sed 's/.*=//')   # see warm_start_ckpt.py
+EXTRA=$(sed -E 's/(^| )WARM_MAX_STD=[0-9.]+//' <<<"$EXTRA")
+export WARM_MAX_STD
 if [ -n "$WARM_SRC" ]; then
   EXTRA=$(sed -E 's/(^| )WARM=C[0-9]+(\|C[0-9]+)*//' <<<"$EXTRA")
   if ! find "$C"/logs/rsl_rl/*/*"_${ID}" -maxdepth 1 -name "model_*.pt" -size +0c 2>/dev/null | grep -q .; then

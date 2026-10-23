@@ -116,3 +116,9 @@ Throughput estimates at 4096 envs:
 **2026-10-22 15:00, C343 result.** The walk-to-table + touch run at 20 ms latency and 20% weaker motors, started from C338, stopped touching. It got 0/4 targets and stood 54 cm from the box; the contact sheet confirms it never walks. It joins C331, C336 and C340 as runs that lost touching. C343 is removed from every TouchWalk WARM list, and C338 (4/4 touches, 22.8% falls) is now the fallback in every list. The WARM gate already scores a non-touching run as 1.0.
 
 **2026-10-23 02:00, C345 result.** The first stage-2 all-skills run with tracking weight 3.0 (from C325) walks again: 0.26 m/s in Isaac at a 0.4 command, 0.36 m/s in MuJoCo, 5.4% det falls, crouch + reach intact. C349's WARM list is now C345|C322 rather than C345|C325, so the chain continues from the stage-2 policy instead of falling back to C325 on a 0.4-point fall-rate difference.
+
+**2026-10-23 08:10, C346 result and two fixes.** C346 (15 ms / 15%, from C338) also stopped touching: 0/4 targets, standing 69 cm from the box.
+- Cause: action noise std ran away along the touch chain. C338's per-joint std is 5-10 (several joints at the 10.0 clamp), against 1-2 for the push walkers. C343 and C346 warm-started at that noise, their touch reward was about 0 from iteration 0, and PPO dropped touching. C334 and C338 had started at about 5.6 and caught the touch reward in the first 50 iterations.
+- Fix 1: WARM_MAX_STD=1.0 (consumed by curriculum_run_one.sh, applied in warm_start_ckpt.py) caps the inherited std. It is set on C347 and every upcoming TouchWalk row.
+- Fix 2: C347 had warm-started from C346 because it started before cron's auto_eval scored C346, so the fallback to training falls was used. curriculum_run_one.sh now runs auto_eval and waits until every finished candidate has a row.
+- C347 restarted at 08:07 from C338 with std capped (mean 6.15 -> 1.00).
