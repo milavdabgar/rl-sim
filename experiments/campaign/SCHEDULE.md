@@ -142,3 +142,5 @@ Throughput estimates at 4096 envs:
 - C351 (push from C344) slowed to 0.15 m/s at a 0.4 command (1.6% det falls) and is gated out.
 - Every push run from C344 slows down (C348 0.24, C351 0.15), so the remaining push rows (C357, C361, C365, C368, C371) now carry env.rewards.track_lin_vel_xy_exp.weight=3.0, the fix that made C345 walk again. This reward key exists in every velocity env, and the override was already used by C345/C349 on the generalist.
 - C352 had picked C325 (stage 1, 5.0% det falls) over C345 (stage 2, 5.4%). It was restarted at 14:02 from C345, and C325/C349 are removed from all generalist WARM lists.
+
+**2026-10-24 20:15, C352 result.** Generalist from C345 (restarted after the C325 mis-pick): walks faster, 0.31 m/s at a 0.4 command (C345 0.26), with 6.1% det falls (C345 5.4%); crouch + reach intact. MuJoCo: 0/10, 2/10 (20 ms), 5/10 (30 ms), about the same as C345 (0/10, 1/10, 5/10). Both are kept as robot candidates. C353 (25 ms touch from C350) warm-started cleanly: touch reward 1.33 at iteration 131.

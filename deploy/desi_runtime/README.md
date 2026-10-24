@@ -36,6 +36,7 @@ venv/bin/python -m deploy.desi_runtime.sim2sim results/policies/desi_C329 --vx 0
   | C344 kick-resistant (from C329) | 0/10 falls, 0.43 m/s | 1/10 falls, 0.44 m/s |
   | C322 all-skills | 0/10 falls, 0.31 m/s | 0/10 falls, 0.30–0.33 m/s |
   | C345 all-skills (stage 2, from C325) | 0/10 falls, 0.36 m/s | 1/10 falls, 0.36 m/s |
+  | C352 all-skills (stage 2, from C345) | 0/10 falls, 0.35 m/s | 2/10 falls, 0.37 m/s |
   | C325 all-skills | 0/10 falls, 0.31 m/s | 3/10 falls |
   | C339 all-skills | 0/10 falls, but **0.02 m/s** | 4/10 falls |
 
