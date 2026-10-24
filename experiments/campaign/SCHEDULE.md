@@ -133,3 +133,5 @@ Throughput estimates at 4096 envs:
 **2026-10-23 20:00, C348 result.** Push stage 2 from C344: walks (contact sheet OK) but 1.6% det falls (C344 0.8%) and only 0.24 m/s at a 0.4 command. Speed along the push chain keeps dropping (C329 0.36, C344 0.34, C348 0.24), so the WARM gate now also scores a vx=0.4 run below 0.25 m/s as 1.0. C344 remains the push policy of record.
 
 **2026-10-24 01:00, C349 result.** Generalist stage 2 from C345: crouch + reach still fine, but it slowed to 0.18 m/s at a 0.4 command with 7.2% det falls (C345: 0.26 m/s, 5.4%). The WARM gate scores it 1.0, so C352 will start from C345. C350 (touch 20 ms polish from C347) warm-started cleanly: touch reward 1.48 and action-rate penalty -1.0 at iteration 900, so no C338-style collapse.
+
+**2026-10-24 08:00, C350 result.** The 20 ms touch polish from C347 touches 4/4 (contact 0.87) and is much gentler (max force 48 N vs 232), but det falls barely improved: 44.6% vs 46.8%. C334 (a 10 ms run) is removed from all TouchWalk WARM lists, since it always wins on falls against 20 ms runs and would restart the chain. C347 is now the fallback.
