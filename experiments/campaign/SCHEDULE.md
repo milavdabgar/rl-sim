@@ -136,3 +136,8 @@ Throughput estimates at 4096 envs:
 **2026-10-24 01:00, C349 result.** Generalist stage 2 from C345: crouch + reach still fine, but it slowed to 0.18 m/s at a 0.4 command with 7.2% det falls (C345: 0.26 m/s, 5.4%). The WARM gate scores it 1.0, so C352 will start from C345. C350 (touch 20 ms polish from C347) warm-started cleanly: touch reward 1.48 and action-rate penalty -1.0 at iteration 900, so no C338-style collapse.
 
 **2026-10-24 08:00, C350 result.** The 20 ms touch polish from C347 touches 4/4 (contact 0.87) and is much gentler (max force 48 N vs 232), but det falls barely improved: 44.6% vs 46.8%. C334 (a 10 ms run) is removed from all TouchWalk WARM lists, since it always wins on falls against 20 ms runs and would restart the chain. C347 is now the fallback.
+
+**2026-10-24 14:05, C351 result + queue fixes.**
+- C351 (push from C344) slowed to 0.15 m/s at a 0.4 command (1.6% det falls) and is gated out.
+- Every push run from C344 slows down (C348 0.24, C351 0.15), so the remaining push rows (C357, C361, C365, C368, C371) now carry env.rewards.track_lin_vel_xy_exp.weight=3.0, the fix that made C345 walk again. This reward key exists in every velocity env, and the override was already used by C345/C349 on the generalist.
+- C352 had picked C325 (stage 1, 5.0% det falls) over C345 (stage 2, 5.4%). It was restarted at 14:02 from C345, and C325/C349 are removed from all generalist WARM lists.
