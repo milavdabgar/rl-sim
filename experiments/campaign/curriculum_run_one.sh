@@ -92,8 +92,10 @@ l=sys.stdin.read(); f=re.findall(r'det_fall_rate=([0-9.]+)',l); c=re.findall(r'c
 # 2026-10-22: C330-C342 stopped walking (0 m/s at a 0.4 command) and won on falls alone; walk_speed < 0.2 scores 1.0
 # 2026-10-23: the push chain slowed the same way (C329 0.36, C344 0.34, C348 0.24 m/s at a 0.4 command): a run filmed
 # at vx=0.4 below 0.25 m/s scores 1.0
-w=re.findall(r'walk_speed=([0-9.-]+)',l); s=re.findall(r'vx=0.4\tspeed=([0-9.-]+)',l)
-if f: print(1.0 if ('targets_touched' in l and c and float(c[-1])<0.3) or (w and float(w[-1])<0.2) or (s and float(s[0])<0.25) else float(f[-1]), '$c')"; done)
+# 2026-10-25: the touch chain won on falls while pressing ever harder (C350 48 N, C354 367 N, C356 429 N, box tipped):
+# a touch run peaking above 300 N scores 1.0
+w=re.findall(r'walk_speed=([0-9.-]+)',l); s=re.findall(r'vx=0.4\tspeed=([0-9.-]+)',l); F=re.findall(r'max_force_N=([0-9.]+)',l)
+if f: print(1.0 if ('targets_touched' in l and c and float(c[-1])<0.3) or (F and float(F[-1])>300) or (w and float(w[-1])<0.2) or (s and float(s[0])<0.25) else float(f[-1]), '$c')"; done)
   # candidates that never ran (pruned rows) no longer force the training-falls fallback
   if [ -n "$DET" ] && [ "$(wc -l <<<"$DET")" -ge "$(grep -c . <<<"$DONE_CANDS")" ]; then
     WARM_SRC=$(sort -g <<<"$DET" | head -1 | cut -d' ' -f2); HOW="deterministic eval"
