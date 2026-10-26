@@ -34,6 +34,7 @@ venv/bin/python -m deploy.desi_runtime.sim2sim results/policies/desi_C329 --vx 0
   |---|---|---|
   | C329 kick-resistant | 0/10 falls, 0.44 m/s | 0/10 falls, 0.43–0.46 m/s |
   | C344 kick-resistant (from C329) | 0/10 falls, 0.43 m/s | 1/10 falls, 0.44 m/s |
+  | C361 kick-resistant (stage 2 + tracking x3, from C329) | 0/10 falls, 0.45 m/s | 1/10 falls, 0.43 m/s |
   | C322 all-skills | 0/10 falls, 0.31 m/s | 0/10 falls, 0.30–0.33 m/s |
   | C345 all-skills (stage 2, from C325) | 0/10 falls, 0.36 m/s | 1/10 falls, 0.36 m/s |
   | C352 all-skills (stage 2, from C345) | 0/10 falls, 0.35 m/s | 2/10 falls, 0.37 m/s |
@@ -51,7 +52,7 @@ venv/bin/python -m deploy.desi_runtime.sim2sim results/policies/desi_C329 --vx 0
 3. Check the IMU mounting with the robot tilted by hand: projected gravity should read about (0, 0, -1) when upright, and +x when the nose pitches down.
 4. On the gantry, go DAMP → STAND → POLICY at zero command, and keep a hand on DAMP.
 
-At the harsher stage-2 conditions (30 ms, motors 30% weaker, kicks of 0.75 m/s), C329 and C344 both fall in 7/10 episodes, so neither is ready for a robot that slow.
+At the harsher stage-2 conditions (30 ms, motors 30% weaker, kicks of 0.75 m/s), C329, C344 and C361 all fall in 7/10 episodes, so neither is ready for a robot that slow.
 For all-skills policies at 30 ms latency, motors 30% weaker and 0.5 m/s kicks, C345 falls in 5/10 episodes, C355 in 4/10 and C322 in 7/10.
 
 **Open issue (2026-10-23):** the touch policies output huge raw actions (C338 averages |a| = 17, up to 84), so q* = default + 0.25·a sits far past the joint limits and the motors run at their torque limit. The walking policies are milder (C329 averages 4.6). Before running a touch policy on the robot, check in MuJoCo that clipping q* to the calibrated limits doesn't change its behavior.

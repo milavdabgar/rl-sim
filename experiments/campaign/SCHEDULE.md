@@ -176,3 +176,5 @@ Throughput estimates at 4096 envs:
 **2026-10-26 13:30, C359 result.** Touch at 20 ms / 20% weaker, from C347 (resumed cleanly from model_4700 after the 09:11 reboot): touches 4/4 with the arm stretched out (164 N peak), but det falls rose to 56.7% (C347 46.8%). C360 started from C347 again, since C350 (44.6%, 48 N), the best gentle touch policy, was not in its list. C350 is now added to C363 and C366.
 
 **2026-10-26 20:15, C360 result.** Touch at 20 ms, from C347: 4/4 in a deep crouch (tilt 19 deg), 112 N peak, 47.7% det falls. Close to C347 (46.8%) and C350 (44.6%) but no better; the 20 ms touch line has plateaued at 45-48% over C347-C360. C361 (push) started from C329 under the new speed-aware scoring.
+
+**2026-10-27 01:30, C361 result.** Push stage 2 + tracking x3, from C329: the best push policy on the speed-aware score (0.019). It walks at 0.399 m/s for a 0.4 command (C344 0.34, C329 0.36) with 1.9% det falls; the sheet shows a clean, straight gait. MuJoCo: 0/10 at 0.45 m/s, 1/10 at 20 ms / 0.8 / 0.5 m/s kicks, 7/10 at 30 ms / 0.7 / 0.75 m/s (same as C329/C344). Exported as results/policies/desi_C361. C362 (generalist) started from C355.
