@@ -102,6 +102,7 @@ Throughput estimates at 4096 envs:
 | Sat 31 ~05:30 | C381 | PushDR | 8192 | 5.0 | backlog | Push stage 2, next seed from best of C378/C375/C344/C329 (added 10-26) |
 | Sat 31 ~10:30 | C382 | CrouchReachPushDR | 8192 | 5.0 | backlog | Generalist stage 2 + tracking 3.0, next seed from best walker of C379/C376/C355 (added 10-26) |
 | Sat 31 ~15:30 | C383 | TouchWalkDR | 4096 | 3.9 | backlog | Touch at 20 ms / 20% weaker, next seed from the C350 chain (added 10-26) |
+| Sat 31 ~19:30 | C384 | PushDR | 8192 | 5.0 | backlog | Push stage 2, next seed from best of C381/C378/C344/C329 (added 10-27) |
 
 
 **Revision 20 Oct (walk to table + touch with DR):**
