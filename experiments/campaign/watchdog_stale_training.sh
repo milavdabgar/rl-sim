@@ -17,7 +17,7 @@
 # watching every hour.
 set -u
 C="$HOME/code/rl-sim/experiments/campaign"
-STALE_MINUTES=15
+STALE_MINUTES=5   # 2026-10-27: was 15; startup to the first iteration takes ~20 s and iterations log every ~1.5 s, so 5 min of silence is a hang (Xid 8), and each minute here is GPU time lost per hang
 
 PID=$(pgrep -f "venv-isaac(-6)?/bin/python.*train_(custom|latest)\.py" | tail -1)
 [ -z "$PID" ] && exit 0  # nothing running, nothing to do
