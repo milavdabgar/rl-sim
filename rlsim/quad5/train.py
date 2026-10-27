@@ -38,10 +38,12 @@ def main():
     ap.add_argument("--nominal", action="store_true", help="no domain randomization")
     ap.add_argument("--resume", default="", help="checkpoint to start from")
     ap.add_argument("--integral", action="store_true", help="add the position-error integral to the observation")
+    ap.add_argument("--pos-fine", type=float, default=0.0, help="weight of the sharp (5 cm) position reward")
     a = ap.parse_args()
     cfg = dict(TRAIN_CFG, seed=a.seed, max_iterations=a.iters, run_name=a.name)
     torch.manual_seed(a.seed)
     env = Quad5Env(a.envs, cfg["device"], randomize=not a.nominal, seed=a.seed, integral_obs=a.integral)
+    env.pos_fine_w = a.pos_fine
     log_dir = ROOT / "runs/quad5" / a.name
     os.makedirs(log_dir, exist_ok=True)
     runner = OnPolicyRunner(env, cfg, str(log_dir), device=cfg["device"])

@@ -16,6 +16,7 @@ A batched GPU simulator of the quad flying through Betaflight's acro mode, plus 
 |---|---|---|---|---|
 | Q001 (1500 iterations) | 0% crashes, 0.4 cm median error | 0% crashes, 5.5 cm | 1.4% crashes, 9.5 cm | 10% crashes, 13 cm |
 | Q002 (3000 iterations, thrust-jitter penalty) | 0%, 0.8 cm | 0%, 5.7 cm | 0.8%, 10.5 cm | 5%, 11.7 cm |
+| Q003 (Q002 + position-error integral input) | 0%, 0.6 cm | 0%, 5.2 cm | 0.6%, 7.3 cm | 3.2%, 9.1 cm |
 
 In the step response, a 0.5 m step in x and y plus 0.3 m in z settles in about 1 s with tilt peaks around 35°. Under randomization the thrust command is jittery; smoothing it is the next refinement.
 
@@ -31,7 +32,10 @@ Rerun with 20 episodes per scenario:
 |---|---|---|---|---|---|
 | Q001 | 0/20, 0.4 cm | 0/20, 0.5 cm | 0/20, 6.0 cm | 0/20, 3.8 cm | 6/20, 33 cm |
 | Q002 | 0/20, 0.8 cm | 0/20, 1.0 cm | 0/20, 7.5 cm | 0/20, 3.4 cm | 0/20, 28 cm |
+| Q003 | 0/20, 0.7 cm | 0/20, 0.7 cm | 0/20, 5.1 cm | 0/20, 3.1 cm | 0/20, 15 cm |
 
-Q002 trades a few millimetres of nominal accuracy for half the crashes at 75 ms and none in the MuJoCo worst corner, so it is the default exported policy (`results/policies/quad5_Q002`).
+Q003 is the best so far on every randomized test and is now the default (`results/policies/quad5_Q003`), but the integral did not remove the heavy/weak offset: after 20 s of hover it still sits 5.0 cm low (Q002: 7.5 cm), all in z. The reward is nearly flat at 5 cm (the narrowest position term has a 30 cm scale), so there is little to gain by trimming it out. Q004 adds a sharp 5 cm position term (`--pos-fine 1.0`).
+
+Q002 trades a few millimetres of nominal accuracy for half the crashes at 75 ms and none in the MuJoCo worst corner, so it replaced Q001 as the default.
 
 So the policy doesn't depend on the idealized rate loop. The 6 cm offset with a heavy, weak quad is a steady-state error: the policy has no integral action and no memory, so it can't learn the true hover thrust. The planned fix is an integral-of-position-error input (Q003).

@@ -99,6 +99,7 @@ class Quad5Env:
         self.obs_delayed = torch.zeros(n, dtype=torch.bool, device=d)
         self.ep_sums = {}
         self.thrust_smooth_w = 1.0  # Q001 trained with 0 (only the shared 0.1 smoothness term)
+        self.pos_fine_w = 0.0       # Q004: sharp term so a 5 cm hover offset costs reward (the others are flat there)
         self.goal_step_s = 5.0      # mean time between goal steps (eval sets inf for a pure hold test)
         self.fixed = {}             # eval: per-env parameter tensors to pin after each reset, e.g. {"delay": 10}
         self._reset(torch.arange(n, device=d))
@@ -254,6 +255,7 @@ class Quad5Env:
         terms = {
             "pos": 1.0 * torch.exp(-dist2 / 0.1) + 0.5 * torch.exp(-dist2 / 1.0),
             "pos_lin": -0.2 * dist2.sqrt(),
+            "pos_fine": self.pos_fine_w * torch.exp(-dist2 / 0.0025),
             "vel": -0.03 * (self.vel ** 2).sum(-1),
             "up": 0.2 * up,
             "yaw": 0.2 * torch.exp(-yaw_err ** 2 / 0.25),
