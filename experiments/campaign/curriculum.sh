@@ -66,6 +66,17 @@ while :; do
   mlo=$(cut -f7 <<<"$NEXT"); mhi=$(cut -f8 <<<"$NEXT"); extra=$(cut -f9 <<<"$NEXT"); note=$(cut -f10 <<<"$NEXT")
   log "start $id [$register] $note"
   "$C/curriculum_run_one.sh" "$id" "$register" "$task" "$envs" "$seed" "$iters" "$mlo" "$mhi" "$extra"
+  # 2026-10-27: GPU hangs (Xid 8: C355, C357, C364, C365) leave a run killed by watchdog_stale_training.sh partway
+  # through; it used to be marked done and needed a manual re-queue. If the newest checkpoint is short of the budget,
+  # leave the row undone so the next loop resumes it (run_one picks up the checkpoint), at most 3 times per ID.
+  LAST=$(find "$C"/logs/rsl_rl/*/*"_${id}" -maxdepth 1 -name 'model_*.pt' -size +0c 2>/dev/null \
+    | sed -E 's/.*model_([0-9]+)\.pt$/\1/' | grep -E '^[0-9]+$' | sort -n | tail -1)
+  TRIES=$(grep -cxF "$id" "$C/state/curriculum_retries.txt" 2>/dev/null || true)
+  if [ -n "$LAST" ] && [ "$LAST" -lt $((iters - 1)) ] && [ "${TRIES:-0}" -lt 3 ]; then
+    echo "$id" >> "$C/state/curriculum_retries.txt"
+    log "incomplete $id (newest checkpoint model_$LAST of $iters) -- resuming, retry $(( ${TRIES:-0} + 1 ))/3"
+    continue
+  fi
   echo "$id" >> "$C/state/curriculum_done.txt"
   log "done  $id"
 
