@@ -103,6 +103,7 @@ Throughput estimates at 4096 envs:
 | Sat 31 ~10:30 | C382 | CrouchReachPushDR | 8192 | 5.0 | backlog | Generalist stage 2 + tracking 3.0, next seed from best walker of C379/C376/C355 (added 10-26) |
 | Sat 31 ~15:30 | C383 | TouchWalkDR | 4096 | 3.9 | backlog | Touch at 20 ms / 20% weaker, next seed from the C350 chain (added 10-26) |
 | Sat 31 ~19:30 | C384 | PushDR | 8192 | 5.0 | backlog | Push stage 2, next seed from best of C381/C378/C344/C329 (added 10-27) |
+| Sun 01 ~00:30 | C385 | CrouchReachPushDR | 8192 | 5.0 | backlog | Generalist stage 2 + tracking 3.0, next seed from best walker of C382/C379/C355 (added 10-27) |
 
 
 **Revision 20 Oct (walk to table + touch with DR):**
@@ -178,3 +179,5 @@ Throughput estimates at 4096 envs:
 **2026-10-26 20:15, C360 result.** Touch at 20 ms, from C347: 4/4 in a deep crouch (tilt 19 deg), 112 N peak, 47.7% det falls. Close to C347 (46.8%) and C350 (44.6%) but no better; the 20 ms touch line has plateaued at 45-48% over C347-C360. C361 (push) started from C329 under the new speed-aware scoring.
 
 **2026-10-27 01:30, C361 result.** Push stage 2 + tracking x3, from C329: the best push policy on the speed-aware score (0.019). It walks at 0.399 m/s for a 0.4 command (C344 0.34, C329 0.36) with 1.9% det falls; the sheet shows a clean, straight gait. MuJoCo: 0/10 at 0.45 m/s, 1/10 at 20 ms / 0.8 / 0.5 m/s kicks, 7/10 at 30 ms / 0.7 / 0.75 m/s (same as C329/C344). Exported as results/policies/desi_C361. C362 (generalist) started from C355.
+
+**2026-10-27 06:30, C362 result.** Generalist from C355: walks 0.47 m/s at a 0.4 command (overshoots), crouch + reach fine (hand_in_box 1.0, upright in the sheet), but 6.5% det falls (C355 5.7%). Score 0.065 vs C355 0.057, so C355 stays the generalist anchor; no export. C363 (touch) started from C350, as intended after adding C350 to its list.
