@@ -232,6 +232,7 @@ class Quad5Env:
             self.ep_sums[k] = self.ep_sums.get(k, torch.zeros(n, device=self.device)) + v
         extras = {"time_outs": time_out, "log": {}}
         ids = done.nonzero().squeeze(-1)
+        self.last_action = a        # before the resets, which zero it for new episodes
         if len(ids):
             for k, v in self.ep_sums.items():
                 extras["log"][f"/rew_{k}"] = (v[ids] / self.episode_length_buf[ids]).mean()
@@ -239,7 +240,6 @@ class Quad5Env:
             extras["log"]["/crash_frac"] = crashed[ids].float().mean()
             extras["log"]["/pos_err_at_end"] = dist[ids].mean()
             self._reset(ids)
-        self.last_action = a
         obs = self._observe()
         self.obs = torch.where(self.obs_delayed[:, None], self.prev_obs, obs)
         self.obs[ids] = obs[ids]

@@ -14,7 +14,8 @@ import mujoco
 import numpy as np
 import onnxruntime as ort
 
-from .params import G, INT_CLAMP, INT_LEAK, QuadParams
+from .obs_np import ObsBuilder, quat_to_R
+from .params import G, QuadParams
 
 XML = """
 <mujoco>
@@ -37,13 +38,6 @@ POS = np.array([[ARM, -ARM], [-ARM, -ARM], [-ARM, ARM], [ARM, ARM]])
 SPIN = np.array([1, -1, 1, -1])
 MIX = np.stack([np.ones(4), POS[:, 1], -POS[:, 0], -SPIN * YAW_K])     # [T, tau_x, tau_y, tau_z] = MIX @ thrusts
 UNMIX = np.linalg.inv(MIX)
-
-
-def quat_to_R(q):
-    w, x, y, z = q
-    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
-                     [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
-                     [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]])
 
 
 class RatePID:
@@ -84,25 +78,16 @@ def run_episode(sess, rng, p: QuadParams, latency_s=0.025, mass_scale=1.0, thrus
     max_rate = np.array(p.max_rate)
     delay_steps = int(round(latency_s / m.opt.timestep))
     cmd_queue = [np.array([p.hover_thrust, 0, 0, 0])] * (delay_steps + 1)
-    last_a, prev_obs = np.zeros(4, np.float32), None
-    integral = sess.get_inputs()[0].shape[1] > 18
-    err_int = np.zeros(3)
+    prev_obs = None
+    ob = ObsBuilder(p.max_rate, integral=sess.get_inputs()[0].shape[1] > 18)
     sub = int(round(0.02 / m.opt.timestep))
     errs, crashed = [], False
     for k in range(int(seconds / 0.02)):
-        R = quat_to_R(d.qpos[3:7])
-        cy, sy = math.cos(goal_yaw), math.sin(goal_yaw)
-        to_g = lambda v: np.array([cy * v[0] + sy * v[1], -sy * v[0] + cy * v[1], v[2]])
-        grav_b = R.T @ np.array([0, 0, -1.0])
-        yaw_now = math.atan2(R[1, 0], R[0, 0])
-        ye = yaw_now - goal_yaw
-        w_b = d.qvel[3:6].copy()
-        obs = np.concatenate([to_g(d.qpos[:3] - goal), to_g(d.qvel[:3]), grav_b, [math.sin(ye), math.cos(ye)],
-                              w_b / max_rate, last_a] + ([err_int] if integral else [])).astype(np.float32)
+        obs = ob.build(d.qpos[:3], d.qvel[:3], d.qpos[3:7], d.qvel[3:6], goal, goal_yaw)
         use = prev_obs if (obs_delay and prev_obs is not None) else obs
         prev_obs = obs
         a = np.clip(sess.run(None, {"obs": use[None]})[0][0], -1, 1)
-        last_a = a.astype(np.float32)
+        ob.set_action(a)
         t_cmd = np.clip(p.hover_thrust * (1 + 1.5 * a[0]), 0, p.max_thrust_hover_ratio * p.hover_thrust)
         cmd = np.concatenate([[t_cmd], a[1:] * max_rate])
         if kick and k % 150 == 75:
@@ -121,7 +106,6 @@ def run_episode(sess, rng, p: QuadParams, latency_s=0.025, mass_scale=1.0, thrus
             mujoco.mj_step(m, d)
         R = quat_to_R(d.qpos[3:7])
         dist = np.linalg.norm(d.qpos[:3] - goal)
-        err_int = np.clip(err_int * INT_LEAK + 0.02 * to_g(d.qpos[:3] - goal), -INT_CLAMP, INT_CLAMP)
         if R[2, 2] < math.cos(math.radians(80)) or d.qpos[2] < 0.05 or dist > 3 or not np.isfinite(d.qpos).all():
             crashed = True
             break
