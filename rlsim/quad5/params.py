@@ -13,6 +13,8 @@ Every nominal value here is an estimate until the thrust/latency stand measures 
 from dataclasses import dataclass, field
 
 G = 9.81
+INT_LEAK = 0.995        # position-error integral input: leak per policy step (~4 s time constant), so it cannot wind up
+INT_CLAMP = 0.5         # m*s
 
 
 @dataclass

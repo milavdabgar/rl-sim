@@ -16,23 +16,27 @@ from pathlib import Path
 
 import torch
 
-from .env import OBS_DIM, PHYS_DT, POLICY_DT, Quad5Env, yaw_of
-from .params import DRRanges, QuadParams
+from .env import PHYS_DT, POLICY_DT, Quad5Env, yaw_of
+from .params import INT_CLAMP, INT_LEAK, DRRanges, QuadParams
 from .train import TRAIN_CFG
 
 
 def load_policy(ckpt, device="cuda:0"):
+    """Returns (policy, integral_obs); the input width in the checkpoint says whether the integral is used."""
+    import torch as _t
     from rsl_rl.runners import OnPolicyRunner
-    env = Quad5Env(8, device)
+    sd = _t.load(ckpt, map_location="cpu", weights_only=False)["model_state_dict"]
+    integral = sd["actor.0.weight"].shape[1] > 18
+    env = Quad5Env(8, device, integral_obs=integral)
     runner = OnPolicyRunner(env, dict(TRAIN_CFG), None, device=device)
     runner.load(ckpt, load_optimizer=False)
-    return runner.alg.policy.eval()
+    return runner.alg.policy.eval(), integral
 
 
 @torch.no_grad()
-def run(policy, scenario, n=1024, device="cuda:0", seconds=10.0):
+def run(policy, scenario, n=1024, device="cuda:0", seconds=10.0, integral=False):
     dr = DRRanges()
-    env = Quad5Env(n, device, randomize=scenario != "nominal", dr=dr, seed=123)
+    env = Quad5Env(n, device, randomize=scenario != "nominal", dr=dr, seed=123, integral_obs=integral)
     if scenario == "nominal":
         env.goal_step_s = math.inf
     if scenario == "worst":
@@ -76,15 +80,17 @@ class _Exportable(torch.nn.Module):
         return self.actor(self.norm(obs)).clamp(-1, 1)
 
 
-def export(policy, out):
+def export(policy, out, integral=False):
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     m = _Exportable(policy).cpu().eval()
-    torch.onnx.export(m, torch.zeros(1, OBS_DIM), str(out.with_suffix(".onnx")), input_names=["obs"],
+    torch.onnx.export(m, torch.zeros(1, policy.actor[0].in_features), str(out.with_suffix(".onnx")), input_names=["obs"],
                       output_names=["action"], opset_version=17, dynamo=False)
     p = QuadParams()
     meta = {"obs": ["pos_err_goal_frame(3)", "vel_goal_frame(3)", "gravity_body(3)", "sin_yaw_err", "cos_yaw_err",
-                    "body_rate/max_rate(3)", "last_action(4)"],
+                    "body_rate/max_rate(3)", "last_action(4)"]
+            + ([f"pos_err_integral_goal_frame(3): i = clip(i * {INT_LEAK} + 0.02 * pos_err, +-{INT_CLAMP})"]
+               if integral else []),
             "action": {"thrust_N": f"{p.hover_thrust:.4f} * (1 + 1.5 a0), clip [0, {p.max_thrust_hover_ratio} hover]",
                        "rates_rad_s": list(p.max_rate), "order": "thrust, roll, pitch, yaw rate (body FLU)"},
             "policy_dt": POLICY_DT, "nominal": p.__dict__}
@@ -98,12 +104,12 @@ def main():
     ap.add_argument("--export", default="")
     ap.add_argument("--scenarios", default="nominal,dr,worst,lat75")
     a = ap.parse_args()
-    pol = load_policy(a.ckpt)
-    res = {s: run(pol, s) for s in a.scenarios.split(",")}
+    pol, integral = load_policy(a.ckpt)
+    res = {s: run(pol, s, integral=integral) for s in a.scenarios.split(",")}
     for s, r in res.items():
         print(f"{s:8s} {r}")
     if a.export:
-        export(pol, a.export)
+        export(pol, a.export, integral)
         print("exported", a.export + ".onnx")
 
 

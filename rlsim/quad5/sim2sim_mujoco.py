@@ -14,7 +14,7 @@ import mujoco
 import numpy as np
 import onnxruntime as ort
 
-from .params import G, QuadParams
+from .params import G, INT_CLAMP, INT_LEAK, QuadParams
 
 XML = """
 <mujoco>
@@ -85,6 +85,8 @@ def run_episode(sess, rng, p: QuadParams, latency_s=0.025, mass_scale=1.0, thrus
     delay_steps = int(round(latency_s / m.opt.timestep))
     cmd_queue = [np.array([p.hover_thrust, 0, 0, 0])] * (delay_steps + 1)
     last_a, prev_obs = np.zeros(4, np.float32), None
+    integral = sess.get_inputs()[0].shape[1] > 18
+    err_int = np.zeros(3)
     sub = int(round(0.02 / m.opt.timestep))
     errs, crashed = [], False
     for k in range(int(seconds / 0.02)):
@@ -96,7 +98,7 @@ def run_episode(sess, rng, p: QuadParams, latency_s=0.025, mass_scale=1.0, thrus
         ye = yaw_now - goal_yaw
         w_b = d.qvel[3:6].copy()
         obs = np.concatenate([to_g(d.qpos[:3] - goal), to_g(d.qvel[:3]), grav_b, [math.sin(ye), math.cos(ye)],
-                              w_b / max_rate, last_a]).astype(np.float32)
+                              w_b / max_rate, last_a] + ([err_int] if integral else [])).astype(np.float32)
         use = prev_obs if (obs_delay and prev_obs is not None) else obs
         prev_obs = obs
         a = np.clip(sess.run(None, {"obs": use[None]})[0][0], -1, 1)
@@ -119,6 +121,7 @@ def run_episode(sess, rng, p: QuadParams, latency_s=0.025, mass_scale=1.0, thrus
             mujoco.mj_step(m, d)
         R = quat_to_R(d.qpos[3:7])
         dist = np.linalg.norm(d.qpos[:3] - goal)
+        err_int = np.clip(err_int * INT_LEAK + 0.02 * to_g(d.qpos[:3] - goal), -INT_CLAMP, INT_CLAMP)
         if R[2, 2] < math.cos(math.radians(80)) or d.qpos[2] < 0.05 or dist > 3 or not np.isfinite(d.qpos).all():
             crashed = True
             break

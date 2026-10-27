@@ -18,7 +18,7 @@ import math
 import torch
 from tensordict import TensorDict
 
-from .params import G, DRRanges, QuadParams
+from .params import G, INT_CLAMP, INT_LEAK, DRRanges, QuadParams
 
 POLICY_DT = 0.02
 SUBSTEPS = 4
@@ -67,10 +67,15 @@ class Quad5Env:
     """rsl_rl VecEnv (duck-typed: get_observations / step / reset attributes)."""
 
     def __init__(self, num_envs=4096, device="cuda:0", params: QuadParams | None = None, dr: DRRanges | None = None,
-                 episode_s=10.0, randomize=True, seed=0):
+                 episode_s=10.0, randomize=True, seed=0, integral_obs=False):
         self.num_envs, self.device = num_envs, torch.device(device)
         self.p, self.dr, self.randomize = params or QuadParams(), dr or DRRanges(), randomize
         self.num_actions = ACT_DIM
+        # Q003: integral of the goal-frame position error as 3 extra inputs, so the policy can trim out an unknown
+        # hover thrust (Q001 holds a 6 cm offset with a heavy, weak quad). The robot runtime computes it the same way.
+        self.integral_obs = integral_obs
+        self.obs_dim = OBS_DIM + (3 if integral_obs else 0)
+        self.err_int = torch.zeros(num_envs, 3, device=device)
         self.max_episode_length = int(episode_s / POLICY_DT)
         self.cfg = {"episode_s": episode_s, "randomize": randomize}
         self.gen = torch.Generator(device=self.device).manual_seed(seed)
@@ -84,7 +89,7 @@ class Quad5Env:
         self.last_action = torch.zeros(n, ACT_DIM, device=d)
         self.max_delay = int(round(self.dr.latency_s[1] / PHYS_DT)) + 1
         self.act_buf = torch.zeros(n, self.max_delay + 1, ACT_DIM, device=d)
-        self.prev_obs = torch.zeros(n, OBS_DIM, device=d)
+        self.prev_obs = torch.zeros(n, self.obs_dim, device=d)
         self.episode_length_buf = torch.zeros(n, dtype=torch.long, device=d)
         self.kick_timer = torch.zeros(n, device=d)
         # per-env physical parameters
@@ -128,6 +133,7 @@ class Quad5Env:
             if r else torch.zeros(len(ids), dtype=torch.bool, device=self.device)
         self.wind[ids] = self._u(ids, -dr.wind_n, dr.wind_n, 3) if r else 0
         self.rate_dist[ids] = 0
+        self.err_int[ids] = 0
         self._new_goal(ids)
         self.pos[ids] = self.goal[ids] + self._u(ids, -1.0, 1.0, 3)
         self.pos[ids, 2] = self.pos[ids, 2].clamp(min=0.3)
@@ -156,10 +162,12 @@ class Quad5Env:
         o = torch.cat([to_goal_frame(self.pos - self.goal), to_goal_frame(self.vel), grav,
                        torch.sin(yaw_err)[:, None], torch.cos(yaw_err)[:, None],
                        self.rate / torch.tensor(p.max_rate, device=self.device), self.last_action], -1)
+        if self.integral_obs:
+            o = torch.cat([o, self.err_int], -1)
         if self.randomize:
             nz = self.dr.obs_noise
             scale = torch.tensor([nz["pos"]] * 3 + [nz["vel"]] * 3 + [nz["grav"]] * 3 + [0, 0] + [nz["rate"]] * 3
-                                 + [0] * 4, device=self.device)
+                                 + [0] * (4 + self.obs_dim - OBS_DIM), device=self.device)
             o = o + scale * torch.randn(o.shape, device=self.device, generator=self.gen)
         return o
 
@@ -207,6 +215,10 @@ class Quad5Env:
             k = step_goal.nonzero().squeeze(-1)
             self._new_goal(k, around=self.goal[k])
 
+        if self.integral_obs:
+            e, cy, sy = self.pos - self.goal, torch.cos(self.goal_yaw), torch.sin(self.goal_yaw)
+            e_g = torch.stack([cy * e[:, 0] + sy * e[:, 1], -sy * e[:, 0] + cy * e[:, 1], e[:, 2]], -1)
+            self.err_int = (self.err_int * INT_LEAK + POLICY_DT * e_g).clamp(-INT_CLAMP, INT_CLAMP)
         self.episode_length_buf += 1
         rew, terms = self._reward(a)
         grav_z = quat_rotate(self.quat, e3)[:, 2]
