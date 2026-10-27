@@ -5,9 +5,9 @@ The humanoid is done enough for now: robot candidates C355 (all skills), C361 (p
 ## Drone (Darshan): 5" quad, Kakute H7 + Betaflight, Pi Zero 2 W, lab mocap
 
 - [x] Batched GPU sim + PPO (`rlsim/quad5`). Q001 holds position to 0.4 cm nominal and 5.5 cm randomized, with 0% crashes.
-- [ ] Smoother thrust: penalize thrust jitter and train longer (Q002, training); compare with Q001 on the eval.
+- [x] Smoother thrust (Q002): thrust-jitter penalty, 3000 iterations. Crashes at 75 ms halve (10% -> 5%), MuJoCo worst corner 6/20 -> 0/20, nominal error 0.4 -> 0.8 cm. Now the default policy.
 - [x] Sim-to-sim check (`rlsim/quad5/sim2sim_mujoco.py`): Q001 has 0/10 crashes nominal, with 50 ms latency, heavy+weak and kicks+wind; 2/10 in the worst corner.
-- [ ] Integral-of-position-error input to remove the 6 cm steady offset with a heavy/weak quad (Q003)
+- [ ] Integral-of-position-error input to remove the 6 cm steady offset with a heavy/weak quad (Q003, training)
 - [x] Robot runtime for the Pi Zero 2 W (`deploy/quad5_runtime`): mocap UDP in, MSP override to Betaflight acro out, latching safety, and a closed-loop SimBackend (Q001 holds about 1 cm through the full channel encoding).
 - [ ] Verify the stick/gyro signs and gyro units on Betaflight SITL (build SITL, connect over tcp://127.0.0.1:5761)
 - [ ] Camera node: send mocap.pack() pose packets (format fixed in deploy/quad5_runtime/mocap.py)

@@ -18,10 +18,10 @@ FC gyro + battery (MSP replies) ───┴─> ObsBuilder ─> ONNX policy (50
 
 ```bash
 venv/bin/python -m deploy.quad5_runtime.tests.test_units
-venv/bin/python -m deploy.quad5_runtime.run_quad results/policies/quad5_Q001 --sim --seconds 20
+venv/bin/python -m deploy.quad5_runtime.run_quad results/policies/quad5_Q002 --sim --seconds 20
 ```
 
-**Closed loop through the full channel encoding (SimBackend, Q001):** holds within about 1 cm. Steps of 0.5–1.3 m with yaw changes settle in about 1 s.
+**Closed loop through the full channel encoding (SimBackend, Q001 and Q002):** holds within about 1 cm (Q002: 0.4 cm after the last step). Steps of 0.5–1.3 m with yaw changes settle in about 1 s.
 
 ## Betaflight setup the runtime assumes
 
