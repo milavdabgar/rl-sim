@@ -106,6 +106,7 @@ Throughput estimates at 4096 envs:
 | Sun 01 ~00:30 | C385 | CrouchReachPushDR | 8192 | 5.0 | backlog | Generalist stage 2 + tracking 3.0, next seed from best walker of C382/C379/C355 (added 10-27) |
 | Sun 01 ~05:30 | C386 | PushDR | 8192 | 5.0 | backlog | Push stage 2, next seed from best of C384/C381/C361/C344 (added 10-27) |
 | Sun 01 ~10:30 | C387 | TouchWalkDR | 4096 | 3.9 | backlog | Touch at 20 ms / 20% weaker, next seed from the C363/C350 chain (added 10-27) |
+| Sun 01 ~14:30 | C388 | CrouchReachPushDR | 8192 | 5.0 | backlog | Generalist stage 2 + tracking 3.0, next seed from best walker of C385/C382/C355 (added 10-27) |
 
 
 **Revision 20 Oct (walk to table + touch with DR):**
@@ -193,3 +194,5 @@ Throughput estimates at 4096 envs:
 **2026-10-27 21:30, C364 result.** Generalist from C355, after resuming from the hang: deep crouch + reach shown in the sheet, hand_in_box 0.98, 0.39 m/s, 6.4% det falls, score 0.068 vs C355 0.057. C355 stays the anchor. C365 resumed from model_7500.
 
 **2026-10-27 22:40, GPU-hang decision (delegated by Milav): keep 8192 envs, cut the detection delay.** Cost per hang is now automatic: watchdog delay + up to 100 iterations since the last checkpoint (~2.5 min) + restart (~1 min). At ~2 hangs a day, with the old 15 min threshold (19 min in practice, since cron runs every 5 min), that was about 45 min a day, ~3% of GPU time. Dropping to 6144 envs would cost every run ~25% of its samples per iteration, more than the hangs cost, with no evidence it stops them (8192 ran hang-free for weeks before 10-25). Driver, power and thermals show nothing (595.99 since 10-08, 163 of 360 W, 55 C) and need sudo to change. So: watchdog_stale_training.sh now kills after 5 min of silence (startup takes ~20 s, iterations log every ~1.5 s), bringing a hang to ~8-12 min total, under 1.5% a day. Revisit if hangs exceed ~4 a day or a run burns its 3 auto-resume retries.
+
+**2026-10-27 23:30, C365 result.** Push at the harsh stage-2 DR (30 ms, 30% weaker, 0.75 m/s kicks), from C361, completed via resume: very stable (0.8% det falls; walks and turns in the sheet) but slowed to 0.28 m/s at a 0.4 command (C361 0.40). Score 0.070 vs C361 0.019, so C361 stays the push lead. C366 (touch at 15 ms) started from C363.
