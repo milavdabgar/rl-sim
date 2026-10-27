@@ -1,0 +1,55 @@
+"""Train the 5" quad CTBR policy with rsl_rl PPO on the batched GPU simulator.
+
+  venv-isaac/bin/python -m rlsim.quad5.train --name Q001 --iters 1500 [--envs 8192] [--nominal]
+Logs and checkpoints: runs/quad5/<name>/
+"""
+import argparse
+import os
+import time
+from pathlib import Path
+
+import torch
+from rsl_rl.runners import OnPolicyRunner
+
+from .env import Quad5Env
+
+ROOT = Path(__file__).resolve().parents[2]
+
+TRAIN_CFG = {
+    "seed": 1, "device": "cuda:0", "num_steps_per_env": 24, "max_iterations": 1500, "empirical_normalization": False,
+    "obs_groups": {"policy": ["policy"], "critic": ["policy"]}, "clip_actions": None, "save_interval": 100,
+    "experiment_name": "quad5", "run_name": "", "logger": "tensorboard",
+    "policy": {"class_name": "ActorCritic", "init_noise_std": 0.5, "noise_std_type": "scalar",
+               "state_dependent_std": False, "actor_obs_normalization": True, "critic_obs_normalization": True,
+               "actor_hidden_dims": [128, 128], "critic_hidden_dims": [256, 256], "activation": "elu"},
+    "algorithm": {"class_name": "PPO", "num_learning_epochs": 5, "num_mini_batches": 4, "learning_rate": 1e-3,
+                  "schedule": "adaptive", "gamma": 0.99, "lam": 0.95, "entropy_coef": 0.002, "desired_kl": 0.01,
+                  "max_grad_norm": 1.0, "value_loss_coef": 1.0, "use_clipped_value_loss": True, "clip_param": 0.2,
+                  "normalize_advantage_per_mini_batch": False, "rnd_cfg": None, "symmetry_cfg": None},
+}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--name", required=True)
+    ap.add_argument("--iters", type=int, default=1500)
+    ap.add_argument("--envs", type=int, default=8192)
+    ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--nominal", action="store_true", help="no domain randomization")
+    ap.add_argument("--resume", default="", help="checkpoint to start from")
+    a = ap.parse_args()
+    cfg = dict(TRAIN_CFG, seed=a.seed, max_iterations=a.iters, run_name=a.name)
+    torch.manual_seed(a.seed)
+    env = Quad5Env(a.envs, cfg["device"], randomize=not a.nominal, seed=a.seed)
+    log_dir = ROOT / "runs/quad5" / a.name
+    os.makedirs(log_dir, exist_ok=True)
+    runner = OnPolicyRunner(env, cfg, str(log_dir), device=cfg["device"])
+    if a.resume:
+        runner.load(a.resume, load_optimizer=False)
+    t = time.time()
+    runner.learn(a.iters, init_at_random_ep_len=True)
+    print(f"done in {time.time() - t:.0f} s -> {log_dir}")
+
+
+if __name__ == "__main__":
+    main()
