@@ -5,8 +5,9 @@ The humanoid is done enough for now: robot candidates C355 (all skills), C361 (p
 ## Drone (Darshan): 5" quad, Kakute H7 + Betaflight, Pi Zero 2 W, lab mocap
 
 - [x] Batched GPU sim + PPO (`rlsim/quad5`). Q001 holds position to 0.4 cm nominal and 5.5 cm randomized, with 0% crashes.
-- [ ] Smoother thrust: penalize thrust jitter and train longer (Q002); compare with Q001 on the eval.
-- [ ] Sim-to-sim check: fly the ONNX in an independent simulator (MuJoCo quad driven by per-motor thrust, with a modelled Betaflight rate PID instead of the first-order lag).
+- [ ] Smoother thrust: penalize thrust jitter and train longer (Q002, training); compare with Q001 on the eval.
+- [x] Sim-to-sim check (`rlsim/quad5/sim2sim_mujoco.py`): Q001 has 0/10 crashes nominal, with 50 ms latency, heavy+weak and kicks+wind; 2/10 in the worst corner.
+- [ ] Integral-of-position-error input to remove the 6 cm steady offset with a heavy/weak quad (Q003)
 - [ ] Robot runtime for the Pi Zero 2 W: mocap pose in (UDP), MSP out to Betaflight (MSP_SET_RAW_RC in acro, or MSP2 override), safety (geofence, tilt, link loss, kill switch on the radio). Test against Betaflight SITL.
 - [ ] Thrust/latency stand procedure: what to log (load cell, RPM via bidirectional DShot, command timestamps) and a fit script that writes `params.py` values.
 - [ ] Baseline: Betaflight/PX4-style cascaded PID position controller in the same sim, for the latency comparison the project promises.

@@ -7,6 +7,7 @@ A batched GPU simulator of the quad flying through Betaflight's acro mode, plus 
 | `params.py` | Nominal 5" model (0.60 kg, 2306.3 1700KV on 6S, commands capped at 2.5x hover) and the randomization ranges: mass ±15%, thrust map ±20%, rate loop 0.6–2x, motor lag, drag, 10–50 ms latency, stale mocap, wind, kicks. **All of them are estimates until the thrust/latency stand measures them.** |
 | `env.py` | The simulator: 200 Hz physics, 50 Hz policy, 18-dim observation in the goal's yaw frame. Task: recover from a tilted, moving start, hold position and yaw, and follow goal steps every ~5 s. |
 | `train.py` | `venv-isaac/bin/python -m rlsim.quad5.train --name Q001 --iters 1500` writes `runs/quad5/<name>/` (~9 min on the 5080 while it shares the GPU with Isaac). |
+| `sim2sim_mujoco.py` | Independent check: flies the ONNX in MuJoCo with a per-motor plant (X mixer, 0–14 N saturation and lag per motor, prop drag torque for yaw) and a Betaflight-style 1 kHz rate PID in place of the training sim's first-order rate lag. |
 | `eval.py` | Deterministic test: crash rate and position/yaw error in four scenarios (nominal, full randomization, worst corner, 75 ms latency). `--export` writes `.onnx` + `.json`. |
 
 ## Results
@@ -16,3 +17,11 @@ A batched GPU simulator of the quad flying through Betaflight's acro mode, plus 
 | Q001 (1500 iterations) | 0% crashes, 0.4 cm median error | 0% crashes, 5.5 cm | 1.4% crashes, 9.5 cm | 10% crashes, 13 cm |
 
 In the step response, a 0.5 m step in x and y plus 0.3 m in z settles in about 1 s with tilt peaks around 35°. Under randomization the thrust command is jittery; smoothing it is the next refinement.
+
+MuJoCo per-motor check, Q001 (10 episodes of 10 s each):
+
+| Nominal | 50 ms latency | +15% mass, -20% thrust | Kicks + wind | Worst (all of these + stale mocap + slow motors) |
+|---|---|---|---|---|
+| 0/10 crashes, 0.4 cm | 0/10, 0.5 cm | 0/10, 6.0 cm | 0/10, 4.0 cm | 2/10, 30 cm |
+
+So the policy doesn't depend on the idealized rate loop. The 6 cm offset with a heavy, weak quad is a steady-state error: the policy has no integral action and no memory, so it can't learn the true hover thrust. The planned fix is an integral-of-position-error input (Q003).
