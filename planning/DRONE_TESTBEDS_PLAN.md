@@ -27,6 +27,9 @@ The humanoid is done enough for now: robot candidates C355 (all skills), C361 (p
 - Cart-pole (belt-driven cart on an MGN12 400 mm rail, NEMA17 + GT2, limit switches)
   - [x] Sim twin with the rail length, belt drive (velocity/acceleration-commanded stepper), end stops (`rlsim/cartpole_rig_env.py`; the BOM's 610 mm closed belt limits travel to +-82 mm soft / +-98 mm switches, the rail alone would give +-147 mm: CP001 trains both)
   - [ ] Swing-up + balance policy under latency, same recipe as the pendulum
+    - CP001 (no action history): 94-98% at 20 ms, 0% at 40 ms. CP002 (last 3 actions in the obs, 0-60 ms): rail 100% nominal / 76% randomized / 60% at 40 ms; the 610 mm belt track 42 / 38 / 44%.
+    - Decision: use the whole rail. In the BOM, replace the 610 mm closed GT2 loop with about 1 m of open 6 mm GT2 belt plus a belt clamp on the cart.
+    - CP003: checkpoints picked on randomized episodes (CP002 failed with a 10% longer pole and with a -0.02 rad encoder zero), 5M steps
   - [ ] Firmware + host interface (shares the pendulum's protocol)
 - SO-101 arm pair
   - [x] Sim env + pick-and-place work (`rlsim/so101_env.py`, `so101_pickplace_env.py`)
