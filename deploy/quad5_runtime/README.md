@@ -34,7 +34,7 @@ venv/bin/python -m deploy.quad5_runtime.run_quad results/policies/quad5_Q003 --s
 
 1. **Signs:** done on Betaflight 4.5 SITL (`sitl_check.py`, below). On the real quad, still check in the configurator that the 3D model follows the board when you tilt it (board alignment), and that the motors spin the way the configurator's motor diagram shows.
 2. **Gyro units:** done on SITL: MSP_RAW_IMU's gyro is deg/s x 16.4 on 4.5 (`msp.decode_raw_imu`). If the real FC runs another major version, rerun `sitl_check.py` on that branch.
-3. **Thrust curve:** replace the placeholder in `FcConfig` (56 N · throttle²) with the stand measurement at a known voltage.
+3. **Thrust curve, dead time, motor lag:** measure them on the stand (`deploy/quad5_stand`) and fly with `run_quad ... --stand stand_fit.json`. On hardware `run_quad` refuses to start without it, because the built-in 56 N · throttle² curve is a guess.
 4. **Camera node:** `deploy/lab_mocap` (see its README). Check it against taped floor marks and measure capture-to-receive latency (the policy is trained for 10–50 ms in total).
 5. **First flight:** in the net, tethered. The pilot takes off by hand, hovers at about 1 m and flips the override switch, with a hand ready to flip it back.
 

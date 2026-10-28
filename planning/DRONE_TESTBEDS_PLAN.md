@@ -13,7 +13,8 @@ The humanoid is done enough for now: robot candidates C355 (all skills), C361 (p
 - [x] Stick/gyro signs and gyro units checked closed loop on Betaflight 4.5 SITL (`deploy/quad5_runtime/sitl_check.py`). Found and fixed two flight-ending bugs: MSP gyro is deg/s x 16.4, and the yaw gyro sign was flipped. Max rates now 340/170 deg/s (Betaflight's 10 deg/s steps).
 - [x] Camera node (`deploy/lab_mocap`): AprilTag tracking with joint multi-view refinement, floor-tag calibration, live UDP node. On rendered images: 3 cameras 0.26 cm median / 2.9 cm max, 4 cameras 0.12 cm / 0.25 cm. Recommend a 4th camera + stand (Rs 7,597), 70 deg lenses, a 12 cm tag; BOM not changed (team decision).
 - [ ] Validate the mocap on the real cameras: taped floor marks, jitter, latency.
-- [ ] Thrust/latency stand procedure: what to log (load cell, RPM via bidirectional DShot, command timestamps) and a fit script that writes `params.py` values.
+- [x] Thrust/latency stand (`deploy/quad5_stand`): whole quad on the load cell, flown through Betaflight over MSP; HX711 Nano firmware, logger (static sweep + 40 throttle steps, DShot rpm at 200 Hz), fit script -> `stand_fit.json` (thrust curve for `run_quad --stand`, which is now required on hardware) and `params.py` mass/motor_tau/latency. Recovers a synthetic run's truth (dead time 12.4 vs 12 ms, tau 23.9 vs 25 ms, curve within 0.05 N).
+- [ ] Run the stand on the real quad (needs the build).
 - [ ] Baseline: Betaflight/PX4-style cascaded PID position controller in the same sim, for the latency comparison the project promises.
 
 ## Testbeds

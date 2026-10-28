@@ -24,12 +24,19 @@ class FcConfig:
     stick_sign: tuple = (1, 1, -1)              # policy FLU rate -> Betaflight stick direction (roll, pitch, yaw)
     gyro_sign: tuple = (1, 1, 1)                # Betaflight's internal gyro axes are already FLU (SITL-checked)
     # thrust map from the thrust stand: total thrust (N) at each throttle (us) at v_ref; scaled by (V/v_ref)^2.
-    # Placeholder until measured: thrust ~ 56 N * ((us - 1000)/1000)^2 (4 x 14 N at full throttle).
+    # Placeholder until measured (FcConfig.from_stand): thrust ~ 56 N * ((us - 1000)/1000)^2 (4 x 14 N at full throttle).
     throttle_us: list = field(default_factory=lambda: list(np.linspace(1000, 2000, 11)))
     thrust_n: list = field(default_factory=lambda: list(56.0 * np.linspace(0, 1, 11) ** 2))
     v_ref: float = 24.0                         # 6S, measured under load on the stand
     idle_us: int = 1050                         # never command below airmode idle while flying
     aux: tuple = (1000, 1000, 1000, 1000)      # AUX1..4 passed through (arming/override come from the radio)
+
+    @classmethod
+    def from_stand(cls, path):
+        """Thrust curve measured by the stand (deploy/quad5_stand/fit_stand.py -> stand_fit.json)."""
+        import json
+        fit = json.load(open(path))
+        return cls(throttle_us=fit["throttle_us"], thrust_n=fit["thrust_n"], v_ref=fit["v_ref"])
 
 
 def rates_to_sticks(rates_flu, cfg: FcConfig):

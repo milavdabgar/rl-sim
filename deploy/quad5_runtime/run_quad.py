@@ -115,8 +115,14 @@ def main():
     ap.add_argument("--sim", action="store_true", help="closed loop against the MuJoCo plant (no hardware)")
     ap.add_argument("--port", default="/dev/serial0", help="UART, or tcp://127.0.0.1:5761 for Betaflight SITL")
     ap.add_argument("--seconds", type=float, default=20)
+    ap.add_argument("--stand", default=None, help="stand_fit.json from deploy/quad5_stand (required on hardware)")
     a = ap.parse_args()
-    cfg = FcConfig()
+    if a.stand:
+        cfg = FcConfig.from_stand(a.stand)
+    elif a.sim or a.port.startswith("tcp://"):
+        cfg = FcConfig()
+    else:
+        raise SystemExit("--stand stand_fit.json is required on hardware: the placeholder thrust curve is a guess")
     if a.sim:
         from .backends import SimBackend
         rt = QuadRuntime(a.policy, SimBackend(cfg, start=(0, 0, 1.0)), cfg)

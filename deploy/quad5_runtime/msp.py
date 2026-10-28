@@ -10,6 +10,7 @@ MSP_RAW_IMU = 102
 MSP_RC = 105
 MSP_ATTITUDE = 108
 MSP_ANALOG = 110
+MSP_MOTOR_TELEMETRY = 139
 MSP_SET_RAW_RC = 200
 
 
@@ -74,3 +75,16 @@ def decode_analog(payload):
     if len(payload) >= 9:
         return struct.unpack("<H", payload[7:9])[0] / 100.0
     return payload[0] / 10.0
+
+
+def decode_motor_telemetry(payload):
+    """MSP_MOTOR_TELEMETRY: u8 motor count, then 13 bytes per motor: u32 rpm (mechanical: bidirectional-DShot eRPM
+    divided by motor_poles / 2), u16 invalid frames in 0.01 %, u8 ESC temperature C, u16 0.01 V, u16 0.01 A, u16 mAh.
+    Returns (rpm list, invalid fraction list); invalid is 1.0 for a motor that has sent no telemetry."""
+    n = payload[0]
+    rpm, bad = [], []
+    for i in range(n):
+        r, b, _, _, _, _ = struct.unpack_from("<IHBHHH", payload, 1 + 13 * i)
+        rpm.append(float(r))
+        bad.append(b / 10000.0)
+    return rpm, bad

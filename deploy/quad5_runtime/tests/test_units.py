@@ -59,6 +59,13 @@ def test_safety():
     assert "geofence" in Safety().check([0, 0, 2.5], [0, 0, 0], up, 0.01, 23.0)
 
 
+def test_motor_telemetry():
+    motors = [(15000 + i, 120 * i, 40, 2400, 350, 12) for i in range(4)]
+    payload = bytes([4]) + b"".join(struct.pack("<IHBHHH", *m) for m in motors)
+    rpm, bad = msp.decode_motor_telemetry(payload)
+    assert rpm == [15000.0, 15001.0, 15002.0, 15003.0] and np.allclose(bad, [0, 0.012, 0.024, 0.036])
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
