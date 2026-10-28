@@ -34,4 +34,9 @@ The humanoid is done enough for now: robot candidates C355 (all skills), C361 (p
   - [x] Firmware + host interface (shares the pendulum's protocol): `deploy/cartpole_fw/` (soft limit = the sim's rule, switches, homing, host timeout; compiles at 62% flash; host passes against a fake Nano driving the sim, policy 10/10 through it). A 0.05 rad tare error halved CP002's success: widen the trained encoder-zero range
 - SO-101 arm pair
   - [x] Sim env + pick-and-place work (`rlsim/so101_env.py`, `so101_pickplace_env.py`)
-  - [ ] Decide the first real task (LeRobot teleop data + ACT, or RL reach) and a runtime path
+  - [x] Decide the first real task (LeRobot teleop data + ACT, or RL reach) and a runtime path. Decided 2026-10-28:
+    - First real task: teleoperated demos plus ACT, "pick the cube, drop it in the bowl". The kit is a leader + follower pair, so teleop is native. This is LeRobot's best-trodden SO-101 path (about 50 demos, ACT trained in about an hour on the 5080). RL pick-place would need object state from vision and a calibrated gripper/contact model that the sim does not have yet.
+    - Bring-up check first: a sim reach policy (`rlsim/so101_env.py`) sent as joint-position targets. It needs no camera and no object, and it tests the calibration, joint zero and sign conventions between `assets/so101` and the real servos. The STS3215s are position servos, so this is the arm's equivalent of the pendulum's power-on checks.
+    - Runtime: the arm on the workstation's USB, LeRobot (`lerobot-record`, `lerobot-train --policy.type=act`, `lerobot-record --policy.path`) in its own Python 3.12 venv, because the main venv is 3.14. No Pi.
+    - BOM gap: ACT needs cameras, and the testbed BOM has none. Add 2 USB webcams, 640x480 at 30 fps or better (one fixed front view, one on the wrist), about Rs 1,500 each.
+  - [ ] On arrival: assemble + calibrate both arms (LeRobot `lerobot-calibrate`), the joint-convention check with the sim reach policy, then about 50 demos and ACT
