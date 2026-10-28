@@ -47,6 +47,10 @@ R("testbeds", "Stage 1: rotary pendulum", "ST STEVAL-EDUKIT01 rotary inverted pe
   "element14 India", round(17450.32 * GST, 2),
   "https://in.element14.com/stmicroelectronics/steval-edukit01/evaluation-kit-motor-control/dp/3886271",
   note="Rs 17,450.32 + 18% GST; UK stock, 4-6 business days. Validates the pendulum recipe before the DIY rigs")
+R("testbeds", "Stage 3: SO-101 arm pair", "Logitech C270 USB webcam (720p 30 fps)", 2, 2, "Computech Store", 2099,
+  "https://computechstore.in/product/logitech-c270-hd-webcam/", "mystore.in", 2100,
+  "https://www.mystore.in/product/logitech-c270-hd-webcam-hd-720p-30fps-widescreen-hd-video-calling-hd-light-correction-noise-reducing-mic-for-skype-facetime-hangouts-webex-pc-mac-laptop-macbook-tablet-black",
+  note="Front + wrist views for LeRobot teleop data and ACT (added 2026-10-28; both listings in stock that day)")
 
 # ---------------- drone (Darshan) ----------------
 RCM = "RC Mumbai"
