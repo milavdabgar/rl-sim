@@ -43,3 +43,27 @@ The heavy/weak case needs 1.44x the nominal hover thrust, the corner of the trai
 Q002 trades a few millimetres of nominal accuracy for half the crashes at 75 ms and none in the MuJoCo worst corner, so it replaced Q001 as the default.
 
 So the policy doesn't depend on the idealized rate loop. The 6 cm offset with a heavy, weak quad is a steady-state error: the policy has no integral action and no memory, so it can't learn the true hover thrust. The planned fix is an integral-of-position-error input (Q003).
+
+## PID baseline and the latency comparison
+
+`pid_baseline.py` is a PX4-style cascaded controller in the same sim, ending where the policy ends: collective thrust plus body rates into Betaflight's rate loop. It runs position P → velocity PID → thrust vector → tilt-first attitude P. It sees the policy's noisy, possibly delayed observation and the nominal mass. Like PX4, it keeps a non-leaky velocity integrator in the world frame. The policy's leaky integral input left it 31 cm off under randomized wind and thrust error, so the integrator makes this the stronger baseline. Coupled SO(3) attitude control (Lee) tipped the quad over on large yaw errors (0.9% nominal crashes); tilt before yaw fixed that.
+
+The gains come from a coordinate search: `pid` is tuned on the training distribution (`dr`), `pid robust` on `dr` + `worst`. Each cell is crash rate and median position error over the last 5 s of 1024 ten-second episodes (`results/quad5_pid_vs_policy.json`, `results/quad5_pid_robust_eval.json`). The 95th percentile is about 60 cm for every controller because of the 0.8 m goal steps, so it is left out.
+
+| Fixed latency (dr otherwise) | 10 ms | 25 ms | 50 ms | 75 ms | 100 ms | 125 ms |
+|---|---|---|---|---|---|---|
+| Q003 policy | 0%, 4.9 cm | 0%, 5.0 cm | 0.2%, 5.7 cm | 3.2%, 9.1 cm | 34%, 15.6 cm | 82%, 23.9 cm |
+| PID (tuned on dr) | 0%, 1.9 cm | 0%, 2.4 cm | 0.3%, 7.1 cm | 22%, 25.1 cm | 80%, 40.7 cm | 100% |
+| PID robust (dr + worst) | 0%, 2.4 cm | 0%, 2.6 cm | 0%, 4.4 cm | 6.5%, 12.5 cm | 49%, 35.4 cm | 94%, 57.8 cm |
+
+| Scenario | Q003 | PID | PID robust |
+|---|---|---|---|
+| Nominal | 0%, 0.6 cm | 0%, 0.3 cm | 0%, 0.4 cm |
+| Randomized (dr) | 0%, 5.2 cm | 0%, 3.0 cm | 0%, 2.9 cm |
+| Worst corner | 0.9%, 7.3 cm | 15%, 22.1 cm | 0.5%, 6.5 cm |
+
+Inside the trained latency range (10–50 ms), a well-tuned PID is as safe as Q003 and about twice as precise, mostly because its integrator trims out the thrust and wind offsets that Q003 only half removes. Q003's edge is graceful degradation: beyond the range it crashes less and drifts less than either PID at 75 and 100 ms. A PID tuned for the nominal case loses it at 75 ms.
+
+So the claim to test on the real quad is robustness to latency the controller was not tuned for, not hover precision. Two follow-ups would make the comparison sharper:
+- give the policy a non-leaky integral, to close the precision gap;
+- train with latency up to 100 ms, to see whether the edge grows.

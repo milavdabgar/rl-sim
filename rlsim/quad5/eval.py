@@ -6,7 +6,7 @@ Scenarios (1024 envs x 10 s each):
   nominal    no randomization; random tilted, moving start; hold one goal
   dr         full training randomization incl. wind, kicks and goal steps every ~5 s
   worst      dr plus the hard corner: 50 ms latency, 20% less thrust, rate loop 2x slower, 15% heavier, old obs
-  lat75      dr with 75 ms latency, outside the training range (how much margin is there?)
+  lat75      dr with 75 ms latency, outside the training range (how much margin is there?); any latNN works
 Reports crash %, median/95th percentile position error over the last 5 s and median yaw error.
 """
 import argparse
@@ -42,12 +42,15 @@ def run(policy, scenario, n=1024, device="cuda:0", seconds=10.0, integral=False)
     if scenario == "worst":
         env.fixed = {"delay": round(0.050 / PHYS_DT), "thrust_scale": 0.8, "rate_tau": QuadParams().rate_tau * 2.0,
                      "mass": QuadParams().mass * 1.15, "obs_delayed": True}
-    if scenario == "lat75":
-        env.max_delay = round(0.075 / PHYS_DT) + 1
+    if scenario.startswith("lat"):                     # latNN: dr with a fixed NN ms latency
+        d = round(int(scenario[3:]) / 1000 / PHYS_DT)
+        env.max_delay = max(env.max_delay, d + 1)
         env.act_buf = torch.zeros(n, env.max_delay + 1, 4, device=device)
         env.act_buf[..., 0] = QuadParams().hover_thrust
-        env.fixed = {"delay": round(0.075 / PHYS_DT)}
+        env.fixed = {"delay": d}
     env.reset()
+    if hasattr(policy, "bind"):                         # the PID baseline reads the goal yaw and episode starts
+        policy.bind(env)
     steps = int(seconds / POLICY_DT)
     alive = torch.ones(n, dtype=torch.bool, device=device)
     errs, yaws = [], []
