@@ -25,7 +25,7 @@ The humanoid is done enough for now: robot candidates C355 (all skills), C361 (p
   - [x] Firmware for our exact parts (`deploy/rotary_pendulum_fw`): upstream LowLevelServer vendored with two fixes (arm angle reported 2x off at 1/16 microstepping; velocity cap 5 -> 3.5 rad/s to match the sim). Compiles for the Nano (59% flash); host protocol tested against a fake rig. Power-on checks listed in its README.
   - [ ] Re-check the policy against our rig's dimensions once the CAD is fixed
 - Cart-pole (belt-driven cart on an MGN12 400 mm rail, NEMA17 + GT2, limit switches)
-  - [ ] Sim twin with the rail length, belt drive (velocity/acceleration-commanded stepper), end stops
+  - [x] Sim twin with the rail length, belt drive (velocity/acceleration-commanded stepper), end stops (`rlsim/cartpole_rig_env.py`; the BOM's 610 mm closed belt limits travel to +-82 mm soft / +-98 mm switches, the rail alone would give +-147 mm: CP001 trains both)
   - [ ] Swing-up + balance policy under latency, same recipe as the pendulum
   - [ ] Firmware + host interface (shares the pendulum's protocol)
 - SO-101 arm pair
