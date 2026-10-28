@@ -89,9 +89,27 @@ class ObsBuilder:
             self.hist = [a] + self.hist[:-1]
 
 
+def wait_still(rig, still_s=2.0, max_vel=0.05, timeout=60.0, clock=time.monotonic, sleep=time.sleep):
+    """Wait until the pole has hung still (|pole_vel| < max_vel rad/s) for still_s. The tare must be taken at rest:
+    no policy holds a pole with a 0.05 rad zero error (a 2.9 deg offset needs a steady 0.5 m/s^2 of cart
+    acceleration, which runs out of rail in about a second, and the policy has no integral state to learn it; CP004
+    trained on +-0.05 rad and still fails every such episode). At rest, the 608 bearing's friction leaves under
+    0.001 rad."""
+    t0 = t_still = clock()
+    while clock() - t0 < timeout:
+        if abs(rig.state()["pole_vel"]) > max_vel:
+            t_still = clock()
+        elif clock() - t_still >= still_s:
+            return
+        sleep(0.02)
+    raise TimeoutError("pole never settled: steady it by hand and retry")
+
+
 def run(rig, policy, seconds, track="rail", act_hist=3, log=None, clock=time.monotonic, sleep=time.sleep):
-    """Swing-up from hanging: tare, engage, home, then the policy at 50 Hz. Returns the log rows."""
+    """Swing-up from hanging: wait for the pole to hang still, tare, engage, home, then the policy at 50 Hz. Returns
+    the log rows."""
     obs_b = ObsBuilder(track, act_hist)
+    wait_still(rig, clock=clock, sleep=sleep)
     rig.tare()
     rig.engage()
     rig.home()

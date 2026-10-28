@@ -104,7 +104,8 @@ def test_policy_through_host(path, n=10):
     ok_host = ok_sim = 0
     for seed in range(n):
         nano = FakeNano(seed=100 + seed)
-        rows = host.run(host.Rig(nano), pol, 10.0, clock=lambda: 0.0, sleep=lambda s: None)
+        t = [0.0]                                             # fake clock, advanced by sleep
+        rows = host.run(host.Rig(nano), pol, 10.0, clock=lambda: t[0], sleep=lambda s: t.__setitem__(0, t[0] + max(s, 1e-3)))
         up = [abs(r["pole"] % (2 * math.pi) - math.pi) < math.radians(12) for r in rows]
         ok_host += all(up[-150:])
         env = CartPoleRigEnv(track="rail", dr=QUIET, act_hist=3)

@@ -44,7 +44,7 @@ Flash: `arduino-cli compile --fqbn arduino:avr:nano deploy/cartpole_fw/CartPoleS
 3. **Pole sign:** with the pole hanging, tare (`check` does), then push the pole tip toward +x. `pole` must go **negative** (the sim's hinge axis). If it goes positive, set `POLE_SIGN = -1.0` in `host.py`.
 4. **Pole scale:** turn the pole one full revolution by hand: `pole` changes by 360 deg.
 5. **Soft limit:** from a shell, `r.accel(3.0)` and wait: the cart accelerates and stops at about +147 mm without touching the switch (flag `braking` goes 1 then 0). Repeat with `-3.0`.
-6. Then `host.py run` with the policy. Tare only with the pole hanging still: a 0.05 rad tare error halves the swing-up success of the CP002 policies.
+6. Then `host.py run` with the policy. Tare only with the pole hanging still (`run` waits for 2 s below 0.05 rad/s): with a 0.05 rad zero error no policy can balance, since holding a 2.9 deg offset needs a steady cart acceleration that runs out of rail in about a second.
 
 ## Not yet checked on hardware
 
