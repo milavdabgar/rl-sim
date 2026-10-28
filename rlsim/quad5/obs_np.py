@@ -20,9 +20,9 @@ def quat_to_R(q):
 
 
 class ObsBuilder:
-    def __init__(self, max_rate, integral=False):
+    def __init__(self, max_rate, integral=False, leak=INT_LEAK, clamp=INT_CLAMP):
         self.max_rate = np.asarray(max_rate, np.float64)
-        self.integral = integral
+        self.integral, self.leak, self.clamp = integral, leak, clamp
         self.err_int = np.zeros(3)
         self.last_action = np.zeros(4)
         self.fresh = True
@@ -36,7 +36,7 @@ class ObsBuilder:
         before observing, except for the first observation after a reset, and so does this."""
         if self.integral and not self.fresh:
             e = self.goal_frame(np.asarray(pos) - goal, goal_yaw)
-            self.err_int = np.clip(self.err_int * INT_LEAK + POLICY_DT * e, -INT_CLAMP, INT_CLAMP)
+            self.err_int = np.clip(self.err_int * self.leak + POLICY_DT * e, -self.clamp, self.clamp)
         self.fresh = False
         R = quat_to_R(quat_wxyz)
         grav = R.T @ np.array([0.0, 0.0, -1.0])

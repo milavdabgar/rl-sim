@@ -4,6 +4,7 @@
 Logs and checkpoints: runs/quad5/<name>/
 """
 import argparse
+import json
 import os
 import time
 from pathlib import Path
@@ -12,6 +13,7 @@ import torch
 from rsl_rl.runners import OnPolicyRunner
 
 from .env import Quad5Env
+from .params import INT_CLAMP, INT_LEAK, DRRanges
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -39,13 +41,21 @@ def main():
     ap.add_argument("--resume", default="", help="checkpoint to start from")
     ap.add_argument("--integral", action="store_true", help="add the position-error integral to the observation")
     ap.add_argument("--pos-fine", type=float, default=0.0, help="weight of the sharp (5 cm) position reward")
+    ap.add_argument("--int-leak", type=float, default=INT_LEAK, help="integral input leak per step (1.0 = none)")
+    ap.add_argument("--int-clamp", type=float, default=INT_CLAMP, help="integral input clamp, m*s")
+    ap.add_argument("--lat-max", type=float, default=DRRanges().latency_s[1], help="top of the latency range, s")
     a = ap.parse_args()
     cfg = dict(TRAIN_CFG, seed=a.seed, max_iterations=a.iters, run_name=a.name)
     torch.manual_seed(a.seed)
-    env = Quad5Env(a.envs, cfg["device"], randomize=not a.nominal, seed=a.seed, integral_obs=a.integral)
+    dr = DRRanges(latency_s=(DRRanges().latency_s[0], a.lat_max))
+    env = Quad5Env(a.envs, cfg["device"], randomize=not a.nominal, dr=dr, seed=a.seed, integral_obs=a.integral)
     env.pos_fine_w = a.pos_fine
+    env.int_leak, env.int_clamp = a.int_leak, a.int_clamp
     log_dir = ROOT / "runs/quad5" / a.name
     os.makedirs(log_dir, exist_ok=True)
+    # what eval.py and the export need to rebuild the observation exactly
+    json.dump({"integral": a.integral, "int_leak": a.int_leak, "int_clamp": a.int_clamp, "lat_max": a.lat_max,
+               "pos_fine": a.pos_fine}, open(log_dir / "quad5_cfg.json", "w"), indent=1)
     runner = OnPolicyRunner(env, cfg, str(log_dir), device=cfg["device"])
     if a.resume:
         runner.load(a.resume, load_optimizer=False)

@@ -22,7 +22,8 @@ from .train import TRAIN_CFG
 
 
 def load_policy(ckpt, device="cuda:0"):
-    """Returns (policy, integral_obs); the input width in the checkpoint says whether the integral is used."""
+    """Returns (policy, integral_obs); the input width in the checkpoint says whether the integral is used. The run's
+    quad5_cfg.json (integral leak and clamp) rides along as policy.quad5_cfg."""
     import torch as _t
     from rsl_rl.runners import OnPolicyRunner
     sd = _t.load(ckpt, map_location="cpu", weights_only=False)["model_state_dict"]
@@ -30,13 +31,18 @@ def load_policy(ckpt, device="cuda:0"):
     env = Quad5Env(8, device, integral_obs=integral)
     runner = OnPolicyRunner(env, dict(TRAIN_CFG), None, device=device)
     runner.load(ckpt, load_optimizer=False)
-    return runner.alg.policy.eval(), integral
+    pol = runner.alg.policy.eval()
+    cfg_path = Path(ckpt).parent / "quad5_cfg.json"
+    pol.quad5_cfg = json.loads(cfg_path.read_text()) if cfg_path.exists() else {}
+    return pol, integral
 
 
 @torch.no_grad()
 def run(policy, scenario, n=1024, device="cuda:0", seconds=10.0, integral=False):
     dr = DRRanges()
     env = Quad5Env(n, device, randomize=scenario != "nominal", dr=dr, seed=123, integral_obs=integral)
+    qc = getattr(policy, "quad5_cfg", {})
+    env.int_leak, env.int_clamp = qc.get("int_leak", INT_LEAK), qc.get("int_clamp", INT_CLAMP)
     if scenario == "nominal":
         env.goal_step_s = math.inf
     if scenario == "worst":
@@ -90,10 +96,13 @@ def export(policy, out, integral=False):
     torch.onnx.export(m, torch.zeros(1, policy.actor[0].in_features), str(out.with_suffix(".onnx")), input_names=["obs"],
                       output_names=["action"], opset_version=17, dynamo=False)
     p = QuadParams()
+    qc = getattr(policy, "quad5_cfg", {})
+    leak, clamp = qc.get("int_leak", INT_LEAK), qc.get("int_clamp", INT_CLAMP)
     meta = {"obs": ["pos_err_goal_frame(3)", "vel_goal_frame(3)", "gravity_body(3)", "sin_yaw_err", "cos_yaw_err",
                     "body_rate/max_rate(3)", "last_action(4)"]
-            + ([f"pos_err_integral_goal_frame(3): i = clip(i * {INT_LEAK} + 0.02 * pos_err, +-{INT_CLAMP})"]
+            + ([f"pos_err_integral_goal_frame(3): i = clip(i * {leak} + 0.02 * pos_err, +-{clamp})"]
                if integral else []),
+            "int_leak": leak, "int_clamp": clamp,
             "action": {"thrust_N": f"{p.hover_thrust:.4f} * (1 + 1.5 a0), clip [0, {p.max_thrust_hover_ratio} hover]",
                        "rates_rad_s": list(p.max_rate), "order": "thrust, roll, pitch, yaw rate (body FLU)"},
             "policy_dt": POLICY_DT, "nominal": p.__dict__}

@@ -76,6 +76,7 @@ class Quad5Env:
         self.integral_obs = integral_obs
         self.obs_dim = OBS_DIM + (3 if integral_obs else 0)
         self.err_int = torch.zeros(num_envs, 3, device=device)
+        self.int_leak, self.int_clamp = INT_LEAK, INT_CLAMP     # Q005 trains a non-leaky integral (leak 1.0)
         self.max_episode_length = int(episode_s / POLICY_DT)
         self.cfg = {"episode_s": episode_s, "randomize": randomize}
         self.gen = torch.Generator(device=self.device).manual_seed(seed)
@@ -219,7 +220,7 @@ class Quad5Env:
         if self.integral_obs:
             e, cy, sy = self.pos - self.goal, torch.cos(self.goal_yaw), torch.sin(self.goal_yaw)
             e_g = torch.stack([cy * e[:, 0] + sy * e[:, 1], -sy * e[:, 0] + cy * e[:, 1], e[:, 2]], -1)
-            self.err_int = (self.err_int * INT_LEAK + POLICY_DT * e_g).clamp(-INT_CLAMP, INT_CLAMP)
+            self.err_int = (self.err_int * self.int_leak + POLICY_DT * e_g).clamp(-self.int_clamp, self.int_clamp)
         self.episode_length_buf += 1
         rew, terms = self._reward(a)
         grav_z = quat_rotate(self.quat, e3)[:, 2]

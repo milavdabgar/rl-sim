@@ -17,7 +17,7 @@ import numpy as np
 import onnxruntime as ort
 
 from rlsim.quad5.obs_np import ObsBuilder, quat_to_R
-from rlsim.quad5.params import QuadParams
+from rlsim.quad5.params import INT_CLAMP, INT_LEAK, QuadParams
 
 from .mapping import FcConfig, action_to_channels, thrust_to_throttle
 from .safety import Limits, Safety
@@ -32,7 +32,8 @@ class QuadRuntime:
         if not np.allclose(cfg.max_rate_rad_s, self.p.max_rate, rtol=0.02):
             raise ValueError(f"Betaflight max rates {cfg.max_rate_rad_s} differ from the policy's {self.p.max_rate}")
         self.sess = ort.InferenceSession(policy_path + ".onnx", providers=["CPUExecutionProvider"])
-        self.ob = ObsBuilder(self.p.max_rate, integral=self.sess.get_inputs()[0].shape[1] > 18)
+        self.ob = ObsBuilder(self.p.max_rate, integral=self.sess.get_inputs()[0].shape[1] > 18,
+                             leak=meta.get("int_leak", INT_LEAK), clamp=meta.get("int_clamp", INT_CLAMP))
         self.be, self.cfg, self.safety = backend, cfg, Safety(limits)
         self.goal, self.goal_yaw, self.engaged = None, 0.0, False
         self.late = 0

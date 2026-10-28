@@ -22,7 +22,7 @@ The humanoid is done enough for now: robot candidates C355 (all skills), C361 (p
 
 - Rotary pendulum (DIY NEMA17 + TMC2209 + AS5600 + Arduino Nano; ST STEVAL-EDUKIT01 reference)
   - [x] Sim env + SAC swing-up with latency (`rlsim/rotary_pendulum_env.py`) and real serial interface (`rlsim/rotary_pendulum_real_interface.py`)
-  - [ ] Check that firmware exists for our exact parts (Nano + TMC2209 step/dir + AS5600 over I2C), speaking the interface's protocol; write it if not
+  - [x] Firmware for our exact parts (`deploy/rotary_pendulum_fw`): upstream LowLevelServer vendored with two fixes (arm angle reported 2x off at 1/16 microstepping; velocity cap 5 -> 3.5 rad/s to match the sim). Compiles for the Nano (59% flash); host protocol tested against a fake rig. Power-on checks listed in its README.
   - [ ] Re-check the policy against our rig's dimensions once the CAD is fixed
 - Cart-pole (belt-driven cart on an MGN12 400 mm rail, NEMA17 + GT2, limit switches)
   - [ ] Sim twin with the rail length, belt drive (velocity/acceleration-commanded stepper), end stops
