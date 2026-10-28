@@ -1,8 +1,8 @@
 """Pose input from the lab's fixed-camera mocap, over UDP.
 
 Packet (little-endian, 40 bytes): f64 t_capture_s, 3 x f32 position m (lab frame: x forward, y left, z up),
-4 x f32 quaternion wxyz (body -> lab), u32 frame id, u32 flags (bit 0 = tracking valid).
-The camera node is not written yet; this fixes the contract it has to meet.
+4 x f32 quaternion wxyz (body -> lab), u32 frame id, u32 flags (bit 0 = tracking valid, bit 1 = only one camera saw
+the tag, so expect cm-level error). The sender is deploy/lab_mocap/node.py.
 Velocity comes from differencing positions with a short low-pass, as the policy was trained with velocity noise of
 about 3 cm/s.
 """

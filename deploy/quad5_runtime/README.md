@@ -10,7 +10,7 @@ FC gyro + battery (MSP replies) ───┴─> ObsBuilder ─> ONNX policy (50
 |---|---|
 | `msp.py` | MSP v1 framing and parser; SET_RAW_RC, RAW_IMU (gyro), ANALOG (battery). |
 | `mapping.py` | Action → AETR channels: rates through Betaflight's linear rates, thrust through the measured thrust curve with (V/V_ref)² battery compensation. Holds the FLU ↔ Betaflight sign tables. |
-| `mocap.py` | UDP pose receiver; velocity by low-passed differencing. The packet format is the contract for the camera node, which isn't written yet. |
+| `mocap.py` | UDP pose receiver; velocity by low-passed differencing. The packet format is the contract with the camera node (`deploy/lab_mocap/node.py`). |
 | `safety.py` | Latching faults: mocap stale > 100 ms, geofence, tilt > 60°, speed > 3 m/s, battery < 19.8 V. A fault sends zero rates and 85% of hover thrust (a slow sink) until the pilot takes over. |
 | `sitl_check.py` | Stick and gyro sign/unit check against real Betaflight code (SITL), closed loop. |
 | `backends.py` | `SimBackend` decodes the channels the way Betaflight would and flies the MuJoCo per-motor + rate-PID plant. `HardwareBackend` talks to Betaflight over a UART, or over TCP to Betaflight SITL. |
@@ -33,9 +33,9 @@ venv/bin/python -m deploy.quad5_runtime.run_quad results/policies/quad5_Q003 --s
 ## Before the first flight
 
 1. **Signs:** done on Betaflight 4.5 SITL (`sitl_check.py`, below). On the real quad, still check in the configurator that the 3D model follows the board when you tilt it (board alignment), and that the motors spin the way the configurator's motor diagram shows.
-2. **Gyro units:** check that MSP_RAW_IMU's gyro is in deg/s on our firmware version (`msp.decode_raw_imu`).
+2. **Gyro units:** done on SITL: MSP_RAW_IMU's gyro is deg/s x 16.4 on 4.5 (`msp.decode_raw_imu`). If the real FC runs another major version, rerun `sitl_check.py` on that branch.
 3. **Thrust curve:** replace the placeholder in `FcConfig` (56 N · throttle²) with the stand measurement at a known voltage.
-4. **Camera node:** write it to send `mocap.pack()` packets at 100+ Hz, and measure capture-to-receive latency (the policy is trained for 10–50 ms in total).
+4. **Camera node:** `deploy/lab_mocap` (see its README). Check it against taped floor marks and measure capture-to-receive latency (the policy is trained for 10–50 ms in total).
 5. **First flight:** in the net, tethered. The pilot takes off by hand, hovers at about 1 m and flips the override switch, with a hand ready to flip it back.
 
 ## Betaflight SITL check
