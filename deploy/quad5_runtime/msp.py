@@ -58,11 +58,15 @@ class Parser:
             del self.buf[:6 + size]
 
 
+GYRO_LSB_PER_DPS = 16.4    # Betaflight's 2000 deg/s gyro scale (every IMU the 4.5 H7 targets use)
+
+
 def decode_raw_imu(payload):
-    """MSP_RAW_IMU: 9 x int16 (acc xyz, gyro xyz, mag xyz). Betaflight 4.x sends the gyro in deg/s (gyroRateDps);
-    returns rad/s in Betaflight's body axes. VERIFY the unit and axis signs on Betaflight SITL before flight."""
+    """MSP_RAW_IMU: 9 x int16 (acc xyz, gyro xyz, mag xyz); returns the gyro in rad/s, Betaflight body axes.
+    Despite its name, gyroRateDps() divides the already-scaled deg/s value by the gyro scale again, so the field is
+    deg/s x 16.4 (checked on Betaflight 4.5 SITL by sitl_check.py: 2 rad/s read back as 1879)."""
     v = struct.unpack("<9h", payload[:18])
-    return [x * 3.141592653589793 / 180 for x in v[3:6]]
+    return [x / GYRO_LSB_PER_DPS * 3.141592653589793 / 180 for x in v[3:6]]
 
 
 def decode_analog(payload):

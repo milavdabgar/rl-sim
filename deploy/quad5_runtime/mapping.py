@@ -1,13 +1,15 @@
 """Policy action -> Betaflight RC channels, and Betaflight gyro -> the policy's body frame.
 
 Betaflight must be set up to match (see README): acro (no angle mode); rates type ACTUAL with center sensitivity =
-max rate and expo 0, so stick deflection maps linearly to rate; max rates 344 deg/s roll/pitch and 172 deg/s yaw
-(the policy's 6 / 6 / 3 rad/s); throttle limit so 2000 us is no more than the policy's 2.5x hover cap; MSP override
+max rate and expo 0, so stick deflection maps linearly to rate; max rates 340 deg/s roll/pitch and 170 deg/s yaw
+(the policy's 6 / 6 / 3 rad/s rounded to Betaflight's 10 deg/s steps); throttle limit so 2000 us is no more than the policy's 2.5x hover cap; MSP override
 enabled for channels 1-4 and assigned to a radio switch, so the pilot takes over by flipping it.
 
 Axes: the policy uses body FLU (x forward, y left, z up; positive roll = right side down, positive pitch = nose down,
 positive yaw = nose left). Betaflight sticks: roll right, pitch nose down (stick forward), yaw nose right.
-The sign tables below encode that. VERIFY every sign on Betaflight SITL / on the bench (props off) before flight.
+The sign tables below encode that; sitl_check.py verifies them closed loop against Betaflight 4.5 SITL. Betaflight
+negates yaw stick input (rc.c) but its gyro axes are FLU, so only the yaw stick sign is -1. Still check on the bench
+(props off) that the configurator's 3D model follows the real board, i.e. board alignment is right.
 """
 from dataclasses import dataclass, field
 
@@ -16,9 +18,11 @@ import numpy as np
 
 @dataclass
 class FcConfig:
-    max_rate_rad_s: tuple = (6.0, 6.0, 3.0)     # must equal Betaflight's configured max rates
+    # Betaflight's configured max rates. ACTUAL rates take 10 deg/s steps, so the policy's 6 / 6 / 3 rad/s
+    # (344 / 172 deg/s) becomes 340 / 170 deg/s; full-stick policy commands clip by 1%.
+    max_rate_rad_s: tuple = tuple(np.radians([340.0, 340.0, 170.0]))
     stick_sign: tuple = (1, 1, -1)              # policy FLU rate -> Betaflight stick direction (roll, pitch, yaw)
-    gyro_sign: tuple = (1, 1, -1)               # Betaflight gyro -> policy FLU body rates
+    gyro_sign: tuple = (1, 1, 1)                # Betaflight's internal gyro axes are already FLU (SITL-checked)
     # thrust map from the thrust stand: total thrust (N) at each throttle (us) at v_ref; scaled by (V/v_ref)^2.
     # Placeholder until measured: thrust ~ 56 N * ((us - 1000)/1000)^2 (4 x 14 N at full throttle).
     throttle_us: list = field(default_factory=lambda: list(np.linspace(1000, 2000, 11)))

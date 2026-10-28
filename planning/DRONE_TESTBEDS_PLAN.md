@@ -10,7 +10,7 @@ The humanoid is done enough for now: robot candidates C355 (all skills), C361 (p
 - [x] Integral-of-position-error input (Q003): best on every randomized test (75 ms crashes 3.2%, MuJoCo worst 0/20, 15 cm), now the default policy. Heavy/weak offset only 7.5 -> 5.0 cm (all z).
 - [x] Sharp 5 cm position reward (Q004): rejected, more fragile (14% crashes at 75 ms) and the offset only fell to 4.2 cm. Accepted the offset for the first flights; the stand-measured thrust curve is the real fix.
 - [x] Robot runtime for the Pi Zero 2 W (`deploy/quad5_runtime`): mocap UDP in, MSP override to Betaflight acro out, latching safety, and a closed-loop SimBackend (Q001 holds about 1 cm through the full channel encoding).
-- [ ] Verify the stick/gyro signs and gyro units on Betaflight SITL (build SITL, connect over tcp://127.0.0.1:5761)
+- [x] Stick/gyro signs and gyro units checked closed loop on Betaflight 4.5 SITL (`deploy/quad5_runtime/sitl_check.py`). Found and fixed two flight-ending bugs: MSP gyro is deg/s x 16.4, and the yaw gyro sign was flipped. Max rates now 340/170 deg/s (Betaflight's 10 deg/s steps).
 - [ ] Camera node: send mocap.pack() pose packets (format fixed in deploy/quad5_runtime/mocap.py)
 - [ ] Thrust/latency stand procedure: what to log (load cell, RPM via bidirectional DShot, command timestamps) and a fit script that writes `params.py` values.
 - [ ] Baseline: Betaflight/PX4-style cascaded PID position controller in the same sim, for the latency comparison the project promises.

@@ -16,7 +16,7 @@ def test_msp():
         ck ^= b
     assert ck == f[-1]
     # a reply split across reads, preceded by junk, followed by a corrupted frame
-    payload = struct.pack("<9h", 0, 0, 512, 90, -45, 10, 0, 0, 0)
+    payload = struct.pack("<9h", 0, 0, 512, 1476, -738, 164, 0, 0, 0)     # gyro in deg/s x 16.4
     body = bytes([len(payload), msp.MSP_RAW_IMU]) + payload
     ck = 0
     for b in body:

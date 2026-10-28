@@ -29,7 +29,7 @@ class QuadRuntime:
     def __init__(self, policy_path, backend, cfg: FcConfig, limits: Limits | None = None):
         meta = json.loads(open(policy_path + ".json").read())
         self.p = QuadParams(**{k: tuple(v) if isinstance(v, list) else v for k, v in meta["nominal"].items()})
-        if tuple(cfg.max_rate_rad_s) != tuple(self.p.max_rate):
+        if not np.allclose(cfg.max_rate_rad_s, self.p.max_rate, rtol=0.02):
             raise ValueError(f"Betaflight max rates {cfg.max_rate_rad_s} differ from the policy's {self.p.max_rate}")
         self.sess = ort.InferenceSession(policy_path + ".onnx", providers=["CPUExecutionProvider"])
         self.ob = ObsBuilder(self.p.max_rate, integral=self.sess.get_inputs()[0].shape[1] > 18)
