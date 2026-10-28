@@ -72,6 +72,11 @@ _STATE_STRUCT = struct.Struct("<Iffff")  # time_us, motor_pos, pen_pos, motor_ve
 _STATE_SIZE = _STATE_STRUCT.size
 
 MAX_ACCEL_RAD_S2 = 150.0  # matches rotary_pendulum_env.py - same action scale
+# LowLevelServer.ino negates positions and velocities on GET_STATE output but applies SET_ACCEL to its raw step
+# count unchanged, so a positive raw command makes the REPORTED arm angle fall. Commands are sent in the reported
+# (sim) frame by negating them here. Read from the firmware source, not a rig: power-on check 4 in
+# deploy/rotary_pendulum_fw/README.md confirms it (a positive action must raise the reported arm angle).
+ACCEL_SIGN = -1.0
 
 
 class RealControlInterface(ControlInterface):
@@ -147,7 +152,7 @@ class RealControlInterface(ControlInterface):
     def write_actuators(self, action) -> None:
         accel_rad_s2 = float(np.clip(action[0], -1.0, 1.0)) * MAX_ACCEL_RAD_S2 \
             if hasattr(action, "__len__") else float(action) * MAX_ACCEL_RAD_S2
-        payload = bytes([CMD_SET_ACCEL]) + struct.pack("<f", accel_rad_s2)
+        payload = bytes([CMD_SET_ACCEL]) + struct.pack("<f", ACCEL_SIGN * accel_rad_s2)
         self._write(payload, flush=False)  # matches lowlevel_client.py's own
         # no-flush rationale: a 5-byte payload at 50-100Hz never backs up a
         # 2Mbaud link, and skipping flush removes ~1ms of per-tick overhead.

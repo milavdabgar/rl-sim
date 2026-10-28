@@ -67,7 +67,8 @@ def test_protocol():
         assert np.allclose(ci.read_sensors()[1:3], [0.0, -1.0], atol=1e-6)
         ci.write_actuators(np.array([0.5]))
         ci.write_actuators(np.array([-2.0]))                       # clipped
-        assert np.allclose(rig.accels, [0.5 * rif.MAX_ACCEL_RAD_S2, -rif.MAX_ACCEL_RAD_S2])
+        # the firmware applies SET_ACCEL to its raw step count, which GET_STATE reports negated
+        assert np.allclose(rig.accels, [-0.5 * rif.MAX_ACCEL_RAD_S2, rif.MAX_ACCEL_RAD_S2])
         ci.close()
         assert not rig.engaged
 
