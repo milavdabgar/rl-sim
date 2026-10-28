@@ -26,8 +26,9 @@ Drive limits: 20T GT2 = 40 mm per motor turn. At 1/8 microstepping (1600 steps/r
 is 0.8 m/s. 15 m/s^2 needs about 4.3 N on (cart 0.13 kg + rotor 0.13 kg reflected + pole), 0.03 N m at the shaft,
 far below the 0.42 N m holding torque. Both are domain-randomized, along with the pole, friction, latency and noise.
 
-Observation (5): [x / x_soft, sin(theta), cos(theta), xdot, thetadot], theta = 0 upright, x and xdot as the firmware
-reports them (step count and commanded velocity), theta from the AS5600 (12 bit) with noise.
+Observation (5 + act_hist): [x / x_soft, sin(theta), cos(theta), xdot, thetadot, last actions...], theta = 0 upright,
+x and xdot as the firmware reports them (step count and commanded velocity), theta from the AS5600 (12 bit) with
+noise. Without the action history the policy cannot tell what is still in flight, and fails at 40 ms (CP001).
 """
 
 import math
@@ -155,13 +156,15 @@ class CartPoleRigEnv(gym.Env):
 
     metadata = {"render_modes": [], "render_fps": CONTROL_HZ}
 
-    def __init__(self, track="bom610", dr: CartPoleDR | None = None, upright_reset_frac=0.0, episode_steps=MAX_STEPS):
+    def __init__(self, track="bom610", dr: CartPoleDR | None = None, upright_reset_frac=0.0, episode_steps=MAX_STEPS,
+                 act_hist=0):
         self.half, self.x_switch, self.x_soft = track_geometry(track)
         self.dr = dr or CartPoleDR()
         self.upright_reset_frac = upright_reset_frac
         self.max_steps = episode_steps
         self.action_space = Box(-1.0, 1.0, (1,), np.float32)
-        self.observation_space = Box(-np.inf, np.inf, (5,), np.float64)
+        self.act_hist = act_hist                                       # last N actions appended (latency compensation)
+        self.observation_space = Box(-np.inf, np.inf, (5 + act_hist,), np.float64)
         self._built = None
 
     def _sample(self, rng):
@@ -183,7 +186,7 @@ class CartPoleRigEnv(gym.Env):
         th = wrap(self.data.qpos[1] - math.pi) + self.p["th_bias"] + rng.normal(0, self.p["th_noise"])
         th = round(th / AS5600_LSB) * AS5600_LSB
         thd = self.data.qvel[1] + rng.normal(0, self.p["thd_noise"])
-        return np.array([self.x_cmd / self.x_soft, math.sin(th), math.cos(th), self.v_cmd, thd])
+        return np.array([self.x_cmd / self.x_soft, math.sin(th), math.cos(th), self.v_cmd, thd, *self.hist])
 
     def reset(self, *, seed=None, options=None):
         super().reset(seed=seed)
@@ -200,6 +203,7 @@ class CartPoleRigEnv(gym.Env):
         self.pending = [0.0] * self.p["delay"]                         # accel commands in flight, one per ms
         self.steps = 0
         self.max_dev = 0.0
+        self.hist = [0.0] * self.act_hist
         mujoco.mj_forward(self.model, self.data)
         return self._obs(), {}
 
@@ -219,6 +223,8 @@ class CartPoleRigEnv(gym.Env):
                 hit = True
                 break
         self.max_dev = max(self.max_dev, abs(self.data.qpos[0] - self.x_cmd))
+        if self.act_hist:
+            self.hist = [a] + self.hist[:-1]
         th = wrap(self.data.qpos[1] - math.pi)
         x = self.data.qpos[0] / self.x_soft
         cost = th ** 2 + K_THETA_DOT * self.data.qvel[1] ** 2 + K_X * x ** 2 + K_XDOT * self.v_cmd ** 2 + K_ACTION * a ** 2

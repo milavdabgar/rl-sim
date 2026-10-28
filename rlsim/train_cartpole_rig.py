@@ -29,12 +29,12 @@ def scenarios():
     return s
 
 
-def evaluate(model, track, n=50, seed=123):
+def evaluate(model, track, n=50, seed=123, act_hist=0):
     """From hanging, 10 s: success = upright (|theta| < 12 deg) for all of the last 3 s; swing-up time = first time
     it stays upright 1 s; also the cart excursion and switch faults."""
     res = {}
     for name, dr in scenarios().items():
-        env = CartPoleRigEnv(track=track, dr=dr)
+        env = CartPoleRigEnv(track=track, dr=dr, act_hist=act_hist)
         ok, t_up, x_max, faults, ret = [], [], [], 0, []
         for ep in range(n):
             obs, _ = env.reset(seed=seed + ep)
@@ -72,18 +72,21 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--upright-reset-frac", type=float, default=0.3)
     ap.add_argument("--run-name", default=None)
+    ap.add_argument("--act-hist", type=int, default=3)
+    ap.add_argument("--lat-max", type=float, default=0.06, help="s, top of the randomized latency")
     ap.add_argument("--eval-only", default="")
     a = ap.parse_args()
     if a.eval_only:
-        evaluate(SAC.load(a.eval_only, device="cpu"), a.track)
+        evaluate(SAC.load(a.eval_only, device="cpu"), a.track, act_hist=a.act_hist)
         return
     name = a.run_name or f"sac_{a.track}_s{a.seed}"
     out = os.path.join(OUT, name)
     os.makedirs(out, exist_ok=True)
     json.dump(vars(a), open(os.path.join(out, "args.json"), "w"), indent=1)
     train_env = make_vec_env(CartPoleRigEnv, n_envs=a.n_envs, seed=a.seed, vec_env_cls=SubprocVecEnv,
-                             env_kwargs=dict(track=a.track, upright_reset_frac=a.upright_reset_frac))
-    eval_env = make_vec_env(CartPoleRigEnv, n_envs=1, seed=a.seed + 1000, env_kwargs=dict(track=a.track))
+                             env_kwargs=dict(track=a.track, upright_reset_frac=a.upright_reset_frac, act_hist=a.act_hist,
+                                             dr=CartPoleDR(latency_s=(0.0, a.lat_max))))
+    eval_env = make_vec_env(CartPoleRigEnv, n_envs=1, seed=a.seed + 1000, env_kwargs=dict(track=a.track, act_hist=a.act_hist))
     model = SAC("MlpPolicy", train_env, device="cuda" if torch.cuda.is_available() else "cpu", seed=a.seed,
                 verbose=1, buffer_size=1_000_000, learning_starts=10_000, batch_size=256, learning_rate=3e-4,
                 gamma=0.99, train_freq=1, gradient_steps=1, ent_coef="auto", policy_kwargs=dict(net_arch=[256, 256]),
@@ -97,7 +100,7 @@ def main():
     best_path = os.path.join(out, "best_model", "best_model.zip")
     best = SAC.load(best_path if os.path.exists(best_path) else os.path.join(out, "final_model.zip"), device="cpu")
     print("evaluation (best model):")
-    json.dump({"track": a.track, "best": evaluate(best, a.track)}, open(os.path.join(out, "eval.json"), "w"), indent=1)
+    json.dump({"track": a.track, "best": evaluate(best, a.track, act_hist=a.act_hist)}, open(os.path.join(out, "eval.json"), "w"), indent=1)
 
 
 if __name__ == "__main__":
