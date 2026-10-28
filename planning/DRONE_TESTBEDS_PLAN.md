@@ -8,7 +8,7 @@ The humanoid is done enough for now: robot candidates C355 (all skills), C361 (p
 - [x] Smoother thrust (Q002): thrust-jitter penalty, 3000 iterations. Crashes at 75 ms halve (10% -> 5%), MuJoCo worst corner 6/20 -> 0/20, nominal error 0.4 -> 0.8 cm. Now the default policy.
 - [x] Sim-to-sim check (`rlsim/quad5/sim2sim_mujoco.py`): Q001 has 0/10 crashes nominal, with 50 ms latency, heavy+weak and kicks+wind; 2/10 in the worst corner.
 - [x] Integral-of-position-error input (Q003): best on every randomized test (75 ms crashes 3.2%, MuJoCo worst 0/20, 15 cm), now the default policy. Heavy/weak offset only 7.5 -> 5.0 cm (all z).
-- [ ] Sharp 5 cm position reward so the integral is worth using (Q004, training); target under 2 cm heavy/weak hover offset.
+- [x] Sharp 5 cm position reward (Q004): rejected, more fragile (14% crashes at 75 ms) and the offset only fell to 4.2 cm. Accepted the offset for the first flights; the stand-measured thrust curve is the real fix.
 - [x] Robot runtime for the Pi Zero 2 W (`deploy/quad5_runtime`): mocap UDP in, MSP override to Betaflight acro out, latching safety, and a closed-loop SimBackend (Q001 holds about 1 cm through the full channel encoding).
 - [ ] Verify the stick/gyro signs and gyro units on Betaflight SITL (build SITL, connect over tcp://127.0.0.1:5761)
 - [ ] Camera node: send mocap.pack() pose packets (format fixed in deploy/quad5_runtime/mocap.py)
