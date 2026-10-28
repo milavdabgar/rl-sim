@@ -30,7 +30,7 @@ The humanoid is done enough for now: robot candidates C355 (all skills), C361 (p
     - CP001 (no action history): 94-98% at 20 ms, 0% at 40 ms. CP002 (last 3 actions in the obs, 0-60 ms): rail 100% nominal / 76% randomized / 60% at 40 ms; the 610 mm belt track 42 / 38 / 44%.
     - Decision: use the whole rail. In the BOM, replace the 610 mm closed GT2 loop with about 1 m of open 6 mm GT2 belt plus a belt clamp on the cart.
     - CP003: checkpoints picked on randomized episodes (CP002 failed with a 10% longer pole and with a -0.02 rad encoder zero), 5M steps
-  - [ ] Firmware + host interface (shares the pendulum's protocol)
+  - [x] Firmware + host interface (shares the pendulum's protocol): `deploy/cartpole_fw/` (soft limit = the sim's rule, switches, homing, host timeout; compiles at 62% flash; host passes against a fake Nano driving the sim, policy 10/10 through it). A 0.05 rad tare error halved CP002's success: widen the trained encoder-zero range
 - SO-101 arm pair
   - [x] Sim env + pick-and-place work (`rlsim/so101_env.py`, `so101_pickplace_env.py`)
   - [ ] Decide the first real task (LeRobot teleop data + ACT, or RL reach) and a runtime path
