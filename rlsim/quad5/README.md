@@ -67,3 +67,22 @@ Inside the trained latency range (10–50 ms), a well-tuned PID is as safe as Q0
 So the claim to test on the real quad is robustness to latency the controller was not tuned for, not hover precision. Two follow-ups would make the comparison sharper:
 - give the policy a non-leaky integral, to close the precision gap;
 - train with latency up to 100 ms, to see whether the edge grows.
+
+### Q005: non-leaky integral and latency up to 100 ms
+
+Q005 is Q003 with two changes: a non-leaky integral input (leak 1.0, clamp 1 m·s) and training latency of 10–100 ms instead of 10–50 ms (`--integral --int-leak 1.0 --int-clamp 1.0 --lat-max 0.1`, 3000 iterations, 20 min). For a fair comparison, a third PID was tuned on `dr` + 100 ms latency. Results are in `results/quad5_Q005_vs_pid_robust.json` and `results/quad5_pid_lat100_eval.json`.
+
+| Fixed latency (dr otherwise) | 25 ms | 50 ms | 75 ms | 100 ms | 125 ms |
+|---|---|---|---|---|---|
+| Q003 | 0%, 5.0 cm | 0.2%, 5.7 cm | 3.2%, 9.1 cm | 34%, 15.6 cm | 82%, 23.9 cm |
+| Q005 | 0%, 6.7 cm | 0%, 6.8 cm | 0%, 7.6 cm | 0.1%, 10.3 cm | 5.2%, 17.6 cm |
+| PID robust (dr + worst) | 0%, 2.6 cm | 0%, 4.4 cm | 6.5%, 12.5 cm | 49%, 35.4 cm | 94%, 57.8 cm |
+| PID tuned for 100 ms (dr + lat100) | 0%, 7.7 cm | 0%, 7.9 cm | 0%, 8.5 cm | 0.5%, 10.4 cm | 7.8%, 17.7 cm |
+
+In the worst corner, Q005 scores 0.3% crashes and 9.0 cm, against 3.0% and 15.8 cm for the 100 ms PID.
+
+Training for latency widened the margin a lot: at 100 ms, Q005 crashes 0.1% of the time, against 34% for Q003. But a PID tuned for the same latency nearly matches it there. Q005 still wins on the randomized and worst cases. The non-leaky integral did not close the precision gap: training for more latency made the policy more conservative, and that cost more than the integral gained.
+
+So each controller is good at one thing. A precision-tuned PID is best when latency is known and small. The policies are a little better at the robust end of the trade-off, not a lot. On the real quad:
+- if the stand and camera checks measure a total latency under 50 ms, fly Q003 (default);
+- if the latency is higher or uncertain, fly Q005 (`results/policies/quad5_Q005`).

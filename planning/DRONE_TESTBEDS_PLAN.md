@@ -16,7 +16,7 @@ The humanoid is done enough for now: robot candidates C355 (all skills), C361 (p
 - [x] Thrust/latency stand (`deploy/quad5_stand`): whole quad on the load cell, flown through Betaflight over MSP; HX711 Nano firmware, logger (static sweep + 40 throttle steps, DShot rpm at 200 Hz), fit script -> `stand_fit.json` (thrust curve for `run_quad --stand`, which is now required on hardware) and `params.py` mass/motor_tau/latency. Recovers a synthetic run's truth (dead time 12.4 vs 12 ms, tau 23.9 vs 25 ms, curve within 0.05 N).
 - [ ] Run the stand on the real quad (needs the build).
 - [x] PID baseline (`rlsim/quad5/pid_baseline.py`): PX4-style cascade with a world-frame velocity integrator, tilt-first attitude, gains searched on dr and on dr+worst. Inside 10-50 ms it is as safe as Q003 and ~2x more precise (2.4 vs 5.0 cm); past the training range Q003 degrades more gracefully (75 ms: 3.2% vs 6.5-22% crashes; 100 ms: 34% vs 49-80%). README has the tables.
-- [ ] Q005: Q003 + non-leaky (clamped) integral input and latency to 100 ms, to close the precision gap and test whether the latency edge grows (GPU filler when the humanoid queue is dry).
+- [x] Q005 (non-leaky integral, latency 10-100 ms): 0.1% crashes at 100 ms (Q003 34%), but 6.7 cm median (Q003 5.0, PID 2.6). A PID tuned for 100 ms nearly matches it there (0.5%, 10.4 cm) and is worse in dr/worst (3.0% vs 0.3% worst-corner crashes). Exported as the high-latency fallback; Q003 stays default if measured latency < 50 ms.
 
 ## Testbeds
 
