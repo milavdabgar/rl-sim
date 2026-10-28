@@ -74,6 +74,7 @@ def main():
     ap.add_argument("--run-name", default=None)
     ap.add_argument("--act-hist", type=int, default=3)
     ap.add_argument("--lat-max", type=float, default=0.06, help="s, top of the randomized latency")
+    ap.add_argument("--theta-bias", type=float, default=0.02, help="rad, randomized encoder zero error (+-)")
     ap.add_argument("--eval-only", default="")
     a = ap.parse_args()
     if a.eval_only:
@@ -85,11 +86,11 @@ def main():
     json.dump(vars(a), open(os.path.join(out, "args.json"), "w"), indent=1)
     train_env = make_vec_env(CartPoleRigEnv, n_envs=a.n_envs, seed=a.seed, vec_env_cls=SubprocVecEnv,
                              env_kwargs=dict(track=a.track, upright_reset_frac=a.upright_reset_frac, act_hist=a.act_hist,
-                                             dr=CartPoleDR(latency_s=(0.0, a.lat_max))))
+                                             dr=CartPoleDR(latency_s=(0.0, a.lat_max), theta_bias=(-a.theta_bias, a.theta_bias))))
     # checkpoints are picked on randomized episodes: picked on nominal ones (CP002), the best model swung up 100% at
     # nominal but 0% with a 10% longer pole and 27% with a -0.02 rad encoder zero error
     eval_env = make_vec_env(CartPoleRigEnv, n_envs=1, seed=a.seed + 1000,
-                            env_kwargs=dict(track=a.track, act_hist=a.act_hist, dr=CartPoleDR(latency_s=(0.0, a.lat_max))))
+                            env_kwargs=dict(track=a.track, act_hist=a.act_hist, dr=CartPoleDR(latency_s=(0.0, a.lat_max), theta_bias=(-a.theta_bias, a.theta_bias))))
     model = SAC("MlpPolicy", train_env, device="cuda" if torch.cuda.is_available() else "cpu", seed=a.seed,
                 verbose=1, buffer_size=1_000_000, learning_starts=10_000, batch_size=256, learning_rate=3e-4,
                 gamma=0.99, train_freq=1, gradient_steps=1, ent_coef="auto", policy_kwargs=dict(net_arch=[256, 256]),

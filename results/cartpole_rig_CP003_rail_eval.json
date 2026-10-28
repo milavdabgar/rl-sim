@@ -1,0 +1,54 @@
+{
+ "track": "rail",
+ "best": {
+  "nominal": {
+   "success_pct": 100.0,
+   "swingup_s_med": 1.36,
+   "x_max_mm_med": 147.29890599650514,
+   "switch_faults": 0,
+   "return_mean": -367.09821639035397
+  },
+  "dr": {
+   "success_pct": 100.0,
+   "swingup_s_med": 1.32,
+   "x_max_mm_med": 147.29970214394845,
+   "switch_faults": 0,
+   "return_mean": -424.3044245894949
+  },
+  "lat0": {
+   "success_pct": 98.0,
+   "swingup_s_med": 1.58,
+   "x_max_mm_med": 147.29963736791728,
+   "switch_faults": 0,
+   "return_mean": -482.96264257536734
+  },
+  "lat20": {
+   "success_pct": 100.0,
+   "swingup_s_med": 1.3,
+   "x_max_mm_med": 147.29901903102194,
+   "switch_faults": 0,
+   "return_mean": -417.3306318349859
+  },
+  "lat40": {
+   "success_pct": 100.0,
+   "swingup_s_med": 1.4,
+   "x_max_mm_med": 147.2999790687465,
+   "switch_faults": 0,
+   "return_mean": -444.5533575963533
+  },
+  "lat60": {
+   "success_pct": 80.0,
+   "swingup_s_med": 1.46,
+   "x_max_mm_med": 147.30081929633536,
+   "switch_faults": 0,
+   "return_mean": -567.7480495173577
+  },
+  "lat80": {
+   "success_pct": 4.0,
+   "swingup_s_med": 5.04,
+   "x_max_mm_med": 147.3031519233344,
+   "switch_faults": 0,
+   "return_mean": -1243.6352989222405
+  }
+ }
+}
