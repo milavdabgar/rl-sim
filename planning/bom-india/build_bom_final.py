@@ -90,30 +90,35 @@ d = "drone"
 R(d, "Flight control", "Holybro Kakute H7 v1.3 (STM32H743; PX4 / ArduPilot / Betaflight)", 2, 2, "IoTCart", 11052.78,
   "https://iotcart.in/product/holybro-kakute-h7-v13-flight-controller", "Probots (H7 v1.5 stack)", 19699,
   "https://probots.co.in/holybro-kakute-h7-v1-5-stack-tekko32-metal-65a.html",
-  "In stock at IoTCart 2026-10-30; no in-stock backup (Robu and Probots OUT, Zbotic H7 v1.5 stack back-order)")
+  "In stock at IoTCart 2026-10-30; no in-stock backup (Robu and Probots OUT, Zbotic H7 v1.5 stack back-order). "
+  "Cheaper H743 board: DAKEFPV H743 Pro, Rs 7,299 at Anubis RC (check its Betaflight target before switching)")
 R(d, "Propulsion", "AIKON AK32PIN V2 35A 6S 4-in-1 32-bit ESC (bidirectional DShot RPM telemetry)", 2, 2, RCM, 4769,
   "https://rcmumbai.com/products/aikon-ak32pin-v2-4-in-1-35a-6s", note="Only verified in-stock source (Robu 4-in-1s OUT)")
 R(d, "Propulsion", "T-Motor Slatts 2306.3 1700KV (6S)", "8 + 1 spare", 9, RCM, 1899,
   "https://rcmumbai.com/products/t-motor-slatts-2306-3-1700kv-fpv-drone-motor-grey", "Robu", 2969,
-  "https://robu.in/product/t-motor-slattfpv-2306-3-fpv-motor-grey-1700kv/", "Confirm 9 in stock before ordering")
+  "https://robu.in/product/t-motor-slattfpv-2306-3-fpv-motor-grey-1700kv/",
+  "Confirm 9 in stock before ordering. Cheaper same-size option: T-Motor Velox V2306 V3 1750KV, Rs 1,499 at Quadkart "
+  "(in stock 2026-10-30, saves Rs 3,600); the stand fit absorbs the motor change")
 R(d, "Airframe", "5\" carbon frame (Mini Long Range Ultralight) + printed prop guards (lab P1S)", 2, 2, RCM, 2799,
   "https://rcmumbai.com/products/mini-long-range-frame-5-ultralight-fpv", RCM + " (Gordo 5X)", 4999,
   "https://rcmumbai.com/products/shendrones-gordo-5x")
 R(d, "Airframe", "HQ Durable 5x4.8x3 props (2CW+2CCW)", 6, 6, RCM, 199,
   "https://rcmumbai.com/products/hq-durable-prop-new-5x4-8x3v1s-2cw-2ccw-color-light-red-poly-carbonate")
-R(d, "Power", "6S 1300 mAh 120-130C LiPo", 4, 4, "Robu (Orange 130C)", 4159,
-  "https://robu.in/product/orange-1300mah-6s-130c-22-2v-ultra-light-lithium-polymer-battery-pack-li-po/", RCM + " (CNHL MiniStar 120C)", 3199,
-  "https://rcmumbai.com/products/cnhl-ministar-1300mah-22-2v-6s-120c-lipo-battery-with-xt60-plug",
-  "CNHL (Rs 3,199) OUT at RC Mumbai 2026-10-30: buy it instead if back in stock")
+R(d, "Power", "6S 1300 mAh 120-160C LiPo", 4, 4, "Anubis RC (Tattu R-Line V6 160C)", 3399,
+  "https://anubisrc.com/product/tattu-r-line-v6-1300mah-6s-160c-22-2v-st-lipo-battery-xt60u-f/", "Robu (Orange 130C)", 4159,
+  "https://robu.in/product/orange-1300mah-6s-130c-22-2v-ultra-light-lithium-polymer-battery-pack-li-po/",
+  "Tattu R-Line V6 is a higher-rated pack for less. CNHL MiniStar 120C (Rs 3,199 RC Mumbai, Rs 2,999 Quadkart) OUT 2026-10-30")
 R(d, "Power", "LiPo balance charger (2-6S)", 1, 1, "Quartz Components", 1719,
   "https://quartzcomponents.com/products/imax-b6-80w-6a-charger-discharger-1-6-cells", RCM + " (iCharger 106B+)", 7999,
   "https://rcmumbai.com/products/icharger-106b", "Same charger model as the Desi power line")
 R(d, "Power", "XT60 current sensor", 1, 1, RCM, 600, "https://rcmumbai.com/products/hglrc-amass-xt60-current-sensor-1pc")
-R(d, "Radio", "RadioMaster Pocket (ExpressLRS)", 1, 1, RCM, 8179.99, "https://rcmumbai.com/products/radiomaster-pocket",
-  note="Pick the ELRS variant (Charcoal or Transparent); the Rs 5,600 variant is CC2500, which the ELRS receivers cannot bind")
-R(d, "Radio", "RadioMaster XR1 Nano ELRS receiver", 2, 2, RCM, 1839,
-  "https://rcmumbai.com/products/radiomaster-xr1-nano-multi-frequency-expresslrs-receiver-dual-band", RCM + " (Matek R24-V)", 1999,
-  "https://rcmumbai.com/products/mateksys-elrs-2-4ghz-vario-receiver-elrs-r24-v")
+R(d, "Radio", "RadioMaster Pocket (ExpressLRS)", 1, 1, "Anubis RC (ELRS, charcoal)", 7999,
+  "https://anubisrc.com/product/radiomaster-elrs-2-4ghz-pocket-radio-charcoal/", RCM + " (ELRS variant)", 8179.99,
+  "https://rcmumbai.com/products/radiomaster-pocket",
+  note="ELRS version only: the CC2500 version (Rs 5,600 at RC Mumbai) cannot bind the ELRS receivers")
+R(d, "Radio", "RadioMaster XR1 Nano ELRS receiver", 2, 2, "Anubis RC", 1599,
+  "https://anubisrc.com/product/radiomaster-xr1-nano-dual-band-expresslrs-receiver/", RCM, 1839,
+  "https://rcmumbai.com/products/radiomaster-xr1-nano-multi-frequency-expresslrs-receiver-dual-band")
 R(d, "Companion", "Raspberry Pi Zero 2 W", 2, 2, "element14 India", round(1719.56 * GST, 2),
   "https://in.element14.com/raspberry-pi/raspberry-pi-zero-wh-v2/sbc-rpi-zero-2-w-512mb-1ghz/dp/4531088", "Agarwal Electronics (price on request)", None,
   "https://www.agarwalelectronics.com/product/raspberry-pi-zero-2-w/",
