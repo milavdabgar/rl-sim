@@ -277,21 +277,25 @@ VOLTOMNI_SKU = [
     ("USB 3.0 hub", "USB3-HUB-4P"), ("gripper claw", "GRIPPER-MG995"), ("MG996R", "MG996R"), ("corner bracket", "BRACKET-2020-4"),
     ("M5 drop-in T-nut", "TNUT-2020-M5-10"), ("XY-3606", "BUCK-XY3606"), ("volt-amp meter", "VAMETER-100V50A"), ("ACS712", "ACS712-20A"),
 ]
-VOLTOMNI_SLUG = dict(l.rstrip("\n").split("\t") for l in open("voltomni_products.tsv") if not l.startswith("#"))
+VOLTOMNI = {sku: (slug, float(price), stock == "IN") for sku, slug, price, stock in
+            (l.rstrip("\n").split("\t") for l in open("voltomni_products.tsv") if not l.startswith("#"))}
 for r in ROWS:
     sku = next((k_sku for k, k_sku in VOLTOMNI_SKU if k.lower() in r["item"].lower()), None)
-    r["vurl"] = f"https://voltomni.com/p/{VOLTOMNI_SLUG[sku]}" if sku and r["status"] != "CONTINGENCY" else ""
+    slug, price, buyable = VOLTOMNI[sku] if sku and r["status"] != "CONTINGENCY" else ("", None, False)
+    r["vurl"] = f"https://voltomni.com/p/{slug}" if slug else ""
+    r["vprice"] = price if slug and buyable else None
+    r["o3"] = (f"Voltomni Rs {price:,.0f}" if buyable else "Voltomni (out of stock)") if slug else ""
 
 # ---------------- outputs ----------------
 COLS = ["Project", "Section", "Item", "Qty needed", "Listings to buy", "Status", "Option 1 store", "Option 1 price (Rs/listing)",
-        "Option 1 link", "Option 2 store", "Option 2 price (Rs/listing)", "Option 2 link", "Voltomni link", "Est. cost (Rs)", "Notes"]
+        "Option 1 link", "Option 2 store", "Option 2 price (Rs/listing)", "Option 2 link", "Option 3 (voltomni.com) price", "Option 3 link", "Est. cost (Rs)", "Notes"]
 with open(f"BOM_final_{DATE}.csv", "w", newline="") as f:
     w = csv.writer(f)
     w.writerow(COLS)
     for r in ROWS:
         w.writerow([TITLE[r["proj"]], r["sect"], r["item"], r["qty"], r["buy"], r["status"], r["s1"],
                     f"{r['p1']:.2f}" if r["p1"] else "", r["u1"], r["s2"], f"{r['p2']:.2f}" if r["p2"] else "", r["u2"],
-                    r["vurl"], r["est"], r["note"]])
+                    f"{r['vprice']:.2f}" if r["vprice"] else "", r["vurl"], r["est"], r["note"]])
 
 
 def inr(n):
@@ -313,13 +317,13 @@ md += [f"| {TITLE[p]} | {inr(totals[p])} | {inr(BUDGET[p])} |" for p in TITLE]
 md += [f"| **Total** | **{inr(sum(totals.values()))}** | **{inr(sum(BUDGET.values()))}** |", ""]
 for p in TITLE:
     md += [f"## {TITLE[p]} -- Rs {inr(totals[p])} of {inr(BUDGET[p])}", "",
-           "| Section | Item | Qty | Buy | Option 1 | Option 2 | Voltomni | Est. (Rs) | Notes |", "|---|---|---|---|---|---|---|---|---|"]
+           "| Section | Item | Qty | Buy | Option 1 | Option 2 | Option 3 | Est. (Rs) | Notes |", "|---|---|---|---|---|---|---|---|---|"]
     for r in ROWS:
         if r["proj"] != p:
             continue
         o1 = f"[{r['s1']}]({r['u1']}) Rs {r['p1']:,.0f}" if r["u1"] else (f"{r['s1']} Rs {r['p1']:,.0f}" if r["p1"] else r["s1"])
         o2 = f"[{r['s2']}]({r['u2']}) Rs {r['p2']:,.0f}" if r["u2"] and r["p2"] else (f"[{r['s2']}]({r['u2']})" if r["u2"] else (r["s2"] or "--"))
-        vo = f"[voltomni.com]({r['vurl']})" if r["vurl"] else "--"
+        vo = f"[{r['o3']}]({r['vurl']})" if r["vurl"] else "--"
         md.append(f"| {r['sect']} | {r['item']} | {r['qty']} | {r['buy']} | {o1} | {o2} | {vo} | {inr(r['est'])} | {r['note']} |")
     md.append("")
 open("BOM_final.md", "w").write("\n".join(md) + "\n")
@@ -340,25 +344,26 @@ def href(u, t):
 T = [r"""\documentclass[9pt,a4paper,landscape]{extarticle}
 \usepackage[margin=1.2cm]{geometry}\usepackage{longtable,booktabs,array}\usepackage[hidelinks]{hyperref}
 \usepackage{xcolor}\usepackage{fontspec}\setmainfont{DejaVu Sans}\renewcommand{\arraystretch}{1.15}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \begin{document}""",
      r"{\Large\textbf{Final Bill of Materials -- four SSIP projects}}\\[2pt] GP Palanpur RL Lab \quad stock verified " + DATE +
      r" \quad (element14 prices +18\% GST; stock changes daily -- re-check on order day)\\[2pt]",
-     r"Voltomni column: the same part on \href{https://voltomni.com/projects}{\textcolor{blue}{voltomni.com}}"
-     r" (complete project kits at voltomni.com/projects)\\[6pt]",
+     r"Option 3: the same part on voltomni.com, price as listed there on " + DATE +
+     r" (complete project kits: \href{https://voltomni.com/projects}{voltomni.com/projects})\\[6pt]",
      r"\begin{tabular}{@{}lrr@{}}\toprule Project & Estimated (Rs) & Approved (Rs)\\\midrule"]
 T += [f"{tex(TITLE[p])} & {inr(totals[p])} & {inr(BUDGET[p])}\\\\" for p in TITLE]
 T += [r"\midrule\textbf{Total} & \textbf{" + inr(sum(totals.values())) + r"} & \textbf{" + inr(sum(BUDGET.values())) +
       r"}\\\bottomrule\end{tabular}"]
 for p in TITLE:
     T += [r"\clearpage\section*{" + tex(TITLE[p]) + " -- Rs " + inr(totals[p]) + "}",
-          r"\begin{longtable}{@{}p{2.7cm}p{5.6cm}p{1.1cm}p{0.6cm}p{3.8cm}p{3.4cm}p{1.6cm}rp{3.9cm}@{}}\toprule",
-          r"Section & Item & Qty & Buy & Option 1 & Option 2 & Voltomni & Est. & Notes\\\midrule\endhead"]
+          r"\begin{longtable}{@{}L{2.6cm}L{5.2cm}L{1.1cm}L{0.6cm}L{3.6cm}L{3.3cm}L{2.3cm}rL{3.6cm}@{}}\toprule",
+          r"Section & Item & Qty & Buy & Option 1 & Option 2 & Option 3 & Est. & Notes\\\midrule\endhead"]
     for r in ROWS:
         if r["proj"] != p:
             continue
         o1 = href(r["u1"], f"{r['s1']} Rs {r['p1']:,.0f}" if r["p1"] else r["s1"])
         o2 = href(r["u2"], f"{r['s2']} Rs {r['p2']:,.0f}" if r["p2"] else r["s2"]) if r["u2"] else tex(r["s2"] or "--")
-        vo = r"\href{" + r["vurl"] + r"}{\textcolor{blue}{voltomni.com}}" if r["vurl"] else "--"
+        vo = href(r["vurl"], r["o3"]) if r["vurl"] else "--"
         T.append(f"{tex(r['sect'])} & {tex(r['item'])} & {tex(r['qty'])} & {r['buy']} & {o1} & {o2} & {vo} & {inr(r['est'])} & {tex(r['note'])}\\\\")
     T += [r"\midrule\multicolumn{7}{r}{\textbf{Estimated total}} & \textbf{" + inr(totals[p]) + r"} & \\\bottomrule\end{longtable}"]
 T.append(r"\end{document}")
