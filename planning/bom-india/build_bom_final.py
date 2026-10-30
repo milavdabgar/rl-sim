@@ -43,6 +43,29 @@ for r in ROWS:
         r.update(s1="Robu", p1=179.0, u1="https://robu.in/product/flexible-coupling-enclasp-metal-bellow-coupling-od20mm-x-l25mm-bore-5x8mm/",
                  s2="Robu (25 mm)", p2=319.0, u2="https://robu.in/product/flexible-aluminium-coupling-od-25mm-x-l-32mm-bore-5x8mm/",
                  note="Robodo/Robocraze couplings out of stock 2026-10-07", est=round(179.0 * r["buy"]))
+# 2026-10-30 re-check (verified_final_2026-10-30.tsv): live prices, and option 1 moved to an in-stock listing where it was OUT
+TB_2026_10_30 = {
+    "Bambu Lab P1S": dict(p1=43499.0),
+    "Arduino Nano": dict(p2=217.0),
+    "NEMA17": dict(p2=474.0),
+    "TMC2209": dict(s1="Robu (Two Trees)", p1=398.0, u1="https://robu.in/product/tmc2209-stepper-motor-driver/",
+                    s2="Robu (V2.1)", p2=1219.0, u2="https://robu.in/product/tmc2209-v3-0-stepper-motor-driver-module/",
+                    note="One per rig. StepStick with MS1/MS2 pins (firmware: standalone 1/8 step); the Rs 689 Robu listing is OUT 2026-10-30"),
+    "AS5600": dict(s1="Sharvi Electronics", p1=135.91, u1="https://sharvielectronics.com/product/as5600-12-bit-magnetic-encoder-sensor-module/",
+                   s2="Robu", p2=159.0, u2="https://robu.in/product/magnetic-encoder-sensor-module-as5600/"),
+    "608ZZ": dict(note="Pendulum pivot and idlers (Robocraze OUT 2026-10-30)"),
+    "coupling": dict(p1=191.0),
+    "12V 5A SMPS": dict(note="One per rig (Robocraze OUT 2026-10-30)"),
+    "MGN12": dict(note="Cart guide (Prayog India site under maintenance 2026-10-30)"),
+    "GT2 belt": dict(note="Cart drive belt (roboticsdna.in OUT 2026-10-30)"),
+    "GT2 20T": dict(p1=43.0),
+    "SO-101": dict(p1=29999.99, p2=66720.0),
+}
+for r in ROWS:
+    for k, upd in TB_2026_10_30.items():
+        if r["proj"] == "testbeds" and k.lower() in r["item"].lower():
+            r.update(upd)
+            r["est"] = round(r["p1"] * r["buy"])
 R("testbeds", "Stage 1: rotary pendulum", "ST STEVAL-EDUKIT01 rotary inverted pendulum kit (reference rig)", 1, 1,
   "element14 India", round(17450.32 * GST, 2),
   "https://in.element14.com/stmicroelectronics/steval-edukit01/evaluation-kit-motor-control/dp/3886271",
@@ -54,10 +77,11 @@ R("testbeds", "Stage 3: SO-101 arm pair", "Logitech C270 USB webcam (720p 30 fps
 
 # ---------------- drone (Darshan) ----------------
 RCM = "RC Mumbai"
+WIRE14 = "https://quartzcomponents.com/products/14awg-silicone-wire-red-1-meter-high-quality-ultra-flexible-for-battery-packs"
 d = "drone"
 R(d, "Flight control", "Holybro Kakute H7 v1.3 (STM32H743; PX4 / ArduPilot / Betaflight)", 2, 2, "IoTCart", 11052.78,
   "https://iotcart.in/product/holybro-kakute-h7-v13-flight-controller", "Probots (H7 v1.5 stack)", 19699,
-  "https://probots.co.in/holybro-kakute-h7-v1-5-stack-tekko32-metal-65a.html", "9 in stock at IoTCart; Robu all OUT")
+  "https://probots.co.in/holybro-kakute-h7-v1-5-stack-tekko32-metal-65a.html", "In stock at IoTCart 2026-10-30; Robu and Probots OUT")
 R(d, "Propulsion", "AIKON AK32PIN V2 35A 6S 4-in-1 32-bit ESC (bidirectional DShot RPM telemetry)", 2, 2, RCM, 4769,
   "https://rcmumbai.com/products/aikon-ak32pin-v2-4-in-1-35a-6s", note="Only verified in-stock source (Robu 4-in-1s OUT)")
 R(d, "Propulsion", "T-Motor Slatts 2306.3 1700KV (6S)", "8 + 1 spare", 9, RCM, 1899,
@@ -68,48 +92,58 @@ R(d, "Airframe", "5\" carbon frame (Mini Long Range Ultralight) + printed prop g
   "https://rcmumbai.com/products/shendrones-gordo-5x")
 R(d, "Airframe", "HQ Durable 5x4.8x3 props (2CW+2CCW)", 6, 6, RCM, 199,
   "https://rcmumbai.com/products/hq-durable-prop-new-5x4-8x3v1s-2cw-2ccw-color-light-red-poly-carbonate")
-R(d, "Power", "6S 1300 mAh 120C LiPo (CNHL MiniStar)", 4, 4, RCM, 3199,
-  "https://rcmumbai.com/products/cnhl-ministar-1300mah-22-2v-6s-120c-lipo-battery-with-xt60-plug", "Robu (Orange 130C)", 4159,
-  "https://robu.in/product/orange-1300mah-6s-130c-22-2v-ultra-light-lithium-polymer-battery-pack-li-po/")
+R(d, "Power", "6S 1300 mAh 120-130C LiPo", 4, 4, "Robu (Orange 130C)", 4159,
+  "https://robu.in/product/orange-1300mah-6s-130c-22-2v-ultra-light-lithium-polymer-battery-pack-li-po/", RCM + " (CNHL MiniStar 120C)", 3199,
+  "https://rcmumbai.com/products/cnhl-ministar-1300mah-22-2v-6s-120c-lipo-battery-with-xt60-plug",
+  "CNHL (Rs 3,199) OUT at RC Mumbai 2026-10-30: buy it instead if back in stock")
 R(d, "Power", "LiPo balance charger (2-6S)", 1, 1, "Quartz Components", 1719,
   "https://quartzcomponents.com/products/imax-b6-80w-6a-charger-discharger-1-6-cells", RCM + " (iCharger 106B+)", 7999,
   "https://rcmumbai.com/products/icharger-106b", "Same charger model as the Desi power line")
 R(d, "Power", "XT60 current sensor", 1, 1, RCM, 600, "https://rcmumbai.com/products/hglrc-amass-xt60-current-sensor-1pc")
-R(d, "Radio", "RadioMaster Pocket (ExpressLRS)", 1, 1, RCM, 5600, "https://rcmumbai.com/products/radiomaster-pocket")
+R(d, "Radio", "RadioMaster Pocket (ExpressLRS)", 1, 1, RCM, 8179.99, "https://rcmumbai.com/products/radiomaster-pocket",
+  note="Pick the ELRS variant (Charcoal or Transparent); the Rs 5,600 variant is CC2500, which the ELRS receivers cannot bind")
 R(d, "Radio", "RadioMaster XR1 Nano ELRS receiver", 2, 2, RCM, 1839,
   "https://rcmumbai.com/products/radiomaster-xr1-nano-multi-frequency-expresslrs-receiver-dual-band", RCM + " (Matek R24-V)", 1999,
   "https://rcmumbai.com/products/mateksys-elrs-2-4ghz-vario-receiver-elrs-r24-v")
-R(d, "Companion", "Raspberry Pi Zero 2 W", 2, 2, "element14 India", round(1676.23 * GST, 2),
+R(d, "Companion", "Raspberry Pi Zero 2 W", 2, 2, "element14 India", round(1719.56 * GST, 2),
   "https://in.element14.com/raspberry-pi/raspberry-pi-zero-wh-v2/sbc-rpi-zero-2-w-512mb-1ghz/dp/4531088", "Robu", 2079,
-  "https://robu.in/product/raspberry-pi-zero-2-w/", "Rs 1,676.23 + GST; OUT at Robu/Quartz/Robocraze today")
-R(d, "Tracking / motion capture", "Arducam 120 fps global-shutter USB camera (mono, 800p)", 3, 3, "Amazon.in", 6963,
-  "https://www.amazon.in/dp/B0FXWWF55X", "Amazon.in (Logitech C270, colour 30 fps)", 2195, "https://www.amazon.in/dp/B008QS9J6Y",
-  "Overhead AprilTag tracking (drone ground truth) + multi-view human motion capture for Desi imitation data")
-R(d, "Tracking / motion capture", "Camera light stand, 9 ft aluminium (1/4\" screw); AprilTags printed in-house", 3, 3, "Amazon.in (Digitek DLS-9FT)", 634,
-  "https://www.amazon.in/dp/B088GXTJM3", "Amazon.in (Sonia LS-250)", 889, "https://www.amazon.in/dp/B078FVPLM2")
+  "https://robu.in/product/raspberry-pi-zero-2-w/",
+  "Rs 1,719.56 + GST. OUT everywhere 2026-10-30 (element14 back-order, Robu, Quartz, Robocraze; Amazon has only the older Zero W); "
+  "Agarwal Electronics lists it in stock, price on request", status="BACK-ORDER")
+R(d, "Tracking / motion capture", "OV9281 1MP mono global-shutter USB camera (120 fps at 1280x720, M12 lens)", 3, 3, "ThinkRobotics", 3349.99,
+  "https://thinkrobotics.com/products/ov9281-1mp-mono-usb-camera-a", "Amazon.in (Logitech C270, colour 30 fps)", 1995,
+  "https://www.amazon.in/dp/B008QS9J6Y",
+  "Overhead AprilTag tracking (drone ground truth) + multi-view human motion capture for Desi imitation data. Replaces the "
+  "Arducam OV9281 (Rs 6,963, unavailable on Amazon 2026-10-30), same sensor. Ships with a 120 deg lens; deploy/lab_mocap "
+  "recommends ~70 deg M12 lenses")
+R(d, "Tracking / motion capture", "Camera light stand, 9 ft aluminium (1/4\" screw); AprilTags printed in-house", 3, 3, "Amazon.in (Digitek DLS-9FT)", 599,
+  "https://www.amazon.in/dp/B088GXTJM3", "Amazon.in (Sonia LS-250)", 783, "https://www.amazon.in/dp/B078FVPLM2")
 R(d, "Test stand", "Thrust/latency stand: 5 kg load cell, HX711, optical RPM sensor", 1, 1, "Quartz / Robocraze", 300,
   "https://quartzcomponents.com/products/hx711-load-cell-amplifier-module", note="Shares the Desi bench-rig design")
-R(d, "Safety", "Nylon net 6x10 ft, 30-ply (4 panels = indoor flight cage)", 4, 4, "Amazon.in (Essoti)", 307,
+R(d, "Safety", "Nylon net 6x10 ft, 30-ply (4 panels = indoor flight cage)", 4, 4, "Amazon.in (Essoti)", 303,
   "https://www.amazon.in/dp/B0BYJY2TDG")
-R(d, "Safety", "XT60 pairs + 14 AWG silicone wire", 1, 1, "Robodo / Robu", 504,
-  "https://robu.in/product/high-quality-ultra-flexible-14awg-silicone-wire-red/")
+R(d, "Safety", "XT60 pairs + 14 AWG silicone wire", 1, 1, "Quartz Components", 504, WIRE14,
+  note="Bundle estimate: 14 AWG wire Rs 139/m + XT60 pigtails Rs 62 each (Quartz; the Robu wire is OUT 2026-10-30)")
 
 # ---------------- humanoid: lower body (Amir) ----------------
 L, U = "lower", "upper"
 D8108 = ("Robu", 9239, "https://robu.in/product/pro-range-d8108-100kv-cww-brushless-drone-motor/", "Robu (CW listing)", 9239,
          "https://robu.in/product/pro-range-d8108-100kv-cw-brushless-drone-motor")
-M5010 = ("Robu", 1799, "https://robu.in/product/5010-360kv-high-torque-brushless-motors-multicopter-quadcopter-multi-axis-aircraft/",
-         "Robodo", 1435, "https://robodo.in/products/5010-360kv-high-torque-brushless-motor-for-drone")
-ESC = ("element14 India", 2800, "https://in.element14.com/stmicroelectronics/b-g431b-esc1/discovery-kit-electronic-speed/dp/3247670", "", None, "")
-AS = ("Robu", 144, "https://robu.in/product/magnetic-encoder-sensor-module-as5600/", "Sharvi", 135.91,
-      "https://sharvielectronics.com/product/as5600-12-bit-magnetic-encoder-sensor-module/")
-CAN = ("Robu", 2189, "https://robu.in/product/usb-to-can-adapter-model-a-stm32-chip-solution-multiple-working-modes-multi-system-compatible/",
-       "Robocraze", 2189, "https://robocraze.com/products/waveshare-usb-to-can-a-adapter-stm32-chip-solution-with-multi-working-modes")
+M5010 = ("Robodo", 1435, "https://robodo.in/products/5010-360kv-high-torque-brushless-motor-for-drone",
+         "Robu", 2239, "https://robu.in/product/5010-360kv-high-torque-brushless-motors-multicopter-quadcopter-multi-axis-aircraft/")
+# element14 is the only in-stock source on 2026-10-30, at Rs 3,724.07 + GST; Evelta's Rs 2,790.70 (incl. GST) is sold out
+ESC = ("element14 India", round(3724.07 * GST, 2),
+       "https://in.element14.com/stmicroelectronics/b-g431b-esc1/discovery-kit-electronic-speed/dp/3247670", "Evelta (sold out)", 2790.70,
+       "https://evelta.com/b-g431b-esc1-esc-with-stm32g431cb-mcu-pwm-can-uart/")
+AS = ("Sharvi", 135.91, "https://sharvielectronics.com/product/as5600-12-bit-magnetic-encoder-sensor-module/", "Robu", 159,
+      "https://robu.in/product/magnetic-encoder-sensor-module-as5600/")
+CAN = ("Robu", 2086, "https://robu.in/product/usb-to-can-adapter-model-a-stm32-chip-solution-multiple-working-modes-multi-system-compatible/",
+       "Robocraze", 2124, "https://robocraze.com/products/waveshare-usb-to-can-a-adapter-stm32-chip-solution-with-multi-working-modes")
 MR_Q = ("Quartz Components", 60, "https://quartzcomponents.com/products/m10r5-zz-miniature-deep-groove-ball-bearing-5-10-4-mm-double-metal-shielded-copy",
         "Amazon.in (10-pack)", 730, "https://www.amazon.in/dp/B0H5X4P7J3")
 MR_A = ("Amazon.in (XERFU 10-pack)", 730, "https://www.amazon.in/dp/B0H5X4P7J3", "Amazon.in (uxcell 20-pack)", 2542,
         "https://www.amazon.in/dp/B0CM6JWCWP")
-B6701 = ("Amazon.in (10-pack)", 1473, "https://www.amazon.in/uxcell-6701-2RS-Groove-Bearings-Double/dp/B082PQ8DC2", "Amazon.in (FastEddy 10-pack)", 2924,
+B6701 = ("Amazon.in (10-pack)", 1540, "https://www.amazon.in/uxcell-6701-2RS-Groove-Bearings-Double/dp/B082PQ8DC2", "Amazon.in (FastEddy 10-pack)", 3030,
          "https://www.amazon.in/FastEddy-Bearings-12x18x4-Shielded-Bearing/dp/B00LN4F8F4")
 B6811 = ("MISUMI India", 1714.27, "https://in.misumi-ec.com/vona2/detail/221000058301/?HissuCode=6811ZZ", "IndustryBuying", 1769,
          "https://www.industrybuying.com/deep-groove-ball-bearings-ntn-PO.BE.DE.182036")
@@ -129,11 +163,11 @@ def RR(proj, sect, item, qty, buy, src, note="", status="IN-STOCK"):
 
 RR(L, "Actuators", "Pro-Range D8108 100KV motor (knee + ankle pitch)", "4 + 1 spare", 5, D8108,
    "Robu shows no count; Stage 1 buys 2, confirm 3 more before Stage 2")
-RR(L, "Actuators", "5010 360KV motor (hips + ankle roll)", "8 + 1 spare", 9, M5010, "Robodo accepted 21 in cart; XYZ Hobby also IN")
-RR(L, "Actuators", "ST B-G431B-ESC1 FOC driver (CAN)", "12 + 1 spare", 13, ESC, "2,157 in stock; price = Evelta list estimate")
+RR(L, "Actuators", "5010 360KV motor (hips + ankle roll)", "8 + 1 spare", 9, M5010, "Robodo in stock 2026-10-30 (Robu rose to Rs 2,239); XYZ Hobby also IN")
+RR(L, "Actuators", "ST B-G431B-ESC1 FOC driver (CAN)", "12 + 1 spare", 13, ESC, "element14 in stock (UK, 4-6 days) at Rs 3,724.07 + GST; Evelta Rs 2,790.70 sold out 2026-10-30 -- buy there if it restocks")
 RR(L, "Sensing", "AS5600 magnetic encoder", 13, 13, AS)
-R(L, "Sensing", "BNO085 9-DOF IMU", 1, 1, "Robocraze", 2095,
-  "https://robocraze.com/products/bno085-9-dof-orientation-imu-sensor-fusion-nano-breakout-board", "Robocraze (7Semi)", 2272,
+R(L, "Sensing", "BNO085 9-DOF IMU", 1, 1, "Robocraze", 2089,
+  "https://robocraze.com/products/bno085-9-dof-orientation-imu-sensor-fusion-nano-breakout-board", "Robocraze (7Semi)", 2320,
   "https://robocraze.com/products/bno085-imu-9-dof-orientation-qwiic-fusion-breakout-7semi")
 RR(L, "Sensing", "USB-CAN adapter (leg bus + bench)", 2, 2, CAN)
 RR(L, "Gearbox bearings", "MR106ZZ 6x10x3 (Quartz singles, 81 in stock)", 81, 81, MR_Q)
@@ -154,7 +188,8 @@ R(L, "Power (whole robot)", "24V 10A 240W SMPS (tethered trials)", 2, 2, "Robodo
 R(L, "Power (whole robot)", "6S 5200 mAh 35C LiPo (robot battery, Orange)", 1, 1, "Robu", 6819, "https://robu.in/product/orange-5200mah-6s-35c-22-2-v-lithium-polymer-battery-pack-li-po-copy/")
 R(L, "Power (whole robot)", "LiPo balance charger", 1, 1, "Quartz Components", 1719, "https://quartzcomponents.com/products/imax-b6-80w-6a-charger-discharger-1-6-cells")
 R(L, "Power (whole robot)", "Emergency stop button (22 mm)", 1, 1, "Quartz Components", 67, "https://quartzcomponents.com/products/emergency-off-22-5-mm-new", "", None, "")
-R(L, "Power (whole robot)", "XT60 pairs + 14 AWG silicone wire", 1, 1, "Robodo / Robu", 678, "https://robu.in/product/high-quality-ultra-flexible-14awg-silicone-wire-red/")
+R(L, "Power (whole robot)", "XT60 pairs + 14 AWG silicone wire", 1, 1, "Quartz Components", 678, WIRE14,
+  note="Bundle estimate: 14 AWG wire Rs 139/m + XT60 pigtails Rs 62 each (Quartz; the Robu wire is OUT 2026-10-30)")
 R(L, "Safety gantry", "4040 aluminium T-slot profile (1 m)", 6, 6, "Robokits (black)", 1114,
   "https://robokits.co.in/mechanical-parts/aluminium-profile-accessories/astro-black-anodized-heavy-duty-industrial-aluminium-alloy-4040-t-slot-profile",
   "Robokits (silver)", 1177,
@@ -174,20 +209,22 @@ RR(U, "Gearbox bearings", "6811ZZ 55x72x9 (shoulder pitch)", 4, 4, B6811)
 RR(U, "Gearbox bearings", "6809ZZ 45x58x7 (5010 arm joints)", 16, 16, B6809)
 R(U, "Compute & bus", "Raspberry Pi 5 8 GB (onboard computer)", 1, 1, "Robu", 19999, "https://robu.in/product/raspberry-pi-5-model-8gb/",
   "Robodo", 19750, "https://robodo.in/products/raspberry-pi-5-model-8gb")
-R(U, "Compute & bus", "Raspberry Pi 5 active cooler", 1, 1, "Quartz Components", 438, "https://quartzcomponents.com/products/official-raspberry-pi-5-active-cooler")
+R(U, "Compute & bus", "Raspberry Pi 5 active cooler", 1, 1, "Quartz Components", 452, "https://quartzcomponents.com/products/official-raspberry-pi-5-active-cooler")
 RR(U, "Compute & bus", "USB-CAN adapter (arm bus + spare)", 2, 2, CAN)
 R(U, "Compute & bus", "USB 3.0 hub, 4-port", 2, 2, "Sharvi", 192.45, "https://sharvielectronics.com/product/4-port-usb-hub-3-0-usb/",
-  "Robocraze", 242, "https://robocraze.com/products/smartelex-usb-hub-with-4x-usb-2-0-ports")
+  "Robocraze", 245, "https://robocraze.com/products/smartelex-usb-hub-with-4x-usb-2-0-ports")
 R(U, "Grippers", "Metal gripper claw (MG995/MG996 size)", 2, 2, "Robodo", 385, "https://robodo.in/products/metal-mechanical-arm-gripper-claw-for-mg995-sg5010-servo")
 R(U, "Grippers", "MG996R metal-gear servo", 2, 2, "Quartz Components", 259, "https://quartzcomponents.com/products/mg996",
   "MakerBazar", 239, "https://www.makerbazar.in/products/towerpro-mg996r-digital-high-torque-servo-motor")
 R(U, "Torso frame", "2020 V-slot profile 1 m", 2, 2, "Robokits", 414,
   "https://robokits.co.in/robot-parts/aluminium-profile-accessories/black-anodized-aluminium-2020-v-slot-profile-1meter")
-R(U, "Torso frame", "2020 cast corner bracket (pack of 4)", 24, 6, "Robu (EasyMech)", 239, "https://robu.in/product/easymech-cast-corner-bracket-for-20x20-aluminium-profile-silver-4-pcs/", "Robu (L-plate)", 125, "https://robu.in/product/easymech-l-shape-corner-bracket-plate-for-2020-series-aluminium-profile/")
+R(U, "Torso frame", "2020 cast corner bracket (pack of 4)", 24, 6, "Robu (EasyMech)", 239, "https://robu.in/product/easymech-cast-corner-bracket-for-20x20-aluminium-profile-silver-4-pcs/", "Robu (L-plate)", 125, "https://robu.in/product/easymech-l-shape-corner-bracket-plate-for-2020-series-aluminium-profile/",
+  "L-plate OUT 2026-10-30")
 R(U, "Torso frame", "M5 drop-in T-nut (pack of 10)", 3, 3, "Robocraze", 125, "https://robocraze.com/products/hammer-drop-in-t-nut-m5-10-6-t")
-R(U, "Power distribution", "24V/12V-to-5V 5A converter (XY-3606)", 2, 2, "Robocraze", 119,
+R(U, "Power distribution", "24V/12V-to-5V 5A converter (XY-3606)", 2, 2, "Robocraze", 139,
   "https://robocraze.com/products/24v-12v-to-5v-5a-power-module-dc-dc-xy-3606-step-down-converter-with-usb-fast-charging",
-  "MakerBazar", 129, "https://www.makerbazar.in/products/24v-12v-to-5v-5a-power-module-dc-dc-xy-3606-power-converter")
+  "MakerBazar", 129, "https://www.makerbazar.in/products/24v-12v-to-5v-5a-power-module-dc-dc-xy-3606-power-converter",
+  "MakerBazar OUT 2026-10-30")
 R(U, "Power distribution", "100V/50A volt-amp meter", 1, 1, "Robodo", 369, "https://robodo.in/products/0-28-inch-digital-voltmeter-ammeter-dc-100v-50a-led-amp-volt-meter-1-pcs")
 R(U, "Power distribution", "ACS712 20A current sensor", 1, 1, "Zbotic", 81.42, "https://zbotic.in/product/acs712-20a-range-current-sensor-module/",
   "Quartz Components (30A)", 71, "https://quartzcomponents.com/products/acs712-30a-current-sensor-module")
@@ -198,7 +235,9 @@ RR(U, "Printing & fasteners", "M3 fastener assortment kit", 2, 2, M3K)
 # spares/contingency lines to land each humanoid project at its v4 total
 for proj, target in (("lower", 205000), ("upper", 150000)):
     tot = sum(r["est"] for r in ROWS if r["proj"] == proj)
-    R(proj, "Spares & contingency", "Spare drivers/bearings, re-prints, connectors, fall damage", 1, 1, "various", target - tot, "",
+    if tot > target:   # 2026-10-30: the ESC price rise used up the contingency; show the real total, never a negative line
+        print(f"WARNING {proj}: line items Rs {tot:,.0f} exceed the v4 total Rs {target:,}; contingency set to 0")
+    R(proj, "Spares & contingency", "Spare drivers/bearings, re-prints, connectors, fall damage", 1, 1, "various", max(target - tot, 0), "",
       status="CONTINGENCY")
 
 # ---------------- outputs ----------------
