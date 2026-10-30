@@ -72,9 +72,12 @@ for r in ROWS:
             r.update(upd)
             r["est"] = round(r["p1"] * r["buy"])
 R("testbeds", "Stage 1: rotary pendulum", "ST STEVAL-EDUKIT01 rotary inverted pendulum kit (reference rig)", 1, 1,
+  "Mouser India", round(17245.93 * GST, 2),
+  "https://www.mouser.in/en/ProductDetail/STMicroelectronics/STEVAL-EDUKIT01?qs=rI7uf1IzohTpArC5AHUt5Q%3D%3D",
   "element14 India", round(17450.32 * GST, 2),
   "https://in.element14.com/stmicroelectronics/steval-edukit01/evaluation-kit-motor-control/dp/3886271",
-  note="Rs 17,450.32 + 18% GST; UK stock, 4-6 business days. Validates the pendulum recipe before the DIY rigs")
+  note="Mouser Rs 17,245.93 + 18% GST (price checked by hand 2026-10-30); element14 Rs 17,450.32 + GST, 6 in stock (UK, "
+       "4-6 business days). ST eStore USD 180.51 plus shipping and import duty. Validates the pendulum recipe before the DIY rigs")
 R("testbeds", "Stage 3: SO-101 arm pair", "Logitech C270 USB webcam (720p 30 fps)", 2, 2, "Computech Store", 2099,
   "https://computechstore.in/product/logitech-c270-hd-webcam/", "mystore.in", 2100,
   "https://www.mystore.in/product/logitech-c270-hd-webcam-hd-720p-30fps-widescreen-hd-video-calling-hd-light-correction-noise-reducing-mic-for-skype-facetime-hangouts-webex-pc-mac-laptop-macbook-tablet-black",

@@ -4,13 +4,13 @@ Prices per listing; element14 India prices +18% GST. Stock changes daily: re-run
 
 | Project | Estimated (Rs) | Approved (Rs) |
 |---|---|---|
-| Foundational Sim-to-Real Control Testbeds (pendulum, cart-pole, SO-101) | 1,06,550 | 1,16,000 |
+| Foundational Sim-to-Real Control Testbeds (pendulum, cart-pole, SO-101) | 1,06,309 | 1,16,000 |
 | Sim-to-Real RL Flight Control + Lab Motion Capture (Darshan) | 1,06,610 | 1,10,000 |
 | Desi-Lite Humanoid: Lower Body (Amir) | 2,07,922 | 2,15,000 |
 | Desi-Lite Humanoid: Upper Body (Neel) | 1,50,939 | 1,55,000 |
-| **Total** | **5,72,021** | **5,96,000** |
+| **Total** | **5,71,780** | **5,96,000** |
 
-## Foundational Sim-to-Real Control Testbeds (pendulum, cart-pole, SO-101) -- Rs 1,06,550 of 1,16,000
+## Foundational Sim-to-Real Control Testbeds (pendulum, cart-pole, SO-101) -- Rs 1,06,309 of 1,16,000
 
 | Section | Item | Qty | Buy | Option 1 | Option 2 | Est. (Rs) | Notes |
 |---|---|---|---|---|---|---|---|
@@ -30,7 +30,7 @@ Prices per listing; element14 India prices +18% GST. Stock changes daily: re-run
 | Shared consumables | M3 fastener assortment kit | 1 | 1 | [Quartz Components](https://quartzcomponents.com/products/bolts-and-nuts-kit-m3) Rs 252 | [MakerBazar](https://www.makerbazar.in/products/100pcs-assorted-m3-nut-bolt-washer-screw-pack-kits-ss304) Rs 289 | 252 |  |
 | Shared consumables | PLA+ filament 1 kg | 2 | 2 | [Robodo](https://robodo.in/products/black-pla-plus-3d-printer-filament-1-75mm-3d-printing-filaments-1-kg-spool-dimensional-accuracy-0-02-mm) Rs 750 | [Quartz Components](https://quartzcomponents.com/products/3d-printing-filaments-pla-1kg-1-75mm-bottel-green) Rs 785 | 1,500 | Pendulum arm, cart, mounts |
 | Stage 3: SO-101 arm pair | SO-101 arm kit (leader+follower) | 1 | 1 | [ThinkRobotics](https://thinkrobotics.com/products/so-arm101-hugging-face-lerobot) Rs 30,000 | [Amazon.in](https://www.amazon.in/Robotic-Arm-Kit-Servo-Motors/dp/B0FH8CPXP7) Rs 66,720 | 30,000 | Handed over to the LeRobot humanoid as its arms |
-| Stage 1: rotary pendulum | ST STEVAL-EDUKIT01 rotary inverted pendulum kit (reference rig) | 1 | 1 | [element14 India](https://in.element14.com/stmicroelectronics/steval-edukit01/evaluation-kit-motor-control/dp/3886271) Rs 20,591 | -- | 20,591 | Rs 17,450.32 + 18% GST; UK stock, 4-6 business days. Validates the pendulum recipe before the DIY rigs |
+| Stage 1: rotary pendulum | ST STEVAL-EDUKIT01 rotary inverted pendulum kit (reference rig) | 1 | 1 | [Mouser India](https://www.mouser.in/en/ProductDetail/STMicroelectronics/STEVAL-EDUKIT01?qs=rI7uf1IzohTpArC5AHUt5Q%3D%3D) Rs 20,350 | [element14 India](https://in.element14.com/stmicroelectronics/steval-edukit01/evaluation-kit-motor-control/dp/3886271) Rs 20,591 | 20,350 | Mouser Rs 17,245.93 + 18% GST (price checked by hand 2026-10-30); element14 Rs 17,450.32 + GST, 6 in stock (UK, 4-6 business days). ST eStore USD 180.51 plus shipping and import duty. Validates the pendulum recipe before the DIY rigs |
 | Stage 3: SO-101 arm pair | Logitech C270 USB webcam (720p 30 fps) | 2 | 2 | [Computech Store](https://computechstore.in/product/logitech-c270-hd-webcam/) Rs 2,099 | [mystore.in](https://www.mystore.in/product/logitech-c270-hd-webcam-hd-720p-30fps-widescreen-hd-video-calling-hd-light-correction-noise-reducing-mic-for-skype-facetime-hangouts-webex-pc-mac-laptop-macbook-tablet-black) Rs 2,100 | 4,198 | Front + wrist views for LeRobot teleop data and ACT (added 2026-10-28; both listings in stock that day) |
 
 ## Sim-to-Real RL Flight Control + Lab Motion Capture (Darshan) -- Rs 1,06,610 of 1,10,000
