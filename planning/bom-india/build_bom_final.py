@@ -53,11 +53,16 @@ TB_2026_10_30 = {
                     note="One per rig. StepStick with MS1/MS2 pins (firmware: standalone 1/8 step); the Rs 689 Robu listing is OUT 2026-10-30"),
     "AS5600": dict(s1="Sharvi Electronics", p1=135.91, u1="https://sharvielectronics.com/product/as5600-12-bit-magnetic-encoder-sensor-module/",
                    s2="Robu", p2=159.0, u2="https://robu.in/product/magnetic-encoder-sensor-module-as5600/"),
-    "608ZZ": dict(note="Pendulum pivot and idlers (Robocraze OUT 2026-10-30)"),
+    "608ZZ": dict(s2="Sharvi Electronics", p2=14.25, u2="https://sharvielectronics.com/product/608zz-radial-ball-bearing-for-3d-printer-and-robot/",
+                  note="Pendulum pivot and idlers"),
     "coupling": dict(p1=191.0),
-    "12V 5A SMPS": dict(note="One per rig (Robocraze OUT 2026-10-30)"),
+    "12V 5A SMPS": dict(s2="Robodo (METEK)", p2=489.0, u2="https://robodo.in/products/12v-5a-60w-dc-switching-switch-power-supply",
+                        note="One per rig"),
     "MGN12": dict(note="Cart guide (Prayog India site under maintenance 2026-10-30)"),
-    "GT2 belt": dict(note="Cart drive belt (roboticsdna.in OUT 2026-10-30)"),
+    "GT2 belt": dict(item="GT2 open timing belt, 6 mm (2 m length)", qty=1, buy=1,
+                     s1="Robodo (2 m)", p1=170.0, u1="https://robodo.in/products/2-meter-x-gt2-open-timing-belt-6mm-width-for-3d-printer",
+                     s2="Robodo (1 m)", p2=85.0, u2="https://robodo.in/products/1-meter-x-gt2-open-timing-belt-6mm-width-for-3d-printer",
+                     note="Replaces the 610 mm closed loop, which limited travel to +-82 mm: the whole-rail policy (CP003_rail, +-147 mm) needs about 1 m of open belt, ends clamped in the printed cart"),
     "GT2 20T": dict(p1=43.0),
     "SO-101": dict(p1=29999.99, p2=66720.0),
 }
@@ -81,7 +86,8 @@ WIRE14 = "https://quartzcomponents.com/products/14awg-silicone-wire-red-1-meter-
 d = "drone"
 R(d, "Flight control", "Holybro Kakute H7 v1.3 (STM32H743; PX4 / ArduPilot / Betaflight)", 2, 2, "IoTCart", 11052.78,
   "https://iotcart.in/product/holybro-kakute-h7-v13-flight-controller", "Probots (H7 v1.5 stack)", 19699,
-  "https://probots.co.in/holybro-kakute-h7-v1-5-stack-tekko32-metal-65a.html", "In stock at IoTCart 2026-10-30; Robu and Probots OUT")
+  "https://probots.co.in/holybro-kakute-h7-v1-5-stack-tekko32-metal-65a.html",
+  "In stock at IoTCart 2026-10-30; no in-stock backup (Robu and Probots OUT, Zbotic H7 v1.5 stack back-order)")
 R(d, "Propulsion", "AIKON AK32PIN V2 35A 6S 4-in-1 32-bit ESC (bidirectional DShot RPM telemetry)", 2, 2, RCM, 4769,
   "https://rcmumbai.com/products/aikon-ak32pin-v2-4-in-1-35a-6s", note="Only verified in-stock source (Robu 4-in-1s OUT)")
 R(d, "Propulsion", "T-Motor Slatts 2306.3 1700KV (6S)", "8 + 1 spare", 9, RCM, 1899,
@@ -106,16 +112,18 @@ R(d, "Radio", "RadioMaster XR1 Nano ELRS receiver", 2, 2, RCM, 1839,
   "https://rcmumbai.com/products/radiomaster-xr1-nano-multi-frequency-expresslrs-receiver-dual-band", RCM + " (Matek R24-V)", 1999,
   "https://rcmumbai.com/products/mateksys-elrs-2-4ghz-vario-receiver-elrs-r24-v")
 R(d, "Companion", "Raspberry Pi Zero 2 W", 2, 2, "element14 India", round(1719.56 * GST, 2),
-  "https://in.element14.com/raspberry-pi/raspberry-pi-zero-wh-v2/sbc-rpi-zero-2-w-512mb-1ghz/dp/4531088", "Robu", 2079,
-  "https://robu.in/product/raspberry-pi-zero-2-w/",
-  "Rs 1,719.56 + GST. OUT everywhere 2026-10-30 (element14 back-order, Robu, Quartz, Robocraze; Amazon has only the older Zero W); "
-  "Agarwal Electronics lists it in stock, price on request", status="BACK-ORDER")
+  "https://in.element14.com/raspberry-pi/raspberry-pi-zero-wh-v2/sbc-rpi-zero-2-w-512mb-1ghz/dp/4531088", "Agarwal Electronics (price on request)", None,
+  "https://www.agarwalelectronics.com/product/raspberry-pi-zero-2-w/",
+  "Rs 1,719.56 + GST, back-order 2026-10-30 (also OUT at Robu, Quartz, Robocraze; Amazon has only the older Zero W). "
+  "Option 2 lists it in stock, price on request: phone them", status="BACK-ORDER")
 R(d, "Tracking / motion capture", "OV9281 1MP mono global-shutter USB camera (120 fps at 1280x720, M12 lens)", 3, 3, "ThinkRobotics", 3349.99,
   "https://thinkrobotics.com/products/ov9281-1mp-mono-usb-camera-a", "Amazon.in (Logitech C270, colour 30 fps)", 1995,
   "https://www.amazon.in/dp/B008QS9J6Y",
   "Overhead AprilTag tracking (drone ground truth) + multi-view human motion capture for Desi imitation data. Replaces the "
-  "Arducam OV9281 (Rs 6,963, unavailable on Amazon 2026-10-30), same sensor. Ships with a 120 deg lens; deploy/lab_mocap "
-  "recommends ~70 deg M12 lenses")
+  "Arducam OV9281 (Rs 6,963, unavailable on Amazon 2026-10-30), same sensor. Fit the 2.8 mm lenses below")
+R(d, "Tracking / motion capture", "M12 2.8 mm board lens (~69 deg horizontal FOV on the OV9281)", 3, 3, "Amazon.in (CALANDIS)", 783,
+  "https://www.amazon.in/dp/B0F37M3C8H", "Amazon.in", 816, "https://www.amazon.in/dp/B077P2GVGL",
+  "The camera's stock 1.65 mm lens gives ~99 deg; deploy/lab_mocap found 70 deg tracks better than 90 deg. The listed 120 deg is for larger CCTV sensors")
 R(d, "Tracking / motion capture", "Camera light stand, 9 ft aluminium (1/4\" screw); AprilTags printed in-house", 3, 3, "Amazon.in (Digitek DLS-9FT)", 599,
   "https://www.amazon.in/dp/B088GXTJM3", "Amazon.in (Sonia LS-250)", 783, "https://www.amazon.in/dp/B078FVPLM2")
 R(d, "Test stand", "Thrust/latency stand: 5 kg load cell, HX711, optical RPM sensor", 1, 1, "Quartz / Robocraze", 300,
@@ -201,7 +209,8 @@ R(L, "Bench torque rig", "5 kg load cell + HX711 + Arduino Nano", 1, 1, "Robodo 
 # ---------------- humanoid: upper body (Neel) ----------------
 RR(U, "Actuators", "Pro-Range D8108 100KV motor (shoulder pitch)", 2, 2, D8108)
 RR(U, "Actuators", "5010 360KV motor (shoulder roll/yaw, elbow)", "8 + 1 spare", 9, M5010)
-RR(U, "Actuators", "ST B-G431B-ESC1 FOC driver (CAN)", "10 + 1 spare", 11, ESC)
+RR(U, "Actuators", "ST B-G431B-ESC1 FOC driver (CAN)", 10, 10, ESC,
+   "No separate spare: the lower body's spare covers both halves (same robot); keeps the upper body inside its approved budget")
 RR(U, "Sensing", "AS5600 magnetic encoder", 11, 11, AS)
 RR(U, "Gearbox bearings", "MR106ZZ 6x10x3 (10-packs)", 140, 14, MR_A)
 RR(U, "Gearbox bearings", "6701 12x18x4", 20, 2, B6701)
@@ -223,8 +232,7 @@ R(U, "Torso frame", "2020 cast corner bracket (pack of 4)", 24, 6, "Robu (EasyMe
 R(U, "Torso frame", "M5 drop-in T-nut (pack of 10)", 3, 3, "Robocraze", 125, "https://robocraze.com/products/hammer-drop-in-t-nut-m5-10-6-t")
 R(U, "Power distribution", "24V/12V-to-5V 5A converter (XY-3606)", 2, 2, "Robocraze", 139,
   "https://robocraze.com/products/24v-12v-to-5v-5a-power-module-dc-dc-xy-3606-step-down-converter-with-usb-fast-charging",
-  "MakerBazar", 129, "https://www.makerbazar.in/products/24v-12v-to-5v-5a-power-module-dc-dc-xy-3606-power-converter",
-  "MakerBazar OUT 2026-10-30")
+  "Zbotic", 132.16, "https://zbotic.in/product/12v-24v-to-5v-5a-power-module-dc-dc-xy-3606-power-converter/")
 R(U, "Power distribution", "100V/50A volt-amp meter", 1, 1, "Robodo", 369, "https://robodo.in/products/0-28-inch-digital-voltmeter-ammeter-dc-100v-50a-led-amp-volt-meter-1-pcs")
 R(U, "Power distribution", "ACS712 20A current sensor", 1, 1, "Zbotic", 81.42, "https://zbotic.in/product/acs712-20a-range-current-sensor-module/",
   "Quartz Components (30A)", 71, "https://quartzcomponents.com/products/acs712-30a-current-sensor-module")
@@ -276,7 +284,7 @@ for p in TITLE:
         if r["proj"] != p:
             continue
         o1 = f"[{r['s1']}]({r['u1']}) Rs {r['p1']:,.0f}" if r["u1"] else (f"{r['s1']} Rs {r['p1']:,.0f}" if r["p1"] else r["s1"])
-        o2 = f"[{r['s2']}]({r['u2']}) Rs {r['p2']:,.0f}" if r["u2"] and r["p2"] else (r["s2"] or "--")
+        o2 = f"[{r['s2']}]({r['u2']}) Rs {r['p2']:,.0f}" if r["u2"] and r["p2"] else (f"[{r['s2']}]({r['u2']})" if r["u2"] else (r["s2"] or "--"))
         md.append(f"| {r['sect']} | {r['item']} | {r['qty']} | {r['buy']} | {o1} | {o2} | {inr(r['est'])} | {r['note']} |")
     md.append("")
 open("BOM_final.md", "w").write("\n".join(md) + "\n")
@@ -312,7 +320,7 @@ for p in TITLE:
         if r["proj"] != p:
             continue
         o1 = href(r["u1"], f"{r['s1']} Rs {r['p1']:,.0f}" if r["p1"] else r["s1"])
-        o2 = href(r["u2"], f"{r['s2']} Rs {r['p2']:,.0f}") if r["u2"] and r["p2"] else tex(r["s2"] or "--")
+        o2 = href(r["u2"], f"{r['s2']} Rs {r['p2']:,.0f}" if r["p2"] else r["s2"]) if r["u2"] else tex(r["s2"] or "--")
         T.append(f"{tex(r['sect'])} & {tex(r['item'])} & {tex(r['qty'])} & {r['buy']} & {o1} & {o2} & {inr(r['est'])} & {tex(r['note'])}\\\\")
     T += [r"\midrule\multicolumn{6}{r}{\textbf{Estimated total}} & \textbf{" + inr(totals[p]) + r"} & \\\bottomrule\end{longtable}"]
 T.append(r"\end{document}")
