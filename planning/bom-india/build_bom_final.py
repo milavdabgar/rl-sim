@@ -256,16 +256,42 @@ for proj, target in (("lower", 205000), ("upper", 150000)):
     R(proj, "Spares & contingency", "Spare drivers/bearings, re-prints, connectors, fall damage", 1, 1, "various", max(target - tot, 0), "",
       status="CONTINGENCY")
 
+# ---------------- voltomni.com links ----------------
+# The same part on voltomni.com: BOM item (substring, first match wins) -> voltomni SKU -> product page
+# (voltomni_products.tsv, a snapshot of its catalogue). Lines it does not sell get no link.
+VOLTOMNI_SKU = [
+    ("Bambu Lab P1S", "BBL-P1S"), ("Arduino Nano", "NANO-CH340"), ("NEMA17", "NEMA17-40"), ("TMC2209", "TMC2209"),
+    ("AS5600", "AS5600"), ("608ZZ", "BRG-608"), ("flexible shaft coupling", "COUPLING-5X8"), ("12V 5A SMPS", "SMPS-12V-5A"),
+    ("MGN12", "MGN12-400"), ("GT2 open timing belt", "GT2-BELT-1M"), ("GT2 20T", "GT2-PULLEY-20T"), ("2020 V-slot", "VSLOT-2020-1M"),
+    ("Limit switch", "LIMIT-KW10"), ("M3 fastener", "M3-KIT"), ("PLA+ filament", "PLAP-1KG-BLACK"), ("SO-101 arm kit", "SO101-KIT"),
+    ("STEVAL-EDUKIT01", "STEVAL-EDUKIT01"), ("Logitech C270", "WEBCAM-C270"), ("Kakute H7", "KAKUTE-H7"), ("AIKON", "ESC-AK32-35A"),
+    ("Slatts", "MOTOR-2306-1700"), ("5\" carbon frame", "FRAME-5-MLR"), ("HQ Durable", "PROP-5X48X3-4"), ("6S 1300", "LIPO-6S-1300"),
+    ("LiPo balance charger", "CHG-IMAX-B6"), ("XT60 current sensor", "XT60-CURRENT"), ("RadioMaster Pocket", "RM-POCKET-ELRS"),
+    ("XR1 Nano", "RX-XR1-NANO"), ("Raspberry Pi Zero 2 W", "RPI-ZERO2W"), ("OV9281", "CAM-OV9281-USB"), ("M12 2.8 mm", "LENS-M12-2.8"),
+    ("Camera light stand", "STAND-9FT"), ("load cell", "LOADCELL-5KG"), ("Nylon net", "NET-6X10"), ("XT60 pairs", "XT60-PAIR"),
+    ("D8108", "MOTOR-D8108"), ("5010 360KV", "MOTOR-5010-360KV"), ("B-G431B-ESC1", "ESC-BG431B"), ("BNO085", "BNO085-BRK"),
+    ("USB-CAN", "USB-CAN-A"), ("MR106ZZ 6x10x3 (Quartz singles", "BRG-MR106"), ("MR106ZZ", "BRG-MR106-10"), ("6701", "BRG-6701-10"),
+    ("6811ZZ", "BRG-6811"), ("6809ZZ", "BRG-6809"), ("6803ZZ", "BRG-6803"), ("heat-set inserts", "INSERT-M3-10"),
+    ("24V 10A", "SMPS-24V-10A"), ("6S 5200", "LIPO-6S-5200"), ("Emergency stop", "ESTOP-22"), ("4040 aluminium", "TSLOT-4040-1M-BLK"),
+    ("T-nuts (pack of 10)", "TNUT-4040-M5-10"), ("Raspberry Pi 5 8 GB", "RPI5-8GB"), ("Raspberry Pi 5 active cooler", "RPI5-COOLER"),
+    ("USB 3.0 hub", "USB3-HUB-4P"), ("gripper claw", "GRIPPER-MG995"), ("MG996R", "MG996R"), ("corner bracket", "BRACKET-2020-4"),
+    ("M5 drop-in T-nut", "TNUT-2020-M5-10"), ("XY-3606", "BUCK-XY3606"), ("volt-amp meter", "VAMETER-100V50A"), ("ACS712", "ACS712-20A"),
+]
+VOLTOMNI_SLUG = dict(l.rstrip("\n").split("\t") for l in open("voltomni_products.tsv") if not l.startswith("#"))
+for r in ROWS:
+    sku = next((k_sku for k, k_sku in VOLTOMNI_SKU if k.lower() in r["item"].lower()), None)
+    r["vurl"] = f"https://voltomni.com/p/{VOLTOMNI_SLUG[sku]}" if sku and r["status"] != "CONTINGENCY" else ""
+
 # ---------------- outputs ----------------
 COLS = ["Project", "Section", "Item", "Qty needed", "Listings to buy", "Status", "Option 1 store", "Option 1 price (Rs/listing)",
-        "Option 1 link", "Option 2 store", "Option 2 price (Rs/listing)", "Option 2 link", "Est. cost (Rs)", "Notes"]
+        "Option 1 link", "Option 2 store", "Option 2 price (Rs/listing)", "Option 2 link", "Voltomni link", "Est. cost (Rs)", "Notes"]
 with open(f"BOM_final_{DATE}.csv", "w", newline="") as f:
     w = csv.writer(f)
     w.writerow(COLS)
     for r in ROWS:
         w.writerow([TITLE[r["proj"]], r["sect"], r["item"], r["qty"], r["buy"], r["status"], r["s1"],
                     f"{r['p1']:.2f}" if r["p1"] else "", r["u1"], r["s2"], f"{r['p2']:.2f}" if r["p2"] else "", r["u2"],
-                    r["est"], r["note"]])
+                    r["vurl"], r["est"], r["note"]])
 
 
 def inr(n):
@@ -287,13 +313,14 @@ md += [f"| {TITLE[p]} | {inr(totals[p])} | {inr(BUDGET[p])} |" for p in TITLE]
 md += [f"| **Total** | **{inr(sum(totals.values()))}** | **{inr(sum(BUDGET.values()))}** |", ""]
 for p in TITLE:
     md += [f"## {TITLE[p]} -- Rs {inr(totals[p])} of {inr(BUDGET[p])}", "",
-           "| Section | Item | Qty | Buy | Option 1 | Option 2 | Est. (Rs) | Notes |", "|---|---|---|---|---|---|---|---|"]
+           "| Section | Item | Qty | Buy | Option 1 | Option 2 | Voltomni | Est. (Rs) | Notes |", "|---|---|---|---|---|---|---|---|---|"]
     for r in ROWS:
         if r["proj"] != p:
             continue
         o1 = f"[{r['s1']}]({r['u1']}) Rs {r['p1']:,.0f}" if r["u1"] else (f"{r['s1']} Rs {r['p1']:,.0f}" if r["p1"] else r["s1"])
         o2 = f"[{r['s2']}]({r['u2']}) Rs {r['p2']:,.0f}" if r["u2"] and r["p2"] else (f"[{r['s2']}]({r['u2']})" if r["u2"] else (r["s2"] or "--"))
-        md.append(f"| {r['sect']} | {r['item']} | {r['qty']} | {r['buy']} | {o1} | {o2} | {inr(r['est'])} | {r['note']} |")
+        vo = f"[voltomni.com]({r['vurl']})" if r["vurl"] else "--"
+        md.append(f"| {r['sect']} | {r['item']} | {r['qty']} | {r['buy']} | {o1} | {o2} | {vo} | {inr(r['est'])} | {r['note']} |")
     md.append("")
 open("BOM_final.md", "w").write("\n".join(md) + "\n")
 
@@ -315,22 +342,25 @@ T = [r"""\documentclass[9pt,a4paper,landscape]{extarticle}
 \usepackage{xcolor}\usepackage{fontspec}\setmainfont{DejaVu Sans}\renewcommand{\arraystretch}{1.15}
 \begin{document}""",
      r"{\Large\textbf{Final Bill of Materials -- four SSIP projects}}\\[2pt] GP Palanpur RL Lab \quad stock verified " + DATE +
-     r" \quad (element14 prices +18\% GST; stock changes daily -- re-check on order day)\\[6pt]",
+     r" \quad (element14 prices +18\% GST; stock changes daily -- re-check on order day)\\[2pt]",
+     r"Voltomni column: the same part on \href{https://voltomni.com/projects}{\textcolor{blue}{voltomni.com}}"
+     r" (complete project kits at voltomni.com/projects)\\[6pt]",
      r"\begin{tabular}{@{}lrr@{}}\toprule Project & Estimated (Rs) & Approved (Rs)\\\midrule"]
 T += [f"{tex(TITLE[p])} & {inr(totals[p])} & {inr(BUDGET[p])}\\\\" for p in TITLE]
 T += [r"\midrule\textbf{Total} & \textbf{" + inr(sum(totals.values())) + r"} & \textbf{" + inr(sum(BUDGET.values())) +
       r"}\\\bottomrule\end{tabular}"]
 for p in TITLE:
     T += [r"\clearpage\section*{" + tex(TITLE[p]) + " -- Rs " + inr(totals[p]) + "}",
-          r"\begin{longtable}{@{}p{3.0cm}p{6.2cm}p{1.2cm}p{0.7cm}p{4.0cm}p{3.6cm}rp{4.2cm}@{}}\toprule",
-          r"Section & Item & Qty & Buy & Option 1 & Option 2 & Est. & Notes\\\midrule\endhead"]
+          r"\begin{longtable}{@{}p{2.7cm}p{5.6cm}p{1.1cm}p{0.6cm}p{3.8cm}p{3.4cm}p{1.6cm}rp{3.9cm}@{}}\toprule",
+          r"Section & Item & Qty & Buy & Option 1 & Option 2 & Voltomni & Est. & Notes\\\midrule\endhead"]
     for r in ROWS:
         if r["proj"] != p:
             continue
         o1 = href(r["u1"], f"{r['s1']} Rs {r['p1']:,.0f}" if r["p1"] else r["s1"])
         o2 = href(r["u2"], f"{r['s2']} Rs {r['p2']:,.0f}" if r["p2"] else r["s2"]) if r["u2"] else tex(r["s2"] or "--")
-        T.append(f"{tex(r['sect'])} & {tex(r['item'])} & {tex(r['qty'])} & {r['buy']} & {o1} & {o2} & {inr(r['est'])} & {tex(r['note'])}\\\\")
-    T += [r"\midrule\multicolumn{6}{r}{\textbf{Estimated total}} & \textbf{" + inr(totals[p]) + r"} & \\\bottomrule\end{longtable}"]
+        vo = r"\href{" + r["vurl"] + r"}{\textcolor{blue}{voltomni.com}}" if r["vurl"] else "--"
+        T.append(f"{tex(r['sect'])} & {tex(r['item'])} & {tex(r['qty'])} & {r['buy']} & {o1} & {o2} & {vo} & {inr(r['est'])} & {tex(r['note'])}\\\\")
+    T += [r"\midrule\multicolumn{7}{r}{\textbf{Estimated total}} & \textbf{" + inr(totals[p]) + r"} & \\\bottomrule\end{longtable}"]
 T.append(r"\end{document}")
 open("SSIP_Final_BOM_All_Four_Projects.tex", "w", encoding="utf-8").write("\n".join(T) + "\n")
 for p in TITLE:
