@@ -248,17 +248,7 @@ RR(U, "Printing & fasteners", "PLA+ filament 1 kg", 4, 4, PLA)
 RR(U, "Printing & fasteners", "M3 brass heat-set inserts (pack of 10)", 240, 24, INS)
 RR(U, "Printing & fasteners", "M3 fastener assortment kit", 2, 2, M3K)
 
-# spares/contingency lines to land each humanoid project at its v4 total
-for proj, target in (("lower", 205000), ("upper", 150000)):
-    tot = sum(r["est"] for r in ROWS if r["proj"] == proj)
-    if tot > target:   # 2026-10-30: the ESC price rise used up the contingency; show the real total, never a negative line
-        print(f"WARNING {proj}: line items Rs {tot:,.0f} exceed the v4 total Rs {target:,}; contingency set to 0")
-    R(proj, "Spares & contingency", "Spare drivers/bearings, re-prints, connectors, fall damage", 1, 1, "various", max(target - tot, 0), "",
-      status="CONTINGENCY")
-
-# ---------------- voltomni.com links ----------------
-# The same part on voltomni.com: BOM item (substring, first match wins) -> voltomni SKU -> product page
-# (voltomni_products.tsv, a snapshot of its catalogue). Lines it does not sell get no link.
+# The same part on voltomni.com: BOM item (substring, first match wins) -> voltomni SKU
 VOLTOMNI_SKU = [
     ("Bambu Lab P1S", "BBL-P1S"), ("Arduino Nano", "NANO-CH340"), ("NEMA17", "NEMA17-40"), ("TMC2209", "TMC2209"),
     ("AS5600", "AS5600"), ("608ZZ", "BRG-608"), ("flexible shaft coupling", "COUPLING-5X8"), ("12V 5A SMPS", "SMPS-12V-5A"),
@@ -277,25 +267,164 @@ VOLTOMNI_SKU = [
     ("USB 3.0 hub", "USB3-HUB-4P"), ("gripper claw", "GRIPPER-MG995"), ("MG996R", "MG996R"), ("corner bracket", "BRACKET-2020-4"),
     ("M5 drop-in T-nut", "TNUT-2020-M5-10"), ("XY-3606", "BUCK-XY3606"), ("volt-amp meter", "VAMETER-100V50A"), ("ACS712", "ACS712-20A"),
 ]
-VOLTOMNI = {sku: (slug, float(price), stock == "IN") for sku, slug, price, stock in
+
+# ---------------- options L1, L2, L3 ----------------
+# Every line lists its three cheapest options and voltomni.com is always one of them. Options are compared on what
+# the line costs delivered: GST-inclusive price x listings + shipping to Palanpur (GJ 385001) for that line ordered
+# on its own, in stock first. Candidates: the BOM's own two listings, the other same-item listings voltomni tracks
+# (voltomni_listings.tsv, from its live supplier database) and voltomni itself (voltomni_products.tsv).
+# The estimate uses L1, shipping included.
+VOLTOMNI = {sku: (slug, float(price), stock == "IN", int(grams)) for sku, slug, price, stock, grams in
             (l.rstrip("\n").split("\t") for l in open("voltomni_products.tsv") if not l.startswith("#"))}
+STOCK = {}   # url -> IN / OUT / ?; the live checks first, then voltomni's fresher listing data
+for l in open(f"verified_final_{DATE}.tsv"):
+    f = l.rstrip("\n").split("\t")
+    if len(f) >= 4:
+        STOCK[f[3]] = f[0]
+VLIST = {}
+for l in open("voltomni_listings.tsv"):
+    if l.startswith("#"):
+        continue
+    sku, store, url, price, pack, avail, _ = l.rstrip("\n").split("\t")
+    VLIST.setdefault(sku, []).append((store, float(price), url, float(pack)))
+    STOCK[url] = avail
+# Robokits' MGN12 page says "Pre Order" (2026-10-30) although its stock reader counts it as available
+STOCK["https://robokits.co.in/mechanical-parts/cnc-router-xyz-axis-part/astro-lm-guide-rail-block/lm-guideways-miniature-linear-guide-linear-slider-400mm-mgn12-mgn12h"] = "PRE-ORDER"
+# Shipping: real cart quotes (Shopify and WooCommerce stores; shipping_quotes_<DATE>.tsv), else the store's rule:
+# (free at or above Rs, fee below, assumed?). Assumed fees are marked "~" in the outputs.
+QUOTES = {}
+for l in open(f"shipping_quotes_{DATE}.tsv"):
+    f = l.rstrip("\n").split("\t")
+    if not l.startswith("#") and f[2] != "":
+        QUOTES[(f[0], f[1])] = float(f[2])
+SHIP_RULES = {
+    "Robu": (999, 99, True),             # "Free Delivery Above ₹999" on its product pages; the fee below is not published
+    "Amazon.in": (499, 40, True),        # Amazon-fulfilled free delivery from Rs 499
+    "MISUMI India": (0, 0, False),       # free ground delivery anywhere in India
+    "element14 India": (0, 0, True), "Mouser India": (0, 0, True), "IndustryBuying": (0, 0, True),
+    "Quartz Components": (500, 50, False), "Robocraze": (999, 0, False), "ThinkRobotics": (1999, 95, False),
+    "MakerBazar": (999, 60, False), "Sharvi": (None, 85, False), "Sharvi Electronics": (None, 85, False),
+    "RC Mumbai": (None, 150, False),     # by weight; 150-300 quoted
+    "Robokits": (None, 150, True),       # by weight at checkout
+}
+SHIP_DEFAULT = (None, 100, True)
+VOLTOMNI_GJ = (500, 49, 500, 25)        # voltomni Gujarat standard: Rs 49 up to 500 g, Rs 25 per further 500 g
+
+
+def shipping(store, url, buy, line_cost):
+    if (url, str(buy)) in QUOTES:
+        return QUOTES[(url, str(buy))], False
+    free, fee, assumed = SHIP_RULES.get(store.split(" (")[0], SHIP_DEFAULT)
+    return (0.0 if free is not None and line_cost >= free else float(fee)), assumed
+
+
+def voltomni_shipping(grams):
+    base_g, base, slab_g, slab = VOLTOMNI_GJ
+    return float(base + -(-max(0, grams - base_g) // slab_g) * slab)
+
+
+# Robokits and MISUMI list before GST (voltomni's supplier check, 2026-10-09); element14 and Mouser are already +18% above
+EX_GST = ("Robokits", "MISUMI")
+UNITS = {"GT2 open timing belt": 2}                    # voltomni units per BOM listing (it sells the belt by the metre)
+BUNDLES = {"XT60 pairs": [("XT60-PAIR", 2), ("SIL-14AWG-RED", 1), ("SIL-14AWG-BLK", 1)]}   # as voltomni's project lists it
+NO_ALTS = ("XT60 pairs", "load cell")                  # bundle lines: no single-item alternatives
+DROP = (("Quartz singles", "Amazon.in"), ("2020 V-slot", "Amazon.in"),   # pack listings that are not one BOM listing
+        ("GT2 open timing belt", "Robodo (1 m)"))                        # half the length the line needs
+# Third sources found 2026-10-30 for lines that had a single supplier: (store, price per listing incl. GST, url,
+# BOM units per listing; a pack listing is bought ceil(units / pack) times)
+EXTRA = {
+    "GT2 open timing belt": [("Amazon.in (2 m)", 299, "https://www.amazon.in/dp/B0FBLF71KQ", 1)],
+    "MR106ZZ 6x10x3 (Quartz singles": [("Amazon.in (Invento 10-pack)", 660, "https://www.amazon.in/dp/B07HKQS8F1", 10)],
+    "6809ZZ": [("Amazon.in (generic, not NSK)", 650, "https://www.amazon.in/dp/B0GMXZ6D75", 1)],
+    "6803ZZ": [("Amazon.in (XERFU 10-pack, not NSK)", 650, "https://www.amazon.in/dp/B0HCM8KDG1", 10)],
+    "gripper claw": [("Amazon.in (Robodo)", 545, "https://www.amazon.in/dp/B07DDHMXBT", 1)],
+    "M5 drop-in T-nut": [("Amazon.in (10 T-nuts + screws)", 293, "https://www.amazon.in/dp/B08QVJQPLH", 1)],
+    "Raspberry Pi 5 active cooler": [("Sharvi", 469.67, "https://sharvielectronics.com/product/official-raspberry-pi-5-active-cooler/", 1),
+                                     ("Robocraze", 518, "https://robocraze.com/products/raspberry-pi-active-cooler", 1)],
+    "LiPo balance charger": [("Sharvi", 1800, "https://sharvielectronics.com/product/imax-b6-80w-6a-charger-discharger-1-6-cells/", 1)],
+    "volt-amp meter": [("Zbotic", 139.24, "https://zbotic.in/product/0-28-100v-50a-dual-led-voltmeter-ammeter-bluered/", 1)],
+    "Emergency stop": [("Sharvi (LAY37)", 175, "https://sharvielectronics.com/product/660vac-10a-lay37-dpst-emergency-stop-push-button-switch/", 1)],
+    "6S 5200": [("Robocraze (Bonka 35C)", 9030, "https://robocraze.com/products/bonka-5200mah-35c-6s1p-22-2v-lipo-battery", 1)],
+}
+RANK = {"IN": 0, "?": 1, "PRE-ORDER": 1, "OUT": 2}
+TAG = {"IN": "", "?": " (unverified)", "PRE-ORDER": " (pre-order)", "OUT": " (out of stock)"}
+
 for r in ROWS:
-    sku = next((k_sku for k, k_sku in VOLTOMNI_SKU if k.lower() in r["item"].lower()), None)
-    slug, price, buyable = VOLTOMNI[sku] if sku and r["status"] != "CONTINGENCY" else ("", None, False)
-    r["vurl"] = f"https://voltomni.com/p/{slug}" if slug else ""
-    r["vprice"] = price if slug and buyable else None
-    r["o3"] = (f"Voltomni Rs {price:,.0f}" if buyable else "Voltomni (out of stock)") if slug else ""
+    r["opts"], r["vurl"] = [], ""
+    if r["status"] == "CONTINGENCY":
+        continue
+    item, buy = r["item"], r["buy"]
+    cands = []                          # (store, price per listing, url, stock, shipping, assumed, listings to buy)
+
+    def add(s, p, u, per=1):
+        n = -(-buy // per)
+        ship, assumed = shipping(s, u, n, p * n)
+        cands.append((s, p, u, STOCK.get(u, "?"), ship, assumed, n))
+
+    for s, p, u in ((r["s1"], r["p1"], r["u1"]), (r["s2"], r["p2"], r["u2"])):
+        if not p or any(k in item and s.startswith(st) for k, st in DROP):
+            continue
+        add(s, round(p * GST, 2) if s.startswith(EX_GST) else p, u)
+    sku = next((k_sku for k, k_sku in VOLTOMNI_SKU if k.lower() in item.lower()), None)
+    factor = next((n for k, n in UNITS.items() if k in item), 1)
+    if sku and not any(k in item for k in NO_ALTS):
+        seen = {c[2] for c in cands}
+        for store, price, url, pack in VLIST.get(sku, []):
+            if pack * factor == 1 and url not in seen:
+                add(store, price, url)
+                seen.add(url)
+    for k, extras in EXTRA.items():
+        if k in item:
+            for s, p, u, per in extras:
+                add(s, p, u, per)
+    key = lambda c: (RANK[c[3]], c[1] * c[6] + c[4])
+    opts = sorted(cands, key=key)[:2]
+    if sku:
+        slug, vprice, buyable, grams = VOLTOMNI[sku]
+        grams *= factor * buy
+        bundle = next((b for k, b in BUNDLES.items() if k in item), None)
+        if bundle:
+            vprice = sum(VOLTOMNI[s][1] * n for s, n in bundle)
+            buyable = all(VOLTOMNI[s][2] for s, _ in bundle)
+            grams = sum(VOLTOMNI[s][3] * n for s, n in bundle) * buy
+        # voltomni is only as available as the suppliers behind it (its stock reader counts pre-orders as stock)
+        vstock = "IN" if buyable else "OUT"
+        if vstock == "IN" and VLIST.get(sku) and not bundle:
+            vstock = min((STOCK.get(u, "?") for _, _, u, _ in VLIST[sku]), key=RANK.get)
+        r["vurl"] = f"https://voltomni.com/p/{slug}"
+        opts = sorted(opts + [("Voltomni", vprice * factor, r["vurl"], vstock, voltomni_shipping(grams), False, buy)], key=key)
+    r["opts"] = opts
+    r["est"] = round(opts[0][1] * opts[0][6] + opts[0][4])
+
+# spares/contingency lines to land each humanoid project at its v4 total
+for proj, target in (("lower", 205000), ("upper", 150000)):
+    tot = sum(r["est"] for r in ROWS if r["proj"] == proj)
+    if tot > target:   # 2026-10-30: the ESC price rise used up the contingency; show the real total, never a negative line
+        print(f"WARNING {proj}: line items Rs {tot:,.0f} exceed the v4 total Rs {target:,}; contingency set to 0")
+    R(proj, "Spares & contingency", "Spare drivers/bearings, re-prints, connectors, fall damage", 1, 1, "various", max(target - tot, 0), "",
+      status="CONTINGENCY")
+
+for r in ROWS:                                         # contingency lines are added after the options
+    r.setdefault("opts", []); r.setdefault("vurl", "")
 
 # ---------------- outputs ----------------
-COLS = ["Project", "Section", "Item", "Qty needed", "Listings to buy", "Status", "Option 1 store", "Option 1 price (Rs/listing)",
-        "Option 1 link", "Option 2 store", "Option 2 price (Rs/listing)", "Option 2 link", "Option 3 (voltomni.com) price", "Option 3 link", "Est. cost (Rs)", "Notes"]
+COLS = ["Project", "Section", "Item", "Qty needed", "Listings to buy", "Status"] + \
+       [f"L{i} {c}" for i in (1, 2, 3) for c in ("store", "price (Rs/listing, GST incl.)", "shipping for the line (Rs)", "link", "stock")] + ["Est. cost (Rs)", "Notes"]
 with open(f"BOM_final_{DATE}.csv", "w", newline="") as f:
     w = csv.writer(f)
     w.writerow(COLS)
     for r in ROWS:
-        w.writerow([TITLE[r["proj"]], r["sect"], r["item"], r["qty"], r["buy"], r["status"], r["s1"],
-                    f"{r['p1']:.2f}" if r["p1"] else "", r["u1"], r["s2"], f"{r['p2']:.2f}" if r["p2"] else "", r["u2"],
-                    f"{r['vprice']:.2f}" if r["vprice"] else "", r["vurl"], r["est"], r["note"]])
+        cells = []
+        for i in range(3):
+            s, p, u, st, sh, assumed, n = r["opts"][i] if i < len(r["opts"]) else ("", None, "", "", None, False, 0)
+            cells += [s, f"{p:.2f}" if p else "", "" if sh is None else f"{'~' if assumed else ''}{sh:.0f}", u, st]
+        w.writerow([TITLE[r["proj"]], r["sect"], r["item"], r["qty"], r["buy"], r["status"]] + cells + [r["est"], r["note"]])
+
+
+def opt_text(o):
+    s, p, u, st, sh, assumed, n = o
+    ship = f"{'~' if assumed else ''}free ship." if sh == 0 else f"+ {'~' if assumed else ''}Rs {sh:,.0f} ship."
+    return f"{s} Rs {p:,.0f} {ship}{TAG[st]}"
 
 
 def inr(n):
@@ -311,20 +440,18 @@ def inr(n):
 
 totals = {p: sum(r["est"] for r in ROWS if r["proj"] == p) for p in TITLE}
 md = [f"# Final BOM -- all four SSIP projects (stock verified {DATE})", "",
-      "Prices per listing; element14 India prices +18% GST. Stock changes daily: re-run `verify_stock.py` on order day.", "",
+      "Prices per listing, GST included (element14, Mouser, MISUMI and Robokits list before GST: +18% applied). Each line: L1-L3 = its three cheapest options by delivered cost (price x listings + shipping to Palanpur for that line on its own; real cart quotes where available, ~ = store rule or assumed), in stock first; voltomni.com is always one of them. Estimates use L1 incl. shipping. Stock changes daily: re-run `verify_stock.py` on order day.", "",
       "| Project | Estimated (Rs) | Approved (Rs) |", "|---|---|---|"]
 md += [f"| {TITLE[p]} | {inr(totals[p])} | {inr(BUDGET[p])} |" for p in TITLE]
 md += [f"| **Total** | **{inr(sum(totals.values()))}** | **{inr(sum(BUDGET.values()))}** |", ""]
 for p in TITLE:
     md += [f"## {TITLE[p]} -- Rs {inr(totals[p])} of {inr(BUDGET[p])}", "",
-           "| Section | Item | Qty | Buy | Option 1 | Option 2 | Option 3 | Est. (Rs) | Notes |", "|---|---|---|---|---|---|---|---|---|"]
+           "| Section | Item | Qty | Buy | L1 | L2 | L3 | Est. (Rs) | Notes |", "|---|---|---|---|---|---|---|---|---|"]
     for r in ROWS:
         if r["proj"] != p:
             continue
-        o1 = f"[{r['s1']}]({r['u1']}) Rs {r['p1']:,.0f}" if r["u1"] else (f"{r['s1']} Rs {r['p1']:,.0f}" if r["p1"] else r["s1"])
-        o2 = f"[{r['s2']}]({r['u2']}) Rs {r['p2']:,.0f}" if r["u2"] and r["p2"] else (f"[{r['s2']}]({r['u2']})" if r["u2"] else (r["s2"] or "--"))
-        vo = f"[{r['o3']}]({r['vurl']})" if r["vurl"] else "--"
-        md.append(f"| {r['sect']} | {r['item']} | {r['qty']} | {r['buy']} | {o1} | {o2} | {vo} | {inr(r['est'])} | {r['note']} |")
+        ls = [f"[{opt_text(o)}]({o[2]})" if o[2] else opt_text(o) for o in r["opts"]] + ["--"] * (3 - len(r["opts"]))
+        md.append(f"| {r['sect']} | {r['item']} | {r['qty']} | {r['buy']} | {ls[0]} | {ls[1]} | {ls[2]} | {inr(r['est'])} | {r['note']} |")
     md.append("")
 open("BOM_final.md", "w").write("\n".join(md) + "\n")
 
@@ -347,24 +474,23 @@ T = [r"""\documentclass[9pt,a4paper,landscape]{extarticle}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \begin{document}""",
      r"{\Large\textbf{Final Bill of Materials -- four SSIP projects}}\\[2pt] GP Palanpur RL Lab \quad stock verified " + DATE +
-     r" \quad (element14 prices +18\% GST; stock changes daily -- re-check on order day)\\[2pt]",
-     r"Option 3: the same part on voltomni.com, price as listed there on " + DATE +
-     r" (complete project kits: \href{https://voltomni.com/projects}{voltomni.com/projects})\\[6pt]",
+     r" \quad (prices incl.\ GST; element14, Mouser, MISUMI and Robokits list before GST: +18\% applied; stock changes daily -- re-check on order day)\\[2pt]",
+     r"L1, L2, L3: each line\textquotesingle s three cheapest options, sorted by delivered cost (price incl.\ GST x listings + shipping to Palanpur"
+     r" for that line on its own; in stock first). One is always voltomni.com (project kits: \href{https://voltomni.com/projects}{voltomni.com/projects})."
+     r" Shipping is a real cart quote where the store gives one; \textasciitilde{} marks a fee from the store\textquotesingle s rule or assumed. Estimates use L1 incl.\ shipping.\\[6pt]",
      r"\begin{tabular}{@{}lrr@{}}\toprule Project & Estimated (Rs) & Approved (Rs)\\\midrule"]
 T += [f"{tex(TITLE[p])} & {inr(totals[p])} & {inr(BUDGET[p])}\\\\" for p in TITLE]
 T += [r"\midrule\textbf{Total} & \textbf{" + inr(sum(totals.values())) + r"} & \textbf{" + inr(sum(BUDGET.values())) +
       r"}\\\bottomrule\end{tabular}"]
 for p in TITLE:
     T += [r"\clearpage\section*{" + tex(TITLE[p]) + " -- Rs " + inr(totals[p]) + "}",
-          r"\begin{longtable}{@{}L{2.6cm}L{5.2cm}L{1.1cm}L{0.6cm}L{3.6cm}L{3.3cm}L{2.3cm}rL{3.6cm}@{}}\toprule",
-          r"Section & Item & Qty & Buy & Option 1 & Option 2 & Option 3 & Est. & Notes\\\midrule\endhead"]
+          r"\begin{longtable}{@{}L{2.4cm}L{4.6cm}L{1.0cm}L{0.6cm}L{3.3cm}L{3.3cm}L{3.3cm}rL{3.4cm}@{}}\toprule",
+          r"Section & Item & Qty & Buy & L1 & L2 & L3 & Est. & Notes\\\midrule\endhead"]
     for r in ROWS:
         if r["proj"] != p:
             continue
-        o1 = href(r["u1"], f"{r['s1']} Rs {r['p1']:,.0f}" if r["p1"] else r["s1"])
-        o2 = href(r["u2"], f"{r['s2']} Rs {r['p2']:,.0f}" if r["p2"] else r["s2"]) if r["u2"] else tex(r["s2"] or "--")
-        vo = href(r["vurl"], r["o3"]) if r["vurl"] else "--"
-        T.append(f"{tex(r['sect'])} & {tex(r['item'])} & {tex(r['qty'])} & {r['buy']} & {o1} & {o2} & {vo} & {inr(r['est'])} & {tex(r['note'])}\\\\")
+        ls = [href(o[2], opt_text(o)) for o in r["opts"]] + ["--"] * (3 - len(r["opts"]))
+        T.append(f"{tex(r['sect'])} & {tex(r['item'])} & {tex(r['qty'])} & {r['buy']} & {ls[0]} & {ls[1]} & {ls[2]} & {inr(r['est'])} & {tex(r['note'])}\\\\")
     T += [r"\midrule\multicolumn{7}{r}{\textbf{Estimated total}} & \textbf{" + inr(totals[p]) + r"} & \\\bottomrule\end{longtable}"]
 T.append(r"\end{document}")
 open("SSIP_Final_BOM_All_Four_Projects.tex", "w", encoding="utf-8").write("\n".join(T) + "\n")

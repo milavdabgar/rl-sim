@@ -1,63 +1,65 @@
-# voltomni.com per SKU: product page, price (Rs, GST incl.), buyable; snapshot of the live catalogue 2026-10-30, used by build_bom_final.py
-ACS712-20A	acs712-20a-current-sensor	90	IN
-AS5600	as5600-encoder	150	IN
-BBL-P1S	bambu-lab-p1s	47849	IN
-BNO085-BRK	bno085-imu	2298	IN
-BRACKET-2020-4	2020-cast-corner-bracket-4	263	IN
-BRG-608	deep-groove-bearings	16	IN
-BRG-6701-10	deep-groove-bearings	1694	IN
-BRG-6803	deep-groove-bearings	613	IN
-BRG-6809	deep-groove-bearings	1359	IN
-BRG-6811	deep-groove-bearings	1886	IN
-BRG-MR106	deep-groove-bearings	66	IN
-BRG-MR106-10	deep-groove-bearings	660	IN
-BUCK-XY3606	xy3606-buck-5v-5a	146	IN
-CAM-OV9281-USB	ov9281-global-shutter-usb-camera	3685	IN
-CHG-IMAX-B6	imax-b6ac-charger	1891	IN
-COUPLING-5X8	flexible-coupling-5x8	211	IN
-ESC-AK32-35A	aikon-ak32pin-v2-35a-esc	5246	IN
-ESC-BG431B	st-b-g431b-esc1	4834	IN
-ESTOP-22	emergency-stop-22mm	74	IN
-FRAME-5-MLR	mini-long-range-5-frame	3079	IN
-GRIPPER-MG995	metal-gripper-claw-mg995	424	IN
-GT2-BELT-1M	gt2-timing-belt-open	94	IN
-GT2-PULLEY-20T	gt2-pulley-20t	48	IN
-INSERT-M3-10	m3-heat-set-inserts	48	IN
-KAKUTE-H7	holybro-kakute-h7-v1-3	12159	IN
-LENS-M12-2.8	m12-board-lens-2-8mm	862	IN
-LIMIT-KW10	mechanical-limit-switch	10	IN
-LIPO-6S-1300	lipo-6s-1300-120c	3739	IN
-LIPO-6S-5200	lipo-6s-5200-35c	7501	IN
-LOADCELL-5KG	load-cell-hx711	145	OUT
-M3-KIT	m3-nut-bolt-assortment	278	IN
-MG996R	mg996r-servo	198	IN
-MGN12-400	mgn12-linear-rail-400	1465	IN
-MOTOR-2306-1700	tmotor-slatts-2306-1700kv	2089	IN
-MOTOR-5010-360KV	bldc-5010-360kv-motor	1579	IN
-MOTOR-D8108	prorange-d8108-100kv-motor	10163	IN
-NANO-CH340	arduino-nano-ch340	198	IN
-NEMA17-40	nema17-stepper	616	IN
-NET-6X10	nylon-safety-net-6x10	334	IN
-PLAP-1KG-BLACK	pla-plus-filament	825	IN
-PROP-5X48X3-4	hq-durable-5x4-8x3-props	219	IN
-RM-POCKET-ELRS	radiomaster-pocket-elrs	8799	IN
-RPI-ZERO2W	raspberry-pi-zero-2-w	2176	OUT
-RPI5-8GB	raspberry-pi-5	19764	IN
-RPI5-COOLER	raspberry-pi-5-active-cooler	498	IN
-RX-XR1-NANO	radiomaster-xr1-nano-elrs	1759	IN
-SMPS-12V-5A	smps-12v-5a	482	IN
-SMPS-24V-10A	smps-24v-10a	974	IN
-SO101-KIT	so-101-robot-arm-kit	33000	IN
-STAND-9FT	camera-light-stand-9ft	659	IN
-STEVAL-EDUKIT01	st-steval-edukit01	22386	IN
-TMC2209	tmc2209-driver	788	IN
-TNUT-2020-M5-10	hammer-drop-in-t-nuts	138	IN
-TNUT-4040-M5-10	hammer-drop-in-t-nuts	165	OUT
-TSLOT-4040-1M-BLK	tslot-4040-profile-1m	1446	IN
-USB-CAN-A	usb-can-a-adapter	2295	IN
-USB3-HUB-4P	usb-3-hub-4-port	212	IN
-VAMETER-100V50A	volt-amp-meter-100v-50a	406	IN
-VSLOT-2020-1M	vslot-2020-profile-1m	538	IN
-WEBCAM-C270	logitech-usb-webcam	3787	IN
-XT60-CURRENT	xt60-current-sensor	660	IN
-XT60-PAIR	xt60-connector-pair	71	IN
+# voltomni.com per SKU: product page, price (Rs, GST incl.), buyable, shipping weight (g); snapshot of the live catalogue 2026-10-30, used by build_bom_final.py
+ACS712-20A	acs712-20a-current-sensor	90	IN	10
+AS5600	as5600-encoder	150	IN	4
+BBL-P1S	bambu-lab-p1s	47849	IN	22000
+BNO085-BRK	bno085-imu	2298	IN	8
+BRACKET-2020-4	2020-cast-corner-bracket-4	263	IN	80
+BRG-608	deep-groove-bearings	16	IN	12
+BRG-6701-10	deep-groove-bearings	1694	IN	40
+BRG-6803	deep-groove-bearings	724	IN	10
+BRG-6809	deep-groove-bearings	1603	IN	35
+BRG-6811	deep-groove-bearings	1946	IN	70
+BRG-MR106	deep-groove-bearings	66	IN	2
+BRG-MR106-10	deep-groove-bearings	660	IN	20
+BUCK-XY3606	xy3606-buck-5v-5a	146	IN	30
+CAM-OV9281-USB	ov9281-global-shutter-usb-camera	3685	IN	60
+CHG-IMAX-B6	imax-b6ac-charger	1891	IN	400
+COUPLING-5X8	flexible-coupling-5x8	211	IN	30
+ESC-AK32-35A	aikon-ak32pin-v2-35a-esc	5246	IN	25
+ESC-BG431B	st-b-g431b-esc1	4834	IN	20
+ESTOP-22	emergency-stop-22mm	74	IN	60
+FRAME-5-MLR	mini-long-range-5-frame	3079	IN	150
+GRIPPER-MG995	metal-gripper-claw-mg995	424	IN	150
+GT2-BELT-1M	gt2-timing-belt-open	94	IN	20
+GT2-PULLEY-20T	gt2-pulley-20t	48	IN	10
+INSERT-M3-10	m3-heat-set-inserts	48	IN	10
+KAKUTE-H7	holybro-kakute-h7-v1-3	12159	IN	30
+LENS-M12-2.8	m12-board-lens-2-8mm	862	IN	15
+LIMIT-KW10	mechanical-limit-switch	10	IN	5
+LIPO-6S-1300	lipo-6s-1300-120c	3739	IN	220
+LIPO-6S-5200	lipo-6s-5200-35c	7501	IN	800
+LOADCELL-5KG	load-cell-hx711	145	OUT	40
+M3-KIT	m3-nut-bolt-assortment	278	IN	150
+MG996R	mg996r-servo	198	IN	60
+MGN12-400	mgn12-linear-rail-400	1465	IN	600
+MOTOR-2306-1700	tmotor-slatts-2306-1700kv	2089	IN	35
+MOTOR-5010-360KV	bldc-5010-360kv-motor	1579	IN	90
+MOTOR-D8108	prorange-d8108-100kv-motor	10163	IN	330
+NANO-CH340	arduino-nano-ch340	198	IN	10
+NEMA17-40	nema17-stepper	616	IN	280
+NET-6X10	nylon-safety-net-6x10	334	IN	800
+PLAP-1KG-BLACK	pla-plus-filament	825	IN	1250
+PROP-5X48X3-4	hq-durable-5x4-8x3-props	219	IN	30
+RM-POCKET-ELRS	radiomaster-pocket-elrs	8799	IN	350
+RPI-ZERO2W	raspberry-pi-zero-2-w	2176	OUT	15
+RPI5-8GB	raspberry-pi-5	19764	IN	60
+RPI5-COOLER	raspberry-pi-5-active-cooler	498	IN	25
+RX-XR1-NANO	radiomaster-xr1-nano-elrs	1759	IN	5
+SMPS-12V-5A	smps-12v-5a	482	IN	400
+SMPS-24V-10A	smps-24v-10a	974	IN	650
+SO101-KIT	so-101-robot-arm-kit	33000	IN	3500
+STAND-9FT	camera-light-stand-9ft	659	IN	1500
+STEVAL-EDUKIT01	st-steval-edukit01	22386	IN	2500
+TMC2209	tmc2209-driver	788	IN	8
+TNUT-2020-M5-10	hammer-drop-in-t-nuts	138	IN	30
+TNUT-4040-M5-10	hammer-drop-in-t-nuts	165	OUT	50
+TSLOT-4040-1M-BLK	tslot-4040-profile-1m	1446	IN	1500
+USB-CAN-A	usb-can-a-adapter	2295	IN	60
+USB3-HUB-4P	usb-3-hub-4-port	212	IN	60
+VAMETER-100V50A	volt-amp-meter-100v-50a	406	IN	50
+VSLOT-2020-1M	vslot-2020-profile-1m	538	IN	500
+WEBCAM-C270	logitech-usb-webcam	3787	IN	150
+XT60-CURRENT	xt60-current-sensor	660	IN	15
+XT60-PAIR	xt60-connector-pair	71	IN	6
+SIL-14AWG-RED	silicone-wire	306	IN	180
+SIL-14AWG-BLK	silicone-wire	633	IN	180
