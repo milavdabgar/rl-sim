@@ -354,3 +354,4 @@ C378	bhl_register	Velocity-DesiLite-Humanoid-8108S-PushDR-v0	8192	42	12000	[-1.0
 C379	bhl_register	Velocity-DesiLite-Humanoid-8108S-CrouchReachPushDR-v0	8192	43	12000	[-1.0,2.0]	0	18128	41.29	0.1125	-0.6801
 C380	bhl_register	Velocity-DesiLite-Humanoid-8108S-TouchWalkDR-v0	4096	44	12000	[-1.0,2.0]	0	23083	17.27	0.5167	-1.0467
 C381	bhl_register	Velocity-DesiLite-Humanoid-8108S-PushDR-v0	8192	45	12000	[-1.0,2.0]	0	18427	13.34	0.3162	-0.3825
+C382	bhl_register	Velocity-DesiLite-Humanoid-8108S-CrouchReachPushDR-v0	8192	46	12000	[-1.0,2.0]	0	18572	39.27	0.1238	-0.6823
