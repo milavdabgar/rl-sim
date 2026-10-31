@@ -1,0 +1,7 @@
+- env.events.add_base_mass.params.mass_distribution_params=[-1.0,2.0]
+- agent.run_name=C383
+- env.rewards.feet_air_time.weight=4.0
+- env.rewards.feet_air_time.params.threshold=0.6
+- env.rewards.feet_too_close.weight=-80.0
+- env.actions.joint_pos.max_delay_substeps=4
+- env.events.scale_effort.params.scale_range=[0.8,1.0]
