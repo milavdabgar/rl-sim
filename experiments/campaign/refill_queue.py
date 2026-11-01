@@ -51,6 +51,14 @@ def next_id():
     return f"C{max(ids) + 1}"
 
 
+DRONE_Q, DRONE_RUNNING = C / "drone_queue.tsv", C / ".drone_running"
+
+
+def drone_pending():
+    """Drone filler rows (drone_fill.sh) waiting or running: they get the GPU before a humanoid AUTO-FILL."""
+    return len(rows(DRONE_Q)) + DRONE_RUNNING.exists()
+
+
 def autofill_row():
     """Best (lowest fall rate, rc 0) of the last 15 finished runs, trained further from its own final policy."""
     res = {r[0]: r for r in rows(RES)}
@@ -74,6 +82,7 @@ def autofill_row():
 def main():
     if "--hours" in sys.argv:
         q, b = hours_left()
+        b += 0.4 * drone_pending()          # one quad5 run: ~20 min train + eval
         print(f"{q + b:.1f} {q:.1f} {b:.1f}")
         return
     d = done_ids()
@@ -88,7 +97,7 @@ def main():
         tmp.replace(B)
         what = "backlog"
     else:
-        r = autofill_row()
+        r = None if drone_pending() else autofill_row()
         if r is None:
             return
         row, what = "\t".join(r), "auto-fill"
