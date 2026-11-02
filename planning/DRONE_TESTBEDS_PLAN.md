@@ -28,6 +28,7 @@ The humanoid is done enough for now: robot candidates C355 (all skills), C361 (p
   - Q013 (seed 2 + yaw-wide 0.05): yaw fixed (3.0 deg), but worst 1.6%, 75 ms 13%, 100 ms 58% crashes. Not monotonic in the weight, so the latency-edge crash rate is mostly training variance (3-13% at 75 ms across 7 runs of one recipe family), not a clean cost of the term.
   - Verdict: in range (dr) every Q003-family run is 5.0-5.5 cm with 0% crashes; past 50 ms it is a seed lottery. The Q005 recipe (latency trained to 100 ms) is reproducible on 3/3 seeds at 0-0.5% crashes and never locked yaw. yaw-wide does not help; keep it off (flag stays, default 0). Export gate for any new policy: yaw_err_med < 5 deg in dr.
 - [ ] One policy for all latencies? Q005 recipe with latency trained to 75 ms (Q014-Q015, seeds 1-2): does it keep Q005's 0% crashes at 75 ms while closing the precision gap to Q003 (6.5 vs 5.0 cm dr)?
+  - Q014 (seed 1): dr 6.0 cm (Q005-family 6.3-6.7, Q003-family 5.0-5.5), worst 0.3%, 75 ms 0.0%, 100 ms 6.8% crashes. Only a small precision gain for losing 100 ms; wait for Q015.
 
 ## Testbeds
 
