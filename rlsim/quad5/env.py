@@ -101,6 +101,7 @@ class Quad5Env:
         self.ep_sums = {}
         self.thrust_smooth_w = 1.0  # Q001 trained with 0 (only the shared 0.1 smoothness term)
         self.pos_fine_w = 0.0       # Q004: sharp term so a 5 cm hover offset costs reward (the others are flat there)
+        self.yaw_wide_w = 0.0       # Q006 locked yaw 180 deg off: the yaw term is flat past ~60 deg, this one is not
         self.goal_step_s = 5.0      # mean time between goal steps (eval sets inf for a pure hold test)
         self.fixed = {}             # eval: per-env parameter tensors to pin after each reset, e.g. {"delay": 10}
         self._reset(torch.arange(n, device=d))
@@ -260,6 +261,7 @@ class Quad5Env:
             "vel": -0.03 * (self.vel ** 2).sum(-1),
             "up": 0.2 * up,
             "yaw": 0.2 * torch.exp(-yaw_err ** 2 / 0.25),
+            "yaw_wide": self.yaw_wide_w * 0.5 * (1 + torch.cos(yaw_err)),
             "rate": -0.01 * (self.rate ** 2).sum(-1),
             "smooth": -0.1 * ((a - self.last_action) ** 2).sum(-1),
             # Q002: Q001's thrust command chattered under randomization (0.8-1.3x hover step to step)
