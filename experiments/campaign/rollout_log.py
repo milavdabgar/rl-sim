@@ -65,8 +65,10 @@ origin = env.unwrapped.scene.env_origins[0]
 sensor = env.unwrapped.scene.sensors.get("contact_forces") if hasattr(env.unwrapped.scene, "sensors") else None
 foot_ids = None
 if sensor is not None:
-    cand = [i for i, n in enumerate(sensor.body_names) if any(s in n.lower() for s in ("ankle_roll", "foot", "ankle"))]
-    foot_ids = cand[-2:] if len(cand) >= 2 else None
+    # one body per foot: the old "ankle" match took the last two hits, i.e. the right ankle's pitch and roll links,
+    # so foot_contact column 0 was never the left foot (found 2026-11-02; gait_metrics.py uses kinematics, unaffected)
+    cand = [i for i, n in enumerate(sensor.body_names) if "ankle_roll" in n.lower() or "foot" in n.lower()]
+    foot_ids = cand[:2] if len(cand) == 2 else None
 
 steps = int(args.seconds / env.unwrapped.step_dt)
 T, P, Q, J, C = [], [], [], [], []

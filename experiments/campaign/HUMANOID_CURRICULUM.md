@@ -5553,3 +5553,31 @@ the video review; both would polish the shuffling LeRobot gait. Removed (~15 GPU
 base_lin_vel-free policy is still needed for the real robot -- it will be redone on top of the
 gait-redesign recipe. Kept C226 (Isaac Sim 6.1 Newton A/B): it answers a simulator question, not a
 gait question.
+
+## 2026-11-02 -- video review: the robots do not hold heading (metrics never measured it)
+
+Milav flagged that many Desi videos look wrong. Frames plus the logged root yaw (`results_desi/yaw_metrics.py`,
+from 1 s to the end of each auto-eval rollout; the command is yaw rate 0 in every one):
+
+- **Walking in circles.** C368 (push "best", 0.4% falls) turns 210 deg in 15 s and makes no forward progress
+  (forward speed along its starting heading -0.03 m/s); C351 255 deg, C357 -151, C381 144, C386 124. `walk_speed`
+  is the net distance, so a wide arc still scored 0.24.
+- **Turning while told to stand.** C350 192 deg, C372 -120, C388 89, C379 72, C376 -43, C355 -47.
+- **Straight walkers exist:** C384 (1 deg, 0.44 m/s forward, 1.9% falls), C378 (10 deg, 0.42, 0.8%), C341 (3 deg).
+  C384's video checked: straight and steady, arms relaxed and symmetric; bent-knee, knock-kneed stance with quick
+  steps (~2.7 per foot per second): looks stiff, not natural.
+- Generalists: none holds heading both standing and walking (C388: walk 5 deg / stand 89; C364: 13 / 23 but 6.4% falls).
+
+Cause: yaw tracking is the BHL default, `track_ang_vel_z_exp` weight 1.0, std 0.5 rad/s. A 15 deg/s drift
+(0.26 rad/s) still earns 76% of that term, while linear tracking was raised to 3.0. Pushes (every 8-12 s) also
+turn the robot, and nothing asks it to turn back.
+
+Actions:
+- Re-ranked by heading: push/walk candidate C378 (straight, 0.8% falls) replaces C368 (circles); C371 (-34 deg) second.
+  No generalist candidate until one passes heading.
+- C389 (running, auto-fill: C376 + 12k iterations, no change) is the control; queued **C390** = same with yaw
+  tracking weight 2.0, std 0.25. Accept only if yaw drift falls, not on reward.
+- `auto_eval.sh` now logs `yaw_drift_deg`/`fwd` and `walk_yaw_drift_deg`/`walk_fwd`. Gate for any candidate:
+  |yaw drift| < 20 deg over 15 s standing and walking, and forward speed > 0.3 m/s at a 0.4 command.
+- `rollout_log.py` logged contact for two links of the right foot only (`cand[-2:]`); fixed to one body per foot.
+  The gait metrics use kinematics and were not affected.

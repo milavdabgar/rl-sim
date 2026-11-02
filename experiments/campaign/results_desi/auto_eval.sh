@@ -28,8 +28,9 @@ grep -E "Humanoid-8108S" curriculum_queue.tsv | cut -f1,3,9 | while IFS=$'\t' re
     WNPZ=$R/${ID}_walk0.4.npz
     [ -f $WNPZ ] || timeout 900 $HOME/code/rl-sim/venv-isaac/bin/python rollout_log.py --task $TASK --checkpoint $CK --vx 0.4 --seconds 10 --out $WNPZ $OV > $R/${ID}_walk0.4.log 2>&1
     WS=$($HOME/code/rl-sim/venv/bin/python -c "import numpy as np; d=np.load('$WNPZ'); p=d['root_pos'][:, :2]; t=d['t']; print(round(float(np.linalg.norm(p[-1]-p[50])/(t[-1]-t[50])), 3))" 2>/dev/null)
-    M="$M walk_speed=${WS:-NA}"
+    M="$M walk_speed=${WS:-NA} $($HOME/code/rl-sim/venv/bin/python $C/results_desi/yaw_metrics.py $WNPZ walk_ 2>/dev/null)"
   fi
+  M="$M $($HOME/code/rl-sim/venv/bin/python $C/results_desi/yaw_metrics.py $NPZ 2>/dev/null)"
   # 2026-10-17: deterministic fall rate over 256 envs (training's Episode_Termination includes PPO action noise:
   # C321 trained at 34% "falls" but falls 7.2% with mean actions)
   EF=$(timeout 1800 $HOME/code/rl-sim/venv-isaac/bin/python eval_falls.py --task $TASK --checkpoint $CK --num_envs 256 --seconds 25 $OV 2>/dev/null | grep -oE "fall_rate=\S+( contact_frac=\S+ box_off_table_frac=\S+)?" | sed 's/^fall_rate/det_fall_rate/')
