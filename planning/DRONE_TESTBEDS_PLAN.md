@@ -27,8 +27,11 @@ The humanoid is done enough for now: robot candidates C355 (all skills), C361 (p
   - Q012 (seed 3 + yaw-wide 0.1) vs Q007 (seed 3, no term): dr 5.4 vs 5.0 cm, worst 0.5 vs 0.6%, 75 ms 8.0 vs 5.9%, 100 ms 51 vs 39% crashes. So the term itself costs latency robustness (both seeds ~+2-4 pts at 75 ms, +11-14 at 100 ms); the in-range (dr) behaviour is unchanged. Q013 tries weight 0.05. Until then Q003 stays default (its yaw is fine); retraining from a new seed needs a yaw check before export.
   - Q013 (seed 2 + yaw-wide 0.05): yaw fixed (3.0 deg), but worst 1.6%, 75 ms 13%, 100 ms 58% crashes. Not monotonic in the weight, so the latency-edge crash rate is mostly training variance (3-13% at 75 ms across 7 runs of one recipe family), not a clean cost of the term.
   - Verdict: in range (dr) every Q003-family run is 5.0-5.5 cm with 0% crashes; past 50 ms it is a seed lottery. The Q005 recipe (latency trained to 100 ms) is reproducible on 3/3 seeds at 0-0.5% crashes and never locked yaw. yaw-wide does not help; keep it off (flag stays, default 0). Export gate for any new policy: yaw_err_med < 5 deg in dr.
-- [ ] One policy for all latencies? Q005 recipe with latency trained to 75 ms (Q014-Q015, seeds 1-2): does it keep Q005's 0% crashes at 75 ms while closing the precision gap to Q003 (6.5 vs 5.0 cm dr)?
+- [x] One policy for all latencies? Q005 recipe with latency trained to 75 ms (Q014-Q015, seeds 1-2): does it keep Q005's 0% crashes at 75 ms while closing the precision gap to Q003 (6.5 vs 5.0 cm dr)?
   - Q014 (seed 1): dr 6.0 cm (Q005-family 6.3-6.7, Q003-family 5.0-5.5), worst 0.3%, 75 ms 0.0%, 100 ms 6.8% crashes. Only a small precision gain for losing 100 ms; wait for Q015.
+  - Q015 (seed 2): dr 5.8 cm, worst 0.1%, 75 ms 0.3%, 100 ms 13% crashes, yaw OK.
+  - MuJoCo sim2sim (20 eps; lat50 / heavy_weak / kicks_wind / worst): Q003 0/0/0/0 crashes, 0.7/5.1/3.1/15.3 cm; Q005 0/0/0/0, 0.5/10.1/4.4/18.8; Q014 0/0/0/**3**, 0.7/7.8/3.6/22.3; Q015 0/0/0/0, 0.7/8.0/3.7/17.7.
+  - Verdict: no single policy wins. Exported Q015 (`results/policies/quad5_Q015`) as the middle option: vs Q003 it trades ~0.5-0.8 cm dr and 3 cm heavy/weak offset for 0.3% instead of 3-13% crashes at 75 ms. Pick by measured real latency: < 50 ms Q003, 50-75 ms Q015, > 75 ms Q005. Q014 not used (MuJoCo worst 3/20).
 
 ## Testbeds
 
