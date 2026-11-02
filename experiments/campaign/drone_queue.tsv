@@ -1,1 +1,5 @@
 name	train_args	note
+Q016	--integral --int-leak 1.0 --int-clamp 1.0 --lat-max 0.075 --iters 3000 --seed 3	Q015 recipe, seed 3: is the deployed 45-70 ms policy reproducible?
+Q017	--integral --int-leak 1.0 --int-clamp 1.0 --lat-max 0.075 --iters 3000 --seed 4	Q015 recipe, seed 4
+Q018	--integral --int-leak 1.0 --int-clamp 1.0 --lat-max 0.125 --iters 3000 --seed 1	above-95 ms fallback: latency to 125 ms, so a slow rig has a policy without waiting on a retrain
+Q019	--integral --int-leak 1.0 --int-clamp 1.0 --lat-max 0.125 --iters 3000 --seed 2	same, seed 2
