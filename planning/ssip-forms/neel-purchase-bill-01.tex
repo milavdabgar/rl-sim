@@ -1,0 +1,155 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{ssipform}
+\usepackage{pdfpages}
+\ssipdoctitle{SSIP Purchase Bill -- Desi-Lite Humanoid: Upper Body (Neel), orders 1--2}
+
+% Purchase bill for Neel's SSIP project: Form-01 (purchase permission, with the price comparison
+% screenshots), Form 2 (utilization certificate) and the two Voltomni invoices, in that order.
+% Sources: neel/purchase-01/ (price-comparison.pdf, invoice-VG-26-27-00000{2,3}.pdf, the blank form).
+
+\newcommand{\projtitle}{Desi-Lite Humanoid, Upper Body: Torso, Two Arms and Onboard Computer from Indian-Retail Parts}
+\newcommand{\appno}{GPP/ICT/2026-27/01}
+\newcommand{\billdate}{02/11/2026}
+\newcommand{\pr}[2]{#1\newline\textbf{Rs.~#2}}
+
+\begin{document}
+
+% =========================================================
+% Form-01: purchase permission
+% =========================================================
+
+\formheader{FORM-01}{\guj{ખરીદીની પરવાનગી}}{Purchase permission, with price comparison}
+
+\begin{flushright}
+\guj{તા.} \billdate
+\end{flushright}
+
+\guj{પ્રતિ,}\\
+\guj{મેન્ટોર સાહેબશ્રી.}
+
+\vspace{0.1cm}
+\begin{center}
+\guj{\bfseries વિષય : SSIP માં અપ્રુવ POC નંબર} \fillinw{3.2cm} \guj{\bfseries માટે ખરીદીની પરવાનગી આપવા બાબત}
+\end{center}
+
+\guj{માનનીય સાહેબશ્રી,}
+
+\guj{મારે મારા પ્રોજેક્ટ નું કામ કરવા નીચે મુજબની વસ્તુની ખરીદી કરવાની જરૂરી છે તો મંજૂરી આપવા વિનંતી. વસ્તુના ભાવ સરખામણી નીચે મુજબ છે અને ભાવના સ્ક્રિનશોટ આ સાથે જોડેલ છે.}
+
+\vspace{0.2cm}
+\noindent\guj{\bfseries પ્રોજેક્ટ એપ્લીકેશન નંબર :} \appno\\
+\guj{\bfseries પ્રોજેક્ટ ટાઈટલ:} \projtitle
+
+\vspace{0.2cm}
+{\small\renewcommand{\arraystretch}{1.15}
+\noindent\begin{tabularx}{\linewidth}{|>{\centering\arraybackslash}p{0.45cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{2.0cm}|>{\raggedright\arraybackslash}p{2.0cm}|>{\raggedright\arraybackslash}p{2.0cm}|>{\raggedright\arraybackslash}p{2.1cm}|>{\raggedright\arraybackslash}p{2.3cm}|}
+\hline
+\theadrow & \multicolumn{4}{c|}{\guj{\bfseries વિદ્યાર્થીએ ભરવું}} & \guj{\bfseries મેન્ટરએ ભરવું} & \guj{\bfseries મેન્ટરએ ભરવું} \\
+\hline
+\theadrow & \textbf{\guj{વસ્તુ} / Item (qty)} & \guj{\bfseries ભાવ 1} & \guj{\bfseries ભાવ 2} & \guj{\bfseries ભાવ 3} & \guj{\bfseries મેન્ટર દ્વારા અપ્રુવ કરેલ ભાવ} & \guj{\bfseries જરૂરી નોંધ} \\
+\hline
+1 & Bearing MR106ZZ 6$\times$10$\times$3 mm, pack of 10 (14 packs) & \pr{Voltomni}{660} & \pr{Amazon.in (XERFU)}{730} & \pr{Desertcart (XIKE)}{2,739} & Rs.~660 / pack \newline = Rs.~9,240 \newline + Rs.~49 ship. & Bought from Voltomni, inv.\ VG/26-27/000002 \\
+\hline
+2 & 5010 360KV brushless motor (9 nos.) & \pr{Voltomni}{1,579} & \pr{KitsGuru}{1,609} & \pr{Robu.in}{2,239} & Rs.~1,579 / no. \newline = Rs.~14,211 \newline + Rs.~74 ship. & Bought from Voltomni, inv.\ VG/26-27/000003 \\
+\hline
+3 & & & & & & \\ \hline
+4 & & & & & & \\ \hline
+5 & & & & & & \\ \hline
+6 & & & & & & \\ \hline
+7 & & & & & & \\ \hline
+8 & & & & & & \\ \hline
+9 & & & & & & \\ \hline
+10 & & & & & & \\ \hline
+\multicolumn{5}{|r|}{\textbf{Total (incl. GST and shipping)}} & \textbf{Rs.~23,574} & \\
+\hline
+\end{tabularx}
+}
+
+\vspace{0.1cm}
+\fnote{Prices per unit (per pack for item 1), GST included, sorted from lowest (\guj{ભાવ 1}) to highest. Screenshots are on the next page.}
+
+\vspace{0.6cm}
+\noindent\begin{tabularx}{\linewidth}{@{}X r@{}}
+\guj{\bfseries મેન્ટોર નામ અને સહી} & \guj{\bfseries ટીમ લીડર નામ અને સહી.} \\[1.1cm]
+Mr Milav J Dabgar & Joshi Neel Subhashchandra \\
+\end{tabularx}
+
+% price screenshots attached to Form-01
+\includepdf[pages=1,angle=90,pagecommand={\thispagestyle{empty}}]{neel/purchase-01/price-comparison.pdf}
+
+% =========================================================
+% Form 2: utilization certificate
+% =========================================================
+\newgeometry{margin=1.7cm,top=1.8cm,bottom=1.9cm}
+\small
+\formheader{Form: 2}{Utilization Certificate from innovator}{To be submitted through Departmental SSIP coordinator to finance SSIP team member}
+\vspace{-0.5cm}
+\noindent\begin{tabularx}{\linewidth}{@{}p{5.4cm}X@{}}
+\textbf{Project title:} & \projtitle \\
+\textbf{Application / Sanction number:} & \appno \\
+\textbf{Department:} & ICT \\
+\textbf{Total grant sanctioned:} & Rs.~1,50,000 \\
+\textbf{Total grant utilized till date:} & 1.~Rs.~23,574 (this bill) \quad 2.~\fillinw{2.6cm} \quad 3.~\fillinw{2.6cm} \\
+\end{tabularx}
+
+\vspace{0.2cm}
+\noindent\textbf{Name and M. no. of Team Leader} (full name in capital as per bank passbook, \guj{બેન્ક પાસબુક ની કોપી જોડવી}):\\
+JOSHI NEEL SUBHASHCHANDRA \quad M.~9081735115
+
+\vspace{0.2cm}
+\noindent\textbf{Name and M. no. of Team members:}\\[2pt]
+{\renewcommand{\arraystretch}{1.1}\noindent\begin{tabularx}{\linewidth}{|X|p{4cm}|}
+\hline
+Shaikh Jeeshan Shahezad & 9978644686 \\ \hline
+Kella Yuvraj Jatinbhai & 8849955151 \\ \hline
+Musla Rehan Daudbhai & 8799646232 \\ \hline
+\end{tabularx}}
+
+\vspace{0.3cm}
+The following is the list of items/services procured with original invoices attached for the purpose of SSIP POC project at Govt.\ Polytechnic Palanpur. We certify that this amount has been spent for the purpose it was meant.
+
+\vspace{0.1cm}
+{\small\renewcommand{\arraystretch}{1.1}
+\noindent\begin{tabularx}{\linewidth}{|>{\centering\arraybackslash}p{0.8cm}|>{\raggedright\arraybackslash}X|>{\centering\arraybackslash}p{2.6cm}|>{\raggedleft\arraybackslash}p{2.6cm}|}
+\hline
+\theadrow \textbf{Sr.no.} & \textbf{Name of Detail of Item/Services} & \textbf{Quantity procured} & \textbf{Amount Paid (Rs.)} \\
+\hline
+1 & Deep-groove ball bearing MR106ZZ, 6$\times$10$\times$3 mm, pack of 10 (Voltomni inv.\ VG/26-27/000002, \billdate) & 14 packs & 9,240.00 \\ \hline
+2 & Shipping \& handling for invoice VG/26-27/000002 & 1 & 49.00 \\ \hline
+3 & 5010 360KV brushless motor (Voltomni inv.\ VG/26-27/000003, \billdate) & 9 & 14,211.00 \\ \hline
+4 & Shipping \& handling for invoice VG/26-27/000003 & 1 & 74.00 \\ \hline
+5 & & & \\ \hline
+6 & & & \\ \hline
+7 & & & \\ \hline
+8 & & & \\ \hline
+9 & & & \\ \hline
+10 & & & \\ \hline
+11 & & & \\ \hline
+12 & & & \\ \hline
+13 & & & \\ \hline
+\multicolumn{3}{|c|}{\textbf{Total Amount}} & \textbf{23,574.00} \\
+\hline
+\end{tabularx}
+}
+
+\vspace{0.2cm}
+\noindent Please pass the bill of amount \textbf{Rs.~23,574} \quad In word: \textbf{Rupees twenty-three thousand five hundred seventy-four only}
+
+\vspace{0.1cm}
+\noindent You're sincerely,
+
+\vspace{0.3cm}
+{\small
+\noindent\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\uline{Innovator Name and Sign} & \uline{Faculty Mentor Name and Sign} & \uline{Departmental SSIP coordinator Name and Sign} \\
+Joshi Neel Subhashchandra & Mr Milav J Dabgar & \\[0.8cm]
+\uline{Head of Department Name and Sign} & \uline{Verified by: SSIP finance member Name \& Sign} & \uline{Institute SSIP Coordinator Sign} \\[0.6cm]
+& \uline{Head of Institute Name and Sign} & \\
+\end{tabularx}
+}
+
+% original invoices (full-page inserts, so the Form 2 margins above do not matter)
+\includepdf[pages=1,pagecommand={\thispagestyle{empty}}]{neel/purchase-01/invoice-VG-26-27-000002.pdf}
+\includepdf[pages=1,pagecommand={\thispagestyle{empty}}]{neel/purchase-01/invoice-VG-26-27-000003.pdf}
+
+\end{document}
