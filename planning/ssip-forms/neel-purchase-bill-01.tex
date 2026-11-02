@@ -15,6 +15,40 @@
 \begin{document}
 
 % =========================================================
+% Cover: claim contents, in submission order
+% =========================================================
+
+\coverheader{SSIP Purchase Bill -- Neel, orders 1--2}{Desi-Lite Humanoid: Upper Body \quad$\cdot$\quad Team leader: Neel Subhashchandra Joshi \quad$\cdot$\quad Mentor: Mr Milav J Dabgar}
+
+\fieldgroup{Documents in this claim, in order:}
+\begin{tabularx}{\linewidth}{|p{0.6cm}|X|p{1.7cm}|p{1.6cm}|}
+\hline
+\theadrow \textbf{No.} & \textbf{Document} & \textbf{Page} & \textbf{Ready} \\ \hline
+1 & FORM-01: purchase permission with 3-price comparison & 2 & \checkboxdone \\ \hline
+2 & Price screenshots (3 stores per item) & 3 & \checkboxdone \\ \hline
+3 & Form 2: Utilization Certificate from innovator & 4 & \checkboxdone \\ \hline
+4 & Tax invoice VG/26-27/000002 (MR106ZZ bearings, Rs.~9,289) & 5 & \checkboxdone \\ \hline
+5 & Tax invoice VG/26-27/000003 (5010 360KV motors, Rs.~14,285) & 6 & \checkboxdone \\ \hline
+6 & Team leader bank passbook copy (Indian Overseas Bank, A/c 321601000010581) & 7 & \checkboxdone \\ \hline
+\end{tabularx}
+
+\vspace{0.3cm}
+\fieldgroup{Still to fill in before submission:}
+\begin{tabularx}{\linewidth}{|p{0.6cm}|X|p{1.6cm}|}
+\hline
+\theadrow \textbf{No.} & \textbf{Item} & \textbf{Done} \\ \hline
+1 & Approved POC number (FORM-01 subject line) & \checkbox \\ \hline
+2 & SSIP sanction number (Form 2) & \checkbox \\ \hline
+3 & Total grant sanctioned (Form 2) & \checkbox \\ \hline
+4 & Signatures: team leader, mentor, departmental coordinator, HoD, finance member, institute coordinator, head of institute & \checkbox \\ \hline
+\end{tabularx}
+
+\vspace{0.3cm}
+\fnote{Bill amount: Rs.~23,574 (both invoices, GST and shipping included), paid online through Razorpay on 02/11/2026.}
+
+\newpage
+
+% =========================================================
 % Form-01: purchase permission
 % =========================================================
 
@@ -86,15 +120,15 @@ Mr Milav J Dabgar & Joshi Neel Subhashchandra \\
 \vspace{-0.5cm}
 \noindent\begin{tabularx}{\linewidth}{@{}p{5.4cm}X@{}}
 \textbf{Project title:} & \projtitle \\
-\textbf{Application / Sanction number:} & \appno \\
+\textbf{Application / Sanction number:} & \appno{} (application) \quad Sanction no.\ \fillinw{3.4cm} \\
 \textbf{Department:} & ICT \\
-\textbf{Total grant sanctioned:} & Rs.~1,50,000 \\
+\textbf{Total grant sanctioned:} & Rs.~\fillinw{3.4cm} \\
 \textbf{Total grant utilized till date:} & 1.~Rs.~23,574 (this bill) \quad 2.~\fillinw{2.6cm} \quad 3.~\fillinw{2.6cm} \\
 \end{tabularx}
 
 \vspace{0.2cm}
 \noindent\textbf{Name and M. no. of Team Leader} (full name in capital as per bank passbook, \guj{બેન્ક પાસબુક ની કોપી જોડવી}):\\
-JOSHI NEEL SUBHASHCHANDRA \quad M.~9081735115
+NEEL SUBHASHCHANDRA JOSHI \quad M.~9081735115 \quad (passbook copy: last page)
 
 \vspace{0.2cm}
 \noindent\textbf{Name and M. no. of Team members:}\\[2pt]
@@ -151,5 +185,14 @@ Joshi Neel Subhashchandra & Mr Milav J Dabgar & \\[0.8cm]
 % original invoices (full-page inserts, so the Form 2 margins above do not matter)
 \includepdf[pages=1,pagecommand={\thispagestyle{empty}}]{neel/purchase-01/invoice-VG-26-27-000002.pdf}
 \includepdf[pages=1,pagecommand={\thispagestyle{empty}}]{neel/purchase-01/invoice-VG-26-27-000003.pdf}
+
+% team leader's bank passbook copy (Form 2 asks for it)
+\clearpage
+\thispagestyle{empty}
+\begin{center}
+{\large\bfseries\color{ssipblue} Team leader bank passbook copy}\\[2pt]
+{\small Neel Subhashchandra Joshi \quad$\cdot$\quad Indian Overseas Bank, Palanpur \quad$\cdot$\quad A/c 321601000010581 \quad$\cdot$\quad IFSC IOBA0003216}\\[0.5cm]
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{neel/meel-passbook.jpg}
+\end{center}
 
 \end{document}
