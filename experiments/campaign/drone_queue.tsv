@@ -1,2 +1,1 @@
 name	train_args	note
-Q015	--integral --int-leak 1.0 --int-clamp 1.0 --lat-max 0.075 --iters 3000 --seed 2	same, seed 2
