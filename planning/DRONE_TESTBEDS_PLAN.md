@@ -24,6 +24,7 @@ The humanoid is done enough for now: robot candidates C355 (all skills), C361 (p
   - Q009 (Q005 recipe, seed 2): matches Q005 (dr 6.5 vs 6.7 cm, worst 0.2 vs 0.3%, 75 ms 0.0 vs 0.0%, 100 ms 0.2 vs 0.1% crashes), yaw OK.
   - Q010 (Q005 recipe, seed 3): dr 6.3 cm, worst 0.1%, 75 ms 0.0%, 100 ms 0.5% crashes, yaw OK. Q005 recipe is reproducible on 3 of 3 seeds.
   - Q011 (seed 2 + yaw-wide 0.1): yaw lock fixed (1.1 deg dr, Q006 had 176), dr 5.3 cm, but worse past the edges: worst 2.3% (Q003-seeds 0.3-0.6%), 75 ms 8.1% (3.2-5.9%), 100 ms 50% (34-42%) crashes. Q012 (seed 3, healthy without the term) separates 'term costs robustness' from 'seed 2 is weak'.
+  - Q012 (seed 3 + yaw-wide 0.1) vs Q007 (seed 3, no term): dr 5.4 vs 5.0 cm, worst 0.5 vs 0.6%, 75 ms 8.0 vs 5.9%, 100 ms 51 vs 39% crashes. So the term itself costs latency robustness (both seeds ~+2-4 pts at 75 ms, +11-14 at 100 ms); the in-range (dr) behaviour is unchanged. Q013 tries weight 0.05. Until then Q003 stays default (its yaw is fine); retraining from a new seed needs a yaw check before export.
 
 ## Testbeds
 
