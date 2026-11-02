@@ -29,7 +29,8 @@ DT = 0.02
 # each one is used up to a few ms below the top of its trained range, since the measurement has its own spread.
 POLICY_BY_LATENCY = [(0.045, "results/policies/quad5_Q003"),   # trained 10-50 ms: most precise (dr 5.0 cm)
                      (0.070, "results/policies/quad5_Q015"),   # trained 10-75 ms: 0.3% crashes at 75 ms (Q003 3-13%)
-                     (0.095, "results/policies/quad5_Q005")]   # trained 10-100 ms: 0.1% crashes at 100 ms
+                     (0.095, "results/policies/quad5_Q005"),   # trained 10-100 ms: 0.1% crashes at 100 ms
+                     (0.120, "results/policies/quad5_Q019")]   # trained 10-125 ms: 0.8% crashes at 125 ms (Q005 4.3%)
 
 
 def pick_policy(latency_s):

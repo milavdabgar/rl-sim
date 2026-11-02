@@ -121,6 +121,8 @@ SCENARIOS = {
     "kicks_wind": {"kick": 0.6, "wind": 0.6},
     "worst": {"latency_s": 0.050, "mass_scale": 1.15, "thrust_scale": 0.8, "kick": 0.6, "wind": 0.6,
               "obs_delay": True, "motor_tau": 0.05},
+    "lat100": {"latency_s": 0.100},
+    "lat125": {"latency_s": 0.125},
 }
 
 
