@@ -5581,3 +5581,7 @@ Actions:
   |yaw drift| < 20 deg over 15 s standing and walking, and forward speed > 0.3 m/s at a 0.4 command.
 - `rollout_log.py` logged contact for two links of the right foot only (`cand[-2:]`); fixed to one body per foot.
   The gait metrics use kinematics and were not affected.
+
+C389 (control: C376 continued, 12k iters, unchanged rewards): det falls 7.6%, hand in box 98%; heading drift +23 deg
+standing and -51 deg over 15 s walking (fwd 0.40 m/s). Fails the |drift| < 20 deg gate, so it is not a candidate. It is
+the baseline C390 (yaw tracking weight 2, std 0.25) is judged against.
