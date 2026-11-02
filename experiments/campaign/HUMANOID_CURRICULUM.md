@@ -5585,3 +5585,13 @@ Actions:
 C389 (control: C376 continued, 12k iters, unchanged rewards): det falls 7.6%, hand in box 98%; heading drift +23 deg
 standing and -51 deg over 15 s walking (fwd 0.40 m/s). Fails the |drift| < 20 deg gate, so it is not a candidate. It is
 the baseline C390 (yaw tracking weight 2, std 0.25) is judged against.
+
+C390 (yaw fix: track_ang_vel_z weight 2, std 0.25, otherwise = C389): REJECTED. Standing: -20 deg drift, 4.2% det
+falls, hand in box 99.8% (C389: +23 deg, 7.6%, 98.3%), but the sheet still shows the body swinging from profile to
+facing the camera, so the net -20 hides a large swing. Walking got worse: 106 deg drift, fwd 0.13 m/s (C389: -51 deg,
+0.40 m/s). The tighter std makes the turn reward nearly zero until the turn rate is close to right, so the policy
+gets almost no gradient and gave up some walking instead. Training's mean yaw-rate error is 1.30 rad/s (C390) and
+1.00 rad/s (C378) against commands of U(-1.5, 1.5) rad/s (BHL heading mode): no run tracks turn commands, which is the
+real root cause of the drift. A next attempt (not queued: humanoid is GPU filler and gets no new rows without an OK)
+would keep std 0.5 and add a turn-command curriculum (start at +-0.3 rad/s, widen as error drops) or rel_standing_envs
+0.02 -> 0.2 with zero turn command. Candidates unchanged: C378 (push/walk), no generalist.
