@@ -1,2 +1,1 @@
 name	train_args	note
-Q013	--integral --iters 3000 --seed 2 --yaw-wide 0.05	half the cosine yaw weight on seed 2: fixes the lock with less robustness cost than Q011?
