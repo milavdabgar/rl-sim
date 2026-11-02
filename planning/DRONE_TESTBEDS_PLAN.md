@@ -32,6 +32,7 @@ The humanoid is done enough for now: robot candidates C355 (all skills), C361 (p
   - Q015 (seed 2): dr 5.8 cm, worst 0.1%, 75 ms 0.3%, 100 ms 13% crashes, yaw OK.
   - MuJoCo sim2sim (20 eps; lat50 / heavy_weak / kicks_wind / worst): Q003 0/0/0/0 crashes, 0.7/5.1/3.1/15.3 cm; Q005 0/0/0/0, 0.5/10.1/4.4/18.8; Q014 0/0/0/**3**, 0.7/7.8/3.6/22.3; Q015 0/0/0/0, 0.7/8.0/3.7/17.7.
   - Verdict: no single policy wins. Exported Q015 (`results/policies/quad5_Q015`) as the middle option: vs Q003 it trades ~0.5-0.8 cm dr and 3 cm heavy/weak offset for 0.3% instead of 3-13% crashes at 75 ms. Pick by measured real latency: < 50 ms Q003, 50-75 ms Q015, > 75 ms Q005. Q014 not used (MuJoCo worst 3/20).
+  - Seed check of the exported middle recipe (Q016-Q017, seeds 3-4; 2026-11-03): dr 5.8 / 5.7 cm, worst 0.2 / 0.0%, 75 ms 0.1 / 0.4%, 100 ms 11.9 / 12.8% crashes, yaw 1.5 / 1.0 deg. With Q014-Q015 that is 4/4 seeds at 0.0-0.4% crashes at 75 ms and 5.7-6.0 cm dr, no yaw lock: the 45-70 ms policy is a recipe, not a lucky seed (unlike Q003 past 50 ms). Q015 stays the exported one.
 
 ## Testbeds
 
