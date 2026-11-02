@@ -6,6 +6,7 @@ sent over UDP ("goto x y z yaw_deg" to port 9871). Flipping the switch back give
 
   venv/bin/python -m deploy.quad5_runtime.run_quad results/policies/quad5_Q001 --sim --seconds 20
   python -m deploy.quad5_runtime.run_quad results/policies/quad5_Q001 --port /dev/serial0      # on the Pi
+  python -m deploy.quad5_runtime.run_quad auto --stand stand_runs/run1/stand_fit.json      # policy by measured latency
 """
 import argparse
 import json
@@ -23,6 +24,19 @@ from .mapping import FcConfig, action_to_channels, thrust_to_throttle
 from .safety import Limits, Safety
 
 DT = 0.02
+
+# Policy by measured total latency (stand dead time + mocap), from the seed checks in planning/DRONE_TESTBEDS_PLAN.md:
+# each one is used up to a few ms below the top of its trained range, since the measurement has its own spread.
+POLICY_BY_LATENCY = [(0.045, "results/policies/quad5_Q003"),   # trained 10-50 ms: most precise (dr 5.0 cm)
+                     (0.070, "results/policies/quad5_Q015"),   # trained 10-75 ms: 0.3% crashes at 75 ms (Q003 3-13%)
+                     (0.095, "results/policies/quad5_Q005")]   # trained 10-100 ms: 0.1% crashes at 100 ms
+
+
+def pick_policy(latency_s):
+    for top, path in POLICY_BY_LATENCY:
+        if latency_s <= top:
+            return path
+    raise SystemExit(f"measured latency {1000 * latency_s:.0f} ms is beyond every trained policy: cut it or retrain")
 
 
 class QuadRuntime:
@@ -112,12 +126,18 @@ class QuadRuntime:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("policy")
+    ap.add_argument("policy", help="exported policy path without extension, or 'auto' (needs --stand)")
     ap.add_argument("--sim", action="store_true", help="closed loop against the MuJoCo plant (no hardware)")
     ap.add_argument("--port", default="/dev/serial0", help="UART, or tcp://127.0.0.1:5761 for Betaflight SITL")
     ap.add_argument("--seconds", type=float, default=20)
     ap.add_argument("--stand", default=None, help="stand_fit.json from deploy/quad5_stand (required on hardware)")
     a = ap.parse_args()
+    if a.policy == "auto":
+        if not a.stand:
+            raise SystemExit("policy 'auto' picks by the stand's measured latency: pass --stand stand_fit.json")
+        latency = json.load(open(a.stand))["latency"]
+        a.policy = pick_policy(latency)
+        print(f"measured latency {1000 * latency:.0f} ms -> {a.policy}")
     if a.stand:
         cfg = FcConfig.from_stand(a.stand)
     elif a.sim or a.port.startswith("tcp://"):

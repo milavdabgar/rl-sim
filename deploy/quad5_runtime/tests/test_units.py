@@ -66,6 +66,17 @@ def test_motor_telemetry():
     assert rpm == [15000.0, 15001.0, 15002.0, 15003.0] and np.allclose(bad, [0, 0.012, 0.024, 0.036])
 
 
+def test_pick_policy():
+    from deploy.quad5_runtime.run_quad import pick_policy
+    assert pick_policy(0.030).endswith("Q003") and pick_policy(0.060).endswith("Q015")
+    assert pick_policy(0.085).endswith("Q005")
+    try:
+        pick_policy(0.120)
+        raise AssertionError("no policy is trained for 120 ms")
+    except SystemExit:
+        pass
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
