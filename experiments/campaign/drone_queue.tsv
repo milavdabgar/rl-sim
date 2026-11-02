@@ -1,3 +1,2 @@
 name	train_args	note
-Q012	--integral --iters 3000 --seed 3 --yaw-wide 0.1	same on seed 3 (Q007): does the term cost position accuracy?
 Q013	--integral --iters 3000 --seed 2 --yaw-wide 0.05	half the cosine yaw weight on seed 2: fixes the lock with less robustness cost than Q011?
