@@ -23,6 +23,7 @@ The humanoid is done enough for now: robot candidates C355 (all skills), C361 (p
   - Q008 (seed 4): yaw OK (0.9 deg dr), dr 5.5 cm, worst 0.4%, 75 ms 5.3%, 100 ms 42% crashes. Q003-recipe verdict: position/robustness is reproducible (dr 5.0-5.5 cm, 75 ms 3.2-5.9%); Q003 is the best of 4 seeds on latency, not an outlier; yaw lock hit 1 of 4 seeds.
   - Q009 (Q005 recipe, seed 2): matches Q005 (dr 6.5 vs 6.7 cm, worst 0.2 vs 0.3%, 75 ms 0.0 vs 0.0%, 100 ms 0.2 vs 0.1% crashes), yaw OK.
   - Q010 (Q005 recipe, seed 3): dr 6.3 cm, worst 0.1%, 75 ms 0.0%, 100 ms 0.5% crashes, yaw OK. Q005 recipe is reproducible on 3 of 3 seeds.
+  - Q011 (seed 2 + yaw-wide 0.1): yaw lock fixed (1.1 deg dr, Q006 had 176), dr 5.3 cm, but worse past the edges: worst 2.3% (Q003-seeds 0.3-0.6%), 75 ms 8.1% (3.2-5.9%), 100 ms 50% (34-42%) crashes. Q012 (seed 3, healthy without the term) separates 'term costs robustness' from 'seed 2 is weak'.
 
 ## Testbeds
 
