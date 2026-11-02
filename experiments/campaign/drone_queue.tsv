@@ -1,5 +1,4 @@
 name	train_args	note
-Q006	--integral --iters 3000 --seed 2	Q003 recipe, seed 2: is Q003 a lucky seed?
 Q007	--integral --iters 3000 --seed 3	Q003 recipe, seed 3
 Q008	--integral --iters 3000 --seed 4	Q003 recipe, seed 4
 Q009	--integral --int-leak 1.0 --int-clamp 1.0 --lat-max 0.1 --iters 3000 --seed 2	Q005 recipe (high-latency fallback), seed 2
