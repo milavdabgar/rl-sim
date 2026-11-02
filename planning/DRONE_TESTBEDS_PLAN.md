@@ -19,6 +19,7 @@ The humanoid is done enough for now: robot candidates C355 (all skills), C361 (p
 - [x] Q005 (non-leaky integral, latency 10-100 ms): 0.1% crashes at 100 ms (Q003 34%), but 6.7 cm median (Q003 5.0, PID 2.6). A PID tuned for 100 ms nearly matches it there (0.5%, 10.4 cm) and is worse in dr/worst (3.0% vs 0.3% worst-corner crashes). Exported as the high-latency fallback; Q003 stays default if measured latency < 50 ms.
 - [ ] Seed check (GPU filler once the humanoid queue is empty, `experiments/campaign/drone_fill.sh`): Q003 recipe on seeds 2-4 (Q006-Q008), Q005 recipe on seeds 2-3 (Q009-Q010). Is the default policy a lucky seed?
   - Q006 (Q003 recipe, seed 2): position matches Q003 (dr 5.2 cm median, 75 ms 3.8%, 100 ms 36% crashes), but it holds yaw ~178 deg off the goal (Q003: 0.1-1.8 deg). The yaw term `0.2*exp(-e^2/0.25)` is flat beyond ~60 deg, so a backward-facing hover is a stable optimum. Not deployable. If Q007/Q008 repeat it, add a wide yaw term (e.g. +0.1*(1+cos e)/2) and retrain.
+  - Q007 (seed 3): yaw OK (1.0 deg dr), position like Q003 (dr 5.0 cm, worst 0.6%, 75 ms 5.9%, 100 ms 39% crashes). So 1 of 2 seeds so far has the backward-yaw failure.
 
 ## Testbeds
 
