@@ -68,7 +68,7 @@ def test_motor_telemetry():
 
 def test_pick_policy():
     from deploy.quad5_runtime.run_quad import pick_policy
-    assert pick_policy(0.030).endswith("Q003") and pick_policy(0.060).endswith("Q015")
+    assert pick_policy(0.030).endswith("Q003") and pick_policy(0.060).endswith("Q021")
     assert pick_policy(0.085).endswith("Q005") and pick_policy(0.110).endswith("Q019")
     try:
         pick_policy(0.130)

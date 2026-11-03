@@ -8,7 +8,7 @@ line is "to confirm". Prices are the 2026-10-30 BOM (`planning/bom-india/BOM_fin
 
 | Piece | Drone | Pendulum |
 |---|---|---|
-| Trained policies | Q003 (latency 10-50 ms), Q015 (to 75 ms), Q005 (to 100 ms), Q019 (to 125 ms), all exported to `results/policies/quad5_*.onnx` and flown through the full runtime in the MuJoCo plant | 8M world-model SAC, `results/policies/rotary_pendulum_WM8M*.{zip,pt}` |
+| Trained policies | Q003 (latency 10-50 ms), Q021 (to 75 ms; Q015 fine-tuned for precision), Q005 (to 100 ms), Q019 (to 125 ms), all exported to `results/policies/quad5_*.onnx` and flown through the full runtime in the MuJoCo plant | 8M world-model SAC, `results/policies/rotary_pendulum_WM8M*.{zip,pt}` |
 | Firmware | Betaflight 4.5 (stock); settings in `deploy/quad5_runtime/README.md`, sign/unit check done on SITL | `deploy/rotary_pendulum_fw/LowLevelServer` (compiles, 59% flash) |
 | Runtime | `deploy/quad5_runtime/run_quad.py`; `run_quad auto --stand stand_fit.json` picks the policy by measured latency (new) | `deploy/rotary_pendulum_fw/host.py` `check` / `run` (new); 6/6 swing-ups through a fake board, same as the sim |
 | Measurement | stand: `deploy/quad5_stand` (thrust curve, dead time, motor lag); cameras: `deploy/lab_mocap` | power-on checks in the firmware README; host prints the loop period |
@@ -67,7 +67,7 @@ Needed but not in the BOM (small; Milav to decide, nothing is bought here):
    | Measured total latency | Policy | Why |
    |---|---|---|
    | up to 45 ms | Q003 | most precise (5.0 cm median with randomized physics) |
-   | 45-70 ms | Q015 | 0.3% crashes at 75 ms (Q003 3-13%), costs ~0.8 cm |
+   | 45-70 ms | Q021 | 0.1% crashes at 75 ms (Q003 3-13%), 4.8 cm dr (Q003 5.0) |
    | 70-95 ms | Q005 | 0.1% crashes at 100 ms |
    | 95-120 ms | Q019 | 0.8% crashes at 125 ms (Q005 4.3%); ~1 cm less precise in normal conditions |
    | above 120 ms | none | cut the latency or retrain |

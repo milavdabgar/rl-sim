@@ -17,7 +17,7 @@ push)
   cd "$(dirname "$0")/../.."
   FILES=(deploy/__init__.py deploy/quad5_runtime/*.py deploy/quad5_runtime/pi_setup.sh deploy/quad5_runtime/tests
          rlsim/__init__.py rlsim/quad5/__init__.py rlsim/quad5/obs_np.py rlsim/quad5/params.py rlsim/quad5/sim2sim_mujoco.py)
-  for q in Q003 Q015 Q005 Q019; do FILES+=(results/policies/quad5_$q.onnx results/policies/quad5_$q.json); done
+  for q in Q003 Q021 Q005 Q019; do FILES+=(results/policies/quad5_$q.onnx results/policies/quad5_$q.json); done
   tar czf - --exclude=__pycache__ "${FILES[@]}" | ssh "$HOST" 'mkdir -p ~/quad && tar xzf - -C ~/quad'
   echo "copied to $HOST:~/quad; stand_fit.json goes there too once the stand has been run"
   ;;
