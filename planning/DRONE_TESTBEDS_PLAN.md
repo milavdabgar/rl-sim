@@ -57,3 +57,12 @@ The humanoid is done enough for now: robot candidates C355 (all skills), C361 (p
     - Runtime: the arm on the workstation's USB, LeRobot (`lerobot-record`, `lerobot-train --policy.type=act`, `lerobot-record --policy.path`) in its own Python 3.12 venv, because the main venv is 3.14. No Pi.
     - BOM gap: ACT needs cameras, and the testbed BOM has none. Add 2 USB webcams, 640x480 at 30 fps or better (one fixed front view, one on the wrist), about Rs 1,500 each.
   - [ ] On arrival: assemble + calibrate both arms (LeRobot `lerobot-calibrate`), the joint-convention check with the sim reach policy, then about 50 demos and ACT
+
+## Pendulum tip-mass robustness (2026-11-03)
+
+- Deployed WM8M with the tip disc varied (tip_mass_check, 20 swing-ups, no delay): 0 g 0%, 3 g 40%, 4 g 70%, 5 g 95%,
+  6-9 g 100%, 11 g 90%, 12 g 10%. Latency-on robustness sweep (20 eps): upright 0.67 nominal, corners 0.49-0.54.
+- Fine-tune 1 (WM8M + 2M steps, tip 5-12 g only): 4-5 g now 100%, 11-12 g 60/35%, nominal 0.79, but the low-gear /
+  low-damping corner fell 0.49 -> 0.20 (best_model: corners 0.37-0.50). Rejected: it trades motor/friction robustness
+  for tip range. WM8M stays deployed.
+- Fine-tune 2 running: same plus the usual mass/damping/gear DR (`--physics-dr`), from WM8M.
