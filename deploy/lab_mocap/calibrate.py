@@ -101,7 +101,10 @@ def main():
         for i in FLOOR:
             tag = cv2.aruco.generateImageMarker(cv2.aruco.getPredefinedDictionary(DICT), i, 2362)   # 20 cm at 300 dpi
             cv2.imwrite(f"floor_tag_{i}.png", cv2.copyMakeBorder(tag, 300, 300, 300, 300, cv2.BORDER_CONSTANT, value=255))
-        print("wrote charuco_A4.png and floor_tag_*.png (print at 100% scale, then measure)")
+        quad = cv2.aruco.generateImageMarker(cv2.aruco.getPredefinedDictionary(DICT), 0, 1417)     # 12 cm at 300 dpi
+        cv2.imwrite("quad_tag_0.png", cv2.copyMakeBorder(quad, 120, 120, 120, 120, cv2.BORDER_CONSTANT, value=255))
+        print("wrote charuco_A4.png, floor_tag_*.png and quad_tag_0.png (node.py defaults: id 0, 12 cm); "
+              "print at 100% scale, then measure the black square")
         return
     cams = load(a.out)
     cap = open_cam(int(a.cam) if a.cam.isdigit() else a.cam)

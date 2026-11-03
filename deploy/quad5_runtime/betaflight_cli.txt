@@ -1,0 +1,45 @@
+# Betaflight 4.5 CLI for the 5" lab quad (Kakute H7 v1.3, AIKON AK32 4-in-1, T-Motor 2306 1700KV, ELRS).
+# Paste into the configurator's CLI tab after flashing and after the Setup/Motors tab checks
+# (board alignment, motor order, motor directions). Values match sitl_check.py (rates, aux modes, override mask)
+# and deploy/quad5_stand/README.md (DShot telemetry, throttle limit). Lines marked EDIT need the real UART numbers:
+# Betaflight counts serial ports from 0, so UART1 is "serial 0", UART3 is "serial 2" and so on (Ports tab shows them).
+# Checked 2026-11-03 against the 4.5-maintenance SITL build: every line is accepted except serialrx_provider and
+# dshot_bidir, which SITL leaves out (no serial receiver, no DShot); both exist on the KAKUTEH7 target.
+
+# --- receiver: ELRS (CRSF) on the UART the XR1 is soldered to -- EDIT the port
+serial 5 64 115200 57600 0 115200
+set serialrx_provider = CRSF
+
+# --- Pi Zero 2 W: MSP at 921600 on the UART wired to GPIO14/15 -- EDIT the port
+serial 2 1 921600 57600 0 115200
+
+# --- ESC: DShot600 with bidirectional telemetry (the stand reads the four motor rpm from it)
+set motor_pwm_protocol = DSHOT600
+set dshot_bidir = ON
+set motor_poles = 14
+
+# --- rates the policy was trained for: ACTUAL, 340/340/170 deg/s, no expo (run_quad refuses a >2% mismatch)
+set rates_type = ACTUAL
+set roll_rc_rate = 34
+set roll_srate = 34
+set pitch_rc_rate = 34
+set pitch_srate = 34
+set yaw_rc_rate = 17
+set yaw_srate = 17
+set roll_expo = 0
+set pitch_expo = 0
+set yaw_expo = 0
+
+# --- acro with airmode (no ANGLE/HORIZON mode is set up, so the default flight mode is acro)
+feature AIRMODE
+
+# --- full stick = the policy's 2.5x hover cap; fit_stand.py prints the correction for this first guess
+set throttle_limit_type = SCALE
+set throttle_limit_percent = 55
+
+# --- switches: AUX1 high = ARM, AUX2 high = MSP OVERRIDE of channels 1-4 (roll, pitch, throttle, yaw)
+aux 0 0 0 1700 2100 0 0
+aux 1 50 1 1700 2100 0 0
+set msp_override_channels_mask = 15
+
+save
