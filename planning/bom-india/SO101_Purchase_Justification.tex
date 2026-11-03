@@ -1,0 +1,116 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=1.8cm]{geometry}\usepackage{booktabs,array,tabularx}\usepackage{xurl}\usepackage[hidelinks]{hyperref}
+\usepackage[table]{xcolor}\usepackage{fontspec}\setmainfont{DejaVu Sans}\renewcommand{\arraystretch}{1.25}
+\usepackage{enumitem}\setlist{nosep,leftmargin=1.2em}\usepackage{fancyhdr}
+\definecolor{accent}{HTML}{1F4E79}\definecolor{good}{HTML}{E2F0D9}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}\newcolumntype{R}{>{\raggedleft\arraybackslash}p{2.1cm}}
+\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[L]{\footnotesize GP Palanpur RL Lab -- SO-101 purchase request}\fancyfoot[R]{\footnotesize Page \thepage}
+\newcommand{\sect}[1]{\par\vspace{8pt}{\large\bfseries\color{accent}#1}\par\vspace{3pt}}
+\begin{document}
+{\LARGE\bfseries\color{accent} Purchase request: SO-101 robotic arm pair}\\[3pt]
+{\large Leader + follower arm kit for the RL Lab's Sim-to-Real Control Testbeds project}\\[6pt]
+\begin{tabular}{@{}ll}
+To: & The Principal, Government Polytechnic Palanpur\\
+From: & RL Lab (SSIP project: Foundational Sim-to-Real Control Testbeds)\\
+Date: & 3 November 2026 \quad (all prices checked online on this date)\\
+\end{tabular}
+
+\vspace{8pt}
+\noindent\colorbox{good}{\parbox{\dimexpr\linewidth-2\fboxsep}{\vspace{4pt}
+\textbf{Request.} Buy one \textbf{ThinkRobotics LeRobot SO-101 6-axis robotic arm kit} (leader + follower pair, SKU LERO0001) for \textbf{Rs 29,999.99}, free shipping, in stock.\\[3pt]
+\textbf{Budget.} Already a line in the approved SSIP budget for this project (testbeds project: approved Rs 1,16,000; this line was estimated at Rs 30,000). No extra funds are requested.\\[3pt]
+\textbf{Why this option.} It is the lowest-cost complete option we found: building the same arm from separately bought parts costs Rs 29,950--31,100 plus shipping, other Indian sellers charge Rs 33,199--66,720, and importing comes to an estimated Rs 33,000--38,000.
+\vspace{4pt}}}
+
+\sect{1. What the arm is for}
+The SO-101 is the open-source robot arm designed by TheRobotStudio and Hugging Face for teaching robots by demonstration. The kit has two arms: a student moves the light \emph{leader} arm by hand and the motorised \emph{follower} arm copies it in real time. The lab will use it to:
+\begin{itemize}
+\item \textbf{Record demonstrations and train a robot policy}: about 50 recorded demonstrations of a pick-and-place task (pick a cube, drop it in a bowl), then train an ACT (Action Chunking Transformer) policy on the lab's existing RTX 5080 GPU, and let the follower arm do the task on its own.
+\item \textbf{Test sim-to-real transfer}: the arm's simulation and a pick-and-place training environment are already built and working in the lab's software; the real arm is the third test rig after the rotary pendulum and the cart-pole.
+\item \textbf{Teach}: servo control, robot kinematics, calibration and machine learning on real hardware, with the free official Hugging Face LeRobot tutorials and software.
+\item \textbf{Reuse later}: the same pair serves as the arms of the lab's humanoid project, so it is not a one-off purchase.
+\end{itemize}
+
+\sect{2. What the kit contains}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{6.6cm}cL@{}}\toprule
+Component & Qty & Role\\\midrule
+Feetech STS3215 servo, 12 V, 1/345 gear (C018), 30 kg$\cdot$cm & 6 & Follower arm joints (the arm that does the work)\\
+Feetech STS3215 servo, 7.4 V, 1/345 gear (C001) & 1 & Leader arm, shoulder lift\\
+Feetech STS3215 servo, 7.4 V, 1/191 gear (C044) & 2 & Leader arm, base and elbow\\
+Feetech STS3215 servo, 7.4 V, 1/147 gear (C046) & 3 & Leader arm, wrist and gripper\\
+Waveshare bus servo driver board & 2 & Connects each arm to the PC over USB\\
+Power supply 12 V 7.5 A & 1 & Follower arm\\
+Power supply 5 V 6 A & 1 & Leader arm\\
+USB Type-C to Type-C cable, 2 m & 2 & PC to driver boards\\
+Table clamp & 4 & Fix both arms to the bench\\
+Full set of 3D-printed parts (red or black) & 1 set & Arm structure for both arms\\\midrule
+\multicolumn{3}{@{}p{\dimexpr\linewidth-2\tabcolsep}}{Not included: cameras. Two USB webcams (front and wrist view) are a separate line in the same approved budget (Rs 4,298).}\\\bottomrule
+\end{tabularx}
+
+\sect{3. Price comparison}
+\begin{tabularx}{\linewidth}{@{}LR>{\raggedright\arraybackslash}p{6.6cm}@{}}\toprule
+Option & Cost (Rs) & Remarks\\\midrule
+\rowcolor{good}\textbf{ThinkRobotics SO-101 kit (recommended)} & \textbf{29,999.99} & Complete kit incl.\ printed parts and the stronger 12 V follower; in stock; free shipping; one GST invoice\\
+Build ourselves, 7.4 V follower (official base design) & $\approx$ 29,950 & + Evelta shipping; weaker follower (19 kg$\cdot$cm); we print the parts; 4--5 suppliers\\
+Build ourselves, 12 V follower (same as the kit) & $\approx$ 31,100 & + Evelta shipping; we print the parts; 4--5 suppliers (itemised below)\\
+Voltomni SO-101 kit & 33,199 & Rs 33,000 + Rs 199 shipping\\
+Import (Seeed kit or loose servos, with duty + IGST) & 33,000--38,000 & Estimate; Seeed kit sold out; 2--4 weeks plus customs clearance\\
+Amazon.in SO-101 kit & 66,720 & Same arm, more than double the price\\\bottomrule
+\end{tabularx}
+
+\vspace{6pt}\noindent\textbf{Build-it-ourselves cost, itemised} (12 V follower, the same parts as the kit; cheapest in-stock Indian sources, incl.\ 18\% GST):\\[3pt]
+\begin{tabularx}{\linewidth}{@{}Lc>{\raggedright\arraybackslash}p{4.3cm}rr@{}}\toprule
+Part & Qty & Source & Each & Total\\\midrule
+STS3215 servo 12 V 1/345 (C018) & 6 & Evelta (Rs 2,050 + GST) & 2,419 & 14,514\\
+STS3215 servo 7.4 V 1/345 (C001) & 1 & Evelta (Rs 1,885 + GST) & 2,224 & 2,224\\
+STS3215 servo 7.4 V 1/191 (C044) & 2 & Evelta (Rs 1,885 + GST) & 2,224 & 4,449\\
+STS3215 servo 7.4 V 1/147 (C046) & 3 & Evelta (Rs 1,885 + GST) & 2,224 & 6,673\\
+Waveshare bus servo driver board & 2 & ThinkRobotics & 500 & 1,000\\
+12 V 5 A power supply & 1 & Quartz Components & 438 & 438\\
+5 V 5 A power supply & 1 & Quartz Components & 427 & 427\\
+USB-C cables, 4 table clamps, screws & -- & Amazon / local (estimate) & -- & 1,000\\
+PLA filament for the printed parts & -- & Lab stock (estimate) & -- & 400\\\midrule
+\multicolumn{4}{@{}l}{\textbf{Total, before Evelta shipping}} & \textbf{31,125}\\\bottomrule
+\end{tabularx}
+
+\vspace{4pt}\noindent The 12 servos alone cost Rs 27,860, which is 93\% of the kit's price, so building it ourselves leaves no real saving. Evelta is the only Indian seller found for the C044 and C046 leader servos.
+
+\sect{4. Why the kit is the better purchase}
+\begin{itemize}
+\item \textbf{Cheapest complete option}: equal to or below every other route, and it includes the printed parts and the stronger 12 V follower servos.
+\item \textbf{One supplier, one GST invoice}: simpler accounting than 4--5 separate orders, and no import paperwork or customs delay.
+\item \textbf{Lower risk}: all parts match the official design, so the free Hugging Face tutorials and software work without changes; no risk of wrongly geared or wrong-voltage servos, which can damage the motors.
+\item \textbf{Saves lab time}: no printing of the arm parts for two arms, so the 3D printer stays free for the pendulum, cart-pole and drone parts.
+\item \textbf{In stock with free shipping}; the arm work can start as soon as it arrives.
+\end{itemize}
+
+\sect{5. To confirm before placing the order}
+\begin{itemize}
+\item The website does not say whether Rs 29,999.99 includes GST. Indian stores normally show GST-inclusive prices; we will confirm with ThinkRobotics and get a GST invoice. (If GST were extra, the kit would cost about Rs 35,400 and building it ourselves at about Rs 31,100 would be cheaper; we would then come back with that option.)
+\item Stock on the order date (the site showed it in stock on 3 Nov 2026).
+\end{itemize}
+
+\sect{Sources (checked 3 November 2026)}
+{\footnotesize
+\begin{itemize}
+\item ThinkRobotics SO-101 kit: \url{https://thinkrobotics.com/products/so-arm101-hugging-face-lerobot}
+\item Evelta STS3215 C018: \url{https://evelta.com/st3215-c018-12v-30kg-cm-dual-shaft-ttl-serial-servo-metal-gears-magnetic-encoder/}
+\item Evelta STS3215 C001: \url{https://evelta.com/st3215-7-4v-19kg-1-345-gear-dual-axis-ttl-string-servo-motor/}
+\item Evelta STS3215 C044: \url{https://evelta.com/sts3215-c044-7-4v-1-191-86rpm-metal-gear-dual-axis-ttl-serial-bus-servo-motor/}
+\item Evelta STS3215 C046: \url{https://evelta.com/sts3215-c046-7-4v-1-147-magnetic-encoding-metal-gear-dual-axis-ttl-serial-bus-servo-motor/}
+\item ThinkRobotics bus servo driver: \url{https://thinkrobotics.com/products/serial-bus-servo-driver}
+\item Quartz 12 V 5 A supply: \url{https://quartzcomponents.com/products/12v-5a-smps-dc-switching-power-supply}
+\item Quartz 5 V 5 A supply: \url{https://quartzcomponents.com/products/5v-5a-power-supply-charger-25w-smps-adapter}
+\item Voltomni SO-101 kit: \url{https://voltomni.com/p/so-101-robot-arm-kit}
+\item Amazon.in SO-101 kit: \url{https://www.amazon.in/Robotic-Arm-Kit-Servo-Motors/dp/B0FH8CPXP7}
+\item Seeed SO-101 Pro kit (import reference): \url{https://openelab.io/products/seeed-studio-so-101-pro-servo-motor-kit-lerobot}
+\item Official SO-101 design and parts list: \url{https://github.com/TheRobotStudio/SO-ARM100}; LeRobot docs: \url{https://huggingface.co/docs/lerobot/so101}
+\end{itemize}}
+
+\vspace{18pt}
+\noindent\begin{tabular}{@{}p{7.5cm}p{7.5cm}}
+\rule{6cm}{0.4pt} & \rule{6cm}{0.4pt}\\
+Prepared by (RL Lab) & Approved by (Principal)\\
+\end{tabular}
+\end{document}
