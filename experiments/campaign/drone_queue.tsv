@@ -1,5 +1,4 @@
 name	train_args	note
-Q020	--integral --int-leak 1.0 --int-clamp 1.0 --lat-max 0.075 --iters 6000 --seed 2	Q015 recipe trained 2x longer: does precision in dr (5.8 cm) improve?
 Q021	--integral --int-leak 1.0 --int-clamp 1.0 --lat-max 0.075 --iters 1000 --seed 2 --resume runs/quad5/Q015/model_2999.pt --pos-fine 0.3	fine-tune Q015 with a light sharp 5 cm position term
 Q022	--integral --int-leak 1.0 --int-clamp 1.0 --lat-max 0.075 --iters 1000 --seed 2 --resume runs/quad5/Q015/model_2999.pt --pos-fine 1.0	fine-tune Q015 with the Q004 weight (Q004 from scratch was fragile)
 Q023	--integral --int-leak 1.0 --int-clamp 1.0 --lat-max 0.075 --iters 3000 --seed 2 --mocap-real 1.0	Q015 recipe trained with the real-mocap effects (mount error, dropped frames, correlated vel noise)
