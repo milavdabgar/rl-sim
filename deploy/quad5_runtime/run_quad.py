@@ -30,7 +30,7 @@ DT = 0.02
 POLICY_BY_LATENCY = [(0.045, "results/policies/quad5_Q003"),   # trained 10-50 ms: most precise (dr 5.0 cm)
                      (0.070, "results/policies/quad5_Q021"),   # Q015 + 5 cm fine-tune: 4.8 cm dr, 0.1% crashes at 75 ms (Q003 3-13%)
                      (0.095, "results/policies/quad5_Q005"),   # trained 10-100 ms: 0.1% crashes at 100 ms
-                     (0.120, "results/policies/quad5_Q019")]   # trained 10-125 ms: 0.8% crashes at 125 ms (Q005 4.3%)
+                     (0.120, "results/policies/quad5_Q027")]   # Q019 + 5 cm fine-tune: 0.7% crashes at 125 ms (Q005 4.3%)
 
 
 def pick_policy(latency_s):
