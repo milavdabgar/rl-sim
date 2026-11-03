@@ -104,6 +104,15 @@ class Quad5Env:
         self.yaw_wide_w = 0.0       # Q006 locked yaw 180 deg off: the yaw term is flat past ~60 deg, this one is not
         self.goal_step_s = 5.0      # mean time between goal steps (eval sets inf for a pure hold test)
         self.fixed = {}             # eval: per-env parameter tensors to pin after each reset, e.g. {"delay": 10}
+        # Q020: real-mocap effects, scaled by mocap_real (0 = off, 1 = the training level): the tag plate mounted a
+        # little off the body axes (constant attitude error, up to 2 deg tilt / 3 deg yaw), dropped frames (pose and
+        # velocity frozen for 20-80 ms, as the runtime's MocapReceiver holds its last values; 3% chance per step), and
+        # velocity noise correlated over steps like the receiver's EMA (3 cm/s on top of the white noise).
+        self.mocap_real = 0.0
+        self.q_mount = torch.zeros(n, 4, device=d); self.q_mount[:, 0] = 1
+        self.freeze = torch.zeros(n, dtype=torch.long, device=d)
+        self.vel_cn = z3()
+        self.mocap_last = torch.zeros(n, 11, device=d)
         self._reset(torch.arange(n, device=d))
         self.obs = self._observe()
 
@@ -150,6 +159,14 @@ class Quad5Env:
         self.last_action[ids] = 0
         self.kick_timer[ids] = self._u(ids, *dr.kick_every_s)
         self.episode_length_buf[ids] = 0
+        s = self.mocap_real if r else 0.0
+        yaw_m = self._u(ids, -1, 1) * math.radians(3) * s
+        tilt_m, ax = self._u(ids, 0, 1) * math.radians(2) * s, self._u(ids, 0, 2 * math.pi)
+        zero = 0 * yaw_m
+        self.q_mount[ids] = quat_mul(torch.stack([torch.cos(yaw_m / 2), zero, zero, torch.sin(yaw_m / 2)], -1),
+                                     torch.stack([torch.cos(tilt_m / 2), torch.sin(tilt_m / 2) * torch.cos(ax),
+                                                  torch.sin(tilt_m / 2) * torch.sin(ax), zero], -1))
+        self.freeze[ids], self.vel_cn[ids] = 0, 0
         for k, v in self.fixed.items():
             getattr(self, k)[ids] = v
 
@@ -160,8 +177,10 @@ class Quad5Env:
         def to_goal_frame(v):       # world -> goal-yaw frame
             return torch.stack([cy * v[:, 0] + sy * v[:, 1], -sy * v[:, 0] + cy * v[:, 1], v[:, 2]], -1)
 
-        grav = quat_rotate_inv(self.quat, torch.tensor([0.0, 0, -1], device=self.device).expand_as(self.pos))
-        yaw_err = yaw_of(self.quat) - self.goal_yaw
+        mocap = self.randomize and self.mocap_real > 0
+        q_seen = quat_mul(self.quat, self.q_mount) if mocap else self.quat     # the attitude the tag reports
+        grav = quat_rotate_inv(q_seen, torch.tensor([0.0, 0, -1], device=self.device).expand_as(self.pos))
+        yaw_err = yaw_of(q_seen) - self.goal_yaw
         o = torch.cat([to_goal_frame(self.pos - self.goal), to_goal_frame(self.vel), grav,
                        torch.sin(yaw_err)[:, None], torch.cos(yaw_err)[:, None],
                        self.rate / torch.tensor(p.max_rate, device=self.device), self.last_action], -1)
@@ -172,6 +191,16 @@ class Quad5Env:
             scale = torch.tensor([nz["pos"]] * 3 + [nz["vel"]] * 3 + [nz["grav"]] * 3 + [0, 0] + [nz["rate"]] * 3
                                  + [0] * (4 + self.obs_dim - OBS_DIM), device=self.device)
             o = o + scale * torch.randn(o.shape, device=self.device, generator=self.gen)
+        if mocap:
+            s, n = self.mocap_real, self.num_envs
+            self.vel_cn = 0.7 * self.vel_cn + 0.714 * 0.03 * s * torch.randn(n, 3, device=self.device, generator=self.gen)
+            o[:, 3:6] += self.vel_cn
+            start = (self.freeze == 0) & (self.episode_length_buf > 0) \
+                & (torch.rand(n, device=self.device, generator=self.gen) < 0.03 * s)
+            steps = torch.randint(1, 5, (n,), device=self.device, generator=self.gen)
+            self.freeze = torch.where(start, steps, (self.freeze - 1).clamp(min=0))
+            o[:, :11] = torch.where((self.freeze > 0)[:, None], self.mocap_last, o[:, :11])
+            self.mocap_last = o[:, :11].clone()
         return o
 
     def get_observations(self):

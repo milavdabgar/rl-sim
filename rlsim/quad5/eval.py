@@ -48,6 +48,8 @@ def run(policy, scenario, n=1024, device="cuda:0", seconds=10.0, integral=False)
     if scenario == "worst":
         env.fixed = {"delay": round(0.050 / PHYS_DT), "thrust_scale": 0.8, "rate_tau": QuadParams().rate_tau * 2.0,
                      "mass": QuadParams().mass * 1.15, "obs_delayed": True}
+    if scenario.startswith("mocap"):                   # mocap / mocap2: dr + the real-mocap effects at 1x / 2x
+        env.mocap_real = float(scenario[5:] or 1)
     if scenario.startswith("lat"):                     # latNN: dr with a fixed NN ms latency
         d = round(int(scenario[3:]) / 1000 / PHYS_DT)
         env.max_delay = max(env.max_delay, d + 1)
