@@ -115,7 +115,11 @@ Two differences from the reference design to resolve:
   | 6-9 g | 12.9-15.9 g | 50-53 mm | 95-100% |
   | 11 g | 17.9 g | 54 mm | 90% |
 
-  So any disc of **6-9 g** that fits a 26 mm x 2 mm pocket works without retraining (a 25 mm x 2 mm mild-steel disc is about 7.7 g). Do not skip it: an empty pocket never balances. After printing, weigh the pendulum and find its balance point, then `venv/bin/python -m deploy.rotary_pendulum_fw.tip_mass_check --measured <kg> <m>`.
+  So any disc of **6-9 g** that fits a 26 mm x 2 mm pocket works with the deployed policy (a 25 mm x 2 mm mild-steel disc is about 7.7 g). Do not skip it: an empty pocket never balances.
+
+  A second policy, `results/policies/rotary_pendulum_WM8M_tip.zip` (WM8M fine-tuned for a 3-12 g disc together with the usual mass/damping/gear randomization), swings up 85-100% from **3 to 12 g** (100% at 5-9 g). With control delay on (50 episodes per physics corner) it is upright 0.62 of the time on average vs WM8M's 0.52, equal in the worst corner (0.45), but lower in the strong-motor/high-damping corner (0.45 vs 0.54), so it does not replace WM8M outright.
+
+  After printing, weigh the pendulum and find its balance point, then run `venv/bin/python -m deploy.rotary_pendulum_fw.tip_mass_check --measured <kg> <m>` for both policies (add `--policy results/policies/rotary_pendulum_WM8M_tip.zip` for the second). Use WM8M if it scores 100%, otherwise the tip policy (`host run --policy results/policies/rotary_pendulum_WM8M_tip.zip`). On the rig, if one fails to hold, try the other before anything else.
 - **Motor.** The reference uses a short 17HS4023 (22 mm body, 1 A). The BOM's 4.2 kg-cm NEMA17 is probably a 40 mm body. From the STLs: the base is an open box 70 mm tall with an 83 mm square inside; the motor hangs face-up from the 12 mm motor plate, and the arm's bore is a 5 mm D (4.7 x 5.2 mm). The motor's face height is set by the plate, so a longer body only hangs lower, and 40 mm should clear the floor. What a longer body does take is the space under the motor where the Nano/TMC2209 protoboard sits: check that the protoboard fits beside the motor, and that the shaft is a 5 mm D-shaft long enough to reach the arm, before printing. The stepper is a position source, so the heavier rotor does not change the sim; start the TMC2209 Vref at the reference's 0.9 V and check the motor runs warm, never hot.
 
 ### Assembly

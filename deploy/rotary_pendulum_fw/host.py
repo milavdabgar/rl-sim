@@ -19,6 +19,9 @@ from rlsim.rotary_pendulum_real_interface import CMD_TARE_PENDULUM, RealControlI
 
 CONTROL_DT = 0.02
 POLICY = "results/policies/rotary_pendulum_WM8M.zip"
+# Fine-tuned 2026-11-03 for a 3-12 g tip disc plus mass/damping/gear DR (same world model). Use it when the weighed
+# pendulum is outside WM8M's band (tip_mass_check --measured): see planning/BUILD_PLAN_DRONE_PENDULUM.md.
+POLICY_TIP = "results/policies/rotary_pendulum_WM8M_tip.zip"
 WORLD_MODEL = "results/policies/rotary_pendulum_WM8M_worldmodel.pt"
 ARM_ABORT_RAD = math.radians(120)    # the firmware brakes at 125 deg on its own; stop the run just before
 
@@ -105,6 +108,7 @@ def main():
     ap.add_argument("--port", default="/dev/ttyUSB0")
     ap.add_argument("--seconds", type=float, default=10.0)
     ap.add_argument("--log", default="")
+    ap.add_argument("--policy", default=POLICY, help=f"SAC zip; {POLICY_TIP} for an off-nominal tip mass")
     a = ap.parse_args()
     iface = RealControlInterface(a.port).open()   # open() engages the motor
     try:
@@ -118,7 +122,7 @@ def main():
                       f"arm_vel {o[3]:6.2f}  pen_vel {o[4]:6.2f} rad/s", end="", flush=True)
                 time.sleep(0.05)
         t0 = time.perf_counter()
-        rows = run(iface, BeliefPolicy(), a.seconds, log=a.log or None)
+        rows = run(iface, BeliefPolicy(policy=a.policy), a.seconds, log=a.log or None)
         up = [abs(r["theta"]) < math.radians(15) for r in rows]
         late = [r["t"] for r in rows]
         print(f"{len(rows)} steps in {time.perf_counter() - t0:.1f} s (loop period {1000 * np.median(np.diff(late)):.1f} ms), "

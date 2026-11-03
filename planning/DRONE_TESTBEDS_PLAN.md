@@ -65,4 +65,9 @@ The humanoid is done enough for now: robot candidates C355 (all skills), C361 (p
 - Fine-tune 1 (WM8M + 2M steps, tip 5-12 g only): 4-5 g now 100%, 11-12 g 60/35%, nominal 0.79, but the low-gear /
   low-damping corner fell 0.49 -> 0.20 (best_model: corners 0.37-0.50). Rejected: it trades motor/friction robustness
   for tip range. WM8M stays deployed.
-- Fine-tune 2 running: same plus the usual mass/damping/gear DR (`--physics-dr`), from WM8M.
+- Fine-tune 2 (same plus the usual mass/damping/gear DR, `--physics-dr`, from WM8M): best_model swings up 3 g 90%, 4 g 95%,
+  5-9 g 100%, 11 g 90%, 12 g 85%, 13 g 35%. Latency-on sweep, 50 eps per corner (WM8M in brackets): 0.64 (0.45),
+  nominal 0.81 (0.64), 0.45 (0.54), 0.63 (0.51), 0.58 (0.45); mean 0.62 vs 0.52, worst 0.45 both. final_model was
+  worse (tips 60-90%). Exported best_model as `results/policies/rotary_pendulum_WM8M_tip.zip`, an alternative, not
+  the default (it loses the strong-motor/high-damping corner); host.py `--policy` picks it. Fake-board host test 6/6.
+  Choice on the rig by the weighed pendulum (tip_mass_check --measured), see the build plan.
