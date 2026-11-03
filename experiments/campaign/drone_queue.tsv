@@ -1,2 +1,1 @@
 name	train_args	note
-Q025	--integral --int-leak 1.0 --int-clamp 1.0 --lat-max 0.075 --iters 1000 --seed 4 --resume runs/quad5/Q017/model_2999.pt --pos-fine 0.3	seed check of the Q021 fine-tune, on Q017
