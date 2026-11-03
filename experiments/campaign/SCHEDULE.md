@@ -198,3 +198,5 @@ Throughput estimates at 4096 envs:
 **2026-10-27 23:30, C365 result.** Push at the harsh stage-2 DR (30 ms, 30% weaker, 0.75 m/s kicks), from C361, completed via resume: very stable (0.8% det falls; walks and turns in the sheet) but slowed to 0.28 m/s at a 0.4 command (C361 0.40). Score 0.070 vs C361 0.019, so C361 stays the push lead. C366 (touch at 15 ms) started from C363.
 
 **2026-11-03 00:30, schedule extended with drone rows (humanoid backlog stays empty by the standing rule).** drone_queue.tsv: Q016-Q017 (Q015 recipe, seeds 3-4: the deployed 45-70 ms policy is a single seed so far) and Q018-Q019 (latency trained to 125 ms: a ready fallback for a rig measuring above 95 ms). ~10 min each after C390; the humanoid auto-fill resumes after them.
+
+**2026-11-03 06:30, humanoid filler off (Milav).** No new humanoid runs, no turn/stand-still curriculum. C391 (auto-fill) finishes; after it `state/no_autofill` stops refill_queue.py's AUTO-FILL and silences queue_watch.sh, so the GPU idles unless a drone row is queued. Focus: physical drone and pendulum builds (planning/BUILD_PLAN_DRONE_PENDULUM.md). Delete state/no_autofill to restore the filler.

@@ -97,7 +97,9 @@ def main():
         tmp.replace(B)
         what = "backlog"
     else:
-        r = None if drone_pending() else autofill_row()
+        # state/no_autofill (2026-11-03, Milav): no humanoid filler; the GPU may idle while the drone/pendulum builds
+        # are the focus. Rows put in the backlog by hand still run.
+        r = None if drone_pending() or (C / "state/no_autofill").exists() else autofill_row()
         if r is None:
             return
         row, what = "\t".join(r), "auto-fill"

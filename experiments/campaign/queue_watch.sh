@@ -4,6 +4,7 @@
 C="$HOME/code/rl-sim/experiments/campaign"; ST="$C/state/queue_watch_last"
 read -r TOTAL Q B <<< "$(python3 "$C/refill_queue.py" --hours)"
 echo "$(date '+%F %H:%M') queue_watch: ${TOTAL}h left (queue ${Q}h, backlog ${B}h)" >> "$C/state/queue_watch.log"
+[ -f "$C/state/no_autofill" ] && exit 0      # humanoid filler off (Milav, 2026-11-03): an empty queue is intended
 awk -v t="$TOTAL" 'BEGIN{exit !(t < 48)}' || exit 0
 [ -f "$ST" ] && [ $(( $(date +%s) - $(cat "$ST") )) -lt 43200 ] && exit 0
 date +%s > "$ST"
