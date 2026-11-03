@@ -119,6 +119,7 @@ class Rig:
         self.parser = msp.Parser()
         self.gyro_msp = None
         self.arming_flags = None
+        self.rc_now = None              # MSP_RC: what Betaflight is using (the runtime reads AUX2 from it)
         self.t0 = time.monotonic()
 
     def connect(self, sock):
@@ -146,7 +147,7 @@ class Rig:
             if k % 20 == 0:                                   # 50 Hz radio and MSP, like the runtime
                 ch = [1500, 1500, 1000, 1500, 2000 if aux[0] else 1000, 2000 if aux[1] else 1000] + [1500] * 10
                 self.rc.sendto(struct.pack(RC_FMT, t, *ch), ("127.0.0.1", 9004))
-                out = msp.encode(msp.MSP_RAW_IMU) + msp.encode(MSP_STATUS_EX)
+                out = msp.encode(msp.MSP_RAW_IMU) + msp.encode(MSP_STATUS_EX) + msp.encode(msp.MSP_RC)
                 if sticks is not None:
                     out = msp.set_raw_rc(list(sticks) + [1000] * 4) + out
                 self.tcp.sendall(out)
@@ -154,6 +155,8 @@ class Rig:
                     for cmd, payload, ok in self.parser.feed(self.tcp.recv(4096)):
                         if ok and cmd == msp.MSP_RAW_IMU:
                             self.gyro_msp = gyro_to_flu(msp.decode_raw_imu(payload), self.cfg)
+                        elif ok and cmd == msp.MSP_RC:
+                            self.rc_now = msp.decode_rc(payload)
                         elif ok and cmd == MSP_STATUS_EX:
                             i = 16 + payload[15]                # skip the extra flight-mode bytes
                             bits = struct.unpack("<I", payload[i + 1:i + 5])[0]
@@ -188,6 +191,16 @@ def main():
         rig.run(1.0, aux=(True, False))                       # arm with the radio's throttle low
         if rig.arming_flags:
             print(f"  did not arm: {rig.arming_flags}")
+        from .backends import OVERRIDE_CH
+        rig.run(0.3, aux=(True, False), sticks=(1600, 1400, 1300, 1550))
+        off = rig.rc_now
+        rig.run(0.3, aux=(True, True), sticks=(1600, 1400, 1300, 1550))
+        on = rig.rc_now
+        # MSP_RC lists roll, pitch, yaw, throttle, AUX1, AUX2...; the runtime only needs AUX2 from it
+        ok = off[OVERRIDE_CH] < 1700 < on[OVERRIDE_CH]
+        print(f"  override readback (MSP_RC): switch off {off[:6]}, on {on[:6]} -> {'ok' if ok else 'FAIL'}")
+        if not ok:
+            fails.append("override readback")
         hover_ch = 1500
         for axis, name in enumerate(["roll", "pitch", "yaw"]):
             target = np.zeros(3)

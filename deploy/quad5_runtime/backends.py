@@ -22,6 +22,7 @@ from .mocap import MocapReceiver
 
 class SimBackend:
     realtime = False
+    override = True     # no radio: the policy has control from the first tick
 
     def __init__(self, cfg: FcConfig, params: QuadParams | None = None, start=(0, 0, 1.0), latency_s=0.03,
                  vbat=23.5, thrust_scale=1.0, seed=0):
@@ -66,6 +67,9 @@ class SimBackend:
         self.t += dt
 
 
+OVERRIDE_CH = 5    # AUX2, the MSP OVERRIDE switch (betaflight_cli.txt: aux 1 50 1 1700 2100)
+
+
 class HardwareBackend:
     """Betaflight over serial (pyserial) or TCP (SITL: 'tcp://127.0.0.1:5761'), mocap over UDP."""
     realtime = True
@@ -86,7 +90,8 @@ class HardwareBackend:
             self._write = self.io.write
         self.parser = msp.Parser()
         self.mocap = MocapReceiver(mocap_port)
-        self.gyro_flu, self.vbat = np.zeros(3), 0.0
+        self.gyro_flu, self.vbat = np.zeros(3), 0.0       # vbat 0 = no MSP_ANALOG reply yet
+        self.override = False                             # AUX2 (MSP OVERRIDE) as Betaflight reports it
 
     def _sock_read(self):
         try:
@@ -96,12 +101,15 @@ class HardwareBackend:
 
     def read(self):
         self.mocap.poll()
-        self._write(msp.encode(msp.MSP_RAW_IMU) + msp.encode(msp.MSP_ANALOG))   # replies arrive by next tick
+        self._write(msp.encode(msp.MSP_RAW_IMU) + msp.encode(msp.MSP_ANALOG) + msp.encode(msp.MSP_RC))  # replies by next tick
         for cmd, payload, ok in self.parser.feed(self._read()):
             if ok and cmd == msp.MSP_RAW_IMU:
                 self.gyro_flu = gyro_to_flu(msp.decode_raw_imu(payload), self.cfg)
             elif ok and cmd == msp.MSP_ANALOG:
                 self.vbat = msp.decode_analog(payload)
+            elif ok and cmd == msp.MSP_RC:
+                rc = msp.decode_rc(payload)
+                self.override = len(rc) > OVERRIDE_CH and rc[OVERRIDE_CH] > 1700
         mc = self.mocap
         if mc.pos is None:
             return None

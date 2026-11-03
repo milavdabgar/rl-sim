@@ -54,10 +54,13 @@ class QuadRuntime:
         self.late = 0
 
     def engage(self, pos, quat):
-        """Hold the current pose (called when the override switch is flipped on)."""
+        """Hold the current pose: called on the tick the override switch is seen on, so the goal is where the pilot
+        handed over, not where the program started. A fresh Safety: flipping the switch off and on is the pilot's
+        decision to try again after a fault."""
         R = quat_to_R(quat)
         self.goal, self.goal_yaw = np.array(pos, float), math.atan2(R[1, 0], R[0, 0])
         self.ob.reset()
+        self.safety = Safety(self.safety.lim)
         self.engaged = True
 
     def set_goal(self, xyz, yaw):
@@ -70,8 +73,16 @@ class QuadRuntime:
         if s is None:
             return None
         pos, vel, quat, age, gyro, vbat = s
+        if not self.be.override or vbat <= 0:
+            # The pilot is flying (override off), or no battery reading yet. Keep sending centred sticks at hover
+            # throttle: Betaflight applies the last MSP values for the tick or two before we see the switch flip.
+            self.engaged = False
+            self.be.send([1500, 1500, thrust_to_throttle(self.p.hover_thrust, max(vbat, self.cfg.v_ref), self.cfg),
+                          1500, *self.cfg.aux])
+            return {"idle": "override off" if self.be.override is False else "no battery reading yet"}
         if not self.engaged:
             self.engage(pos, quat)
+            print(f"override on: holding {np.round(pos, 2).tolist()}")
         fault = self.safety.check(pos, vel, quat, age, vbat)
         if fault:
             thr = thrust_to_throttle(0.85 * self.p.hover_thrust, vbat, self.cfg)
@@ -110,6 +121,9 @@ class QuadRuntime:
                 print(f"[{k * DT:6.2f}s] FAULT: {out['fault']}")
                 if not self.be.realtime:
                     break
+            elif out and "idle" in out:
+                if k % int(log_every / DT) == 0:
+                    print(f"[{k * DT:6.2f}s] waiting: {out['idle']}")
             elif out and k % int(log_every / DT) == 0:
                 print(f"[{k * DT:6.2f}s] pos {np.round(out['pos'], 3).tolist()} goal {np.round(self.goal, 2).tolist()}"
                       f" err {100 * out['err']:.1f} cm thrust {out['thrust']:.2f} N thr {out['channels'][2]:.0f} us")

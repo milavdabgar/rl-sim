@@ -12,7 +12,8 @@ line is "to confirm". Prices are the 2026-10-30 BOM (`planning/bom-india/BOM_fin
 | Firmware | Betaflight 4.5 (stock); settings in `deploy/quad5_runtime/README.md`, sign/unit check done on SITL | `deploy/rotary_pendulum_fw/LowLevelServer` (compiles, 59% flash) |
 | Runtime | `deploy/quad5_runtime/run_quad.py`; `run_quad auto --stand stand_fit.json` picks the policy by measured latency (new) | `deploy/rotary_pendulum_fw/host.py` `check` / `run` (new); 6/6 swing-ups through a fake board, same as the sim |
 | Measurement | stand: `deploy/quad5_stand` (thrust curve, dead time, motor lag); cameras: `deploy/lab_mocap` | power-on checks in the firmware README; host prints the loop period |
-| Ready to use (2026-11-03) | `deploy/quad5_runtime/betaflight_cli.txt` (whole FC setup, checked on SITL; only the two UART numbers to fill in); `pi_setup.sh` (copies the runtime + 4 policies to the Pi, sets up its UART and Python; the copied set passes the tests and flies in sim); `calibrate board` now also prints the quad's 12 cm tag | `tip_mass_check.py` (does a weighed pendulum still work? see Tip mass below) |
+| Ready to use (2026-11-03) | `deploy/quad5_runtime/betaflight_cli.txt` (whole FC setup, checked on SITL; only the two UART numbers to fill in); `pi_setup.sh` (copies the runtime + 4 policies to the Pi, sets up its UART and Python; the copied set passes the tests and flies in sim); `calibrate board` now also prints the quad's 12 cm tag | `tip_mass_check.py` (does a weighed pendulum still work? see Tip mass below); `BUILD.md` (wiring diagram, print table, the layer-21 pause) |
+| Checklists | `deploy/quad5_runtime/FIRST_FLIGHT.md` (printable: setup, handover, abort rules). `run_quad` now takes control only when it sees the OVERRIDE switch on, holding the pose at that moment (it used to latch the pose at program start, and faulted on the first tick with no battery reading yet); checked on SITL | |
 
 ## Drone (Darshan): 5" quad, Kakute H7 + Betaflight, Pi Zero 2 W, fixed-camera mocap
 
@@ -72,7 +73,7 @@ Needed but not in the BOM (small; Milav to decide, nothing is bought here):
    | above 120 ms | none | cut the latency or retrain |
 
    If the fit warns that mass or motor lag fall outside the trained ranges, patch `params.py` (`--write-params`) and retrain before flying.
-4. **First flight:** in the net, tethered. Pilot takes off by hand in acro, hovers at ~1 m, flips MSP override; a hand on the switch the whole time. Hold first, then small `goto` steps.
+4. **First flight** (`deploy/quad5_runtime/FIRST_FLIGHT.md`): in the net, tethered. Pilot takes off by hand in acro, hovers at ~1 m, flips MSP override; a hand on the switch the whole time. Hold first, then small `goto` steps.
 
 ### What Milav (or the team) does by hand
 
@@ -99,7 +100,7 @@ so the plan is to build that design, not a new CAD.
 | 5-8 mm couplings | 2 | 471 | not needed for this design (the arm presses onto the motor shaft); keep for the cart-pole |
 | ST STEVAL-EDUKIT01 (reference rig) | 1 | 20,350 | to confirm |
 
-Needed but not in the BOM (all small): 5.5x2.1 mm barrel jack, a rocker switch, 100 nF ceramic + 22 uF/25 V electrolytic
+Needed but not in the BOM (all small): 5.5x2.1 mm barrel jack, a rocker switch, 100 nF ceramic + 100 uF/25 V electrolytic
 caps, a 40x60 mm protoboard, female header strips, thin hookup wire, a USB cable for the Nano, an optional NEMA17 stick-on
 heatsink, and a **tip mass** (below).
 

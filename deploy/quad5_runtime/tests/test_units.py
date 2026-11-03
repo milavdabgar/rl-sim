@@ -77,6 +77,30 @@ def test_pick_policy():
         pass
 
 
+def test_engage_on_override():
+    """The hold goal is latched when the override switch is seen on, not at program start; no battery reading yet
+    must not latch a 0 V fault; switching off and on again re-arms after a fault."""
+    from ..run_quad import QuadRuntime
+    from ..backends import SimBackend
+    cfg = FcConfig()
+    be = SimBackend(cfg, start=(0, 0, 0.05))
+    be.override, be.vbat = False, 0.0
+    rt = QuadRuntime("results/policies/quad5_Q003", be, cfg)
+    assert "idle" in rt.tick()                               # on the ground, pilot has it, no vbat yet
+    be.vbat = 23.5
+    assert "idle" in rt.tick() and not rt.engaged
+    be.d.qpos[:3] = (0.3, -0.2, 1.0)                         # pilot flies it up to 1 m, then flips override
+    be.override = True
+    out = rt.tick()
+    assert rt.engaged and "fault" not in out and np.allclose(rt.goal, (0.3, -0.2, 1.0), atol=0.02)
+    rt.safety.fault = "test fault"
+    assert "fault" in rt.tick()
+    be.override = False
+    rt.tick()
+    be.override = True
+    assert "fault" not in rt.tick() and rt.engaged
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

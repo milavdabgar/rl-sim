@@ -65,11 +65,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--measured", nargs=2, type=float, metavar=("MASS_KG", "COM_M"))
     ap.add_argument("--seeds", type=int, default=20)
+    ap.add_argument("--policy", default=None, help="SAC zip (default: the deployed one in host.py)")
     a = ap.parse_args()
-    pol = BeliefPolicy()
+    pol = BeliefPolicy(policy=a.policy) if a.policy else BeliefPolicy()
     cases = ([("measured", *measured(*a.measured))] if a.measured else
-             [(f"tip {1000 * t:.1f} g", *with_tip(t)) for t in (0.0, 0.003, 0.005, 0.006, 0.0065, 0.00712, 0.0075, 0.008,
-                                                                0.009, 0.011)])
+             [(f"tip {1000 * t:.1f} g", *with_tip(t)) for t in (0.0, 0.003, 0.004, 0.005, 0.006, 0.00712, 0.008, 0.009,
+                                                                0.011, 0.012, 0.013)])
     w0 = omega(pe.PENDULUM_MASS_KG, pe.PENDULUM_COM_M, pe.PENDULUM_I_COM_SWING_KG_M2)
     print(f"{'case':12s} {'mass g':>7s} {'COM mm':>7s} {'omega/omega0':>12s} {'swing-up+hold':>14s}")
     for name, m, d, i in cases:

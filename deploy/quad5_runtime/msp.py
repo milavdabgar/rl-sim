@@ -70,6 +70,12 @@ def decode_raw_imu(payload):
     return [x / GYRO_LSB_PER_DPS * 3.141592653589793 / 180 for x in v[3:6]]
 
 
+def decode_rc(payload):
+    """MSP_RC: the channel values Betaflight is using now, u16 us each: roll, pitch, yaw, throttle, AUX1, AUX2, ...
+    (its internal order, not the radio's AETR; checked on SITL)."""
+    return list(struct.unpack(f"<{len(payload) // 2}H", payload[:len(payload) // 2 * 2]))
+
+
 def decode_analog(payload):
     """MSP_ANALOG: vbat in 0.1 V units as the first byte (newer firmware also appends a u16 in 0.01 V at offset 7)."""
     if len(payload) >= 9:
