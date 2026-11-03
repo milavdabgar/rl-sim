@@ -1,2 +1,1 @@
 name	train_args	note
-Q027	--integral --int-leak 1.0 --int-clamp 1.0 --lat-max 0.125 --iters 1000 --seed 2 --resume runs/quad5/Q019/model_2999.pt --pos-fine 0.3	Q021's fine-tune on the high-latency policy Q019 (95-120 ms)
