@@ -10,6 +10,7 @@ Scenarios (1024 envs x 10 s each):
 Reports crash %, median/95th percentile position error over the last 5 s and median yaw error.
 """
 import argparse
+import copy
 import json
 import math
 from pathlib import Path
@@ -29,7 +30,7 @@ def load_policy(ckpt, device="cuda:0"):
     sd = _t.load(ckpt, map_location="cpu", weights_only=False)["model_state_dict"]
     integral = sd["actor.0.weight"].shape[1] > 18
     env = Quad5Env(8, device, integral_obs=integral)
-    runner = OnPolicyRunner(env, dict(TRAIN_CFG), None, device=device)
+    runner = OnPolicyRunner(env, copy.deepcopy(TRAIN_CFG), None, device=device)   # the runner pops nested keys
     runner.load(ckpt, load_optimizer=False)
     pol = runner.alg.policy.eval()
     cfg_path = Path(ckpt).parent / "quad5_cfg.json"
@@ -40,7 +41,13 @@ def load_policy(ckpt, device="cuda:0"):
 @torch.no_grad()
 def run(policy, scenario, n=1024, device="cuda:0", seconds=10.0, integral=False):
     dr = DRRanges()
-    env = Quad5Env(n, device, randomize=scenario != "nominal", dr=dr, seed=123, integral_obs=integral)
+    fig8 = scenario.startswith("fig8")                  # fig8_P: dr, the goal flies a figure-8 (1.2 x 0.6 m) of period P s
+    ff = scenario.startswith("fig8ff")
+    if fig8:                                            # two laps in one episode
+        period = float(scenario.split("_")[1]) if "_" in scenario else 10.0
+        seconds = max(seconds, 2 * period)
+    env = Quad5Env(n, device, randomize=scenario != "nominal", dr=dr, seed=123, integral_obs=integral,
+                   episode_s=max(10.0, seconds + 1))
     qc = getattr(policy, "quad5_cfg", {})
     env.int_leak, env.int_clamp = qc.get("int_leak", INT_LEAK), qc.get("int_clamp", INT_CLAMP)
     if scenario == "nominal":
@@ -56,13 +63,25 @@ def run(policy, scenario, n=1024, device="cuda:0", seconds=10.0, integral=False)
         env.act_buf = torch.zeros(n, env.max_delay + 1, 4, device=device)
         env.act_buf[..., 0] = QuadParams().hover_thrust
         env.fixed = {"delay": d}
+    if fig8:
+        env.goal_step_s = math.inf
     env.reset()
     if hasattr(policy, "bind"):                         # the PID baseline reads the goal yaw and episode starts
         policy.bind(env)
+    centre = env.goal.clone()
     steps = int(seconds / POLICY_DT)
     alive = torch.ones(n, dtype=torch.bool, device=device)
     errs, yaws = [], []
     for t in range(steps):
+        if fig8:                                        # starts at the centre; peak goal speed 5.3 / period m/s
+            w0 = 2 * math.pi / period
+            w = w0 * t * POLICY_DT
+            cy, sy = torch.cos(env.goal_yaw), torch.sin(env.goal_yaw)
+            z = torch.zeros_like(cy)
+            rot = lambda x, y: torch.stack([x * cy - y * sy, x * sy + y * cy, z], -1)
+            env.goal = centre + rot(0.6 * math.sin(w), 0.3 * math.sin(2 * w))
+            if ff:                                      # fig8ff_P: the policy is told the goal's velocity
+                env.goal_vel = rot(0.6 * w0 * math.cos(w) + z, 0.6 * w0 * math.cos(2 * w) + z)
         obs = env.get_observations()
         a = policy.act_inference(obs)
         _, _, done, ex = env.step(a)

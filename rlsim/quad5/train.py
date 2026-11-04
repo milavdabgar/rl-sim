@@ -45,6 +45,7 @@ def main():
     ap.add_argument("--int-leak", type=float, default=INT_LEAK, help="integral input leak per step (1.0 = none)")
     ap.add_argument("--int-clamp", type=float, default=INT_CLAMP, help="integral input clamp, m*s")
     ap.add_argument("--mocap-real", type=float, default=0.0, help="scale of the real-mocap effects (env.mocap_real)")
+    ap.add_argument("--traj-frac", type=float, default=0.0, help="share of episodes flying a moving goal (env.traj_frac)")
     ap.add_argument("--lat-max", type=float, default=DRRanges().latency_s[1], help="top of the latency range, s")
     a = ap.parse_args()
     cfg = dict(TRAIN_CFG, seed=a.seed, max_iterations=a.iters, run_name=a.name)
@@ -54,12 +55,13 @@ def main():
     env.pos_fine_w, env.yaw_wide_w = a.pos_fine, a.yaw_wide
     env.int_leak, env.int_clamp = a.int_leak, a.int_clamp
     env.mocap_real = a.mocap_real
+    env.traj_frac = a.traj_frac
     env.reset()                 # re-draw the first episodes with the mocap effects on
     log_dir = ROOT / "runs/quad5" / a.name
     os.makedirs(log_dir, exist_ok=True)
     # what eval.py and the export need to rebuild the observation exactly
     json.dump({"integral": a.integral, "int_leak": a.int_leak, "int_clamp": a.int_clamp, "lat_max": a.lat_max,
-               "pos_fine": a.pos_fine, "yaw_wide": a.yaw_wide, "mocap_real": a.mocap_real}, open(log_dir / "quad5_cfg.json", "w"), indent=1)
+               "pos_fine": a.pos_fine, "yaw_wide": a.yaw_wide, "mocap_real": a.mocap_real, "traj_frac": a.traj_frac}, open(log_dir / "quad5_cfg.json", "w"), indent=1)
     runner = OnPolicyRunner(env, cfg, str(log_dir), device=cfg["device"])
     if a.resume:
         runner.load(a.resume, load_optimizer=False)

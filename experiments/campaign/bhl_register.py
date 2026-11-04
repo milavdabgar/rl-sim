@@ -852,6 +852,14 @@ def register():
             gym.register(id=tid, entry_point="isaaclab.envs:ManagerBasedRLEnv", disable_env_checker=True,
                          kwargs={"env_cfg_entry_point": cfg,
                                  "rsl_rl_cfg_entry_point": h_agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLitePPORunnerCfg})
+    # 2026-11-05: the same DR on the legs-only 8108 biped, for Amir's Stage 2 (legs on the gantry before the upper
+    # body exists); the queue row sets the base-mass range for the ballast and electronics.
+    if "Velocity-DesiLite-Biped-8108DR-v0" not in gym.registry:
+        cfg = _with_dr(globals()["DesiLiteBiped8108EnvCfg"], "DesiLiteBiped8108DREnvCfg")
+        gym.register(id="Velocity-DesiLite-Biped-8108DR-v0", entry_point="isaaclab.envs:ManagerBasedRLEnv",
+                     disable_env_checker=True,
+                     kwargs={"env_cfg_entry_point": cfg,
+                             "rsl_rl_cfg_entry_point": agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLiteBipedPPORunnerCfg})
 
     # 2026-10-17: pick-and-place stage 1b (walk to the table, then touch): the table starts 0.3-1.2 m further
     # away, up to 0.25 m to the side and turned up to 20 deg; the velocity command is computed from the box pose.

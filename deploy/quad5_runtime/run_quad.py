@@ -2,7 +2,8 @@
 
 Procedure on the robot (see README): the pilot arms and takes off by hand in acro, brings the quad to ~1 m inside
 the net, then flips the MSP-override switch. The runtime holds the pose it had at that moment, then follows goals
-sent over UDP ("goto x y z yaw_deg" to port 9871). Flipping the switch back gives the radio full control again.
+sent over UDP to port 9871: "goto x y z yaw_deg [vx vy vz]" (optional goal velocity, m/s), "fig8 period_s [size_m]"
+(a figure-8 around the current goal, flown with the goal's velocity as feedforward), "stop" (hold where the goal is). Flipping the switch back gives the radio full control again.
 
   venv/bin/python -m deploy.quad5_runtime.run_quad results/policies/quad5_Q001 --sim --seconds 20
   python -m deploy.quad5_runtime.run_quad results/policies/quad5_Q001 --port /dev/serial0      # on the Pi
@@ -51,6 +52,7 @@ class QuadRuntime:
                              leak=meta.get("int_leak", INT_LEAK), clamp=meta.get("int_clamp", INT_CLAMP))
         self.be, self.cfg, self.safety = backend, cfg, Safety(limits)
         self.goal, self.goal_yaw, self.engaged = None, 0.0, False
+        self.goal_vel, self.traj = np.zeros(3), None
         self.late = 0
 
     def engage(self, pos, quat):
@@ -59,14 +61,33 @@ class QuadRuntime:
         decision to try again after a fault."""
         R = quat_to_R(quat)
         self.goal, self.goal_yaw = np.array(pos, float), math.atan2(R[1, 0], R[0, 0])
+        self.goal_vel, self.traj = np.zeros(3), None
         self.ob.reset()
         self.safety = Safety(self.safety.lim)
         self.engaged = True
 
-    def set_goal(self, xyz, yaw):
+    def set_goal(self, xyz, yaw, vel=None):
         lim = self.safety.lim
-        self.goal = np.clip(np.asarray(xyz, float), np.array(lim.box_min) + 0.3, np.array(lim.box_max) - 0.3)
+        xyz = np.asarray(xyz, float)
+        self.goal = np.clip(xyz, np.array(lim.box_min) + 0.3, np.array(lim.box_max) - 0.3)
         self.goal_yaw = yaw
+        # a clipped goal does not move, so it gets no feedforward on the clipped axes
+        self.goal_vel = np.where(self.goal == xyz, 0 if vel is None else np.asarray(vel, float), 0.0)
+
+    def start_fig8(self, period, size=0.6, t=0.0):
+        """Figure-8 (size x size/2 m, in the goal's yaw frame) around the current goal; peak speed ~4.4 size/period."""
+        if self.goal is not None:
+            self.traj = (self.goal.copy(), self.goal_yaw, float(period), float(size), t)
+
+    def traj_step(self, t):
+        """Goal and goal velocity on the figure-8 at time t (called before each tick while one is flying)."""
+        c, yaw, per, a, t0 = self.traj
+        w0 = 2 * math.pi / per
+        w = w0 * (t - t0)
+        cy, sy = math.cos(yaw), math.sin(yaw)
+        rot = lambda x, y: np.array([x * cy - y * sy, x * sy + y * cy, 0.0])
+        self.set_goal(c + rot(a * math.sin(w), a / 2 * math.sin(2 * w)), yaw,
+                      rot(a * w0 * math.cos(w), a * w0 * math.cos(2 * w)))
 
     def tick(self):
         s = self.be.read()
@@ -88,7 +109,7 @@ class QuadRuntime:
             thr = thrust_to_throttle(0.85 * self.p.hover_thrust, vbat, self.cfg)
             self.be.send([1500, 1500, thr, 1500, *self.cfg.aux])
             return {"fault": fault}
-        obs = self.ob.build(pos, vel, quat, gyro, self.goal, self.goal_yaw)
+        obs = self.ob.build(pos, vel, quat, gyro, self.goal, self.goal_yaw, self.goal_vel)
         a = np.clip(self.sess.run(None, {"obs": obs[None]})[0][0], -1, 1)
         ch, thrust, rates = action_to_channels(a, self.p.hover_thrust, self.p.max_thrust_hover_ratio, vbat, self.cfg)
         self.be.send(ch)
@@ -108,14 +129,27 @@ class QuadRuntime:
             if script:
                 for t_s, xyz, yaw in script:
                     if abs(k * DT - t_s) < DT / 2:
-                        self.set_goal(xyz, math.radians(yaw))
+                        if xyz == "fig8":
+                            self.start_fig8(*yaw, t=k * DT)
+                        else:
+                            self.traj = None
+                            self.set_goal(xyz, math.radians(yaw))
             if sock:
                 try:
                     msg = sock.recv(128).decode().split()
                     if msg and msg[0] == "goto":
-                        self.set_goal([float(v) for v in msg[1:4]], math.radians(float(msg[4])))
+                        self.traj = None
+                        self.set_goal([float(v) for v in msg[1:4]], math.radians(float(msg[4])),
+                                      [float(v) for v in msg[5:8]] if len(msg) >= 8 else None)
+                    elif msg and msg[0] == "fig8":
+                        self.start_fig8(float(msg[1]), float(msg[2]) if len(msg) > 2 else 0.6, t=k * DT)
+                    elif msg and msg[0] == "stop" and self.traj:
+                        self.traj = None
+                        self.set_goal(self.goal, self.goal_yaw)
                 except (BlockingIOError, ValueError, IndexError):
                     pass
+            if self.traj and self.engaged:
+                self.traj_step(k * DT)
             out = self.tick()
             if out and "fault" in out:
                 print(f"[{k * DT:6.2f}s] FAULT: {out['fault']}")
@@ -146,6 +180,7 @@ def main():
     ap.add_argument("--port", default="/dev/serial0", help="UART, or tcp://127.0.0.1:5761 for Betaflight SITL")
     ap.add_argument("--seconds", type=float, default=20)
     ap.add_argument("--stand", default=None, help="stand_fit.json from deploy/quad5_stand (required on hardware)")
+    ap.add_argument("--fig8", type=float, default=0, help="--sim: fly a figure-8 of this period (s) instead of steps")
     a = ap.parse_args()
     if a.policy == "auto":
         if not a.stand:
@@ -163,7 +198,7 @@ def main():
         from .backends import SimBackend
         rt = QuadRuntime(a.policy, SimBackend(cfg, start=(0, 0, 1.0)), cfg)
         script = [(4.0, (0.5, 0.0, 1.0), 0), (8.0, (0.5, 0.5, 1.4), 45), (12.0, (-0.5, 0.0, 0.8), -30),
-                  (16.0, (0.0, 0.0, 1.0), 0)]
+                  (16.0, (0.0, 0.0, 1.0), 0)] if not a.fig8 else [(2.0, "fig8", (a.fig8,))]
         rt.run(a.seconds, script=script)
     else:
         from .backends import HardwareBackend

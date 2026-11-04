@@ -31,9 +31,10 @@ class ObsBuilder:
         c, s = math.cos(goal_yaw), math.sin(goal_yaw)
         return np.array([c * v[0] + s * v[1], -s * v[0] + c * v[1], v[2]])
 
-    def build(self, pos, vel, quat_wxyz, rate_body, goal, goal_yaw):
+    def build(self, pos, vel, quat_wxyz, rate_body, goal, goal_yaw, goal_vel=None):
         """Observation from the newest state. The env integrates the error with the post-step position just
-        before observing, except for the first observation after a reset, and so does this."""
+        before observing, except for the first observation after a reset, and so does this. goal_vel: the moving
+        goal's velocity (world frame); the policy sees its velocity relative to it, as env.goal_vel."""
         if self.integral and not self.fresh:
             e = self.goal_frame(np.asarray(pos) - goal, goal_yaw)
             self.err_int = np.clip(self.err_int * self.leak + POLICY_DT * e, -self.clamp, self.clamp)
@@ -41,7 +42,7 @@ class ObsBuilder:
         R = quat_to_R(quat_wxyz)
         grav = R.T @ np.array([0.0, 0.0, -1.0])
         ye = math.atan2(R[1, 0], R[0, 0]) - goal_yaw
-        o = [self.goal_frame(np.asarray(pos) - goal, goal_yaw), self.goal_frame(vel, goal_yaw), grav,
+        o = [self.goal_frame(np.asarray(pos) - goal, goal_yaw), self.goal_frame(np.asarray(vel) - (0 if goal_vel is None else goal_vel), goal_yaw), grav,
              [math.sin(ye), math.cos(ye)], np.asarray(rate_body) / self.max_rate, self.last_action]
         if self.integral:
             o.append(self.err_int)

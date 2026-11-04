@@ -1,0 +1,22 @@
+--------------------------------------------------------------------------------
+Resolved observation sets: 
+	 policy :  ['policy']
+	 critic :  ['policy']
+--------------------------------------------------------------------------------
+Actor MLP: MLP(
+  (0): Linear(in_features=21, out_features=128, bias=True)
+  (1): ELU(alpha=1.0)
+  (2): Linear(in_features=128, out_features=128, bias=True)
+  (3): ELU(alpha=1.0)
+  (4): Linear(in_features=128, out_features=4, bias=True)
+)
+Critic MLP: MLP(
+  (0): Linear(in_features=21, out_features=256, bias=True)
+  (1): ELU(alpha=1.0)
+  (2): Linear(in_features=256, out_features=256, bias=True)
+  (3): ELU(alpha=1.0)
+  (4): Linear(in_features=256, out_features=1, bias=True)
+)
+fig8_6   {'crash_pct': 0.0, 'pos_err_med_cm': 21.8, 'pos_err_p95_cm': 36.1, 'yaw_err_med_deg': 1.3}
+fig8ff_6 {'crash_pct': 0.0, 'pos_err_med_cm': 7.9, 'pos_err_p95_cm': 16.6, 'yaw_err_med_deg': 1.0}
+fig8ff_4 {'crash_pct': 0.1, 'pos_err_med_cm': 28.6, 'pos_err_p95_cm': 48.6, 'yaw_err_med_deg': 2.3}

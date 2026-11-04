@@ -86,6 +86,13 @@ class Quad5Env:
         self.quat = torch.zeros(n, 4, device=d); self.quat[:, 0] = 1
         self.thrust = torch.zeros(n, device=d)
         self.goal, self.goal_yaw = z3(), torch.zeros(n, device=d)
+        # Q029: moving goals. The policy sees its velocity relative to goal_vel (0 for a fixed goal, so the observation
+        # is unchanged for holding). traj_frac of the training episodes fly a random figure-8 / ellipse instead of
+        # goal steps; eval and the runtime set goal and goal_vel themselves.
+        self.goal_vel = z3()
+        self.traj_frac = 0.0
+        self.traj = torch.zeros(n, dtype=torch.bool, device=d)
+        self.traj_c, self.traj_p = z3(), torch.zeros(n, 6, device=d)   # centre; period, ax, ay, rot, 8-or-ellipse, dir
         self.wind, self.rate_dist = z3(), z3()
         self.last_action = torch.zeros(n, ACT_DIM, device=d)
         self.max_delay = int(round(self.dr.latency_s[1] / PHYS_DT)) + 1
@@ -147,6 +154,10 @@ class Quad5Env:
         self.rate_dist[ids] = 0
         self.err_int[ids] = 0
         self._new_goal(ids)
+        self.goal_vel[ids] = 0
+        self.traj[ids] = False
+        if r and self.traj_frac > 0:            # no extra random draws otherwise: the older evals stay reproducible
+            self._traj_reset(ids)
         self.pos[ids] = self.goal[ids] + self._u(ids, -1.0, 1.0, 3)
         self.pos[ids, 2] = self.pos[ids, 2].clamp(min=0.3)
         self.vel[ids] = self._u(ids, -1.0, 1.0, 3)
@@ -170,6 +181,32 @@ class Quad5Env:
         for k, v in self.fixed.items():
             getattr(self, k)[ids] = v
 
+    def _traj_reset(self, ids):
+        self.traj[ids] = self._u(ids, 0, 1) < self.traj_frac
+        self.traj_c[ids] = self.goal[ids].clamp(torch.tensor([-0.9, -0.9, 0.7], device=self.device),
+                                                torch.tensor([0.9, 0.9, 1.5], device=self.device))
+        self.traj_p[ids] = torch.stack([self._u(ids, 3.0, 12.0), self._u(ids, 0.2, 0.6), self._u(ids, 0.1, 0.4),
+                                        self._u(ids, 0, 2 * math.pi), (self._u(ids, 0, 1) < 0.5).float(),
+                                        torch.sign(self._u(ids, -1, 1))], -1)
+        self.goal[ids] = torch.where(self.traj[ids, None], self.traj_c[ids], self.goal[ids])
+
+    def _traj_goal(self):
+        """Goal and goal velocity on each trajectory env's figure-8 (x = ax sin w, y = ay sin 2w) or ellipse
+        (ax sin w, ay (1 - cos w)), rotated by rot, starting at the centre after 1 s at rest."""
+        k = self.traj.nonzero().squeeze(-1)
+        per, ax, ay, rot, eight, sgn = self.traj_p[k].unbind(-1)
+        t = (self.episode_length_buf[k].float() * POLICY_DT - 1.0).clamp(min=0)
+        w0 = sgn * 2 * math.pi / per
+        w = w0 * t
+        moving = (t > 0).float()
+        x, vx = ax * torch.sin(w), ax * w0 * torch.cos(w) * moving
+        y = torch.where(eight > 0, ay * torch.sin(2 * w), ay * (1 - torch.cos(w)))
+        vy = torch.where(eight > 0, 2 * ay * w0 * torch.cos(2 * w), ay * w0 * torch.sin(w)) * moving
+        cr, sr = torch.cos(rot), torch.sin(rot)
+        z = torch.zeros_like(x)
+        self.goal[k] = self.traj_c[k] + torch.stack([cr * x - sr * y, sr * x + cr * y, z], -1)
+        self.goal_vel[k] = torch.stack([cr * vx - sr * vy, sr * vx + cr * vy, z], -1)
+
     def _observe(self):
         p = self.p
         cy, sy = torch.cos(self.goal_yaw), torch.sin(self.goal_yaw)
@@ -181,7 +218,7 @@ class Quad5Env:
         q_seen = quat_mul(self.quat, self.q_mount) if mocap else self.quat     # the attitude the tag reports
         grav = quat_rotate_inv(q_seen, torch.tensor([0.0, 0, -1], device=self.device).expand_as(self.pos))
         yaw_err = yaw_of(q_seen) - self.goal_yaw
-        o = torch.cat([to_goal_frame(self.pos - self.goal), to_goal_frame(self.vel), grav,
+        o = torch.cat([to_goal_frame(self.pos - self.goal), to_goal_frame(self.vel - self.goal_vel), grav,
                        torch.sin(yaw_err)[:, None], torch.cos(yaw_err)[:, None],
                        self.rate / torch.tensor(p.max_rate, device=self.device), self.last_action], -1)
         if self.integral_obs:
@@ -242,7 +279,9 @@ class Quad5Env:
                 self.vel[k] += self._u(k, -self.dr.kick_mps, self.dr.kick_mps, 3)
                 self.kick_timer[k] = self._u(k, *self.dr.kick_every_s)
         # goal steps every ~5 s
-        step_goal = torch.rand(n, device=self.device, generator=self.gen) < POLICY_DT / self.goal_step_s
+        step_goal = (torch.rand(n, device=self.device, generator=self.gen) < POLICY_DT / self.goal_step_s) & ~self.traj
+        if self.traj.any():
+            self._traj_goal()
         if step_goal.any():
             k = step_goal.nonzero().squeeze(-1)
             self._new_goal(k, around=self.goal[k])
@@ -287,7 +326,7 @@ class Quad5Env:
             "pos": 1.0 * torch.exp(-dist2 / 0.1) + 0.5 * torch.exp(-dist2 / 1.0),
             "pos_lin": -0.2 * dist2.sqrt(),
             "pos_fine": self.pos_fine_w * torch.exp(-dist2 / 0.0025),
-            "vel": -0.03 * (self.vel ** 2).sum(-1),
+            "vel": -0.03 * ((self.vel - self.goal_vel) ** 2).sum(-1),
             "up": 0.2 * up,
             "yaw": 0.2 * torch.exp(-yaw_err ** 2 / 0.25),
             "yaw_wide": self.yaw_wide_w * 0.5 * (1 + torch.cos(yaw_err)),

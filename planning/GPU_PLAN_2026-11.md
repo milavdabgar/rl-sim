@@ -1,0 +1,79 @@
+# RTX 5080 plan, November 2026: all four SSIP projects
+
+Asked 2026-11-05: keep the GPU busy with what each project needs before its hardware arrives. Every
+candidate is judged on clips (frames or path plots), not only on numbers. This lifts the 2026-11-03
+"no new humanoid runs" hold for the rows listed here; `state/no_autofill` stays, so nothing is added
+automatically.
+
+Order: humanoid rows fill the GPU (about 4-5 h each). Drone runs are short (3-10 min) and go in
+between. The testbed runs use mostly CPU.
+
+## 1. Desi-Lite lower body (Amir) and upper body (Neel): one robot, shared policy
+
+The open problem in simulation: no candidate holds its heading. C378 walks straight, but the policies
+do not follow turn commands (mean yaw-rate error 1.0-1.3 rad/s), and pushes leave them turned
+(HUMANOID_CURRICULUM.md, 2026-11-02).
+
+- [ ] **H1 C392**: C378 warm, turn commands narrowed from +-1.5 to +-0.5 rad/s (the real robot needs slow
+      turns only), std 0.5 unchanged. **C393**: the same plus 20% standing envs (was 2%).
+      Gate: |yaw drift| < 20 deg over 15 s standing and walking, forward speed > 0.3 m/s at a 0.4
+      command, falls no worse than C378 (0.8%), and the standing and walking videos checked.
+- [ ] **H2 heading hold on the robot side**: the runtime turns the yaw error from the IMU into a turn
+      command, exactly as training's heading mode does. Test it in sim2sim on the best H1 candidate
+      (eval only).
+- [ ] **H3 legs-only gantry policy** (Amir, Stage 2: the legs on the gantry before the upper body exists).
+      Register a `Biped-8108` DR task (delay, effort 0.7-1.0, friction, as the humanoid DR tasks), base mass
+      added from -1 to +4 kg for the ballast and electronics. Warm from C243. Video check.
+- [ ] **H4 printed-actuator realism** (both): joint-position noise and an encoder offset per joint (AS5600,
+      mounting), plus 1-2 deg backlash modelled as a dead band on the action, then a fine-tune of the H1
+      winner. The bench rig (Stage 1) will measure the real values; these runs say how much margin the
+      policy has.
+- [ ] **H5 carry** (Neel): 0-0.5 kg added to each hand while standing and walking, the upper-body
+      project's "reach, carry and balance". Needs a hand-mass event in bhl_register.
+
+## 2. Drone (Darshan)
+
+The hold policies are done (Q003 / Q021 / Q005 / Q027 by latency). Next: following a path, for demos
+and for flights that go beyond holding a point.
+
+- [x] Figure-8 test (`eval.py` fig8_P: 1.2 x 0.6 m, P s per lap, peak goal speed 5.3/P m/s). Hold policies
+      trail the goal: median error 12-14 cm at 10 s laps, 20-22 cm at 6 s, 31-38 cm at 4 s
+      (`results/quad5_fig8_paths.png`: they cut the corners and overshoot the turns).
+- [x] Goal-velocity feedforward without retraining: the observation's velocity is now relative to the
+      goal's (`env.goal_vel`, 0 when holding, so nothing changes for the existing policies: Q021 dr
+      4.8 cm and Q027 worst 9.2 cm as before). Q021 on fig8ff_6: 19.6 -> 6.0 cm; Q027: 21.8 -> 7.9 cm.
+- [x] **Q029 / Q030**: Q021 / Q027 fine-tuned with 50% of episodes flying random figure-8s and ellipses
+      (3-12 s laps). Gate: as before (crash rates at 75 ms, worst, mocap2; yaw < 5 deg) plus fig8ff_4.
+      - Q029 (on Q021): fig8ff_6 6.0 -> 5.1 cm, fig8ff_4 16.5 -> 14.7, dr 4.8 -> 4.1, but yaw 2.0 -> 3.9 deg
+        (worst 6.7), 75 ms crashes 0.1 -> 0.5%, 100 ms 9.2 -> 13.5%. Fails the yaw gate.
+      - Q030 (on Q027): fig8ff_4 28.6 -> 21.3 cm, fig8ff_6 7.9 -> 6.9, crashes as Q027, yaw 1.2 -> 5.5 deg. Fails.
+      - Verdict: not adopted. Training on moving goals buys ~1 cm and costs heading; the feedforward alone
+        does most of it (~3x less error at 6 s laps on every exported policy: Q003 22.2 -> 6.6, Q021 19.6 -> 6.0,
+        Q005 23.4 -> 8.4, Q027 21.8 -> 7.9 cm). Next is the runtime change, not more training.
+- [x] Runtime (`run_quad`): `goto x y z yaw [vx vy vz]` takes an optional goal velocity, `fig8 period [size]` flies a
+      figure-8 around the current goal with the velocity fed forward, `stop` holds. `run_quad --sim --fig8 6` (full
+      runtime against the MuJoCo plant, Q021): 3-6 cm error at 6 s laps. Unit tests 6/6. No new policy needed.
+      First flights stay as FIRST_FLIGHT.md (hold + steps); fig8 comes after a clean hold, at 10 s laps first.
+
+## 3. Testbeds: pendulum, cart-pole, SO-101
+
+The pendulum and cart-pole are done in simulation (WM8M / WM8M_tip, CP003_rail); what remains needs the
+rigs. The SO-101 is where the GPU helps.
+
+- [ ] **S1 LeRobot pipeline rehearsal in sim** (in progress):
+      - Scripted demonstrator `rlsim/so101_scripted_demo.py`: IK on the fingertip, the steepest reachable approach
+        (straight down is out of reach past ~0.3 m), the fixed jaw beside the cube, a joint-space first move.
+        Clips checked at each fix. 20/30 succeed; the failures are far cubes (x > 0.35 m) slipping during the carry.
+      - Fixed the env's grasp check: it measured from the gripper body ~10 cm behind the fingertips, so a held
+        cube never counted as grasped (and success requires a grasp). The reward is unchanged.
+      - `rlsim/so101_record_sim_dataset.py`: LeRobot 0.6.1 dataset (`venv-lerobot`, Python 3.12), front + top
+        cameras 320x240 at 25 fps, only successful episodes kept. Recording 100 episodes to data/ (not in git).
+      - Original plan: scripted pick-and-place demos in `so101_pickplace_env`
+      (camera images + joint states) saved as a LeRobot dataset, ACT trained on the 5080, rollouts with
+      video. Students then meet the real arm with a working pipeline and a sim baseline. Needs its own
+      Python 3.12 venv with LeRobot (pip, no sudo).
+- [ ] **S2 cheaper follower check** (voltomni's question): the same ACT rollouts with the wrist and gripper
+      servos weakened to STS3032-class torque, plus backlash and position noise. It decides whether a
+      mixed-servo kit is worth offering.
+- [ ] Cart-pole and pendulum: nothing queued. Their remaining checks need the rigs (CAD dimensions,
+      measured latency, the weighed tip mass).

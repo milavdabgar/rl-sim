@@ -137,6 +137,7 @@ class SO101PickPlaceEnv(MujocoEnv):
         self._gripper_body_id = mujoco_name2id(self.model, "body", "gripper")
         self._block_body_id = mujoco_name2id(self.model, "body", "body_obj_block_1")
         self._bin_body_id = mujoco_name2id(self.model, "body", "body_obj_bin")
+        self._tip_site_id = mujoco_name2id(self.model, "site", "gripperframe")
 
     def _bin_target(self):
         return self.data.xpos[self._bin_body_id].copy() + np.array([0.0, 0.0, 0.02])
@@ -168,9 +169,12 @@ class SO101PickPlaceEnv(MujocoEnv):
             - _W_ACTION * np.sum(np.square(action))
         )
 
+        # 2026-11-05: proximity measured from the fingertip site, not the gripper body ~10 cm behind it: a block held
+        # in the jaws is 8-10 cm from the body, so a real grasp (scripted demos lift it 10-17 cm) never counted.
+        dist_tip = np.linalg.norm(self.data.site_xpos[self._tip_site_id] - block_pos)
         grasped = bool(
             (block_pos[2] - _BLOCK_REST_Z) > _GRASP_LIFT_THRESHOLD_M
-            and dist_reach < _GRASP_PROXIMITY_M
+            and dist_tip < _GRASP_PROXIMITY_M
         )
         self._ever_grasped = self._ever_grasped or grasped
 
@@ -221,7 +225,7 @@ class SO101PickPlaceEnv(MujocoEnv):
 
 def mujoco_name2id(model, obj_type, name):
     import mujoco
-    type_map = {"body": mujoco.mjtObj.mjOBJ_BODY}
+    type_map = {"body": mujoco.mjtObj.mjOBJ_BODY, "site": mujoco.mjtObj.mjOBJ_SITE}
     return mujoco.mj_name2id(model, type_map[obj_type], name)
 
 

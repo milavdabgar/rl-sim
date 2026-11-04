@@ -22,7 +22,7 @@ timeout 7200 venv-isaac/bin/python -u -m rlsim.quad5.train --name "$NAME" $ARGS 
 RC=$?
 CK=$(ls runs/quad5/"$NAME"/model_*.pt 2>/dev/null | sort -V | tail -1)
 if [ -n "$CK" ]; then
-  venv-isaac/bin/python -u -m rlsim.quad5.eval "$CK" --scenarios nominal,dr,worst,lat75,lat100,mocap2 > "results/quad5_${NAME}_eval.txt" 2>&1
+  venv-isaac/bin/python -u -m rlsim.quad5.eval "$CK" --scenarios nominal,dr,worst,lat75,lat100,mocap2,fig8_6,fig8ff_6,fig8ff_4 > "results/quad5_${NAME}_eval.txt" 2>&1
   log "done $NAME rc=$RC eval=$? $(grep -E '^(dr|worst|lat100) ' "results/quad5_${NAME}_eval.txt" | tr '\n' ' ' | cut -c1-300)"
 else
   log "done $NAME rc=$RC, no checkpoint"
