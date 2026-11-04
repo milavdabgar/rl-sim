@@ -67,12 +67,21 @@ rigs. The SO-101 is where the GPU helps.
       - Fixed the env's grasp check: it measured from the gripper body ~10 cm behind the fingertips, so a held
         cube never counted as grasped (and success requires a grasp). The reward is unchanged.
       - `rlsim/so101_record_sim_dataset.py`: LeRobot 0.6.1 dataset (`venv-lerobot`, Python 3.12), front + top
-        cameras 320x240 at 25 fps, only successful episodes kept. Recording 100 episodes to data/ (not in git).
+        cameras 320x240 at 25 fps, only successful episodes kept: 100 of 145 tried, in data/ (not in git).
+      - ACT (`lerobot-train --policy.type=act`, 40k steps, batch 8): 23 min on the 5080. `rlsim/so101_act_rollout.py`
+        on 50 unseen cube positions: **46/50 success, 48/50 grasped** (the demonstrator itself: 69%). Clip
+        `results/videos/so101_act_sim.mp4` checked: reach, grip, carry, drop into the bin. The whole real-arm path
+        (record -> train -> run the policy) now exists and works in sim; on the real arm only the data source changes.
       - Original plan: scripted pick-and-place demos in `so101_pickplace_env`
       (camera images + joint states) saved as a LeRobot dataset, ACT trained on the 5080, rollouts with
       video. Students then meet the real arm with a working pipeline and a sim baseline. Needs its own
       Python 3.12 venv with LeRobot (pip, no sudo).
-- [ ] **S2 cheaper follower check** (voltomni's question): the same ACT rollouts with the wrist and gripper
+- [x] **S2 cheaper follower check**, first pass with the scripted demonstrator (30 episodes each; full STS3215: 20/30).
+      Wrist and gripper at 0.44 N·m stall (STS3032 class): 0/30 if modelled slower too, 8/30 at the same speed
+      (gripper alone 2/30, wrist flex alone 12/30); 0.25 N·m: 0/30. The sim's servo model (kp 998, damping 0.6 +
+      2.7, friction 0.05) is tuned to the STS3215, so the numbers swing with values no datasheet gives. Verdict:
+      risky; keep STS3215 on the follower until one STS3032 is bench-tested. The servo-less leader is unaffected.
+      Told voltomni (2026-11-05). Original item: the same ACT rollouts with the wrist and gripper
       servos weakened to STS3032-class torque, plus backlash and position noise. It decides whether a
       mixed-servo kit is worth offering.
 - [ ] Cart-pole and pendulum: nothing queued. Their remaining checks need the rigs (CAD dimensions,
