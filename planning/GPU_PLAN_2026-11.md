@@ -2,12 +2,27 @@
 
 Asked 2026-11-05: keep the GPU busy with what each project needs before its hardware arrives. Every
 candidate is judged on clips (frames or path plots), not only on numbers. This lifted the 2026-11-03
-"no new humanoid runs" hold for C392-C395 only (Milav, 2026-11-05: "let C395 run"; the hold applies again after it,
-so further humanoid rows need his OK); `state/no_autofill` stays, so nothing is added
+"no new humanoid runs" hold. The owner lifted it entirely on 2026-11-05 ("focus on all 4 in a balanced way, never keep
+the GPU idle"; state/no_autofill renamed .lifted); `state/no_autofill` stays, so nothing is added
 automatically.
 
 Order: humanoid rows fill the GPU (about 4-5 h each). Drone runs are short (3-10 min) and go in
 between. The testbed runs use mostly CPU.
+
+## Round 2 (2026-11-05 night): balanced across the four projects
+
+Root cause of the heading drift, measured on the eval rollouts: the raw yaw rate wobbles at 0.3 rad/s with the gait, the
+drift is only 0.05-0.09 rad/s (= 50-80 deg in 15 s). The stock reward (raw rate, std 0.5) loses under 3% for such a
+drift, so training has no reason to fix it, whatever the command range. New term `yaw_rate_avg_exp`: the rate averaged
+over 1 s, std 0.1 rad/s, weight 2.
+
+| Project | Running / queued | Gate |
+|---|---|---|
+| Amir (legs) | C397 legs-only + yaw term, warm C394 | drift < 20 deg, falls <= 1.2%, clip |
+| Neel (upper body) | C398 whole robot + yaw term + 0-0.5 kg per hand, warm C378 | drift < 20 deg, falls < 2%, clip |
+| Both | C396 whole robot + yaw term, warm C378 | drift < 20 deg, falls <= 0.8%, clip |
+| Darshan (drone) | Q031/Q033 gentler moving-goal fine-tunes (0.2), Q032 from scratch | yaw < 5 deg, crashes no worse, fig8ff_4 better |
+| Testbeds | CP005 cart-pole to 80 ms; pendulum fine-tune 3 from WM8M_tip (worst corner 0.45); SO-101 next: far-cube grip, camera bump test | CP003 at 60 ms 80%; pendulum mean > 0.62 and worst > 0.45 |
 
 ## 1. Desi-Lite lower body (Amir) and upper body (Neel): one robot, shared policy
 
@@ -15,14 +30,14 @@ The open problem in simulation: no candidate holds its heading. C378 walks strai
 do not follow turn commands (mean yaw-rate error 1.0-1.3 rad/s), and pushes leave them turned
 (HUMANOID_CURRICULUM.md, 2026-11-02).
 
-- [ ] **H1 C392**: C378 warm, turn commands narrowed from +-1.5 to +-0.5 rad/s (the real robot needs slow
+- [x] **H1 C392**: C378 warm, turn commands narrowed from +-1.5 to +-0.5 rad/s (the real robot needs slow
       turns only), std 0.5 unchanged. **C393**: the same plus 20% standing envs (was 2%).
       Gate: |yaw drift| < 20 deg over 15 s standing and walking, forward speed > 0.3 m/s at a 0.4
       command, falls no worse than C378 (0.8%), and the standing and walking videos checked.
 - [ ] **H2 heading hold on the robot side**: the runtime turns the yaw error from the IMU into a turn
       command, exactly as training's heading mode does. Test it in sim2sim on the best H1 candidate
       (eval only).
-- [ ] **H3 legs-only gantry policy** (Amir, Stage 2: the legs on the gantry before the upper body exists).
+- [x] **H3 legs-only gantry policy** (C394: 1.2% falls, drift +55 deg) (Amir, Stage 2: the legs on the gantry before the upper body exists).
       Register a `Biped-8108` DR task (delay, effort 0.7-1.0, friction, as the humanoid DR tasks), base mass
       added from -1 to +4 kg for the ballast and electronics. Warm from C243. Video check.
 - [ ] **H4 printed-actuator realism** (both): joint-position noise and an encoder offset per joint (AS5600,

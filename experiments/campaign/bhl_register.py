@@ -403,6 +403,21 @@ def obs_goto_command(env, command_name: str = "base_velocity", gain: float = 1.5
     return cmd.clone()
 
 
+def yaw_rate_avg_exp(env, std=0.1, tau_s=1.0, command_name="base_velocity"):
+    """2026-11-05: reward tracking of the turn command by the yaw rate averaged over ~1 s. The stock term sees the raw
+    rate, where the gait's wobble (0.3 rad/s at 5 steps/s) swamps a steady drift (0.05-0.09 rad/s = 50-80 deg in 15 s):
+    with std 0.5 such a drift costs under 3% of the term, so nothing asks the policy to walk straight (C392-C395)."""
+    import torch
+
+    rate = env.scene["robot"].data.root_ang_vel_b[:, 2]
+    if not hasattr(env, "_desi_yaw_avg"):
+        env._desi_yaw_avg = torch.zeros_like(rate)
+    env._desi_yaw_avg = torch.where(env.episode_length_buf <= 1, torch.zeros_like(rate), env._desi_yaw_avg)
+    env._desi_yaw_avg += (rate - env._desi_yaw_avg) * min(1.0, env.step_dt / tau_s)
+    err = env.command_manager.get_command(command_name)[:, 2] - env._desi_yaw_avg
+    return torch.exp(-err ** 2 / std ** 2)
+
+
 def scale_effort_limits(env, env_ids, scale_range=(0.8, 1.0)):
     """Startup DR: each env's motors are 0-20% weaker than nominal (per joint) -> margin for real motor strength."""
     import torch
@@ -860,6 +875,34 @@ def register():
                      disable_env_checker=True,
                      kwargs={"env_cfg_entry_point": cfg,
                              "rsl_rl_cfg_entry_point": agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLiteBipedPPORunnerCfg})
+
+    # 2026-11-05: heading fix (yaw_rate_avg_exp) on the DR walkers, whole robot and legs only; and hand payload for the
+    # upper-body project (0-0.5 kg on each hand, drawn per env at startup).
+    from isaaclab.managers import RewardTermCfg as _RTY, SceneEntityCfg as _SEY
+
+    def _with_yaw(base, name, carry=False):
+        @configclass
+        class YawCfg(base):
+            def __post_init__(self):
+                super().__post_init__()
+                self.rewards.yaw_rate_avg = _RTY(func=yaw_rate_avg_exp, weight=2.0, params={"std": 0.1})
+                if carry:
+                    self.events.hand_payload = _ET(
+                        func=_mdp2.randomize_rigid_body_mass, mode="startup",
+                        params={"asset_cfg": _SEY("robot", body_names=".*_hand_link"),
+                                "mass_distribution_params": (0.0, 0.5), "operation": "add"})
+        YawCfg.__name__ = name
+        globals()[name] = YawCfg
+        return YawCfg
+
+    for tid, base, ag, carry in (
+            ("Velocity-DesiLite-Humanoid-8108S-PushDRYaw-v0", "DesiLiteHumanoid8108SPushDREnvCfg", h_agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLitePPORunnerCfg, False),
+            ("Velocity-DesiLite-Humanoid-8108S-PushDRYawCarry-v0", "DesiLiteHumanoid8108SPushDREnvCfg", h_agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLitePPORunnerCfg, True),
+            ("Velocity-DesiLite-Biped-8108DRYaw-v0", "DesiLiteBiped8108DREnvCfg", agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLiteBipedPPORunnerCfg, False)):
+        if tid not in gym.registry:
+            cfg = _with_yaw(globals()[base], tid.replace("Velocity-", "").replace("-v0", "").replace("-", "") + "EnvCfg", carry)
+            gym.register(id=tid, entry_point="isaaclab.envs:ManagerBasedRLEnv", disable_env_checker=True,
+                         kwargs={"env_cfg_entry_point": cfg, "rsl_rl_cfg_entry_point": ag})
 
     # 2026-10-17: pick-and-place stage 1b (walk to the table, then touch): the table starts 0.3-1.2 m further
     # away, up to 0.25 m to the side and turned up to 20 deg; the velocity command is computed from the box pose.

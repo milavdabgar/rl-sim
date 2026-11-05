@@ -5,13 +5,7 @@
 C="$HOME/code/rl-sim/experiments/campaign"; REPO="$HOME/code/rl-sim"; DQ="$C/drone_queue.tsv"; LOG="$C/drone_fill.log"
 exec 8>"$C/.drone_fill.lock"; flock -n 8 || exit 0
 log() { echo "$(date '+%F %H:%M') $*" >> "$LOG"; }
-pgrep -f "experiments/campaign/train_custom.py" >/dev/null && exit 0
-python3 - "$C" <<'PY' || exit 0
-import sys, pathlib
-c = pathlib.Path(sys.argv[1]); done = set((c / "state/curriculum_done.txt").read_text().split()) if (c / "state/curriculum_done.txt").exists() else set()
-rows = lambda p: [l.split("\t") for l in p.read_text().splitlines()[1:] if l.strip()] if p.exists() else []
-sys.exit(1 if any(r[0] not in done for r in rows(c / "curriculum_queue.tsv")) or rows(c / "backlog_queue.tsv") else 0)
-PY
+# 2026-11-05: no longer waits for the humanoid queue: drone runs take minutes and share the GPU fine, all projects get turns
 ROW=$(sed -n '2p' "$DQ"); [ -z "$ROW" ] && exit 0
 NAME=$(cut -f1 <<< "$ROW"); ARGS=$(cut -f2 <<< "$ROW")
 { head -1 "$DQ"; tail -n +3 "$DQ"; } > "$DQ.new" && mv "$DQ.new" "$DQ"
