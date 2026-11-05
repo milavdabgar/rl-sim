@@ -1,0 +1,8 @@
+*.aux
+*.log
+*.nav
+*.out
+*.snm
+*.toc
+deck_en.pdf
+deck_gu.pdf

@@ -1,0 +1,410 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\input{deck_preamble}
+\newfontfamily\latinfont{Lato}[BoldFont={Lato Bold},ItalicFont={Lato Italic}]
+\newfontfamily\gujfont{Noto Sans Gujarati}[Script=Gujarati,Scale=0.95]
+\usepackage[Latin,Gujarati]{ucharclasses}
+\setTransitionTo{Gujarati}{\gujfont}
+\setTransitionFrom{Gujarati}{\latinfont}
+\title{સિમ્યુલેશનમાં શીખતા રોબોટ}
+\subtitle{GPP RL Lab ના ચાર SSIP પ્રોજેક્ટ: શું થયું, કેવી રીતે બનાવવું, આગળ શું}
+\author{GPP Reinforcement Learning Lab}
+\institute{સરકારી પોલિટેકનિક, પાલનપુર \quad$\cdot$\quad SSIP 2026--27}
+\date{નવેમ્બર 2026}
+\begin{document}
+
+\begin{frame}[plain]\titlepage\end{frame}
+
+\begin{frame}{આજે}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{enumerate}
+  \item પ્રોગ્રામ અને ટીમો
+  \item સરળ ભાષામાં sim-to-real
+  \item અત્યાર સુધી શું થયું
+  \item દરેક મશીન કેવી રીતે બને
+\end{enumerate}
+\column{0.5\textwidth}
+\begin{enumerate}\setcounter{enumi}{4}
+  \item ખરીદી અને પ્રિન્ટિંગ
+  \item ટેસ્ટિંગ અને રિપોર્ટિંગ
+  \item સીમાચિહ્નો
+  \item સોનેરી નિયમો
+\end{enumerate}
+\end{columns}
+\vfill
+\begin{block}{બધું હેન્ડબુકમાં છે}
+\texttt{planning/student-manual/GPP\_RL\_Lab\_SSIP\_Handbook\_GU.pdf} (ગુજરાતી અને અંગ્રેજી)
+\end{block}
+\end{frame}
+
+\begin{frame}{ચાર પ્રોજેક્ટ, એક લેબ}
+\small
+\begin{tabularx}{\linewidth}{@{}lLLr@{}}
+\toprule
+\textbf{ટીમ} & \textbf{શું બનાવે} & \textbf{શું શીખે} & \textbf{ગ્રાન્ટ} \\ \midrule
+ભાવિન (EC) & પેન્ડ્યુલમ, કાર્ટ-પોલ, SO-101 આર્મ, actuator બેન્ચ & motor, encoder, Arduino, imitation learning & Rs 1,16,000 \\
+દર્શન (ICT) & બે 5'' ડ્રોન, 4-કેમેરા મોશન કેપ્ચર & flight control, રેડિયો, કેમેરા, latency & Rs 2,10,500 \\
+અમીર (EC) & 12-સાંધાના હ્યુમનોઇડ પગ, ગેન્ટ્રી & actuator, CAN bus, ચાલવું & Rs 2,15,000 \\
+નીલ (ICT) & ધડ, બે હાથ, Raspberry Pi 5 મગજ & ઓનબોર્ડ કમ્પ્યુટિંગ, runtime & Rs 1,55,300 \\
+\bottomrule
+\end{tabularx}
+\vfill
+દરેક ટીમ ફક્ત પોતાની ગ્રાન્ટ વાપરે, પણ બીજા SSIP પ્રોજેક્ટમાં વપરાતા પાર્ટ ખરીદી શકે.
+\end{frame}
+
+\begin{frame}{પ્રોજેક્ટ એકબીજાને કેવી રીતે મદદ કરે}
+\centering
+\begin{adjustbox}{max width=0.92\linewidth}
+\begin{tikzpicture}[node distance=12mm and 22mm]
+  \node[hw,minimum width=42mm] (b) {\textbf{ટેસ્ટબેડ}\\પેન્ડ્યુલમ, કાર્ટ-પોલ, SO-101\\actuator બેન્ચ કિટ};
+  \node[hw,minimum width=42mm,right=of b] (d) {\textbf{ડ્રોન + મોશન કેપ્ચર}\\4 કેમેરા, 2 ક્વાડ\\બધા માટે પ્રિન્ટ બજેટ};
+  \node[hw,minimum width=42mm,below=of b] (a) {\textbf{હ્યુમનોઇડના પગ}\\actuator, ગેન્ટ્રી, પાવર};
+  \node[hw,minimum width=42mm,below=of d] (n) {\textbf{હ્યુમનોઇડનું ઉપરનું શરીર}\\Pi 5, CAN, હાથ};
+  \node[sw,minimum width=34mm] at ($(b)!0.5!(n)$) (g) {\textbf{RTX 5080}\\બધા માટે ટ્રેનિંગ};
+  \draw[arr] (b) -- node[lbl,left]{બેન્ચ પગ નક્કી કરે} (a);
+  \draw[arr] (d) -- node[lbl,above]{પ્રિન્ટ, ટ્રેકિંગ} (b);
+  \draw[arr] (d) -- node[lbl,right]{પ્રિન્ટ, મોશન ડેટા} (n);
+  \draw[arr] (a) -- node[lbl,below]{actuator ડિઝાઇન + ડેટા} (n);
+  \foreach \x in {b,d,a,n} \draw[arr,dashed] (g) -- (\x);
+\end{tikzpicture}
+\end{adjustbox}
+\end{frame}
+
+\begin{frame}{દરેક મશીન માટે પાંચ તબક્કા}
+\centering
+\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[node distance=5mm]
+  \node[blk,minimum width=26mm] (s0) {\textbf{0 સિમ}\\policy ટ્રેન\\અને ચકાસાઈ};
+  \node[blk,minimum width=26mm,right=of s0] (s1) {\textbf{1 પાર્ટ્સ}\\મંગાવ્યા, પ્રિન્ટ};
+  \node[blk,minimum width=26mm,right=of s1] (s2) {\textbf{2 બિલ્ડ}\\જોડ્યું, વાયરિંગ};
+  \node[blk,minimum width=26mm,right=of s2] (s3) {\textbf{3 બ્રિંગ-અપ}\\ચેક, માપન};
+  \node[blk,minimum width=26mm,right=of s3] (s4) {\textbf{4 Policy}\\સાચા મશીન પર};
+  \draw[arr] (s0)--(s1); \draw[arr] (s1)--(s2); \draw[arr] (s2)--(s3); \draw[arr] (s3)--(s4);
+  \draw[arr,gporange] (s3.south) to[bend left=25] node[lbl,below]{માપ ટ્રેનિંગ રેન્જની બહાર: ફરી ટ્રેન} (s0.south);
+\end{tikzpicture}
+\end{adjustbox}
+\vfill
+તબક્કાની \textbf{``ક્યારે પૂરું''} ટેસ્ટ પાસ થાય ત્યારે જ તે પૂરો ગણાય.
+\end{frame}
+
+\begin{frame}{સમયરેખા (પહેલા ઓર્ડરથી અઠવાડિયાં)}
+\centering
+\begin{adjustbox}{max width=\linewidth,max height=0.78\textheight}
+\begin{tikzpicture}[x=6.6mm,y=6mm]
+  \foreach \w in {1,...,20} \node[font=\tiny,gray] at (\w+3.5,0.6) {\w};
+  \gbar{1}{પેન્ડ્યુલમ: મંગાવો, પ્રિન્ટ, બનાવો}{1}{3}{gporange!70}
+  \gbar{2}{પેન્ડ્યુલમ: બ્રિંગ-અપ, policy}{4}{5}{gpgreen!70}
+  \gbar{3}{actuator બેન્ચ + Gate A}{1}{4}{gpred!60}
+  \gbar{4}{ડ્રોન બિલ્ડ + સ્ટેન્ડ}{2}{6}{gporange!70}
+  \gbar{5}{કેમેરા + પહેલી ઉડાન}{6}{9}{gpgreen!70}
+  \gbar{6}{કાર્ટ-પોલ}{3}{8}{gporange!50}
+  \gbar{7}{SO-101: ડેમો, ACT}{3}{7}{gpgreen!50}
+  \gbar{8}{પગ: 12 સાંધા}{5}{12}{gporange!70}
+  \gbar{9}{ગેન્ટ્રી પર પગ}{12}{18}{gpgreen!70}
+  \gbar{10}{ઉપરનું શરીર}{3}{14}{gporange!50}
+  \gbar{11}{આખો રોબોટ}{15}{20}{gpgreen!50}
+  \draw[gpred,thick,dashed] (8,0.2) -- (8,-11.6) node[below,font=\scriptsize,gpred]{Gate A};
+\end{tikzpicture}
+\end{adjustbox}
+\end{frame}
+
+\begin{frame}{Policy એટલે શું?}
+\begin{columns}[c]
+\column{0.5\textwidth}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[node distance=9mm and 14mm]
+  \node[blk,minimum width=28mm] (pol) {\textbf{Policy}\\(neural network)};
+  \node[hw,minimum width=28mm,right=of pol] (rob) {\textbf{રોબોટ}\\સાચો કે સિમ્યુલેટેડ};
+  \draw[arr] (pol.north) to[bend left=35] node[lbl,above]{action} (rob.north);
+  \draw[arr] (rob.south) to[bend left=35] node[lbl,below]{observation} (pol.south);
+\end{tikzpicture}
+\end{adjustbox}
+\column{0.5\textwidth}
+\begin{itemize}
+  \item નાનું neural network: sensor અંદર, motor કમાન્ડ બહાર, સેકન્ડમાં 25--100 વાર.
+  \item \textbf{RL}: સ્કોર (reward) સાથે ટ્રાયલ-એન્ડ-એરરથી ટ્રેન. PPO, SAC.
+  \item \textbf{Imitation} (SO-101): માણસના આશરે 50 ડેમોથી શીખે. ACT.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{સાચો રોબોટ કેમ અલગ છે}
+\small
+\begin{tabularx}{\linewidth}{@{}lLL@{}}
+\toprule
+\textbf{તફાવત} & \textbf{ઉદાહરણ} & \textbf{આપણે શું કરીએ} \\ \midrule
+વજન & પ્રિન્ટ પાર્ટ CAD કરતાં ભારે & તોલો; વજન random \\
+Motor તાકાત & સાચી motor 20--30\% નબળી & 0.6--1.0 $\times$ random \\
+\textbf{Latency} & કેમેરા $\to$ કમ્પ્યુટર $\to$ રેડિયો: 40 ms & random; માપો; સાચી policy પસંદ કરો \\
+ઘર્ષણ, backlash & પ્રિન્ટેડ gearbox માં ઢીલાશ & random; બેન્ચ પર માપો \\
+Noise, ધક્કા & encoder ધ્રુજારી, ધક્કો & ટ્રેનિંગમાં noise અને ધક્કા \\
+\bottomrule
+\end{tabularx}
+\vfill
+\begin{alertblock}{Domain randomization}
+Policy 60\% થી 100\% સુધીની દરેક motor તાકાત માટે ચાલે, તો આપણી સાચી motor માટે પણ ચાલે.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}{આપણી ચકાસણીની સીડી}
+\centering
+\begin{adjustbox}{max width=0.95\linewidth,max height=0.8\textheight}
+\begin{tikzpicture}[node distance=3mm]
+  \node[sw,minimum width=120mm] (a) {\textbf{1. ટ્રેન} મુખ્ય સિમ્યુલેટરમાં, randomization સાથે};
+  \node[sw,minimum width=120mm,below=of a] (b) {\textbf{2. ટેસ્ટ} અઘરા કેસ: nominal, worst corner, વધારાનો વિલંબ};
+  \node[sw,minimum width=120mm,below=of b] (c) {\textbf{3. વિડિયો જુઓ}: આંકડા ગોળ ફરવું અને ધ્રુજારી છુપાવે};
+  \node[sw,minimum width=120mm,below=of c] (d) {\textbf{4. Sim-to-sim}: MuJoCo માં સાચા runtime code દ્વારા};
+  \node[hw,minimum width=120mm,below=of d] (e) {\textbf{5. સાચો રોબોટ}: પહેલા માપો, પછી સેફ્ટી ચાલુ રાખી ચલાવો};
+  \draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d); \draw[arr] (d)--(e);
+\end{tikzpicture}
+\end{adjustbox}
+\end{frame}
+
+\begin{frame}{સ્થિતિ, નવેમ્બર 2026}
+\small
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{3.8cm}L@{}}
+\toprule
+& \textbf{સિમ policy} & \textbf{Firmware / runtime} & \textbf{હાર્ડવેર} \\ \midrule
+પેન્ડ્યુલમ & 95--100\% swing-up (6--9 g ટોચ) & થઈ ગયું & બન્યું નથી \\
+કાર્ટ-પોલ & 100\% nominal, 40 ms પર 100\% & થઈ ગયું & બન્યું નથી \\
+SO-101 & સિમ્યુલેશનમાં ACT 46/50 & LeRobot તૈયાર & કિટ મંગાવી નથી \\
+ડ્રોન & latency પ્રમાણે 4 policy & થઈ ગયું, SITL ટેસ્ટ & બન્યું નથી \\
+હ્યુમનોઇડ & ચાલે છે (C378); દિશા હજી ફરે છે & runtime તૈયાર, CAN code બાકી & ફક્ત bearing + motor \\
+\bottomrule
+\end{tabularx}
+\vfill
+\begin{block}{એક વાક્યમાં}
+બધું સિમ્યુલેશનમાં ચાલે છે; \textbf{હજી કંઈ સાચા હાર્ડવેર પર ચાલ્યું નથી}. આગળનું પગલું: બનાવવું.
+\end{block}
+\end{frame}
+
+\begin{frame}{જોઈ શકાય તેવાં સિમ્યુલેશન પરિણામ}
+\begin{columns}[c]
+\column{0.5\textwidth}\centering
+\includegraphics[width=\linewidth]{../figs/so101_act_frames.png}\\
+{\scriptsize SO-101: ACT ક્યુબ ઉપાડી ડબ્બામાં નાખે}
+\column{0.5\textwidth}\centering
+\includegraphics[width=\linewidth]{../figs/drone_fig8.png}\\
+{\scriptsize ડ્રોન: આકૃતિ-8 અનુસરે}\\[3mm]
+\includegraphics[width=\linewidth]{../figs/humanoid_C378.jpg}\\
+{\scriptsize હ્યુમનોઇડ C378 સીધું ચાલે}
+\end{columns}
+\end{frame}
+
+\begin{frame}{રોટરી પેન્ડ્યુલમ (અહીંથી શરૂ કરો)}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\includegraphics[width=\linewidth]{../figs/pendulum_parts.png}
+\small
+\begin{itemize}
+  \item 5 STL ફાઇલ, ફેરફાર વગર પ્રિન્ટ, 100 g થી ઓછું PLA
+  \item \textbf{Layer 21 પર pause} કરી ટોચમાં 6--9 g સ્ટીલ ડિસ્ક બંધ કરો
+  \item Nano + TMC2209 + NEMA17 + AS5600, 12 V
+\end{itemize}
+\column{0.45\textwidth}
+\small
+\begin{tabular}{@{}ll@{}}\toprule
+D9 & STEP \\ D2 / D5 & DIR / EN \\ A4 / A5 & AS5600 SDA / SCL \\ MS1, MS2 & 5 V (1/16 step) \\ Vref & 0.9 V \\ \bottomrule
+\end{tabular}
+\begin{block}{ક્યારે પૂરું}
+5 માંથી 4 વાર ઉપર ઝૂલીને 10 s ઊભું, વિડિયો સાથે.
+\end{block}
+\end{columns}
+\end{frame}
+
+\begin{frame}{કાર્ટ-પોલ}
+\begin{columns}[c]
+\column{0.5\textwidth}
+\includegraphics[width=\linewidth]{../figs/cartpole_sim.png}
+\column{0.5\textwidth}\small
+\begin{itemize}
+  \item 400 mm MGN12 રેલ, કાર્ટમાં ક્લેમ્પ કરેલો ખુલ્લો GT2 belt, ગતિ $\pm$147 mm
+  \item કાર્ટ 130 g, પોલ 300 mm / 25 g: \textbf{આ આંકડા પ્રમાણે પ્રિન્ટ પાર્ટ ડિઝાઇન કરો}
+  \item Normally-closed limit switch; firmware soft limit અને timeout
+  \item Policy CP003\_rail: 40 ms વિલંબ સુધી 100\%
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{SO-101 આર્મ}
+\small
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{itemize}
+  \item કિટ: leader + follower, પ્રિન્ટેડ પાર્ટ, driver, સપ્લાય (Rs 30,000)
+  \item પહેલા આખું LeRobot workflow સિમ્યુલેશનમાં રિહર્સ કરો
+  \item ટેબલ પર ફેલાયેલા ક્યુબ સાથે $\geq$ 50 ડેમો રેકોર્ડ કરો
+\end{itemize}
+\column{0.5\textwidth}
+\begin{tabular}{@{}lc@{}}\toprule
+\textbf{ડેમો} & \textbf{ACT સફળતા} \\ \midrule
+10 & 42\% \\ 25 & 76\% \\ 50 & 84\% \\ 100 & 92\% \\ \bottomrule
+\end{tabular}
+\end{columns}
+\vfill
+\begin{block}{ક્યારે પૂરું}
+નવાં સ્થાનોથી 10 માંથી 7 વાર follower જાતે ઉપાડ-નાખ કરે.
+\end{block}
+\end{frame}
+
+\begin{frame}{ડ્રોન અને મોશન કેપ્ચર}
+\centering
+\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[node distance=6mm and 8mm]
+  \node[hw] (cams) {4 કેમેરા\\120 fps};
+  \node[blk,right=of cams] (lap) {\textbf{લેપટોપ}\\tag $\to$ સ્થાન};
+  \node[sw,right=of lap] (pi) {\textbf{Pi Zero 2 W}\\policy 50 Hz};
+  \node[hw,right=of pi] (fc) {\textbf{Kakute H7}\\Betaflight acro};
+  \node[hw,above=of fc] (rc) {\textbf{રેડિયો}\\arm, override};
+  \draw[arr] (cams)--(lap); \draw[arr] (lap)--node[lbl,above]{UDP}(pi);
+  \draw[arr] (pi)--node[lbl,above]{MSP}(fc); \draw[arr] (rc)--(fc);
+\end{tikzpicture}
+\end{adjustbox}
+\small
+\begin{enumerate}
+  \item બિલ્ડ, Betaflight (\texttt{betaflight\_cli.txt} paste), Pi સેટઅપ
+  \item \textbf{Thrust સ્ટેન્ડ}: thrust curve, motor lag, વિલંબ $\to$ \texttt{stand\_fit.json}
+  \item કેમેરા: કેલિબ્રેટ, ભોંય નિશાન સામે ચકાસો (2 cm), latency માપો
+  \item \texttt{run\_quad auto} policy પસંદ કરે; જાળીમાં, ટેથર સાથે પહેલી ઉડાન
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Gate A: actuator બેન્ચ}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\includegraphics[width=\linewidth]{../figs/actuator_parts.png}
+\small
+3D-પ્રિન્ટેડ 15:1 cycloidal gearbox. એક \textbf{D8108} અને એક \textbf{5010} સાંધો ચકાસો.
+\column{0.45\textwidth}\small
+\begin{tabular}{@{}lp{2.6cm}@{}}\toprule
+\textbf{ટેસ્ટ} & \textbf{પાસ જો} \\ \midrule
+Peak torque & ગાળા સાથે $\geq$ 5 N$\cdot$m \\
+30 મિનિટ ગરમી & અડી શકાય, નરમ નહીં \\
+Backlash & સિમની રેન્જમાં \\
+Latency & $\leq$ 20 ms \\
+1 કલાક ઘસારો & નવી ઢીલાશ નહીં \\ \bottomrule
+\end{tabular}
+\end{columns}
+\vfill
+\begin{alertblock}{પહેલું કેમ}
+22 સાંધામાં Rs 3.5 લાખ જાય તે પહેલાં બે માપીએ. પરિણામ હ્યુમનોઇડની યોજના નક્કી કરે.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}{હ્યુમનોઇડ: પગ અને ઉપરનું શરીર}
+\small
+\begin{columns}[T]
+\column{0.5\textwidth}
+\textbf{પગ (અમીર)}
+\begin{itemize}
+  \item 12 સાંધા: ઘૂંટણ અને ઘૂંટી pitch પર D8108, બાકીમાં 5010
+  \item એક CAN bus, છેડે 120 $\Omega$; e-stop motor પાવર કાપે
+  \item sign, zero, limit કેલિબ્રેટ; ગેન્ટ્રી પર ટેસ્ટ
+\end{itemize}
+\column{0.5\textwidth}
+\textbf{ઉપરનું શરીર (નીલ)}
+\begin{itemize}
+  \item Pi 5 આખો રોબોટ 25 Hz પર ચલાવે, બે CAN bus
+  \item પહેલું કામ: CAN frame code લખો, બેન્ચ સાંધા પર ટેસ્ટ
+  \item પછી ધડની ફ્રેમ, હાથ, IMU
+\end{itemize}
+\end{columns}
+\vfill
+\includegraphics[width=\linewidth]{../figs/humanoid_C394.jpg}
+\end{frame}
+
+\begin{frame}{પાંચ પગલાંમાં ખરીદી}
+\centering
+\begin{adjustbox}{max width=\linewidth,max height=0.8\textheight}
+\begin{tikzpicture}[node distance=3mm]
+  \node[blk,minimum width=150mm,align=left] (s1) {\textbf{પગલું 1, અઠવાડિયું 1}\quad પેન્ડ્યુલમ (B), actuator બેન્ચ (B + A), fit-test પ્રિન્ટ (D)};
+  \node[blk,minimum width=150mm,align=left,below=of s1] (s2) {\textbf{પગલું 2, અઠવાડિયું 1--2}\quad ડ્રોન, કેમેરા, સ્ટેન્ડ (D); કાર્ટ-પોલ, SO-101 (B)};
+  \node[blk,minimum width=150mm,align=left,below=of s2] (s3) {\textbf{પગલું 3, અઠવાડિયું 2}\quad Pi 5, CAN adapter (N)};
+  \node[draw=gpred,fill=gpred!10,rounded corners=3pt,thick,minimum width=150mm,minimum height=8mm,below=of s3] (g) {\textbf{Gate A}: બેન્ચનું પરિણામ};
+  \node[blk,minimum width=150mm,align=left,below=of g] (s4) {\textbf{પગલું 4, અઠવાડિયું 3--5}\quad પગ (A), હાથ + ધડ (N), હ્યુમનોઇડ પ્રિન્ટ (D)};
+  \node[blk,minimum width=150mm,align=left,below=of s4] (s5) {\textbf{પગલું 5}\quad પ્રયોગ બતાવે તે સ્પેર};
+  \draw[arr] (s1)--(s2); \draw[arr] (s2)--(s3); \draw[arr] (s3)--(g); \draw[arr] (g)--(s4); \draw[arr] (s4)--(s5);
+\end{tikzpicture}
+\end{adjustbox}
+\vfill
+{\small દરેક ગ્રાન્ટના આશરે 10\% ભાવ ફેરફાર અને ખામી માટે રાખેલા. ઓર્ડરના દિવસે ભાવ ફરી તપાસો.}
+\end{frame}
+
+\begin{frame}{alumni પાસે 3D પ્રિન્ટિંગ}
+\small
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tabular}{@{}lc@{}}\toprule
+\textbf{Bambu Lab પ્રિન્ટર} & \textbf{ચાલે?} \\ \midrule
+A1 mini (180 mm) & ના \\ A1 (256 mm) & હા \\ P1S / P2S / X1C & \textbf{શ્રેષ્ઠ} \\ H2 શ્રેણી & હા \\ \bottomrule
+\end{tabular}
+\column{0.5\textwidth}
+\begin{tabular}{@{}lr@{}}\toprule
+\textbf{બેચ} & \textbf{બજેટ} \\ \midrule
+1: fit-test નમૂના & Rs 3,000 \\ 2: પેન્ડ્યુલમ, કાર્ટ-પોલ, ડ્રોન & Rs 7,000 \\ 3: હ્યુમનોઇડ & Rs 35,000 \\ \bottomrule
+\end{tabular}
+\end{columns}
+\vfill
+STL + સેટિંગ ટેબલ + layer-21 pause મોકલો; દરેક પાર્ટનું વજન માંગો.
+\end{frame}
+
+\begin{frame}{ટેસ્ટિંગ અને રિપોર્ટિંગ}
+\small
+\begin{columns}[T]
+\column{0.5\textwidth}
+\textbf{દરેક ટેસ્ટ માટે ટેસ્ટ કાર્ડ}
+\begin{itemize}
+  \item તારીખ, વ્યક્તિઓ, મશીનની સ્થિતિ
+  \item શું બદલાયું (એક જ!)
+  \item આંકડા, ફાઇલ, વિડિયો
+  \item આગળનું પગલું
+\end{itemize}
+દરેક policy રનનો \textbf{હંમેશાં વિડિયો}.
+\column{0.5\textwidth}
+\textbf{માસિક SSIP રિપોર્ટ}
+\begin{enumerate}
+  \item આંકડા સાથે થયેલું કામ
+  \item વપરાયેલા પૈસા (ખાતાવહીમાંથી)
+  \item ફોટા
+  \item સમસ્યા અને શું કર્યું
+  \item આવતા મહિનાનો તબક્કો
+\end{enumerate}
+\end{columns}
+\end{frame}
+
+\begin{frame}{સીમાચિહ્નો}
+\small
+\begin{tabular}{@{}cllr@{}}\toprule
+\# & \textbf{ટીમ} & \textbf{સીમાચિહ્ન} & \textbf{અઠવાડિયું} \\ \midrule
+1 & B & પેન્ડ્યુલમ સંતુલિત (પહેલી sim-to-real) & 5 \\
+2 & B, A & Gate A માપ્યું & 4 \\
+3 & D & સ્ટેન્ડ fit, કેમેરા કેલિબ્રેટ & 7 \\
+4 & B & ACT થી SO-101 ઉપાડ-નાખ & 7 \\
+5 & B & કાર્ટ-પોલ સંતુલિત & 8 \\
+6 & D & પહેલી policy ઉડાન, 30 s સ્થિર & 9 \\
+7 & N & Pi 5 CAN પર policy ચલાવે & 10 \\
+8 & A & ગેન્ટ્રી પર પગ 10 ડગલાં ચાલે & 18 \\
+9 & A, N & આખો રોબોટ ઊભો રહે, પછી ચાલે & 20+ \\ \bottomrule
+\end{tabular}
+\end{frame}
+
+\begin{frame}{સોનેરી નિયમો}
+\begin{enumerate}
+  \item \textbf{પહેલા સિમ્યુલેશન}, પછી હાર્ડવેર.
+  \item \textbf{એક સમયે એક ફેરફાર.}
+  \item \textbf{લખી રાખો} અને \textbf{વિડિયો લો}.
+  \item વાયર અડતાં પહેલાં \textbf{પાવર બંધ}; ચાલુ motor ક્યારેય ન કાઢો.
+  \item \textbf{LiPo}: આગ-સુરક્ષિત સપાટી, LiPo બેગ, ક્યારેય એકલી નહીં.
+  \item \textbf{પ્રોપ અને ચાલતા રોબોટ}: જાળી, ટેથર કે ગેન્ટ્રી, સ્ટોપ switch પર હાથ.
+  \item \textbf{વહેલા પૂછો.}
+\end{enumerate}
+\end{frame}
+
+\begin{frame}[plain]
+\centering\vfill
+{\Huge\bfseries\color{gpblue} પહેલા સિમ્યુલેશન.\\[4pt] બધું માપો.\\[4pt] દરેક રનનો વિડિયો.}\\[12mm]
+{\large હેન્ડબુકમાં દરેક પગલું છે: \texttt{planning/student-manual/}}
+\vfill
+\end{frame}
+
+\end{document}

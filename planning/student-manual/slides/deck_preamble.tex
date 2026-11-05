@@ -1,0 +1,36 @@
+\usepackage{fontspec}
+\setsansfont{Lato}[BoldFont={Lato Bold},ItalicFont={Lato Italic}]
+\setmonofont{DejaVu Sans Mono}[Scale=0.8]
+\usepackage{booktabs,tabularx,array,adjustbox}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\definecolor{gpblue}{HTML}{1F4E79}
+\definecolor{gpgreen}{HTML}{2E7D32}
+\definecolor{gporange}{HTML}{E65100}
+\definecolor{gpred}{HTML}{C62828}
+\definecolor{gplight}{HTML}{EAF2FA}
+\usetheme{default}
+\setbeamercolor{structure}{fg=gpblue}
+\setbeamercolor{frametitle}{fg=white,bg=gpblue}
+\setbeamercolor{title}{fg=gpblue}
+\setbeamercolor{block title}{fg=white,bg=gpblue}
+\setbeamercolor{block body}{bg=gplight}
+\setbeamercolor{block title alerted}{fg=white,bg=gporange}
+\setbeamercolor{block body alerted}{bg=gporange!8}
+\setbeamertemplate{frametitle}{\nointerlineskip\begin{beamercolorbox}[wd=\paperwidth,ht=2.4ex,dp=1.2ex,leftskip=1em]{frametitle}\usebeamerfont{frametitle}\insertframetitle\end{beamercolorbox}}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{\hfill{\scriptsize\color{gray}\insertframenumber\,/\,\inserttotalframenumber}\hspace{1em}\vspace{1ex}}
+\setbeamertemplate{blocks}[rounded]
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{enumerate items}[default]
+\renewcommand{\arraystretch}{1.2}
+\tikzset{
+  blk/.style={draw=gpblue,fill=gplight,rounded corners=3pt,thick,align=center,minimum height=9mm,inner sep=4pt,font=\small},
+  hw/.style={draw=gporange,fill=gporange!8,rounded corners=3pt,thick,align=center,minimum height=9mm,inner sep=4pt,font=\small},
+  sw/.style={draw=gpgreen,fill=gpgreen!8,rounded corners=3pt,thick,align=center,minimum height=9mm,inner sep=4pt,font=\small},
+  arr/.style={-{Stealth[length=2.6mm]},thick,gray!70!black},
+  lbl/.style={font=\scriptsize,fill=white,inner sep=1pt}
+}
+\newcommand{\gbar}[5]{\node[font=\scriptsize,anchor=east] at (3.8,-#1) {#2};
+  \fill[#5,rounded corners=1pt] (#3+3,-#1-0.35) rectangle (#4+4,-#1+0.35);}

@@ -1,0 +1,410 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\input{deck_preamble}
+\title{Robots that Learn in Simulation}
+\subtitle{The four SSIP projects of the GPP RL Lab: what is done, how to build, what comes next}
+\author{GPP Reinforcement Learning Lab}
+\institute{Government Polytechnic, Palanpur \quad$\cdot$\quad SSIP 2026--27}
+\date{November 2026}
+\begin{document}
+
+\begin{frame}[plain]\titlepage\end{frame}
+
+\begin{frame}{Today}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{enumerate}
+  \item The programme and the teams
+  \item Sim-to-real in plain words
+  \item What is already done
+  \item How each machine is built
+\end{enumerate}
+\column{0.5\textwidth}
+\begin{enumerate}\setcounter{enumi}{4}
+  \item Buying and printing
+  \item Testing and reporting
+  \item Milestones
+  \item Golden rules
+\end{enumerate}
+\end{columns}
+\vfill
+\begin{block}{Everything is in the handbook}
+\texttt{planning/student-manual/GPP\_RL\_Lab\_SSIP\_Handbook.pdf} (English and Gujarati)
+\end{block}
+\end{frame}
+
+\section{The programme}
+\begin{frame}{Four projects, one lab}
+\small
+\begin{tabularx}{\linewidth}{@{}lLLr@{}}
+\toprule
+\textbf{Team} & \textbf{Builds} & \textbf{Learns} & \textbf{Grant} \\ \midrule
+Bhavin (EC) & pendulum, cart-pole, SO-101 arm, actuator bench & motors, encoders, Arduino, imitation learning & Rs 1,16,000 \\
+Darshan (ICT) & two 5'' drones, 4-camera motion capture & flight control, radio, cameras, latency & Rs 2,10,500 \\
+Amir (EC) & 12-joint humanoid legs, gantry & actuators, CAN bus, walking & Rs 2,15,000 \\
+Neel (ICT) & torso, two arms, Raspberry Pi 5 brain & onboard computing, runtime & Rs 1,55,300 \\
+\bottomrule
+\end{tabularx}
+\vfill
+Each team spends only its own grant, but may buy parts another SSIP project uses.
+\end{frame}
+
+\begin{frame}{How the projects feed each other}
+\centering
+\begin{adjustbox}{max width=0.92\linewidth}
+\begin{tikzpicture}[node distance=12mm and 22mm]
+  \node[hw,minimum width=42mm] (b) {\textbf{Testbeds}\\pendulum, cart-pole, SO-101\\actuator bench kit};
+  \node[hw,minimum width=42mm,right=of b] (d) {\textbf{Drone + motion capture}\\4 cameras, 2 quads\\print budget for all};
+  \node[hw,minimum width=42mm,below=of b] (a) {\textbf{Humanoid legs}\\actuators, gantry, power};
+  \node[hw,minimum width=42mm,below=of d] (n) {\textbf{Humanoid upper body}\\Pi 5, CAN, arms};
+  \node[sw,minimum width=34mm] at ($(b)!0.5!(n)$) (g) {\textbf{RTX 5080}\\training for all};
+  \draw[arr] (b) -- node[lbl,left]{bench decides the legs} (a);
+  \draw[arr] (d) -- node[lbl,above]{prints, tracking} (b);
+  \draw[arr] (d) -- node[lbl,right]{prints, motion data} (n);
+  \draw[arr] (a) -- node[lbl,below]{actuator design + data} (n);
+  \foreach \x in {b,d,a,n} \draw[arr,dashed] (g) -- (\x);
+\end{tikzpicture}
+\end{adjustbox}
+\end{frame}
+
+\begin{frame}{Five stages for every machine}
+\centering
+\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[node distance=5mm]
+  \node[blk,minimum width=26mm] (s0) {\textbf{0 Sim}\\policy trained\\and checked};
+  \node[blk,minimum width=26mm,right=of s0] (s1) {\textbf{1 Parts}\\ordered, printed};
+  \node[blk,minimum width=26mm,right=of s1] (s2) {\textbf{2 Build}\\assembled, wired};
+  \node[blk,minimum width=26mm,right=of s2] (s3) {\textbf{3 Bring-up}\\checks, measure};
+  \node[blk,minimum width=26mm,right=of s3] (s4) {\textbf{4 Policy}\\on the real machine};
+  \draw[arr] (s0)--(s1); \draw[arr] (s1)--(s2); \draw[arr] (s2)--(s3); \draw[arr] (s3)--(s4);
+  \draw[arr,gporange] (s3.south) to[bend left=25] node[lbl,below]{measured outside the trained range: retrain} (s0.south);
+\end{tikzpicture}
+\end{adjustbox}
+\vfill
+A stage is finished only when its \textbf{``done when''} test passes.
+\end{frame}
+
+\begin{frame}{Timeline (weeks from the first order)}
+\centering
+\begin{adjustbox}{max width=\linewidth,max height=0.78\textheight}
+\begin{tikzpicture}[x=6.6mm,y=6mm]
+  \foreach \w in {1,...,20} \node[font=\tiny,gray] at (\w+3.5,0.6) {\w};
+  \gbar{1}{Pendulum: order, print, build}{1}{3}{gporange!70}
+  \gbar{2}{Pendulum: bring-up, policy}{4}{5}{gpgreen!70}
+  \gbar{3}{Actuator bench + Gate A}{1}{4}{gpred!60}
+  \gbar{4}{Drone build + stand}{2}{6}{gporange!70}
+  \gbar{5}{Cameras + first flight}{6}{9}{gpgreen!70}
+  \gbar{6}{Cart-pole}{3}{8}{gporange!50}
+  \gbar{7}{SO-101: demos, ACT}{3}{7}{gpgreen!50}
+  \gbar{8}{Legs: 12 joints}{5}{12}{gporange!70}
+  \gbar{9}{Legs on gantry}{12}{18}{gpgreen!70}
+  \gbar{10}{Upper body}{3}{14}{gporange!50}
+  \gbar{11}{Whole robot}{15}{20}{gpgreen!50}
+  \draw[gpred,thick,dashed] (8,0.2) -- (8,-11.6) node[below,font=\scriptsize,gpred]{Gate A};
+\end{tikzpicture}
+\end{adjustbox}
+\end{frame}
+
+\section{Sim-to-real}
+\begin{frame}{What is a policy?}
+\begin{columns}[c]
+\column{0.5\textwidth}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[node distance=9mm and 14mm]
+  \node[blk,minimum width=28mm] (pol) {\textbf{Policy}\\(neural network)};
+  \node[hw,minimum width=28mm,right=of pol] (rob) {\textbf{Robot}\\real or simulated};
+  \draw[arr] (pol.north) to[bend left=35] node[lbl,above]{action} (rob.north);
+  \draw[arr] (rob.south) to[bend left=35] node[lbl,below]{observation} (pol.south);
+\end{tikzpicture}
+\end{adjustbox}
+\column{0.5\textwidth}
+\begin{itemize}
+  \item A small neural network: sensors in, motor commands out, 25--100 times a second.
+  \item \textbf{RL}: trained by trial and error with a score (reward). PPO, SAC.
+  \item \textbf{Imitation} (SO-101): learns from about 50 human demonstrations. ACT.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Why the real robot is different}
+\small
+\begin{tabularx}{\linewidth}{@{}lLL@{}}
+\toprule
+\textbf{Difference} & \textbf{Example} & \textbf{What we do} \\ \midrule
+Mass & printed part heavier than CAD & weigh it; randomize mass \\
+Motor strength & real motor 20--30\% weaker & randomize 0.6--1.0 $\times$ \\
+\textbf{Latency} & camera $\to$ computer $\to$ radio: 40 ms & randomize; measure; pick the right policy \\
+Friction, backlash & printed gearbox play & randomize; measure on the bench \\
+Noise, pushes & encoder jitter, a push & noise and pushes in training \\
+\bottomrule
+\end{tabularx}
+\vfill
+\begin{alertblock}{Domain randomization}
+If the policy works for every motor strength from 60\% to 100\%, it works for our real motor too.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}{Our checking ladder}
+\centering
+\begin{adjustbox}{max width=0.95\linewidth,max height=0.8\textheight}
+\begin{tikzpicture}[node distance=3mm]
+  \node[sw,minimum width=120mm] (a) {\textbf{1. Train} in the main simulator, with randomization};
+  \node[sw,minimum width=120mm,below=of a] (b) {\textbf{2. Test} hard cases: nominal, worst corner, extra delay};
+  \node[sw,minimum width=120mm,below=of b] (c) {\textbf{3. Watch the video}: numbers hide circling and jitter};
+  \node[sw,minimum width=120mm,below=of c] (d) {\textbf{4. Sim-to-sim} in MuJoCo through the real runtime code};
+  \node[hw,minimum width=120mm,below=of d] (e) {\textbf{5. Real robot}: measure first, then run with safety on};
+  \draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d); \draw[arr] (d)--(e);
+\end{tikzpicture}
+\end{adjustbox}
+\end{frame}
+
+\section{What is done}
+\begin{frame}{Status, November 2026}
+\small
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{3.8cm}L@{}}
+\toprule
+& \textbf{Sim policy} & \textbf{Firmware / runtime} & \textbf{Hardware} \\ \midrule
+Pendulum & 95--100\% swing-up (6--9 g tip) & done & not built \\
+Cart-pole & 100\% nominal, 100\% at 40 ms & done & not built \\
+SO-101 & ACT 46/50 in simulation & LeRobot ready & kit not ordered \\
+Drone & 4 policies by latency & done, SITL-tested & not built \\
+Humanoid & walks (C378); heading still drifts & runtime ready, CAN code to do & bearings + motors only \\
+\bottomrule
+\end{tabularx}
+\vfill
+\begin{block}{In one sentence}
+Everything works in simulation; \textbf{nothing has run on real hardware yet}. The next step is building.
+\end{block}
+\end{frame}
+
+\begin{frame}{Simulation results you can see}
+\begin{columns}[c]
+\column{0.5\textwidth}\centering
+\includegraphics[width=\linewidth]{../figs/so101_act_frames.png}\\
+{\scriptsize SO-101: ACT picks the cube and drops it in the bin}
+\column{0.5\textwidth}\centering
+\includegraphics[width=\linewidth]{../figs/drone_fig8.png}\\
+{\scriptsize Drone: following a figure-8}\\[3mm]
+\includegraphics[width=\linewidth]{../figs/humanoid_C378.jpg}\\
+{\scriptsize Humanoid C378 walking straight}
+\end{columns}
+\end{frame}
+
+\section{Building}
+\begin{frame}{Rotary pendulum (start here)}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\includegraphics[width=\linewidth]{../figs/pendulum_parts.png}
+\small
+\begin{itemize}
+  \item 5 STL files, print unchanged, under 100 g of PLA
+  \item \textbf{Pause at layer 21} and seal a 6--9 g steel disc in the tip
+  \item Nano + TMC2209 + NEMA17 + AS5600, 12 V
+\end{itemize}
+\column{0.45\textwidth}
+\small
+\begin{tabular}{@{}ll@{}}\toprule
+D9 & STEP \\ D2 / D5 & DIR / EN \\ A4 / A5 & AS5600 SDA / SCL \\ MS1, MS2 & 5 V (1/16 step) \\ Vref & 0.9 V \\ \bottomrule
+\end{tabular}
+\begin{block}{Done when}
+Swings up and holds 10 s in 4 of 5 tries, filmed.
+\end{block}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Cart-pole}
+\begin{columns}[c]
+\column{0.5\textwidth}
+\includegraphics[width=\linewidth]{../figs/cartpole_sim.png}
+\column{0.5\textwidth}\small
+\begin{itemize}
+  \item 400 mm MGN12 rail, open GT2 belt clamped to the cart, travel $\pm$147 mm
+  \item Cart 130 g, pole 300 mm / 25 g: \textbf{design the printed parts to these numbers}
+  \item Normally-closed limit switches; firmware soft limit and timeout
+  \item Policy CP003\_rail: 100\% up to 40 ms delay
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{SO-101 arm}
+\small
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{itemize}
+  \item Kit: leader + follower, printed parts, drivers, supplies (Rs 30,000)
+  \item Rehearse the whole LeRobot workflow in simulation first
+  \item Record $\geq$ 50 demos, cube spread over the table
+\end{itemize}
+\column{0.5\textwidth}
+\begin{tabular}{@{}lc@{}}\toprule
+\textbf{Demos} & \textbf{ACT success} \\ \midrule
+10 & 42\% \\ 25 & 76\% \\ 50 & 84\% \\ 100 & 92\% \\ \bottomrule
+\end{tabular}
+\end{columns}
+\vfill
+\begin{block}{Done when}
+The follower picks and drops alone in 7 of 10 tries from new positions.
+\end{block}
+\end{frame}
+
+\begin{frame}{Drone and motion capture}
+\centering
+\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[node distance=6mm and 8mm]
+  \node[hw] (cams) {4 cameras\\120 fps};
+  \node[blk,right=of cams] (lap) {\textbf{Laptop}\\tag $\to$ position};
+  \node[sw,right=of lap] (pi) {\textbf{Pi Zero 2 W}\\policy 50 Hz};
+  \node[hw,right=of pi] (fc) {\textbf{Kakute H7}\\Betaflight acro};
+  \node[hw,above=of fc] (rc) {\textbf{Radio}\\arm, override};
+  \draw[arr] (cams)--(lap); \draw[arr] (lap)--node[lbl,above]{UDP}(pi);
+  \draw[arr] (pi)--node[lbl,above]{MSP}(fc); \draw[arr] (rc)--(fc);
+\end{tikzpicture}
+\end{adjustbox}
+\small
+\begin{enumerate}
+  \item Build, Betaflight (paste \texttt{betaflight\_cli.txt}), Pi setup
+  \item \textbf{Thrust stand}: thrust curve, motor lag, delay $\to$ \texttt{stand\_fit.json}
+  \item Cameras: calibrate, check against floor marks (2 cm), measure latency
+  \item \texttt{run\_quad auto} picks the policy; first flight in the net, tethered
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Gate A: the actuator bench}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\includegraphics[width=\linewidth]{../figs/actuator_parts.png}
+\small
+3D-printed 15:1 cycloidal gearbox. Test one \textbf{D8108} and one \textbf{5010} joint.
+\column{0.45\textwidth}\small
+\begin{tabular}{@{}lp{2.6cm}@{}}\toprule
+\textbf{Test} & \textbf{Pass if} \\ \midrule
+Peak torque & $\geq$ 5 N$\cdot$m with margin \\
+30 min heat & touchable, no softening \\
+Backlash & inside the sim's range \\
+Latency & $\leq$ 20 ms \\
+1 h wear & no new play \\ \bottomrule
+\end{tabular}
+\end{columns}
+\vfill
+\begin{alertblock}{Why first}
+Before Rs 3.5 lakh goes into 22 joints, we measure two. The result decides the humanoid plan.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}{Humanoid: legs and upper body}
+\small
+\begin{columns}[T]
+\column{0.5\textwidth}
+\textbf{Legs (Amir)}
+\begin{itemize}
+  \item 12 joints: D8108 on knees and ankle pitch, 5010 elsewhere
+  \item One CAN bus, 120 $\Omega$ ends; e-stop cuts motor power
+  \item Calibrate signs, zeros, limits; test on the gantry
+\end{itemize}
+\column{0.5\textwidth}
+\textbf{Upper body (Neel)}
+\begin{itemize}
+  \item Pi 5 runs the whole robot at 25 Hz, two CAN buses
+  \item First job: write the CAN frame code, test on the bench joints
+  \item Then torso frame, arms, IMU
+\end{itemize}
+\end{columns}
+\vfill
+\includegraphics[width=\linewidth]{../figs/humanoid_C394.jpg}
+\end{frame}
+
+\section{Running the project}
+\begin{frame}{Buying in five steps}
+\centering
+\begin{adjustbox}{max width=\linewidth,max height=0.8\textheight}
+\begin{tikzpicture}[node distance=3mm]
+  \node[blk,minimum width=150mm,align=left] (s1) {\textbf{Step 1, week 1}\quad pendulum (B), actuator bench (B + A), fit-test prints (D)};
+  \node[blk,minimum width=150mm,align=left,below=of s1] (s2) {\textbf{Step 2, weeks 1--2}\quad drones, cameras, stand (D); cart-pole, SO-101 (B)};
+  \node[blk,minimum width=150mm,align=left,below=of s2] (s3) {\textbf{Step 3, week 2}\quad Pi 5, CAN adapters (N)};
+  \node[draw=gpred,fill=gpred!10,rounded corners=3pt,thick,minimum width=150mm,minimum height=8mm,below=of s3] (g) {\textbf{Gate A}: bench result};
+  \node[blk,minimum width=150mm,align=left,below=of g] (s4) {\textbf{Step 4, weeks 3--5}\quad legs (A), arms + torso (N), humanoid prints (D)};
+  \node[blk,minimum width=150mm,align=left,below=of s4] (s5) {\textbf{Step 5}\quad spares the trials show are needed};
+  \draw[arr] (s1)--(s2); \draw[arr] (s2)--(s3); \draw[arr] (s3)--(g); \draw[arr] (g)--(s4); \draw[arr] (s4)--(s5);
+\end{tikzpicture}
+\end{adjustbox}
+\vfill
+{\small About 10\% of each grant kept for price changes and failures. Re-check prices on the order day.}
+\end{frame}
+
+\begin{frame}{3D printing through our alumni}
+\small
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tabular}{@{}lc@{}}\toprule
+\textbf{Bambu Lab printer} & \textbf{OK?} \\ \midrule
+A1 mini (180 mm) & no \\ A1 (256 mm) & yes \\ P1S / P2S / X1C & \textbf{best} \\ H2 series & yes \\ \bottomrule
+\end{tabular}
+\column{0.5\textwidth}
+\begin{tabular}{@{}lr@{}}\toprule
+\textbf{Batch} & \textbf{Budget} \\ \midrule
+1: fit-test coupons & Rs 3,000 \\ 2: pendulum, cart-pole, drone & Rs 7,000 \\ 3: humanoid & Rs 35,000 \\ \bottomrule
+\end{tabular}
+\end{columns}
+\vfill
+Send STLs + a settings table + the layer-21 pause; ask for each part's weight.
+\end{frame}
+
+\begin{frame}{Testing and reporting}
+\small
+\begin{columns}[T]
+\column{0.5\textwidth}
+\textbf{Test card for every test}
+\begin{itemize}
+  \item date, people, machine state
+  \item what changed (one thing!)
+  \item numbers, files, video
+  \item next step
+\end{itemize}
+\textbf{Always film} every policy run.
+\column{0.5\textwidth}
+\textbf{Monthly SSIP report}
+\begin{enumerate}
+  \item work done, with numbers
+  \item money used (from the ledger)
+  \item photos
+  \item problems and what you did
+  \item next month's stage
+\end{enumerate}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Milestones}
+\small
+\begin{tabular}{@{}cllr@{}}\toprule
+\# & \textbf{Team} & \textbf{Milestone} & \textbf{Week} \\ \midrule
+1 & B & Pendulum balances (first sim-to-real) & 5 \\
+2 & B, A & Gate A measured & 4 \\
+3 & D & Stand fit, cameras calibrated & 7 \\
+4 & B & SO-101 pick-and-drop with ACT & 7 \\
+5 & B & Cart-pole balances & 8 \\
+6 & D & First policy flight, 30 s hold & 9 \\
+7 & N & Pi 5 runs a policy over CAN & 10 \\
+8 & A & Legs walk 10 steps on the gantry & 18 \\
+9 & A, N & Whole robot stands, then walks & 20+ \\ \bottomrule
+\end{tabular}
+\end{frame}
+
+\begin{frame}{Golden rules}
+\begin{enumerate}
+  \item \textbf{Simulation first}, hardware second.
+  \item \textbf{One change at a time.}
+  \item \textbf{Write it down} and \textbf{film it}.
+  \item \textbf{Power off} before touching wires; never unplug a powered motor.
+  \item \textbf{LiPo}: fire-safe surface, LiPo bag, never alone.
+  \item \textbf{Props and walking robots}: net, tether or gantry, a hand on the stop switch.
+  \item \textbf{Ask early.}
+\end{enumerate}
+\end{frame}
+
+\begin{frame}[plain]
+\centering\vfill
+{\Huge\bfseries\color{gpblue} Simulation first.\\[4pt] Measure everything.\\[4pt] Film every run.}\\[12mm]
+{\large The handbook has every step: \texttt{planning/student-manual/}}
+\vfill
+\end{frame}
+
+\end{document}
