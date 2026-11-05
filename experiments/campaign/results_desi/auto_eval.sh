@@ -7,7 +7,7 @@ SH=$C/results_desi/sheets; OUT=$C/results_desi/auto_eval.tsv; mkdir -p $SH
 export ISAACLAB_DIR=$HOME/code/rl-sim/references/IsaacLab REGISTER_MODULE=bhl_register LD_LIBRARY_PATH=$HOME/code/rl-sim/compat-libs
 exec 9>$C/results_desi/.auto_eval.lock; flock -n 9 || exit 0
 cd $C
-grep -E "Humanoid-8108S" curriculum_queue.tsv | cut -f1,3,9 | while IFS=$'\t' read ID TASK EXTRA; do
+grep -E "Humanoid-8108S|Biped-8108DR" curriculum_queue.tsv | cut -f1,3,9 | while IFS=$'\t' read ID TASK EXTRA; do
   grep -qx "$ID" state/curriculum_done.txt || continue
   grep -q "^$ID	" $OUT 2>/dev/null && continue
   case "$TASK" in *HeightCmd*|*CrouchReach*|*Touch*) VX=0.0;; *) VX=0.4;; esac
@@ -15,11 +15,12 @@ grep -E "Humanoid-8108S" curriculum_queue.tsv | cut -f1,3,9 | while IFS=$'\t' re
   D=$(ls -d logs/rsl_rl/*/*_$ID 2>/dev/null | tail -1); CK=$(ls $D/model_*.pt 2>/dev/null | sort -V | tail -1)
   [ -n "$CK" ] || continue
   NPZ=$R/${ID}_vx$VX.npz; MP4=$V/desi_${ID}_vx$VX.mp4
+  SCENE=bhl_scene.xml; [[ "$TASK" == *Biped* ]] && SCENE=bhl_biped_scene.xml    # 2026-11-05: legs-only C394
   OV=""; [[ "$TASK" == *HeightCmdCurr* || "$TASK" == *CrouchReach* ]] && OV="desi_h_ramp_steps=0"   # eval: full height range, not curriculum step 0
   [ -f $NPZ ] || timeout 900 $HOME/code/rl-sim/venv-isaac/bin/python rollout_log.py --task $TASK --checkpoint $CK --vx $VX --seconds 16 --out $NPZ $OV > $R/${ID}_vx$VX.log 2>&1
-  (cd results_desi/mjcf && $HOME/code/rl-sim/venv/bin/python $C/render_mujoco_replay.py --mjcf bhl_scene.xml --rollout $NPZ --out $MP4 --title "$ID vx=$VX" >/dev/null 2>&1)
+  (cd results_desi/mjcf && $HOME/code/rl-sim/venv/bin/python $C/render_mujoco_replay.py --mjcf $SCENE --rollout $NPZ --out $MP4 --title "$ID vx=$VX" >/dev/null 2>&1)
   ffmpeg -loglevel error -y -i $MP4 -vf "fps=1,scale=320:-1,tile=6x2" -frames:v 1 $SH/${ID}_vx$VX.jpg
-  M=$(cd results_desi/mjcf && $HOME/code/rl-sim/venv/bin/python $C/gait_metrics.py --mjcf bhl_scene.xml $NPZ 2>/dev/null | python3 -c "import json,sys; d=list(json.load(sys.stdin).values())[0]; print(' '.join(f'{k}={d[k]}' for k in ('speed','tilt_rms','hip_range','clearance_cm','flight','step_hz','stance_w')))" 2>/dev/null)
+  M=$(cd results_desi/mjcf && $HOME/code/rl-sim/venv/bin/python $C/gait_metrics.py --mjcf $SCENE $NPZ 2>/dev/null | python3 -c "import json,sys; d=list(json.load(sys.stdin).values())[0]; print(' '.join(f'{k}={d[k]}' for k in ('speed','tilt_rms','hip_range','clearance_cm','flight','step_hz','stance_w')))" 2>/dev/null)
   [[ "$TASK" == *Reach* ]] && M="$M $(cd results_desi/mjcf && $HOME/code/rl-sim/venv/bin/python $C/results_desi/reach_metrics.py bhl_scene.xml $NPZ 2>/dev/null)"
   [[ "$TASK" == *Touch* ]] && M="$M $($HOME/code/rl-sim/venv/bin/python $C/results_desi/touch_metrics.py $NPZ 2>/dev/null)"
   # 2026-10-22: the generalist is filmed standing (vx=0) and C330-C342 had stopped walking unnoticed: also measure the
