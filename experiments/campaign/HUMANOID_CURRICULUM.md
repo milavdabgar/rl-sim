@@ -5614,3 +5614,12 @@ C392 (-25) and C378 (10). Both reward-side heading fixes failed; the next attemp
 
 C394 (legs-only DR biped): warm start from C243 failed (logged "[WARM] FAILED", trains from scratch, fine for a
 biped at 6000 iterations). Power cut at 11:53; resumed from model_1600 at 11:55 ([RESUME] in the log).
+
+## 2026-11-05 -- C394 legs-only DR biped (Amir, gantry stage)
+
+auto_eval did not cover biped tasks; extended (`results_desi/auto_eval.sh`: Biped-8108DR rows, rendered with
+`bhl_biped_scene.xml`). C394 at vx=0.4: speed 0.33 m/s, forward 0.30, det falls 1.2%, tilt rms 6.4 deg, clearance
+5.9 cm, 2.9 steps/s, stance 14 cm, heading drift **+55 deg** over 15 s. Video: upright, clear alternating steps, but
+turns steadily from three-quarter view to profile. So it walks under the full DR (delay, 70-100% motors, friction,
+-1..+4 kg base) at 1.2% falls, and has the same heading drift as the humanoid runs: drift is a recipe problem, not an
+arms problem. Usable for the first gantry trials (the gantry and the operator take the heading); not a final policy.
