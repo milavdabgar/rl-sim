@@ -403,10 +403,18 @@ for proj, target in (("lower", 205000), ("upper", 150000)):
     R(proj, "Spares & contingency", "Spare drivers/bearings, re-prints, connectors, fall damage", 1, 1, "various", max(target - tot, 0), "",
       status="CONTINGENCY")
 
+# 2026-11-06: no 3D printer under a POC grant (it belongs to a separate SSIP equipment grant, which takes longer): printed
+# parts go to a print vendor, paid from Darshan's grant, and the filament lines go too. Estimate: ~4 kg of humanoid parts
+# (0.12 kg per actuator x 14 + ~2 kg structure, DESIGN.md) + ~2 kg of re-prints after fit tests, ~0.7 kg testbeds
+# (pendulum set 142 cm3 each, cart-pole cart), ~0.3 kg drone guards and mounts = ~7 kg at ~Rs 5-6/g with order fees.
+ROWS[:] = [r for r in ROWS if not ("Bambu Lab P1S" in r["item"] or "PLA+ filament" in r["item"])]
+R("drone", "Shared pool", "3D printing by a vendor for all four projects (~7 kg PLA/PETG incl. fit-test re-prints)", 1, 1,
+  "vendor (quote with STLs)", 45000, "", note="Humanoid gearboxes and links, pendulum and cart-pole parts, drone guards; "
+  "first a fit-test batch (bearing seats, insert holes, the pendulum tip-mass pocket)", status="CONTINGENCY")
+
 # 2026-11-06: Darshan's grant is Rs 1,00,500 above the estimate used since v2; the committee lets a team buy parts useful
 # to other SSIP projects, so the rest is held for the humanoid until the actuator bench test says what it needs.
-R("drone", "Shared pool", "Drone crash spares, PETG + TPU filament, printer nozzle and plate (estimate)", 1, 1, "various", 15000, "",
-  note="Prop guards and mounts also serve the shared printer", status="CONTINGENCY")
+R("drone", "Shared pool", "Drone crash spares: props, motors, arms, batteries (estimate)", 1, 1, "various", 15000, "", status="CONTINGENCY")
 tot = sum(r["est"] for r in ROWS if r["proj"] == "drone")
 R("drone", "Shared pool", "Humanoid joint reserve for imitation-learning trials: extra actuators or spare joints, by bench result", 1, 1,
   "various", BUDGET["drone"] - tot, "", note="Released after the Stage 1 bench test; shared with the lower- and upper-body projects",
