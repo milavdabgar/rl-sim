@@ -5631,3 +5631,12 @@ vx=0.4: speed 0.37 m/s, forward 0.28, det falls 0.8% (as C378), heading drift **
 swings to profile, back to three-quarter: it wanders. Three reward/command-side attempts (C392 -25, C393 +67,
 C395 -73 deg; C378 10) all fail. Per Milav the hold on new humanoid runs applies again; next humanoid step proposed,
 not queued: H2 runtime heading hold (eval only, no training).
+
+## 2026-11-05 -- all stored clips filtered by heading, survivors viewed
+
+`results_desi/heading_filter.py` recomputes drift for all 169 stored rollouts (most runs predate the logged metric).
+Walking pass: C378 (9 deg, 0.42 m/s, 0.8%), C384 (-3, 0.45, 1.9%), C341 (2, 0.33, 2.3%). Standing pass: C330, C335,
+C339 only; their walking stopped (noted 2026-10-22). Contact sheets viewed: C378 keeps its view, steady; C384 keeps its
+view, visibly knock-kneed; C341 keeps its view, legs more parallel. C330 and C339 hold a deep crouch with an arm raised.
+Ranking for walking: C378 > C384 > C341. C355 ("all skills") and C368 fail heading. Not viewed: the other 160 clips,
+rejected on numbers.
