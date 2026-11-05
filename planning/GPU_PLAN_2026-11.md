@@ -1,8 +1,9 @@
 # RTX 5080 plan, November 2026: all four SSIP projects
 
 Asked 2026-11-05: keep the GPU busy with what each project needs before its hardware arrives. Every
-candidate is judged on clips (frames or path plots), not only on numbers. This lifts the 2026-11-03
-"no new humanoid runs" hold for the rows listed here; `state/no_autofill` stays, so nothing is added
+candidate is judged on clips (frames or path plots), not only on numbers. This lifted the 2026-11-03
+"no new humanoid runs" hold for C392-C395 only (Milav, 2026-11-05: "let C395 run"; the hold applies again after it,
+so further humanoid rows need his OK); `state/no_autofill` stays, so nothing is added
 automatically.
 
 Order: humanoid rows fill the GPU (about 4-5 h each). Drone runs are short (3-10 min) and go in
