@@ -5595,3 +5595,12 @@ gets almost no gradient and gave up some walking instead. Training's mean yaw-ra
 real root cause of the drift. A next attempt (not queued: humanoid is GPU filler and gets no new rows without an OK)
 would keep std 0.5 and add a turn-command curriculum (start at +-0.3 rad/s, widen as error drops) or rel_standing_envs
 0.02 -> 0.2 with zero turn command. Candidates unchanged: C378 (push/walk), no generalist.
+
+## 2026-11-05 -- C392 (heading fix A) rejected
+
+C392 = C378 warm, turn commands narrowed from +-1.5 to +-0.5 rad/s (std 0.5 kept), 12k iterations (one watchdog
+restart at iteration 1400, resumed from its checkpoint). auto_eval at vx=0.4: speed 0.37 m/s, heading drift -25 deg
+over 15 s, det falls 1.6% (C378: 0.42 m/s, 10 deg, 0.8%). Training yaw-rate error unchanged at ~1.0 rad/s. Video
+(`results/videos/desi/desi_C392_vx0.4.mp4` vs C378): C378 stays in profile the whole clip; C392 starts facing the
+camera and turns steadily to three-quarter view, knock-kneed. Fails the heading gate (|drift| < 20 deg) and falls
+doubled: narrowing the turn range alone does not teach turn tracking. C393 (same + 20% standing envs) is running.
