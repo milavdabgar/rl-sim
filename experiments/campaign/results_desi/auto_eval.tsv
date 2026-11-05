@@ -143,3 +143,4 @@ C391	Velocity-DesiLite-Humanoid-8108S-CrouchReachPushDR-v0	vx=0.0	speed=0.014 ti
 C392	Velocity-DesiLite-Humanoid-8108S-PushDR-v0	vx=0.4	speed=0.37 tilt_rms=3.9 hip_range=[0.452, 0.487] clearance_cm=4.4 flight=0.0 step_hz=4.79 stance_w=0.182 yaw_drift_deg=-25 fwd=0.35 det_fall_rate=0.016
 C393	Velocity-DesiLite-Humanoid-8108S-PushDR-v0	vx=0.4	speed=0.432 tilt_rms=3.4 hip_range=[0.456, 0.486] clearance_cm=4.9 flight=0.0 step_hz=6.64 stance_w=0.172 yaw_drift_deg=67 fwd=0.31 det_fall_rate=0.016
 C394	Velocity-DesiLite-Biped-8108DR-v0	vx=0.4	speed=0.333 tilt_rms=6.4 hip_range=[0.452, 0.496] clearance_cm=5.9 flight=0.0 step_hz=2.86 stance_w=0.14 yaw_drift_deg=55 fwd=0.30 det_fall_rate=0.012
+C395	Velocity-DesiLite-Humanoid-8108S-PushDR-v0	vx=0.4	speed=0.366 tilt_rms=3.7 hip_range=[0.454, 0.499] clearance_cm=5.3 flight=0.006 step_hz=5.07 stance_w=0.159 yaw_drift_deg=-73 fwd=0.28 det_fall_rate=0.008
