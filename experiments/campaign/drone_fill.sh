@@ -22,4 +22,4 @@ else
   log "done $NAME rc=$RC, no checkpoint"
 fi
 rm -f "$C/.drone_running"
-echo "Drone filler run $NAME finished: rc=$RC, eval in results/quad5_${NAME}_eval.txt ($(sed -n '2p' "$DQ" | cut -f1) next)" | "$C/notify_session.sh"
+# 2026-11-05: no per-run message; the daily check-in reads drone_fill.log

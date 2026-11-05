@@ -97,7 +97,9 @@ l=sys.stdin.read(); f=re.findall(r'det_fall_rate=([0-9.]+)',l); c=re.findall(r'c
 # 2026-10-26: C358 (0.345 m/s, 5.4%) would beat C355 (0.41 m/s, 5.7%) on a noise-level fall gap; walkers now score
 # det_fall_rate + 0.5 x (0.4 - speed), so each 0.02 m/s short of the 0.4 command costs one point of falls
 w=re.findall(r'walk_speed=([0-9.-]+)',l); s=re.findall(r'vx=0.4\tspeed=([0-9.-]+)',l); F=re.findall(r'max_force_N=([0-9.]+)',l)
-if f: print(1.0 if ('targets_touched' in l and c and float(c[-1])<0.3) or (F and float(F[-1])>300) or (w and float(w[-1])<0.2) or (s and float(s[0])<0.25) else round(float(f[-1])+0.5*max(0.0,0.4-float((w or s or [0.4])[-1 if w else 0])),4), '$c')"; done)
+# 2026-11-05: heading counts: each degree of drift beyond 20 costs 0.2 points of falls, so a run that circles cannot win
+d=re.findall(r'(?<![a-z]_)yaw_drift_deg=([-0-9.]+)',l); yawp=0.002*max(0.0,abs(float(d[-1]))-20) if d else 0.0
+if f: print(1.0 if ('targets_touched' in l and c and float(c[-1])<0.3) or (F and float(F[-1])>300) or (w and float(w[-1])<0.2) or (s and float(s[0])<0.25) else round(float(f[-1])+yawp+0.5*max(0.0,0.4-float((w or s or [0.4])[-1 if w else 0])),4), '$c')"; done)
   # candidates that never ran (pruned rows) no longer force the training-falls fallback
   if [ -n "$DET" ] && [ "$(wc -l <<<"$DET")" -ge "$(grep -c . <<<"$DONE_CANDS")" ]; then
     WARM_SRC=$(sort -g <<<"$DET" | head -1 | cut -d' ' -f2); HOW="deterministic eval"
@@ -194,7 +196,9 @@ printf '%s\t%s\t%s\t%s\t%s\t%s\t[%s,%s]\t%s\t%s\t%s\t%s\t%s\n' \
 MSG_FILE=$(mktemp)
 printf 'Curriculum experiment %s finished: rc=%s reward=%s fall_rate=%s action_rate_l2=%s (%s)\n' \
   "$ID" "$RC" "${reward:-NA}" "${fall_rate:-NA}" "${action_rate:-NA}" "$TASK" > "$MSG_FILE"
-"$C/notify_session.sh" < "$MSG_FILE"
+# 2026-11-05: long unattended queues: only a real failure wakes the session (rc 1 is Isaac's normal exit, 137 the watchdog,
+# which resumes); the daily check-in reviews the finished runs.
+case "$RC" in 0|1|137) ;; *) "$C/notify_session.sh" < "$MSG_FILE" ;; esac
 rm -f "$MSG_FILE"
 
 exit 0

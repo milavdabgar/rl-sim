@@ -1,3 +1,13 @@
 name	train_args	note
 Q032	--integral --int-leak 1.0 --int-clamp 1.0 --lat-max 0.075 --iters 6000 --seed 5 --traj-frac 0.3	from scratch with moving goals from the start, not a fine-tune
 Q033	--integral --int-leak 1.0 --int-clamp 1.0 --lat-max 0.125 --iters 1000 --seed 2 --resume runs/quad5/Q027/model_3998.pt --pos-fine 0.3 --traj-frac 0.2	same gentler fine-tune on the high-latency policy
+Q034	--integral --int-leak 1.0 --int-clamp 1.0 --lat-max 0.075 --iters 6000 --seed 6 --traj-frac 0.3	seed check of Q032
+Q035	--integral --int-leak 1.0 --int-clamp 1.0 --lat-max 0.075 --iters 6000 --seed 7 --traj-frac 0.3	seed check of Q032
+Q036	--integral --int-leak 1.0 --int-clamp 1.0 --lat-max 0.05 --iters 6000 --seed 5 --traj-frac 0.3	moving goals, low-latency range (Q003 role)
+Q037	--integral --int-leak 1.0 --int-clamp 1.0 --lat-max 0.05 --iters 6000 --seed 6 --traj-frac 0.3	seed check
+Q038	--integral --int-leak 1.0 --int-clamp 1.0 --lat-max 0.1 --iters 6000 --seed 5 --traj-frac 0.3	moving goals, 100 ms range (Q005 role)
+Q039	--integral --int-leak 1.0 --int-clamp 1.0 --lat-max 0.1 --iters 6000 --seed 6 --traj-frac 0.3	seed check
+Q040	--integral --int-leak 1.0 --int-clamp 1.0 --lat-max 0.125 --iters 6000 --seed 5 --traj-frac 0.3	moving goals, 125 ms range (Q027 role)
+Q041	--integral --int-leak 1.0 --int-clamp 1.0 --lat-max 0.125 --iters 6000 --seed 6 --traj-frac 0.3	seed check
+Q042	--integral --int-leak 1.0 --int-clamp 1.0 --lat-max 0.075 --iters 6000 --seed 8 --traj-frac 0.1	moving goals at 10% only
+Q043	--integral --int-leak 1.0 --int-clamp 1.0 --lat-max 0.075 --iters 6000 --seed 9 --traj-frac 0.6	moving goals at 60%

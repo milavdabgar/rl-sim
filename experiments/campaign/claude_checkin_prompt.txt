@@ -1,6 +1,6 @@
-Routine monitoring (focus since 2026-10-28: drone + testbeds; the humanoid queue is only GPU filler). Keep it cheap unless something needs action:
-(1) tail curriculum.log, nvidia-smi, and grep the running run's log for [RESUME]/[WARM] after any reboot; do NOT add humanoid backlog rows;
-(2) for every humanoid run finished since the last check, glance at its auto_eval metrics and note only a new best;
-(3) continue planning/DRONE_TESTBEDS_PLAN.md (next unfinished item), committing as you go;
-(4) when the humanoid queue runs dry, fill the GPU with drone (rlsim.quad5) training/eval runs instead.
-Reply in 3-6 lines with the per-project checklist (drone, pendulum, cart-pole, SO-101, humanoid) only if something changed; otherwise one line "OK: <what is running>, <drone/testbed item in progress>".
+Daily review (since 2026-11-05: improve all 4 SSIP projects in a balanced way: Darshan's drone, the testbeds, Amir's legs, Neel's upper body; the GPU never idles; plan in planning/GPU_PLAN_2026-11.md).
+(1) Health: tail curriculum.log, drone_fill.log, testbed_fill.log, nvidia-smi, df; after a reboot check [RESUME]/[WARM] in the running log.
+(2) Filter by watching: for every humanoid run finished since the last review, read auto_eval.tsv AND look at its contact sheet results_desi/sheets/<ID>_vx*.jpg. Verdict only after seeing the frames: straight or circling, gait, falls. Gate: |heading drift| < 20 deg, speed > 0.3 m/s, falls no worse than the current candidate. For SO-101 runs look at frames of the rollout clip. Drone: yaw < 5 deg, crashes no worse, fig8ff better.
+(3) Write verdicts in the plan, HUMANOID_CURRICULUM.md and commit (targeted git add, results/testbed_*.txt too).
+(4) Keep at least 3 days of work queued across the projects, based on what the clips showed; replace rows that a failed result made pointless.
+Reply in 3-6 lines with new bests, rejects and the per-project checklist. If nothing finished: one line.
