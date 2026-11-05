@@ -16,12 +16,12 @@ import sys
 DATE = sys.argv[1] if len(sys.argv) > 1 else "2026-10-07"
 GST = 1.18
 TITLE = {
-    "testbeds": "Foundational Sim-to-Real Control Testbeds (pendulum, cart-pole, SO-101)",
-    "drone": "Sim-to-Real RL Flight Control + Lab Motion Capture (Darshan)",
-    "lower": "Desi-Lite Humanoid: Lower Body (Amir)",
-    "upper": "Desi-Lite Humanoid: Upper Body (Neel)",
+    "testbeds": "Foundational Sim-to-Real Control Testbeds and Shared Fabrication (Bhavin)",
+    "drone": "Motion Capture and Multi-Robot Platform for Sim-to-Real Robot Learning (Darshan)",
+    "lower": "Open-Source Humanoid: RL Walking Legs, Actuators and Test Rigs (Amir)",
+    "upper": "Sim-to-Real RL on a Humanoid Robot: Upper Body, Onboard Compute and Control (Neel)",
 }
-BUDGET = {"testbeds": 116000, "drone": 110000, "lower": 215000, "upper": 155000}
+BUDGET = {"testbeds": 116000, "drone": 210500, "lower": 215000, "upper": 155300}   # signed approval forms, 2026-08-24
 ROWS = []
 
 
@@ -124,15 +124,14 @@ R(d, "Companion", "Raspberry Pi Zero 2 W", 2, 2, "element14 India", round(1719.5
   "https://www.agarwalelectronics.com/product/raspberry-pi-zero-2-w/",
   "Rs 1,719.56 + GST, back-order 2026-10-30 (also OUT at Robu, Quartz, Robocraze; Amazon has only the older Zero W). "
   "Option 2 lists it in stock, price on request: phone them", status="BACK-ORDER")
-R(d, "Tracking / motion capture", "OV9281 1MP mono global-shutter USB camera (120 fps at 1280x720, M12 lens)", 3, 3, "ThinkRobotics", 3349.99,
-  "https://thinkrobotics.com/products/ov9281-1mp-mono-usb-camera-a", "Amazon.in (Logitech C270, colour 30 fps)", 1995,
-  "https://www.amazon.in/dp/B008QS9J6Y",
-  "Overhead AprilTag tracking (drone ground truth) + multi-view human motion capture for Desi imitation data. Replaces the "
+R(d, "Tracking / motion capture", "OV9281 1MP mono global-shutter USB camera (120 fps at 1280x720, M12 lens)", 4, 4, "ThinkRobotics", 3349.99,
+  "https://thinkrobotics.com/products/ov9281-1mp-mono-usb-camera-a", "", None, "",
+  "4 cameras (2026-11-06; sim: 0.25 cm max error vs 2.9 cm with 3). No C270 alternative: tracking needs the 120 fps global shutter. Overhead AprilTag tracking (drone ground truth) + multi-view human motion capture for Desi imitation data. Replaces the "
   "Arducam OV9281 (Rs 6,963, unavailable on Amazon 2026-10-30), same sensor. Fit the 2.8 mm lenses below")
-R(d, "Tracking / motion capture", "M12 2.8 mm board lens (~69 deg horizontal FOV on the OV9281)", 3, 3, "Amazon.in (CALANDIS)", 783,
+R(d, "Tracking / motion capture", "M12 2.8 mm board lens (~69 deg horizontal FOV on the OV9281)", 4, 4, "Amazon.in (CALANDIS)", 783,
   "https://www.amazon.in/dp/B0F37M3C8H", "Amazon.in", 816, "https://www.amazon.in/dp/B077P2GVGL",
   "The camera's stock 1.65 mm lens gives ~99 deg; deploy/lab_mocap found 70 deg tracks better than 90 deg. The listed 120 deg is for larger CCTV sensors")
-R(d, "Tracking / motion capture", "Camera light stand, 9 ft aluminium (1/4\" screw); AprilTags printed in-house", 3, 3, "Amazon.in (Digitek DLS-9FT)", 599,
+R(d, "Tracking / motion capture", "Camera light stand, 9 ft aluminium (1/4\" screw); AprilTags printed in-house", 4, 4, "Amazon.in (Digitek DLS-9FT)", 599,
   "https://www.amazon.in/dp/B088GXTJM3", "Amazon.in (Sonia LS-250)", 783, "https://www.amazon.in/dp/B078FVPLM2")
 R(d, "Test stand", "Thrust/latency stand: 5 kg load cell, HX711, optical RPM sensor", 1, 1, "Quartz / Robocraze", 300,
   "https://quartzcomponents.com/products/hx711-load-cell-amplifier-module", note="Shares the Desi bench-rig design")
@@ -403,6 +402,15 @@ for proj, target in (("lower", 205000), ("upper", 150000)):
         print(f"WARNING {proj}: line items Rs {tot:,.0f} exceed the v4 total Rs {target:,}; contingency set to 0")
     R(proj, "Spares & contingency", "Spare drivers/bearings, re-prints, connectors, fall damage", 1, 1, "various", max(target - tot, 0), "",
       status="CONTINGENCY")
+
+# 2026-11-06: Darshan's grant is Rs 1,00,500 above the estimate used since v2; the committee lets a team buy parts useful
+# to other SSIP projects, so the rest is held for the humanoid until the actuator bench test says what it needs.
+R("drone", "Shared pool", "Drone crash spares, PETG + TPU filament, printer nozzle and plate (estimate)", 1, 1, "various", 15000, "",
+  note="Prop guards and mounts also serve the shared printer", status="CONTINGENCY")
+tot = sum(r["est"] for r in ROWS if r["proj"] == "drone")
+R("drone", "Shared pool", "Humanoid joint reserve for imitation-learning trials: extra actuators or spare joints, by bench result", 1, 1,
+  "various", BUDGET["drone"] - tot, "", note="Released after the Stage 1 bench test; shared with the lower- and upper-body projects",
+  status="CONTINGENCY")
 
 for r in ROWS:                                         # contingency lines are added after the options
     r.setdefault("opts", []); r.setdefault("vurl", "")

@@ -4,13 +4,13 @@ Prices per listing, GST included (element14, Mouser, MISUMI and Robokits list be
 
 | Project | Estimated (Rs) | Approved (Rs) |
 |---|---|---|
-| Foundational Sim-to-Real Control Testbeds (pendulum, cart-pole, SO-101) | 1,07,355 | 1,16,000 |
-| Sim-to-Real RL Flight Control + Lab Motion Capture (Darshan) | 1,00,107 | 1,10,000 |
-| Desi-Lite Humanoid: Lower Body (Amir) | 2,05,000 | 2,15,000 |
-| Desi-Lite Humanoid: Upper Body (Neel) | 1,50,000 | 1,55,000 |
-| **Total** | **5,62,462** | **5,96,000** |
+| Foundational Sim-to-Real Control Testbeds and Shared Fabrication (Bhavin) | 1,07,355 | 1,16,000 |
+| Motion Capture and Multi-Robot Platform for Sim-to-Real Robot Learning (Darshan) | 2,10,500 | 2,10,500 |
+| Open-Source Humanoid: RL Walking Legs, Actuators and Test Rigs (Amir) | 2,05,000 | 2,15,000 |
+| Sim-to-Real RL on a Humanoid Robot: Upper Body, Onboard Compute and Control (Neel) | 1,50,000 | 1,55,300 |
+| **Total** | **6,72,855** | **6,96,800** |
 
-## Foundational Sim-to-Real Control Testbeds (pendulum, cart-pole, SO-101) -- Rs 1,07,355 of 1,16,000
+## Foundational Sim-to-Real Control Testbeds and Shared Fabrication (Bhavin) -- Rs 1,07,355 of 1,16,000
 
 | Section | Item | Qty | Buy | L1 | L2 | L3 | Est. (Rs) | Notes |
 |---|---|---|---|---|---|---|---|---|
@@ -33,7 +33,7 @@ Prices per listing, GST included (element14, Mouser, MISUMI and Robokits list be
 | Stage 1: rotary pendulum | ST STEVAL-EDUKIT01 rotary inverted pendulum kit (reference rig) | 1 | 1 | [Mouser India Rs 20,350 ~free ship.](https://www.mouser.in/en/ProductDetail/STMicroelectronics/STEVAL-EDUKIT01?qs=rI7uf1IzohTpArC5AHUt5Q%3D%3D) | [element14 India Rs 20,591 ~free ship.](https://in.element14.com/stmicroelectronics/steval-edukit01/evaluation-kit-motor-control/dp/3886271) | [Voltomni Rs 22,386 + Rs 149 ship.](https://voltomni.com/p/st-steval-edukit01) | 20,350 | Mouser Rs 17,245.93 + 18% GST (price checked by hand 2026-10-30); element14 Rs 17,450.32 + GST, 6 in stock (UK, 4-6 business days). ST eStore USD 180.51 plus shipping and import duty. Validates the pendulum recipe before the DIY rigs |
 | Stage 3: SO-101 arm pair | Logitech C270 USB webcam (720p 30 fps) | 2 | 2 | [Computech Store Rs 2,099 + ~Rs 100 ship.](https://computechstore.in/product/logitech-c270-hd-webcam/) | [The Engineer Store Rs 3,442 + Rs 75 ship.](https://www.theengineerstore.in/products/logitech-c270-webcam-for-uid-aadhaar-enrollment) | [Voltomni Rs 3,787 + Rs 49 ship.](https://voltomni.com/p/logitech-usb-webcam) | 4,298 | Front + wrist views for LeRobot teleop data and ACT (added 2026-10-28; both listings in stock that day) |
 
-## Sim-to-Real RL Flight Control + Lab Motion Capture (Darshan) -- Rs 1,00,107 of 1,10,000
+## Motion Capture and Multi-Robot Platform for Sim-to-Real Robot Learning (Darshan) -- Rs 2,10,500 of 2,10,500
 
 | Section | Item | Qty | Buy | L1 | L2 | L3 | Est. (Rs) | Notes |
 |---|---|---|---|---|---|---|---|---|
@@ -48,14 +48,16 @@ Prices per listing, GST included (element14, Mouser, MISUMI and Robokits list be
 | Radio | RadioMaster Pocket (ExpressLRS) | 1 | 1 | [Anubis RC (ELRS, charcoal) Rs 7,999 + Rs 51 ship.](https://anubisrc.com/product/radiomaster-elrs-2-4ghz-pocket-radio-charcoal/) | [RC Mumbai (ELRS variant) Rs 8,180 + Rs 150 ship.](https://rcmumbai.com/products/radiomaster-pocket) | [Voltomni Rs 8,799 + Rs 49 ship.](https://voltomni.com/p/radiomaster-pocket-elrs) | 8,050 | ELRS version only: the CC2500 version (Rs 5,600 at RC Mumbai) cannot bind the ELRS receivers |
 | Radio | RadioMaster XR1 Nano ELRS receiver | 2 | 2 | [Anubis RC Rs 1,599 + Rs 51 ship.](https://anubisrc.com/product/radiomaster-xr1-nano-dual-band-expresslrs-receiver/) | [Voltomni Rs 1,759 + Rs 49 ship.](https://voltomni.com/p/radiomaster-xr1-nano-elrs) | [RC Mumbai Rs 1,839 + Rs 150 ship.](https://rcmumbai.com/products/radiomaster-xr1-nano-multi-frequency-expresslrs-receiver-dual-band) | 3,249 |  |
 | Companion | Raspberry Pi Zero 2 W | 2 | 2 | [element14 India Rs 2,029 ~free ship. (out of stock)](https://in.element14.com/raspberry-pi/raspberry-pi-zero-wh-v2/sbc-rpi-zero-2-w-512mb-1ghz/dp/4531088) | [Robu Rs 2,079 ~free ship. (out of stock)](https://robu.in/product/raspberry-pi-zero-2-w/) | [Voltomni Rs 2,176 + Rs 49 ship. (out of stock)](https://voltomni.com/p/raspberry-pi-zero-2-w) | 4,058 | Rs 1,719.56 + GST, back-order 2026-10-30 (also OUT at Robu, Quartz, Robocraze; Amazon has only the older Zero W). Option 2 lists it in stock, price on request: phone them |
-| Tracking / motion capture | OV9281 1MP mono global-shutter USB camera (120 fps at 1280x720, M12 lens) | 3 | 3 | [Amazon.in (Logitech C270, colour 30 fps) Rs 1,995 ~free ship.](https://www.amazon.in/dp/B008QS9J6Y) | [ThinkRobotics Rs 3,350 free ship.](https://thinkrobotics.com/products/ov9281-1mp-mono-usb-camera-a) | [Voltomni Rs 3,685 + Rs 49 ship.](https://voltomni.com/p/ov9281-global-shutter-usb-camera) | 5,985 | Overhead AprilTag tracking (drone ground truth) + multi-view human motion capture for Desi imitation data. Replaces the Arducam OV9281 (Rs 6,963, unavailable on Amazon 2026-10-30), same sensor. Fit the 2.8 mm lenses below |
-| Tracking / motion capture | M12 2.8 mm board lens (~69 deg horizontal FOV on the OV9281) | 3 | 3 | [Amazon.in (CALANDIS) Rs 783 ~free ship.](https://www.amazon.in/dp/B0F37M3C8H) | [Amazon.in Rs 816 ~free ship.](https://www.amazon.in/dp/B077P2GVGL) | [Voltomni Rs 3,685 + Rs 49 ship.](https://voltomni.com/p/ov9281-global-shutter-usb-camera) | 2,349 | The camera's stock 1.65 mm lens gives ~99 deg; deploy/lab_mocap found 70 deg tracks better than 90 deg. The listed 120 deg is for larger CCTV sensors |
-| Tracking / motion capture | Camera light stand, 9 ft aluminium (1/4" screw); AprilTags printed in-house | 3 | 3 | [Amazon.in (Digitek DLS-9FT) Rs 599 ~free ship.](https://www.amazon.in/dp/B088GXTJM3) | [Voltomni Rs 659 + Rs 249 ship.](https://voltomni.com/p/camera-light-stand-9ft) | [Amazon.in (Sonia LS-250) Rs 783 ~free ship.](https://www.amazon.in/dp/B078FVPLM2) | 1,797 |  |
+| Tracking / motion capture | OV9281 1MP mono global-shutter USB camera (120 fps at 1280x720, M12 lens) | 4 | 4 | [ThinkRobotics Rs 3,350 free ship.](https://thinkrobotics.com/products/ov9281-1mp-mono-usb-camera-a) | [Voltomni Rs 3,685 + Rs 49 ship.](https://voltomni.com/p/ov9281-global-shutter-usb-camera) | -- | 13,400 | 4 cameras (2026-11-06; sim: 0.25 cm max error vs 2.9 cm with 3). No C270 alternative: tracking needs the 120 fps global shutter. Overhead AprilTag tracking (drone ground truth) + multi-view human motion capture for Desi imitation data. Replaces the Arducam OV9281 (Rs 6,963, unavailable on Amazon 2026-10-30), same sensor. Fit the 2.8 mm lenses below |
+| Tracking / motion capture | M12 2.8 mm board lens (~69 deg horizontal FOV on the OV9281) | 4 | 4 | [Amazon.in (CALANDIS) Rs 783 ~free ship.](https://www.amazon.in/dp/B0F37M3C8H) | [Amazon.in Rs 816 ~free ship.](https://www.amazon.in/dp/B077P2GVGL) | [Voltomni Rs 3,685 + Rs 49 ship.](https://voltomni.com/p/ov9281-global-shutter-usb-camera) | 3,132 | The camera's stock 1.65 mm lens gives ~99 deg; deploy/lab_mocap found 70 deg tracks better than 90 deg. The listed 120 deg is for larger CCTV sensors |
+| Tracking / motion capture | Camera light stand, 9 ft aluminium (1/4" screw); AprilTags printed in-house | 4 | 4 | [Amazon.in (Digitek DLS-9FT) Rs 599 ~free ship.](https://www.amazon.in/dp/B088GXTJM3) | [Voltomni Rs 659 + Rs 324 ship.](https://voltomni.com/p/camera-light-stand-9ft) | [Amazon.in (Sonia LS-250) Rs 783 ~free ship.](https://www.amazon.in/dp/B078FVPLM2) | 2,396 |  |
 | Test stand | Thrust/latency stand: 5 kg load cell, HX711, optical RPM sensor | 1 | 1 | [Quartz / Robocraze Rs 300 + Rs 50 ship.](https://quartzcomponents.com/products/hx711-load-cell-amplifier-module) | [Voltomni Rs 145 + Rs 49 ship. (out of stock)](https://voltomni.com/p/load-cell-hx711) | -- | 350 | Shares the Desi bench-rig design |
 | Safety | Nylon net 6x10 ft, 30-ply (4 panels = indoor flight cage) | 4 | 4 | [Amazon.in (Essoti) Rs 303 ~free ship.](https://www.amazon.in/dp/B0BYJY2TDG) | [Voltomni Rs 334 + Rs 199 ship.](https://voltomni.com/p/nylon-safety-net-6x10) | -- | 1,212 |  |
 | Safety | XT60 pairs + 14 AWG silicone wire | 1 | 1 | [Quartz Components Rs 504 + Rs 50 ship.](https://quartzcomponents.com/products/14awg-silicone-wire-red-1-meter-high-quality-ultra-flexible-for-battery-packs) | [Voltomni Rs 1,081 + Rs 49 ship.](https://voltomni.com/p/xt60-connector-pair) | -- | 554 | Bundle estimate: 14 AWG wire Rs 139/m + XT60 pigtails Rs 62 each (Quartz; the Robu wire is OUT 2026-10-30) |
+| Shared pool | Drone crash spares, PETG + TPU filament, printer nozzle and plate (estimate) | 1 | 1 | -- | -- | -- | 15,000 | Prop guards and mounts also serve the shared printer |
+| Shared pool | Humanoid joint reserve for imitation-learning trials: extra actuators or spare joints, by bench result | 1 | 1 | -- | -- | -- | 86,596 | Released after the Stage 1 bench test; shared with the lower- and upper-body projects |
 
-## Desi-Lite Humanoid: Lower Body (Amir) -- Rs 2,05,000 of 2,15,000
+## Open-Source Humanoid: RL Walking Legs, Actuators and Test Rigs (Amir) -- Rs 2,05,000 of 2,15,000
 
 | Section | Item | Qty | Buy | L1 | L2 | L3 | Est. (Rs) | Notes |
 |---|---|---|---|---|---|---|---|---|
@@ -85,7 +87,7 @@ Prices per listing, GST included (element14, Mouser, MISUMI and Robokits list be
 | Bench torque rig | 5 kg load cell + HX711 + Arduino Nano | 1 | 1 | [Voltomni Rs 198 + Rs 49 ship.](https://voltomni.com/p/arduino-nano-ch340) | [Robodo / Quartz Rs 328 + Rs 50 ship.](https://quartzcomponents.com/products/hx711-load-cell-amplifier-module) | -- | 247 |  |
 | Spares & contingency | Spare drivers/bearings, re-prints, connectors, fall damage | 1 | 1 | -- | -- | -- | 8,680 |  |
 
-## Desi-Lite Humanoid: Upper Body (Neel) -- Rs 1,50,000 of 1,55,000
+## Sim-to-Real RL on a Humanoid Robot: Upper Body, Onboard Compute and Control (Neel) -- Rs 1,50,000 of 1,55,300
 
 | Section | Item | Qty | Buy | L1 | L2 | L3 | Est. (Rs) | Notes |
 |---|---|---|---|---|---|---|---|---|
