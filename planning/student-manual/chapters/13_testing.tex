@@ -1,0 +1,88 @@
+\chapter{Testing, recording and reporting}
+
+\section{The test card}
+Every hardware test, however small, gets a test card in the lab log (a shared notebook or a markdown file in
+\texttt{planning/lab-log/}):
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\textbf{Field} & \textbf{Example} \\ \midrule
+Date, people & 18-11-2026, Bhavin, Kalpesh \\
+Machine and state & pendulum rig 1, tip disc 7.6 g, pendulum 14.3 g, COM 50 mm \\
+What changed since last time & Vref 0.9 $\rightarrow$ 0.85 V \\
+Test & \texttt{host run --seconds 10}, 5 tries \\
+Result (numbers) & 4/5 swing-ups held 10 s; loop period 20.1 ms; latency 17 ms \\
+Files & \texttt{runs/pendulum/2026-11-18\_run3.csv}, video \texttt{IMG\_2041.mp4} \\
+Next & try the WM8M\_tip policy on the same rig \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Always film}
+A phone video of every policy run, from a fixed position. It is the best evidence for the SSIP reports and the only
+way to see problems that numbers hide (the humanoid's slow turning was found only by watching videos). Name the video
+after the test card.
+
+\section{How we judge a policy}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\textbf{Machine} & \textbf{Pass mark (``gate'')} \\ \midrule
+Pendulum, cart-pole & swing-up and hold 10 s in 4 of 5 tries \\
+Drone & hold within 5 cm for 30 s; crash rate in the simulator no worse than the current policy at the measured latency \\
+SO-101 & 7 of 10 pick-and-drops from new positions \\
+Humanoid (simulator) & heading drift under 20° in 15 s, speed over 0.3 m/s at a 0.4 m/s command, falls no worse than the current best, \textbf{video looked at} \\
+Humanoid (real) & stand 1 min on the gantry, then 10 steps at 0.2 m/s \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Measuring latency}
+\begin{itemize}
+  \item \textbf{Pendulum / cart-pole:} the host prints the round-trip time; add the motor's response (step the
+  command, watch the measured speed).
+  \item \textbf{Drone:} the stand gives command $\rightarrow$ thrust; the camera node prints capture $\rightarrow$ send.
+  The total picks the policy.
+  \item \textbf{Humanoid:} on the bench, a CAN position step; time until the encoder moves.
+\end{itemize}
+
+\section{When the real robot does not match the simulator}
+\begin{center}
+\begin{adjustbox}{max width=\linewidth}\begin{tikzpicture}[node distance=4mm and 8mm]
+  \node[blk] (a) {real robot fails}; \node[blk,right=of a] (b) {measure: mass, latency,\\torque, friction, signs};
+  \node[blk,right=of b] (c) {inside the trained\\range?};
+  \node[sw,above right=2mm and 8mm of c] (d) {yes: look for a bug\\(sign, units, wiring)};
+  \node[hw,below right=2mm and 8mm of c] (e) {no: put the real numbers\\in the simulator, retrain};
+  \draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d); \draw[arr] (c)--(e);
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+Most first failures are \textbf{signs} (a joint or a sensor turning the wrong way) and \textbf{units} (degrees vs
+radians, the Betaflight gyro scale). The power-on checks in each chapter exist to catch them before a policy runs.
+
+\section{The monthly SSIP report (Annexure E)}
+Each team leader submits a monthly progress report. Build it from the lab log:
+\begin{enumerate}
+  \item \textbf{Work done this month}: 3--5 bullet points with numbers (``pendulum balanced in 4/5 tries'').
+  \item \textbf{Money used}: from the ledger, total and main items.
+  \item \textbf{Photos}: one build photo, one frame from a test video.
+  \item \textbf{Problems and what you did}: honest, short.
+  \item \textbf{Next month plan}: the next stage from this book.
+\end{enumerate}
+
+\section{The GPU queue (for long training runs)}
+Long jobs are queued, not started by hand, so that the GPU never sits idle and jobs do not fight:
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\textbf{Queue file} (\texttt{experiments/campaign/}) & \textbf{What runs from it} \\ \midrule
+\texttt{curriculum\_queue.tsv} & humanoid training (Isaac Lab), one at a time, 4--8 h each; evaluated and filmed automatically \\
+\texttt{drone\_queue.tsv} & drone training + evaluation, a few minutes each \\
+\texttt{testbed\_queue.tsv} & cart-pole, pendulum and SO-101 jobs, one at a time \\
+\bottomrule
+\end{tabularx}
+\end{center}
+A row in \texttt{testbed\_queue.tsv} is just a name, a command and a note, separated by tabs:
+\begin{lstlisting}
+CP008	venv/bin/python -m rlsim.train_cartpole_rig --track rail --timesteps 5000000 --lat-max 0.06 --run-name CP008	retrain with the measured cart mass
+\end{lstlisting}
+Results appear in \texttt{results/testbed\_<name>.txt} and a line in \texttt{testbed\_fill.log}.

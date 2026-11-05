@@ -1,0 +1,107 @@
+\chapter{The programme: four projects, one lab}
+
+\section{The goal in one paragraph}
+Modern robots are not programmed line by line; they \emph{learn}. A policy (a small neural network) is trained by
+trial and error in a simulator, millions of times faster than real time, and then copied onto the real robot. The
+hard part is the \textbf{sim-to-real gap}: the real motor is weaker, the real sensor is noisy, the real computer is
+late. Our lab's four projects build four real machines of increasing difficulty, so that each team learns this skill
+and the lab ends up with a complete set of test rigs, from a 14\,g pendulum to a 22-joint humanoid.
+
+\section{The four projects}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}p{2.5cm}LLL@{}}
+\toprule
+& \textbf{What is built} & \textbf{What it teaches} & \textbf{Difficulty} \\ \midrule
+\textbf{Testbeds} (Bhavin) & Rotary inverted pendulum, cart-pole on a rail, SO-101 leader--follower robot arm &
+  Motors, encoders, Arduino firmware, the full sim-to-real loop on a small safe machine; imitation learning on an arm &
+  Easiest. Start here. \\
+\textbf{Drone} (Darshan) & Two 5-inch racing-class quadcopters, a camera motion-capture system in a netted area &
+  Flight controllers, radio, batteries, camera calibration, latency & Medium: fast, needs a net and a pilot \\
+\textbf{Legs} (Amir) & 12-joint humanoid legs with 3D-printed cycloidal gearboxes, a safety gantry, a torque bench &
+  Building actuators, CAN bus, motor drivers, walking policies & Hard: the biggest risk \\
+\textbf{Upper body} (Neel) & Torso, two 5-joint arms, Raspberry Pi 5 computer, CAN buses, grippers &
+  Onboard computing, the robot runtime, arm control & Hard: depends on the legs \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{How the projects feed each other}
+\begin{center}
+\begin{adjustbox}{max width=\linewidth}\begin{tikzpicture}[node distance=14mm and 22mm]
+  \node[hw,minimum width=42mm] (b) {\textbf{Testbeds}\\pendulum, cart-pole, SO-101\\actuator bench kit};
+  \node[hw,minimum width=42mm,right=of b] (d) {\textbf{Drone + motion capture}\\4 cameras, 2 quads\\print budget for all};
+  \node[hw,minimum width=42mm,below=of b] (a) {\textbf{Humanoid legs}\\actuators, gantry, power};
+  \node[hw,minimum width=42mm,below=of d] (n) {\textbf{Humanoid upper body}\\Pi 5, CAN, arms};
+  \node[sw,minimum width=40mm] at ($(b)!0.5!(n)$) (g) {\textbf{RTX 5080}\\training for all};
+  \draw[arr] (b) -- node[lbl,left]{bench result decides the legs} (a);
+  \draw[arr] (d) -- node[lbl,above]{prints, tracking} (b);
+  \draw[arr] (d) -- node[lbl,right]{prints, motion data, spare motors} (n);
+  \draw[arr] (a) -- node[lbl,below]{actuator design + data} (n);
+  \draw[arr] (n) to[bend right=25] node[lbl,above]{computer and CAN for the whole robot} (a);
+  \foreach \x in {b,d,a,n} \draw[arr,dashed] (g) -- (\x);
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+
+\begin{itemize}
+  \item The \textbf{pendulum} is the first real proof of our method: if it swings up and balances with a policy
+  trained in simulation, the method works in our lab.
+  \item The \textbf{actuator bench} (two humanoid joints on a test stand) is bought under the testbeds grant. It
+  measures the real torque, heat and backlash of our home-made gearbox \emph{before} most of the humanoid money is
+  spent. Its two joints later become knee or ankle joints.
+  \item The \textbf{drone grant} pays for 3D printing for everyone (by our alumni's printers or a vendor) and holds
+  the shared motion-capture cameras, which also record human motion for the humanoid.
+  \item The \textbf{legs} and the \textbf{upper body} are one robot, Desi-Lite. Neel's computer runs the whole robot;
+  Amir's actuator design is used in both halves.
+\end{itemize}
+
+\section{The stages}
+Every project moves through the same five stages. A stage is finished only when its ``done when'' test passes.
+\begin{center}
+\begin{adjustbox}{max width=\linewidth}\begin{tikzpicture}[node distance=5mm]
+  \node[blk,minimum width=26mm] (s0) {\textbf{0 Sim}\\policy trained\\and checked};
+  \node[blk,minimum width=26mm,right=of s0] (s1) {\textbf{1 Parts}\\ordered, printed,\\inspected};
+  \node[blk,minimum width=26mm,right=of s1] (s2) {\textbf{2 Build}\\assembled,\\wired};
+  \node[blk,minimum width=26mm,right=of s2] (s3) {\textbf{3 Bring-up}\\power-on checks,\\measurements};
+  \node[blk,minimum width=26mm,right=of s3] (s4) {\textbf{4 Policy}\\runs on the\\real machine};
+  \draw[arr] (s0)--(s1); \draw[arr] (s1)--(s2); \draw[arr] (s2)--(s3); \draw[arr] (s3)--(s4);
+  \draw[arr,gporange] (s3.south) to[bend left=25] node[lbl,below]{measurement outside the trained range: retrain} (s0.south);
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+
+\section{Timeline}
+The plan starts when the first parts are ordered (week 1). Times are targets, not promises; the gate after week 3
+can change the humanoid plan.
+\begin{center}
+\begin{adjustbox}{max width=\linewidth}\begin{tikzpicture}[x=6.6mm,y=6mm]
+  \foreach \w in {1,...,20} \node[font=\tiny,gray] at (\w+3.5,0.6) {\w};
+  \node[font=\scriptsize\bfseries,anchor=east] at (3.8,0.6) {week};
+  \newcommand{\gbar}[5]{\node[font=\scriptsize,anchor=east] at (3.8,-#1) {#2};
+    \fill[#5,rounded corners=1pt] (#3+3,-#1-0.35) rectangle (#4+4,-#1+0.35);}
+  \gbar{1}{Pendulum: order, print, build}{1}{3}{gporange!70}
+  \gbar{2}{Pendulum: bring-up, policy}{4}{5}{gpgreen!70}
+  \gbar{3}{Actuator bench + Gate A}{1}{4}{gpred!60}
+  \gbar{4}{Drone build + stand}{2}{6}{gporange!70}
+  \gbar{5}{Cameras + first flight}{6}{9}{gpgreen!70}
+  \gbar{6}{Cart-pole: design, build, run}{3}{8}{gporange!50}
+  \gbar{7}{SO-101: assemble, demos, ACT}{3}{7}{gpgreen!50}
+  \gbar{8}{Legs: print, assemble 12 joints}{5}{12}{gporange!70}
+  \gbar{9}{Legs on gantry: stand, walk}{12}{18}{gpgreen!70}
+  \gbar{10}{Upper body: Pi + CAN, then arms}{3}{14}{gporange!50}
+  \gbar{11}{Whole robot integration}{15}{20}{gpgreen!50}
+  \draw[gpred,thick,dashed] (8,0.2) -- (8,-11.6) node[below,font=\scriptsize,gpred]{Gate A};
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+
+\section{Money}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}LrrrL@{}}
+\toprule
+\textbf{Team} & \textbf{Grant} & \textbf{Planned} & \textbf{Kept} & \textbf{Kept for} \\ \midrule
+Bhavin (testbeds) & 1,16,000 & 1,06,219 & 9,781 & price changes, a burnt driver \\
+Darshan (drone, mocap, printing) & 2,10,500 & 1,96,522 & 13,978 & crash damage, printing over-run \\
+Amir (legs) & 2,15,000 & 1,90,981 & 24,019 & gearbox re-design after the bench \\
+Neel (upper body) & 1,55,300 & 1,40,689 & 14,611 & price changes, failures \\
+\bottomrule
+\end{tabularx}
+\end{center}
+The full buying order, line by line, is in Appendix~C; the per-project bill of materials is in Appendix~B.

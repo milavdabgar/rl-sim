@@ -1,0 +1,130 @@
+\chapter{Build guide: the drone and motion capture}
+
+\section{What you are building}
+Two 5-inch quadcopters that fly a policy trained in simulation. A pilot takes off by hand; when the quad hovers at
+1 m, the pilot flips a switch and the policy takes over. Cameras on stands track an AprilTag on top of the quad and
+send its position to the small computer on board.
+
+\begin{center}
+\begin{adjustbox}{max width=\linewidth}\begin{tikzpicture}[node distance=6mm and 9mm]
+  \node[hw] (cams) {4 cameras\\120 fps};
+  \node[blk,right=of cams] (lap) {\textbf{Laptop}\\camera node\\\scriptsize tag $\rightarrow$ position};
+  \node[sw,right=of lap] (pi) {\textbf{Pi Zero 2 W}\\on the quad\\\scriptsize policy, 50 Hz};
+  \node[hw,right=of pi] (fc) {\textbf{Kakute H7}\\Betaflight acro};
+  \node[hw,below=of fc] (esc) {4-in-1 ESC\\4 motors};
+  \node[hw,above=of fc] (rc) {\textbf{Radio}\\pilot: arm, override};
+  \draw[arr] (cams)--node[lbl,above]{USB}(lap); \draw[arr] (lap)--node[lbl,above]{Wi-Fi UDP}(pi);
+  \draw[arr] (pi)--node[lbl,above]{UART MSP}(fc); \draw[arr] (fc)--(esc); \draw[arr] (rc)--node[lbl,right]{ELRS}(fc);
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+
+\section{What to order (buying guide Step 2, Darshan's grant)}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}Lcr@{}}
+\toprule
+\textbf{Part} & \textbf{Qty} & \textbf{Approx. Rs} \\ \midrule
+Holybro Kakute H7 v1.3 flight controller & 2 & 22,206 \\
+AIKON AK32PIN 35A 6S 4-in-1 ESC & 2 & 9,688 \\
+T-Motor 2306.3 1700KV motors & 8 + 1 & 17,241 \\
+5'' carbon frame (Mini Long Range Ultralight) & 2 & 5,898 \\
+5x4.8x3 props (sets) & 6 & 1,344 \\
+6S 1300 mAh LiPo & 4 & 13,698 \\
+LiPo balance charger, XT60 current sensor & 1 each & 2,428 \\
+RadioMaster Pocket ELRS + 2 XR1 receivers & 1 + 2 & 11,299 \\
+Raspberry Pi Zero 2 W & 2 & 4,058 \\
+OV9281 global-shutter USB camera, 2.8 mm M12 lens, 9 ft light stand & 4 each & 18,928 \\
+Thrust stand: 5 kg load cell, HX711, optical RPM sensor & 1 & 350 \\
+Nylon net panels, XT60 + 14 AWG wire & & 1,766 \\
+\midrule
+\multicolumn{3}{@{}p{\dimexpr\linewidth}}{\small Also needed: 2 microSD cards, LiPo bag, a tether line, a 12 cm AprilTag on a foam plate.} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{What to print}
+Prop guards, the Pi mount and the tag plate holder are not in the repo yet: design them to the real frame once it
+arrives (keep them light; weigh the finished quad). The AprilTag itself is printed on paper:
+\texttt{calibrate board} writes \texttt{quad\_tag\_0.png}; print at 100\% so the black square measures 120 mm.
+
+\section{Assembly}
+\begin{enumerate}
+  \item Frame: arms and motors (each must spin freely), 4-in-1 ESC on the bottom of the stack, Kakute H7 above it on
+  soft mounts, XT60 pigtail with the current sensor.
+  \item ELRS receiver on an FC UART (CRSF); antenna away from the carbon.
+  \item Pi Zero 2 W on top: its UART (GPIO14/15) to a free FC UART, \textbf{TX to RX crossed}, common GND, power from
+  the FC's 5 V pad (check it can give 0.5 A).
+  \item Tag plate on top, centred over the centre of gravity.
+  \item Weigh the whole quad with battery, Pi, plate and guards (the stand and the simulator need it).
+  \item \textbf{Props stay off} until the stand.
+\end{enumerate}
+
+\section{Firmware and the Pi}
+\begin{enumerate}
+  \item Betaflight 4.5 (target KAKUTEH7). In the configurator: board alignment (the 3D model must follow the board),
+  motor order and directions (Motors tab), bind ELRS, AUX1 = ARM, AUX2 = MSP OVERRIDE.
+  \item Paste \texttt{deploy/quad5\_runtime/betaflight\_cli.txt} into the CLI tab; set the two \texttt{serial} lines
+  to the UARTs you wired. It sets acro + airmode, rates 340/170°/s with no expo, MSP override on channels 1--4, MSP on
+  the Pi's UART at 921600 baud, and the stand settings.
+  \item Pi: flash Raspberry Pi OS Lite 64-bit (SSH on, hostname \texttt{quadpi}), then:
+\end{enumerate}
+\begin{lstlisting}[language=bash]
+deploy/quad5_runtime/pi_setup.sh push pi@quadpi.local      # from the lab PC
+~/quad/deploy/quad5_runtime/pi_setup.sh pi                 # on the Pi
+\end{lstlisting}
+
+\section{The thrust stand: measure before you fly}
+The stand measures what the simulator can only guess: the thrust curve, the motor lag and the delay from command to
+thrust.
+\begin{center}
+\begin{adjustbox}{max width=\linewidth}\begin{tikzpicture}[node distance=5mm and 10mm]
+  \node[hw] (q) {quad bolted to\\load cell (props on)}; \node[hw,right=of q] (hx) {HX711 $\rightarrow$\\Nano};
+  \node[sw,right=of hx] (pi) {Pi:\\\texttt{log\_stand run}}; \node[sw,right=of pi] (fit) {\texttt{fit\_stand}\\$\rightarrow$ \texttt{stand\_fit.json}};
+  \draw[arr] (q)--(hx); \draw[arr] (hx)--(pi); \draw[arr] (pi)--(fit);
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+\begin{lstlisting}[language=bash]
+venv/bin/python -m deploy.quad5_stand.log_stand calib --lc /dev/ttyUSB0 --grams 500
+venv/bin/python -m deploy.quad5_stand.log_stand run --fc /dev/serial0 --lc /dev/ttyUSB0 \
+    --out stand_runs/run1 --mass 0.62 --note "pack 2, 25.1 V"
+venv/bin/python -m deploy.quad5_stand.fit_stand stand_runs/run1
+\end{lstlisting}
+The run takes about 2 minutes: idle, a slow throttle sweep, then 40 quick steps. Repeat once with the battery at about
+3.7 V per cell.
+\begin{safetybox}
+The load cell must be bolted to a heavy base (10 kg or clamped to the bench). Props at least one prop diameter from
+any surface. Nobody in line with the props. The pilot holds the radio and can disarm at any time.
+\end{safetybox}
+
+\section{Motion capture}
+\begin{lstlisting}[language=bash]
+venv/bin/python -m deploy.lab_mocap.calibrate board                           # print the board and floor tags
+venv/bin/python -m deploy.lab_mocap.calibrate intrinsics --cam 0 --name cam0  # each camera, rms < 0.5 px
+venv/bin/python -m deploy.lab_mocap.calibrate extrinsics --cam 0 --name cam0  # each camera, floor tags in place
+venv/bin/python -m deploy.lab_mocap.node --dev cam0=0 cam1=2 cam2=4 cam3=6 --to <Pi IP>
+\end{lstlisting}
+Place the 4 stands at the corners of the net, cameras about 2.5 m high, 70° lenses. Check: hold the quad still at
+taped floor marks; the node's position must agree within 2 cm. Note the capture-to-send latency it prints.
+
+\section{Choosing the policy}
+Re-fit the stand with the camera latency: \texttt{fit\_stand.py stand\_runs/run1 --mocap-latency 0.012}. Then
+\texttt{run\_quad auto --stand stand\_fit.json} picks the policy from the measured total (table in Chapter~4). If
+the fit warns that mass or motor lag are outside the trained range, retrain before flying.
+
+\section{First flight}
+Follow the printed checklist (Appendix~H). In short: net closed, quad tethered, pilot takes off by hand in acro and
+hovers at 1 m, flips OVERRIDE on, keeps a thumb on the switch; hold for 10 s; then small \texttt{goto} steps:
+\begin{lstlisting}[language=bash]
+venv/bin/python -m deploy.quad5_runtime.run_quad auto --stand stand_fit.json --seconds 120   # on the Pi
+echo "goto 0.3 0 1.0 0" | nc -u -w0 quadpi.local 9871                                       # from the laptop
+echo "fig8 10"          | nc -u -w0 quadpi.local 9871                                       # later: figure-8, 10 s lap
+\end{lstlisting}
+\begin{safetybox}
+Abort (OVERRIDE off at once) if it drifts more than 30 cm, wobbles more each cycle, climbs or sinks steadily, the
+tether goes tight, or the console prints FAULT. The runtime faults by itself on: tracking older than 100 ms, leaving
+the box, tilt over 60°, speed over 3 m/s, battery under 19.8 V.
+\end{safetybox}
+
+\begin{donebox}[Done when]
+The policy holds the quad within 5 cm for 30 s and follows three \texttt{goto} steps, in the net, logged and filmed.
+Next stage: the figure-8 (\texttt{fig8 10}), then two quads together (multi-robot).
+\end{donebox}

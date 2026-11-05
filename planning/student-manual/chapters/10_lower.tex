@@ -1,0 +1,98 @@
+\chapter{Build guide: the humanoid legs (Desi-Lite lower body)}
+
+\section{What you are building}
+The legs of Desi-Lite, our 22-joint humanoid based on the open-source \textbf{Berkeley Humanoid Lite} (UC Berkeley):
+12 joints (6 per leg), the whole robot's power system, a safety gantry and the bench rig. The legs are first tested
+alone on the gantry with ballast in place of the upper body (policy C394, Chapter~4).
+
+\begin{center}
+\begin{adjustbox}{max width=\linewidth}\begin{tikzpicture}[x=1cm,y=1cm]
+  \draw[thick,fill=gray!20] (-1.1,3.4) rectangle (1.1,4.2) node[midway,font=\scriptsize]{pelvis / base};
+  \foreach \s/\n in {-1/L,1/R} {
+    \node[hw,font=\tiny,minimum height=5mm,inner sep=1pt] at (\s*0.75,3.0) {hip roll};
+    \node[hw,font=\tiny,minimum height=5mm,inner sep=1pt] at (\s*0.75,2.4) {hip yaw};
+    \node[hw,font=\tiny,minimum height=5mm,inner sep=1pt] at (\s*0.75,1.8) {hip pitch};
+    \node[draw=gpred,fill=gpred!15,rounded corners=2pt,font=\tiny,minimum height=5mm,inner sep=1pt] at (\s*0.75,1.0) {knee};
+    \node[draw=gpred,fill=gpred!15,rounded corners=2pt,font=\tiny,minimum height=5mm,inner sep=1pt] at (\s*0.75,0.2) {ankle pitch};
+    \node[hw,font=\tiny,minimum height=5mm,inner sep=1pt] at (\s*0.75,-0.4) {ankle roll};
+    \draw[thick] (\s*0.45,-0.85) rectangle (\s*1.15,-0.7);
+  }
+  \node[font=\scriptsize,align=left,right] at (2.0,2.4) {\textcolor{gporange}{orange}: 5010 motor joints (8)\\about 6 N$\cdot$m (Gate A confirms)};
+  \node[font=\scriptsize,align=left,right] at (2.0,0.6) {\textcolor{gpred}{red}: D8108 motor joints (4)\\about 16 N$\cdot$m};
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+
+\section{What to order (Amir's grant)}
+\textbf{Step 1} (with the bench): heat-set inserts, M3 kit, dowel pins, the load cell rig, one 24 V supply.\\
+\textbf{Step 4} (after Gate A):
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}Lcr@{}}
+\toprule
+\textbf{Part} & \textbf{Qty} & \textbf{Approx. Rs} \\ \midrule
+D8108 motor (2 more knee/ankle + 1 spare; the bench brings 2) & 3 & 27,717 \\
+5010 360KV motor & 8 + 1 & 12,915 \\
+B-G431B-ESC1 FOC driver & 12 + 1 & 57,127 \\
+AS5600 encoders, BNO085 IMU, 2 USB-CAN adapters & & 8,113 \\
+Gearbox bearings (MR106ZZ, 6701, 6811ZZ, 6809ZZ, 6803ZZ) & see BOM & $\sim$35,000 \\
+6S 5200 mAh LiPo, charger, e-stop, XT60 wiring, 2nd 24 V supply & & 11,153 \\
+Safety gantry: 6 x 1 m 4040 aluminium profile, T-nuts & & 8,612 \\
+\midrule
+\textbf{Step 5 spares}: 2nd robot LiPo, 2 spare 5010, spare bearing sets & & 16,889 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{What to print}
+All structure and gearbox parts are from the Berkeley Humanoid Lite CAD (download link in Appendix~A), with our
+D8108 actuator (Chapter~9) on the knees and ankle pitch. The largest part is about 200 mm, so any 256 mm-bed printer
+works. Estimate: about 2 kg of leg parts and 1 kg of re-prints. Print in PLA+ (PETG for gearbox parts if the
+printer is enclosed), 0.2 mm layers, 4 walls.
+\begin{tipbox}
+Order prints in batches: first one complete joint, check the fit, then the rest. A wrong bearing seat on 12 joints is
+12 re-prints.
+\end{tipbox}
+
+\section{Assembly order}
+\begin{enumerate}
+  \item Build all 12 actuators (Chapter~9 method). Test each on the bench at low current: smooth rotation, encoder
+  reading, CAN reply. Label each with its joint name and CAN ID.
+  \item Build the gantry: a 4040 frame tall enough that the robot hangs with its feet just touching the floor; a rope
+  or strap to the pelvis with some slack.
+  \item Assemble each leg from the hip down. Before closing each joint, move it by hand through its full range: no
+  cable must pull.
+  \item Wire the CAN bus: one bus for both legs, 120 $\Omega$ terminators at both ends, drivers daisy-chained.
+  \item Power: 6S LiPo (or the 24 V supply when tethered) $\rightarrow$ e-stop $\rightarrow$ distribution $\rightarrow$
+  drivers. The e-stop cuts motor power, not the computer.
+  \item IMU on the pelvis, aligned with the robot's axes.
+\end{enumerate}
+
+\section{Calibration}
+For each joint, measure into \texttt{deploy/desi\_runtime/calibration.yaml}: the direction (does positive match the
+simulator?), the zero offset (the joint's position in the default standing pose) and the safe limits. Then check the
+IMU: tilting the robot nose-down must give projected gravity $+x$; upright reads about $(0, 0, -1)$.
+
+\section{Software}
+\begin{lstlisting}[language=bash]
+venv/bin/python -m deploy.desi_runtime.tests.test_units           # offline checks
+venv/bin/python -m deploy.desi_runtime.sim2sim results/policies/desi_C329 --vx 0.4 --seconds 20 \
+    --episodes 10 --latency-ms 20 --effort-scale 0.8 --push 0.5    # the policy in MuJoCo, through the runtime
+\end{lstlisting}
+The runtime has three modes: \textbf{DAMP} (motors soft), \textbf{STAND} (hold the default pose) and
+\textbf{POLICY}. Any fault (tilt over 50°, a NaN, a joint over 25 rad/s, 5 late ticks) drops it to DAMP.
+
+\section{Testing on the gantry}
+\begin{enumerate}
+  \item DAMP: move each joint by hand, check the readings and signs.
+  \item STAND at zero command, feet touching, hand on DAMP.
+  \item POLICY at zero speed command: it should stand and shift weight.
+  \item Small forward command (0.1 m/s), then 0.2, 0.3. Film every trial.
+\end{enumerate}
+\begin{safetybox}
+A falling 16 kg robot breaks printed parts and fingers. Always on the gantry, always a person with a hand on the
+e-stop, never stand where it would fall.
+\end{safetybox}
+
+\begin{donebox}[Done when]
+The legs stand on the gantry for 1 minute, then walk 10 steps forward at 0.2 m/s with the gantry strap slack, filmed
+from the side and the front.
+\end{donebox}

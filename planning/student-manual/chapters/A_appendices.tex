@@ -1,0 +1,189 @@
+\chapter{Study resources}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{5.2cm}L@{}}
+\toprule
+\textbf{Topic} & \textbf{Where} \\ \midrule
+Reinforcement learning, beginner & Hugging Face Deep RL Course: \url{https://huggingface.co/learn/deep-rl-course} \\
+RL, a little deeper & OpenAI Spinning Up: \url{https://spinningup.openai.com} \\
+MuJoCo simulator & \url{https://mujoco.readthedocs.io} \\
+Isaac Lab (humanoid training) & \url{https://isaac-sim.github.io/IsaacLab} \\
+Rotary pendulum design (our rig) & \url{https://github.com/ferrolho/rotary-inverted-pendulum} \\
+Arduino CLI & \url{https://arduino.github.io/arduino-cli} \\
+FastAccelStepper (stepper library) & \url{https://github.com/gin66/FastAccelStepper} \\
+SO-101 arm: LeRobot guide & \url{https://huggingface.co/docs/lerobot/so101} \\
+SO-101 CAD and parts list & \url{https://github.com/TheRobotStudio/SO-ARM100} \\
+Betaflight (drone firmware) & \url{https://betaflight.com/docs} \\
+ExpressLRS (radio) & \url{https://www.expresslrs.org} \\
+AprilTag (camera markers) & \url{https://april.eecs.umich.edu/software/apriltag} \\
+Berkeley Humanoid Lite (our humanoid's base design, CAD, Recoil motor firmware, docs) & \url{https://github.com/HybridRobotics/Berkeley-Humanoid-Lite} \\
+ST B-G431B-ESC1 motor driver & \url{https://www.st.com/en/evaluation-tools/b-g431b-esc1.html} \\
+Bambu Studio (slicer) & \url{https://bambulab.com/en/download/studio} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+In the repository, every \texttt{deploy/*/README.md} is the most detailed and most up-to-date description of its
+rig; this book summarizes them.
+
+\chapter{3D files index}
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{3.6cm}L>{\raggedright\arraybackslash}p{2.6cm}@{}}
+\toprule
+\textbf{Project} & \textbf{Part} & \textbf{File / source} & \textbf{Status} \\ \midrule
+Pendulum & base, lid, motor plate, arm, pendulum & \texttt{references/rotary-inverted-pendulum/meshes/*.stl} & ready, print unchanged \\
+Cart-pole & cart, pole hub, motor/idler/switch mounts & to design (Chapter 6 gives the sizes) & \textbf{student task} \\
+SO-101 & all arm parts & printed in the kit; spares: SO-ARM100 repository & ready \\
+Drone & prop guards, Pi mount, tag plate holder & to design to the real frame & \textbf{student task} \\
+Humanoid & D8108 actuator (6 parts) & \texttt{planning/desi-biped/cad/out/*.stl} (+ CadQuery source) & first pass, fit-test first \\
+Humanoid & 5010 actuators, leg and arm links, pelvis & Berkeley Humanoid Lite CAD & download, check sizes \\
+Humanoid & torso & 2020 aluminium profile + printed brackets & to design \\
+Bench & lever arm, load-cell base & to design (100 mm lever) & \textbf{student task} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\chapter{Pinout cards}
+\section*{Rotary pendulum (Arduino Nano)}
+\begin{tabular}{@{}ll@{}}\toprule
+D9 & TMC2209 STEP (must be D9) \\ D2 & DIR \\ D5 & EN \\ A4 / A5 & AS5600 SDA / SCL \\
+5V & AS5600 VCC, TMC2209 VIO, MS1, MS2 (1/16 step) \\ GND & everything, including the 12 V supply minus \\
+\bottomrule\end{tabular}
+\section*{Cart-pole (Arduino Nano)}
+\begin{tabular}{@{}ll@{}}\toprule
+D9 / D2 / D5 & STEP / DIR / EN \\ MS1, MS2 & LOW (1/8 step, 40,000 steps/m) \\
+D3 & minus-end switch (normally closed to GND) \\ D4 & plus-end switch (normally closed to GND) \\
+A4 / A5 & AS5600 SDA / SCL \\ \bottomrule\end{tabular}
+\section*{Drone thrust stand}
+\begin{tabular}{@{}ll@{}}\toprule
+HX711 DOUT & Nano D3 \\ HX711 SCK & Nano D2 \\ HX711 RATE & to VCC for 80 samples/s \\
+Nano & USB to the Pi \\ \bottomrule\end{tabular}
+\section*{Drone: Pi Zero 2 W to Kakute H7}
+\begin{tabular}{@{}ll@{}}\toprule
+Pi GPIO14 (TX) & FC UART RX \\ Pi GPIO15 (RX) & FC UART TX \\ GND & GND \\ Pi 5V & FC 5 V pad ($\geq$ 0.5 A) \\
+MSP baud & 921600 \\ \bottomrule\end{tabular}
+
+\chapter{Command cheat sheet}
+\begin{lstlisting}[language=bash]
+# --- pendulum
+venv/bin/python -m deploy.rotary_pendulum_fw.host check
+venv/bin/python -m deploy.rotary_pendulum_fw.host run --seconds 10 --log run1.csv
+venv/bin/python -m deploy.rotary_pendulum_fw.tip_mass_check --measured <kg> <m>
+# --- cart-pole
+venv/bin/python -m deploy.cartpole_fw.host check
+venv/bin/python -m deploy.cartpole_fw.host run
+# --- drone
+venv/bin/python -m deploy.quad5_runtime.tests.test_units
+venv/bin/python -m deploy.quad5_runtime.run_quad results/policies/quad5_Q003 --sim --seconds 20
+venv/bin/python -m deploy.quad5_runtime.run_quad auto --stand stand_fit.json --seconds 120
+venv/bin/python -m deploy.quad5_stand.fit_stand stand_runs/run1 --mocap-latency 0.012
+venv/bin/python -m deploy.lab_mocap.node --dev cam0=0 cam1=2 cam2=4 cam3=6 --to <Pi IP>
+# --- SO-101 (simulation rehearsal)
+venv-lerobot/bin/python -m rlsim.so101_record_sim_dataset --episodes 100 --root data/so101_sim_pickplace
+venv-lerobot/bin/python -m rlsim.so101_act_rollout <pretrained_model dir> --episodes 50 --video out.mp4
+# --- humanoid
+venv/bin/python -m deploy.desi_runtime.tests.test_units
+venv/bin/python -m deploy.desi_runtime.sim2sim results/policies/desi_C329 --vx 0.4 --seconds 20 --episodes 10
+# --- lab
+nvidia-smi ; tail experiments/campaign/curriculum.log ; git status
+\end{lstlisting}
+
+\chapter{Glossary}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+ACT & Action Chunking Transformer: an imitation-learning policy that predicts a short sequence of arm moves \\
+Action & what the policy sends to the motors each tick \\
+Acro mode & drone mode where the sticks command rotation rates; the flight controller does not self-level \\
+AprilTag & a printed black-and-white square marker a camera can find and measure \\
+CAN bus & a two-wire network many motor drivers share \\
+Cycloidal gearbox & a reduction where a lobed disc rolls inside a ring of pins; compact, printable \\
+Domain randomization & training with random masses, delays, frictions so the policy works on the real robot \\
+ESC & electronic speed controller: drives a brushless motor \\
+FOC & field-oriented control: smooth, precise brushless motor control (our humanoid drivers) \\
+Gate & a test that must pass before the next (expensive) step \\
+Latency & delay between the robot moving and the motor reacting \\
+LiPo & lithium-polymer battery; powerful, dangerous if damaged or over-discharged \\
+MSP & the serial protocol the Pi uses to talk to Betaflight \\
+Observation & what the policy sees each tick \\
+ONNX & a file format for a trained network that runs on any computer \\
+PPO, SAC & the two RL training algorithms we use \\
+Policy & the trained neural network that decides the actions \\
+Reward & the score used in training \\
+Sim-to-real & making a policy trained in simulation work on the real machine \\
+Sim-to-sim & testing a policy in a second, different simulator before hardware \\
+Tare & set the current reading as zero \\
+Vref & the voltage that sets a stepper driver's current \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\chapter{Printable checklists}
+\section*{Before powering any rig}
+\begin{itemize}[label={}]
+  \chk Wiring checked against the pinout card by a second person
+  \chk Supply polarity checked with a multimeter
+  \chk Motor connected \emph{before} power on; never unplugged while powered
+  \chk Stepper Vref set (pendulum 0.9 V)
+  \chk Fire-safe surface, nothing loose near moving parts
+\end{itemize}
+\section*{Drone: first flight (from \texttt{deploy/quad5\_runtime/FIRST\_FLIGHT.md})}
+\textbf{Before the day}
+\begin{itemize}[label={}]
+  \chk Stand run done with the final throttle limit; \texttt{stand\_fit.json} exists, no warnings
+  \chk Mocap checked against floor marks (error under 2 cm); latency measured; stand re-fitted with it
+  \chk \texttt{run\_quad auto --stand stand\_fit.json} prints a policy (refuses above 120 ms): \rule{3cm}{0.4pt}
+  \chk Pilot has flown this quad by hand in acro in the net: hover, small moves, landing
+  \chk Unit tests pass on the Pi
+\end{itemize}
+\textbf{Setup}
+\begin{itemize}[label={}]
+  \chk Net closed on all sides, nobody inside; floor tags not moved since calibration
+  \chk Tether to a floor weight, long enough for 1.5 m height, not reaching a camera stand
+  \chk Battery full (25.2 V), not puffed, in the LiPo bag until it goes on the quad
+  \chk Props on the right motors, right way round, nuts tight
+  \chk Tag plate firm and clean; all cameras at $\sim$120 fps; tag seen by 2+ views
+  \chk Radio: ARM off, OVERRIDE off, throttle low; failsafe tested today with props off
+\end{itemize}
+\textbf{Fly}
+\begin{enumerate}
+  \item Start the runtime on the Pi; it prints \texttt{waiting: override off}. Any FAULT or error: stop.
+  \item Pilot arms, takes off by hand in acro, hovers at 1 m for 5 s.
+  \item Pilot says ``handing over'', flips OVERRIDE on, thumb stays on the switch.
+  \item Hold 10 s; the operator reads \texttt{err} aloud.
+  \item Only if clean: small \texttt{goto} steps, 5 s apart.
+  \item OVERRIDE off, land by hand, disarm.
+\end{enumerate}
+\textbf{Abort at once if}: drift over 30 cm, growing wobble, steady climb or sink, FAULT, tether tight, a strange sound.
+\section*{Humanoid on the gantry}
+\begin{itemize}[label={}]
+  \chk Robot hanging from the gantry, strap with a little slack
+  \chk A person with a hand on the e-stop, nobody where it would fall
+  \chk DAMP first: every joint reads the right sign
+  \chk STAND at zero command before POLICY
+  \chk Camera recording before every policy run
+\end{itemize}
+
+\chapter{Bill of materials (per project)}
+The per-project BOM with three shop options per line (prices of 30 October 2026). File:
+\path{planning/bom-india/SSIP_Final_BOM_All_Four_Projects.pdf}.
+\includepdf[pages=-,landscape,scale=0.92,pagecommand={\thispagestyle{fancy}}]{../bom-india/SSIP_Final_BOM_All_Four_Projects.pdf}
+
+\chapter{Buying guide (step by step)}
+How the four grants are spent, step by step, with about 10\% kept per team. File:
+\path{planning/bom-india/BUYING_GUIDE.pdf}.
+\includepdf[pages=-,scale=0.9,pagecommand={\thispagestyle{fancy}}]{../bom-india/BUYING_GUIDE.pdf}
+
+\chapter{SO-101 purchase justification}
+\includepdf[pages=-,scale=0.9,pagecommand={\thispagestyle{fancy}}]{../bom-india/SO101_Purchase_Justification.pdf}
+
+\chapter{SSIP forms (current versions)}
+The current (v4) application forms of the four projects, two pages per sheet. The grant amounts that bind each team
+are the ones signed on the institute approval forms (front matter); the v4 forms describe the current scope.
+\section*{Testbeds (Bhavin)}
+\includepdf[pages=-,nup=1x2,landscape=false,scale=0.95,pagecommand={\thispagestyle{fancy}}]{../ssip-forms/mali-control-fundamentals-v4.pdf}
+\section*{Drone and motion capture (Darshan)}
+\includepdf[pages=-,nup=1x2,scale=0.95,pagecommand={\thispagestyle{fancy}}]{../ssip-forms/darshan-drone-v4.pdf}
+\section*{Humanoid lower body (Amir)}
+\includepdf[pages=-,nup=1x2,scale=0.95,pagecommand={\thispagestyle{fancy}}]{../ssip-forms/amir-desi-lower-v4.pdf}
+\section*{Humanoid upper body (Neel)}
+\includepdf[pages=-,nup=1x2,scale=0.95,pagecommand={\thispagestyle{fancy}}]{../ssip-forms/neel-desi-upper-v4.pdf}

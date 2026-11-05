@@ -1,0 +1,85 @@
+\chapter{Buying parts and getting things printed}
+
+\section{The rules}
+\begin{enumerate}
+  \item Each team spends \textbf{only its own grant}. A team may buy a part that another SSIP project uses.
+  \item About \textbf{10\% of each grant is kept} for price changes and failures; the rest is planned.
+  \item \textbf{Buy in steps}, not all at once. The cheap tests come first; the expensive humanoid parts wait for Gate A.
+  \item \textbf{Re-check the price and stock on the order day} (prices in this book are from 30 October 2026).
+  \item Every purchase goes into the shared \textbf{ledger} the same day.
+\end{enumerate}
+
+\section{The five buying steps}
+\begin{center}
+\begin{adjustbox}{max width=\linewidth}\begin{tikzpicture}[node distance=4mm]
+  \node[blk,minimum width=150mm,align=left] (s1) {\textbf{Step 1, week 1: first proofs}\quad pendulum rigs (B), actuator bench (B + A), fit-test prints (D)};
+  \node[blk,minimum width=150mm,align=left,below=of s1] (s2) {\textbf{Step 2, weeks 1--2}\quad drones, 4 cameras, stand (D); cart-pole, SO-101 kit (B); test prints (D)};
+  \node[blk,minimum width=150mm,align=left,below=of s2] (s3) {\textbf{Step 3, week 2}\quad Pi 5, CAN adapters, USB hub (N): tested on the bench joints};
+  \node[draw=gpred,fill=gpred!10,rounded corners=3pt,thick,minimum width=150mm,minimum height=8mm,below=of s3,font=\small] (g) {\textbf{Gate A}: bench result (Chapter 9)};
+  \node[blk,minimum width=150mm,align=left,below=of g] (s4) {\textbf{Step 4, weeks 3--5}\quad legs (A), arms + torso (N), humanoid prints (D), hip-pitch decision (D + A)};
+  \node[blk,minimum width=150mm,align=left,below=of s4] (s5) {\textbf{Step 5, after first trials}\quad spares the trials show are needed (all)};
+  \draw[arr] (s1)--(s2); \draw[arr] (s2)--(s3); \draw[arr] (s3)--(g); \draw[arr] (g)--(s4); \draw[arr] (s4)--(s5);
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+B = Bhavin, D = Darshan, A = Amir, N = Neel. The complete line-by-line list with amounts and shops is the
+\textbf{buying guide} (Appendix~C); the per-project bill of materials with three shop options per line is Appendix~B.
+
+\section{How to place an order}
+\begin{enumerate}
+  \item Find the line in the buying guide. Open the BOM link (Appendix~B) and the two other options.
+  \item Check stock and the price including GST and shipping. If the price rose more than 10\%, tell the mentor
+  before ordering.
+  \item Order with a GST invoice in the team leader's name (needed for the utilization certificate).
+  \item Write the ledger line: date, grant, item, quantity, amount, invoice number, which project uses it.
+  \item When it arrives: count, inspect, test if possible (motors spin, boards power up), store in the team's labelled box.
+\end{enumerate}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}llLrlL@{}}
+\toprule
+\textbf{Date} & \textbf{Grant} & \textbf{Item} & \textbf{Rs} & \textbf{Invoice} & \textbf{Used by} \\ \midrule
+12-11-2026 & B & NEMA17 x2 & 1,269 & RK-55123 & pendulum \\
+12-11-2026 & B & D8108 x2 (bench) & 18,478 & ROBU-99812 & bench, then legs (A) \\
+\bottomrule
+\end{tabularx}\\[2pt]
+{\small Example ledger lines.}
+\end{center}
+
+\section{3D printing without our own printer}
+We print through our alumni in Palanpur (or a vendor), paid from Darshan's grant (about \Rs45,000 planned for
+about 7 kg).
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{5.4cm}L>{\raggedright\arraybackslash}p{4.2cm}@{}}
+\toprule
+\textbf{Printer} & \textbf{Can it print our parts?} & \textbf{Notes} \\ \midrule
+Bambu Lab A1 mini (180 mm) & \textbf{no}, largest humanoid parts are $\sim$200 mm & small parts only \\
+Bambu Lab A1 (256 mm, open) & yes & PLA fine; PETG may warp on big parts \\
+Bambu Lab P1S / P2S / X1C (256 mm, enclosed) & yes, \textbf{best choice} & PETG gearbox parts print well \\
+Bambu Lab H2 series (larger, enclosed) & yes & \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection*{Print batches}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}clLr@{}}
+\toprule
+\textbf{Batch} & \textbf{When} & \textbf{What} & \textbf{Budget Rs} \\ \midrule
+1 & Step 1 & fit-test coupons: bearing seats, heat-set insert holes, the pendulum tip pocket; one cycloid disc + housing & 3,000 \\
+2 & Step 2 & pendulum sets, cart-pole parts, drone guards and mounts ($\sim$1 kg) & 7,000 \\
+3 & Step 4 & humanoid actuators and links ($\sim$4 kg + $\sim$2 kg re-prints) & 35,000 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection*{What to send with every print order}
+\begin{itemize}
+  \item STL files named \texttt{project\_part\_qty.stl} (example: \texttt{pendulum\_arm\_x1.stl}).
+  \item A table: material, layer height (0.2 mm), walls (4 for gearbox parts), infill, orientation, supports.
+  \item Special instructions: the pendulum's \textbf{pause at layer 21} (Chapter 5).
+  \item Ask for the weight of each part when printed (the simulator needs real masses).
+\end{itemize}
+\begin{tipbox}
+Ask the printer for a 20 mm test cube and one bearing-seat coupon first. If a 608 bearing does not press in by hand
+with firm pressure, the hole size needs adjusting for that printer: tell the designer before the big batch.
+\end{tipbox}

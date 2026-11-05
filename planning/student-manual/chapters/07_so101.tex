@@ -1,0 +1,92 @@
+\chapter{Build guide: the SO-101 robot arm}
+
+\section{What you are building}
+The SO-101 is an open-source 6-joint arm by TheRobotStudio and Hugging Face. The kit has two arms: the
+\textbf{leader}, which you move by hand, and the \textbf{follower}, which copies it in real time. You record about 50
+demonstrations of a task, train an \textbf{ACT} policy on the RTX 5080, and the follower then does the task alone.
+First task: \emph{pick the cube and drop it in the bowl}.
+
+\begin{center}
+\begin{adjustbox}{max width=\linewidth}\begin{tikzpicture}[node distance=7mm and 12mm]
+  \node[hw] (lead) {\textbf{Leader arm}\\moved by hand\\\scriptsize 7.4 V servos, 5 V 6 A};
+  \node[blk,right=of lead] (pc) {\textbf{Laptop / workstation}\\LeRobot};
+  \node[hw,right=of pc] (fol) {\textbf{Follower arm}\\copies the leader\\\scriptsize 12 V servos, 12 V 7.5 A};
+  \node[hw,below=of pc] (cam) {2 USB cameras\\front + wrist};
+  \draw[arr] (lead) -- node[lbl,above]{USB: angles} (pc);
+  \draw[arr] (pc) -- node[lbl,above]{USB: targets} (fol);
+  \draw[arr] (cam) -- (pc);
+  \node[sw,below=of cam] (rtx) {RTX 5080: ACT training ($\sim$20--60 min)};
+  \draw[arr,dashed] (pc) to[bend right=40] node[lbl,left]{dataset} (rtx);
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+
+\section{What to order (buying guide Step 2)}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}Lcr@{}}
+\toprule
+\textbf{Part} & \textbf{Qty} & \textbf{Approx. Rs} \\ \midrule
+ThinkRobotics SO-101 kit (leader + follower, printed parts, 2 driver boards, 2 power supplies, cables, clamps) & 1 & 30,000 \\
+USB webcam (front view and wrist view) & 2 & 4,298 \\
+Spare STS3215 C018 12 V servo (follower) (Step 5) & 2 & 4,838 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+The kit comes with the parts already printed. STL files for spares: github.com/TheRobotStudio/SO-ARM100.
+
+\section{Assembly and calibration}
+Follow the official LeRobot SO-101 guide step by step (Appendix~A). The short version:
+\begin{enumerate}
+  \item Give each servo its ID with \texttt{lerobot-setup-motors} \emph{before} building (one servo at a time).
+  \item Build both arms from the printed parts. Keep the leader's servos (7.4 V, three gear ratios) separate from the
+  follower's (12 V): they look the same.
+  \item Clamp both arms to the bench, connect the driver boards and supplies.
+  \item \texttt{lerobot-calibrate} for each arm (move every joint through its range when asked).
+  \item \texttt{lerobot-teleoperate}: move the leader; the follower must copy smoothly.
+\end{enumerate}
+\begin{safetybox}
+The 12 V follower is strong enough to pinch a finger. Keep hands out of its reach when it is under policy control,
+and keep the power supply switch within reach.
+\end{safetybox}
+
+\section{Before the real arm: rehearse everything in simulation}
+The whole workflow already runs in our simulator. Do it once, so that you meet the real arm knowing every command:
+\begin{lstlisting}[language=bash]
+# 1. record 100 scripted demos as a LeRobot dataset (front + top camera, 25 fps)
+venv-lerobot/bin/python -m rlsim.so101_record_sim_dataset --episodes 100 --root data/so101_sim_pickplace
+
+# 2. train ACT (about 23 min on the RTX 5080)
+venv-lerobot/bin/lerobot-train --dataset.repo_id=local/so101_sim_pickplace \
+    --dataset.root=data/so101_sim_pickplace --policy.type=act --policy.device=cuda \
+    --policy.push_to_hub=false --steps=40000 --batch_size=8 --output_dir=runs/act_so101_sim
+
+# 3. run it in the simulator: success rate + a video
+venv-lerobot/bin/python -m rlsim.so101_act_rollout \
+    runs/act_so101_sim/checkpoints/last/pretrained_model --episodes 50 --video my_act.mp4
+\end{lstlisting}
+
+\section{On the real arm}
+\begin{lstlisting}[language=bash]
+lerobot-record   ...  --dataset.num_episodes=50 --dataset.single_task="Pick the cube, drop it in the bowl"
+lerobot-train    --dataset.repo_id=<your dataset> --policy.type=act --policy.device=cuda ...
+lerobot-record   ...  --policy.path=outputs/train/<run>/checkpoints/last/pretrained_model
+\end{lstlisting}
+(Exact arguments for the ports and cameras are in the LeRobot SO-101 guide; they depend on your laptop.)
+
+\section{How to record good demonstrations}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\textbf{Do} & \textbf{Why} \\ \midrule
+Record at least 50 demos & in simulation, 10 demos gave 42\%, 50 gave 84\%, 100 gave 92\% \\
+Spread the cube over the whole table & with few positions the arm ``replays a memory'' and misses \\
+Move smoothly and the same way each time & the policy learns your habits, jerks included \\
+Keep the cameras fixed; do not change the lighting & the policy learns from the images \\
+Throw away fumbled demos & a bad demo teaches a bad habit \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{donebox}[Done when]
+The follower picks the cube and drops it in the bowl alone in at least 7 of 10 tries, from positions not used in the
+demos. Record the success table (like Chapter~4's) and a video.
+\end{donebox}

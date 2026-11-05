@@ -1,0 +1,114 @@
+\chapter{What is done so far (November 2026)}
+
+\begin{donebox}[In one sentence]
+All five machines have trained policies that work in simulation and pass a second-simulator check; \textbf{none has
+run on real hardware yet}, because no drone, pendulum or cart-pole parts have arrived. The next big step is
+building.
+\end{donebox}
+
+\section{Status board}
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{1.9cm}>{\raggedright\arraybackslash}p{1.3cm}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{2.3cm}L@{}}
+\toprule
+& \textbf{Sim policy} & \textbf{2nd sim} & \textbf{Firmware / runtime} & \textbf{Hardware} & \textbf{Next} \\ \midrule
+Pendulum & done & done & done (fake-board tested) & not built & order, print, Chapter 5 \\
+Cart-pole & done & done & done (fake-board tested) & not built & design the printed parts, Chapter 6 \\
+SO-101 arm & done (ACT in sim) & -- & LeRobot ready & kit not ordered & order the kit, Chapter 7 \\
+Drone & done (4 policies) & done & done (SITL-tested) & not built & order, stand, cameras, Chapter 8 \\
+Actuator & CAD first pass & -- & -- & not built & bench kit, Chapter 9 \\
+Humanoid & candidates & done & runtime ready, CAN frames to do & bearings + motors only & after Gate A \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Rotary pendulum}
+\begin{center}
+\includegraphics[width=0.36\linewidth]{figs/pendulum_sim.png}
+\end{center}
+\begin{itemize}
+  \item Policy \textbf{WM8M}: SAC with a small ``world model'' that estimates the hidden motor state, trained for 8
+  million steps with 0--40 ms of randomized delay. File: \texttt{results/policies/rotary\_pendulum\_WM8M}.
+  \item Swings up and balances in 95--100\% of tries when the tip disc weighs 6--9\,g. With an empty pocket it
+  \emph{never} balances: the tip mass is not optional (Chapter~5).
+  \item A second policy, \texttt{rotary\_pendulum\_WM8M\_tip}, works from 3 to 12\,g; we pick between the two after
+  weighing the printed pendulum.
+\end{itemize}
+
+\section{Cart-pole}
+\begin{center}
+\includegraphics[width=0.6\linewidth]{figs/cartpole_sim.png}
+\end{center}
+\begin{center}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Policy} & \textbf{Nominal} & \textbf{Randomized} & \textbf{40 ms delay} & \textbf{60 ms delay} & \textbf{Rail} \\ \midrule
+CP002 & 100\% & 76\% & 60\% & -- & full 400 mm \\
+\textbf{CP003\_rail} (deployable) & \textbf{100\%} & \textbf{100\%} & \textbf{100\%} & 80\% & full 400 mm \\
+\bottomrule
+\end{tabular}
+\end{center}
+The 610 mm closed belt in the first BOM allowed only $\pm$82 mm of travel; using 1 m of open belt clamped to the cart
+gives $\pm$147 mm and a much better policy. Runs to 80 and 100 ms delay (CP005--CP007) are training now.
+
+\section{SO-101 arm (simulation of the whole LeRobot workflow)}
+\begin{center}
+\includegraphics[width=0.75\linewidth]{figs/so101_act_frames.png}\\
+{\small ACT policy in the simulator: reach the red cube, grip, carry, drop into the bin (front + top camera).}
+\end{center}
+\begin{center}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Training data} & \textbf{ACT success (50 new cube positions)} & \textbf{Training time} \\ \midrule
+10 demos & 21/50 (42\%) & $\sim$20 min \\
+25 demos & 38/50 (76\%) & $\sim$20 min \\
+50 demos & 42/50 (84\%) & $\sim$20 min \\
+100 demos & \textbf{46/50 (92\%)} & 23 min \\
+100 demos, Diffusion Policy & 42/50 (84\%) & 2 h 43 min \\
+\bottomrule
+\end{tabular}
+\end{center}
+Lesson for the real arm: record \textbf{at least 50 demos} with the cube spread over the whole table, and start with
+ACT. A check with cheaper wrist servos (STS3032 class) failed in simulation, so keep the kit's STS3215 servos.
+
+\section{Drone}
+Our own GPU simulator (\texttt{rlsim/quad5}) trains 8,192 quads at once. Four policies are exported, one per latency
+range. The runtime picks one automatically from the measured latency:
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lllL@{}}
+\toprule
+\textbf{Measured latency} & \textbf{Policy} & \textbf{Hold error (randomized)} & \textbf{Why this one} \\ \midrule
+up to 45 ms & Q003 & 5.0 cm & most precise \\
+45--70 ms & Q021 & 4.8 cm & 0.1\% crashes at 75 ms \\
+70--95 ms & Q005 & 6.6 cm & 0.1\% crashes at 100 ms \\
+95--120 ms & Q027 & 6.5 cm & 0.7\% crashes at 125 ms \\
+above 120 ms & none & -- & reduce latency or retrain \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\begin{center}
+\includegraphics[width=0.95\linewidth]{figs/drone_fig8.png}\\
+{\small Following a moving goal (figure-8). Without telling the policy the goal's speed it trails by 12--20 cm;
+with the goal's velocity fed in (``feedforward''), the error drops to about 6 cm at a 6 s lap.}
+\end{center}
+Also done: Betaflight sign and unit checks against real Betaflight code (found two flight-ending bugs), the camera
+tracker (0.25 cm worst error with 4 cameras on rendered images), the thrust stand software, the first-flight checklist.
+
+\section{Humanoid (Desi-Lite)}
+\begin{center}
+\includegraphics[width=\linewidth]{figs/humanoid_C378.jpg}\\
+{\small C378 walking at 0.4 m/s in the MuJoCo replay: steady, straight, 0.8\% falls.}
+\end{center}
+\begin{itemize}
+  \item 373 humanoid training runs in Isaac Lab. Knee and ankle-pitch joints use the D8108 motor (16 N$\cdot$m with
+  the gearbox), the rest the 5010 (about 6 N$\cdot$m, estimated).
+  \item Push-resistant walking works (C378). The open problem is \textbf{heading}: of 169 recorded clips only 3 walk
+  straight; most slowly turn. Runs C396--C410 (training now) add a reward that sees slow turning.
+  \item Legs-only policy for the gantry stage (C394) walks with 1--4 kg of ballast at 1.2\% falls, but also drifts.
+  \item The runtime for the Pi 5 (\texttt{deploy/desi\_runtime}) matches Isaac's observations to $7\times10^{-7}$
+  and walks the policies in MuJoCo; the CAN frame code for the motor drivers is still to write (Chapter~11).
+\end{itemize}
+\begin{center}
+\includegraphics[width=\linewidth]{figs/humanoid_C394.jpg}\\
+{\small C394, legs only, for the first gantry trials.}
+\end{center}

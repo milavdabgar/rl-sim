@@ -1,0 +1,109 @@
+\chapter{The lab computer and the software}
+
+\section{The machines}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lLL@{}}
+\toprule
+\textbf{Machine} & \textbf{Used for} & \textbf{Notes} \\ \midrule
+Lab workstation (RTX 5080, 16 GB) & all training, simulation, ACT training & runs queued experiments day and night; do not stop a running job without asking \\
+Second GPU (AMD R9700) & reserved for other work & \textbf{do not use} for our training \\
+Raspberry Pi Zero 2 W (on each drone) & runs the drone policy, talks to the flight controller & set up with \texttt{pi\_setup.sh} \\
+Raspberry Pi 5 (on the humanoid) & runs the humanoid policy at 25 Hz & Neel's project \\
+Arduino Nano (pendulum, cart-pole, stand) & low-level motor and sensor loop & flashed with \texttt{arduino-cli} \\
+Lab laptop & camera node, Betaflight configurator, LeRobot recording & any Linux laptop with USB 3 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{The repository}
+Everything lives in one git repository, \texttt{\textasciitilde/code/rl-sim}. The folders you will use:
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\textbf{Folder} & \textbf{What is inside} \\ \midrule
+\texttt{rlsim/} & simulators and training scripts (pendulum, cart-pole, SO-101, \texttt{quad5/} for the drone) \\
+\texttt{deploy/rotary\_pendulum\_fw/} & pendulum firmware, host program, \texttt{BUILD.md} (wiring and printing) \\
+\texttt{deploy/cartpole\_fw/} & cart-pole firmware and host \\
+\texttt{deploy/quad5\_runtime/} & drone runtime for the Pi, Betaflight settings, first-flight checklist \\
+\texttt{deploy/quad5\_stand/} & thrust and latency stand for the drone \\
+\texttt{deploy/lab\_mocap/} & camera motion capture (calibration, live node) \\
+\texttt{deploy/desi\_runtime/} & humanoid runtime (Pi 5, CAN, safety state machine) \\
+\texttt{experiments/campaign/} & the humanoid training queue, logs, evaluation videos \\
+\texttt{results/policies/} & trained, exported policies ready for hardware \\
+\texttt{planning/} & plans, BOMs, SSIP forms, this book \\
+\texttt{references/} & open-source designs we build on (STL files, original code) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Python environments}
+Different tools need different Python versions, so the repo has several ``venvs''. Always call the right one:
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\textbf{Command prefix} & \textbf{Use it for} \\ \midrule
+\texttt{venv/bin/python} & pendulum, cart-pole, MuJoCo checks, hardware hosts, most tools \\
+\texttt{venv-isaac/bin/python} & drone training (\texttt{rlsim.quad5}) and humanoid evaluation \\
+\texttt{venv-lerobot/bin/python} & SO-101: LeRobot recording, ACT training, rollouts (Python 3.12) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Your first ten minutes}
+\begin{lstlisting}[language=bash]
+cd ~/code/rl-sim
+git log --oneline -5                    # what changed recently
+nvidia-smi                              # is the GPU busy? (training may be running)
+tail -3 experiments/campaign/curriculum.log    # what the humanoid queue is doing
+
+# run the drone runtime against the simulator (no hardware needed)
+venv/bin/python -m deploy.quad5_runtime.run_quad results/policies/quad5_Q003 --sim --seconds 20
+
+# run the drone unit tests
+venv/bin/python -m deploy.quad5_runtime.tests.test_units
+\end{lstlisting}
+
+\begin{tipbox}
+The GPU is shared. Short jobs (a test, an evaluation) are fine any time. For anything longer than 30 minutes, add
+it to a queue (Chapter~13) instead of starting it by hand.
+\end{tipbox}
+
+\section{Arduino tools}
+\begin{lstlisting}[language=bash]
+arduino-cli core install arduino:avr
+arduino-cli lib install FastAccelStepper AS5600
+arduino-cli compile --fqbn arduino:avr:nano deploy/rotary_pendulum_fw/LowLevelServer
+arduino-cli upload  --fqbn arduino:avr:nano -p /dev/ttyUSB0 deploy/rotary_pendulum_fw/LowLevelServer
+# clone Nano with the old bootloader:  --fqbn arduino:avr:nano:cpu=atmega328old
+\end{lstlisting}
+
+\section{Git in five commands}
+\begin{lstlisting}[language=bash]
+git status                      # what did I change?
+git diff                        # show the changes
+git add deploy/my_file.py       # add only the files you mean
+git commit -m "pendulum: measured latency 18 ms"
+git log --oneline -10           # history
+\end{lstlisting}
+Never commit large data (videos, datasets, checkpoints): they live in \texttt{runs/}, \texttt{data/} and
+\texttt{results/videos/}, which git ignores.
+
+\section{Learning the basics (study list)}
+Spend the first two weeks on these, one hour a day. Links are in Appendix~A.
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lLl@{}}
+\toprule
+\textbf{Topic} & \textbf{Why you need it} & \textbf{Who} \\ \midrule
+Python basics, NumPy & read and change the host programs & everyone \\
+Linux terminal, git & run everything & everyone \\
+Arduino, stepper motors, I2C & pendulum, cart-pole, stand & Bhavin, Darshan \\
+PID control & understand what the policy replaces & everyone \\
+Intro to RL (Hugging Face Deep RL course, unit 1--3) & understand training & everyone \\
+Brushless motors, ESCs, LiPo safety & drone, humanoid & Darshan, Amir, Neel \\
+Betaflight and ExpressLRS & drone & Darshan \\
+CAN bus, field-oriented control (FOC) & humanoid actuators & Amir, Neel \\
+LeRobot tutorial for SO-101 & arm & Bhavin \\
+3D printing settings (PLA, PETG), heat-set inserts & every project & everyone \\
+\bottomrule
+\end{tabularx}
+\end{center}

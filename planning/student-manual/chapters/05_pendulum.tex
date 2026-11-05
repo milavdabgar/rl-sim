@@ -1,0 +1,175 @@
+\chapter{Build guide: the rotary inverted pendulum}
+
+\section{What you are building}
+A motor turns a horizontal arm; at the arm's tip a free pendulum hangs on a bearing. The policy must swing the
+pendulum up and balance it upright, only by moving the arm. It is the smallest complete sim-to-real system: one
+motor, two angles, one Arduino.
+
+\begin{center}
+\begin{adjustbox}{max width=\linewidth}\begin{tikzpicture}[scale=1.0]
+  \draw[thick,fill=gporange!15] (-1.6,-2) rectangle (1.6,0) node[midway,align=center,font=\small]{printed base\\(Nano, driver inside)};
+  \draw[thick,fill=gray!30] (-0.5,0) rectangle (0.5,0.4);
+  \node[font=\scriptsize,right] at (0.6,0.2) {NEMA17 under the lid};
+  \draw[line width=3pt,gpblue] (0,0.45) -- (2.6,0.75) node[midway,above,font=\small,black]{arm (74 mm)};
+  \draw[line width=2pt,gpred] (2.6,0.75) -- (3.1,2.4);
+  \fill[gpred] (3.1,2.4) circle (5pt);
+  \node[font=\small,right] at (3.2,2.4) {tip mass 6--9 g};
+  \node[font=\small,right] at (2.85,1.4) {pendulum (89 mm)};
+  \draw[->,thick] (-0.4,0.9) arc (160:20:0.45);
+  \node[font=\scriptsize] at (0,1.6) {arm angle $\alpha$};
+  \draw[->,thick] (2.3,1.6) arc (120:60:0.55);
+  \node[font=\scriptsize] at (2.0,2.1) {pendulum angle $\theta$};
+  \node[font=\scriptsize,align=left,right] at (2.65,0.35) {608ZZ bearing + AS5600\\magnet at the pivot};
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+
+The design is the open-source \emph{ferrolho/rotary-inverted-pendulum}. Our simulator uses its exact sizes and
+masses, so \textbf{print the parts unchanged}: changing the design means retraining.
+
+\section{What to order (buying guide Step 1, Bhavin's grant)}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}Lcr@{}}
+\toprule
+\textbf{Part} & \textbf{Qty} & \textbf{Approx. Rs} \\ \midrule
+Arduino Nano (compatible) + USB cable & 2 (one per rig) & 410 \\
+NEMA17 stepper motor & 2 & 1,269 \\
+TMC2209 stepper driver & 2 & 895 \\
+AS5600 magnetic encoder with diametric magnet & 2 & 349 \\
+608ZZ bearing (shielded ZZ, not RS) & 6 & 145 \\
+12 V 5 A power supply & 2 & 876 \\
+M3 screw kit & 1 & 302 \\
+ST STEVAL-EDUKIT01 (ready-made reference pendulum) & 1 & 20,350 \\
+\midrule
+\multicolumn{3}{@{}p{\dimexpr\linewidth}}{\small Small parts, from the lab stock: barrel jack, rocker switch, 100 nF + 100 µF/25 V capacitors,
+protoboard, header strips, wire, a \textbf{6--9 g steel disc} (25 mm $\times$ 2 mm).} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{What to print}
+\begin{center}
+\includegraphics[width=\linewidth]{figs/pendulum_parts.png}
+\end{center}
+Files: \texttt{references/rotary-inverted-pendulum/meshes/} (5 STL files). Material PLA or PETG, 0.4 mm nozzle,
+0.2 mm layers (Bambu Studio ``0.20 mm Standard''), default walls and infill. All five parts use under 100\,g of
+filament.
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lcLL@{}}
+\toprule
+\textbf{Part} & \textbf{Qty} & \textbf{Orientation} & \textbf{Notes} \\ \midrule
+base.stl & 1 & open side up, tree supports & 70 mm tall, cable slot in the wall \\
+lid.stl & 1 & top face down, tree supports & \\
+motor plate.stl & 1 & flange down, no supports & \\
+arm.stl & 1 & as exported (hub down), tree supports & 5 mm D-bore: must press firmly onto the motor shaft \\
+pendulum.stl & 2 (1 spare) & \textbf{flat face down}, no supports & \textbf{pause before layer 21} for the tip mass \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection*{The tip mass: the one tricky print}
+The pendulum has a 26 mm pocket, 2 mm deep, 64 mm from the pivot. The weight must be sealed inside:
+\begin{enumerate}
+  \item In Bambu Studio's preview, move the layer slider to \textbf{layer 21 (Z = 4.20 mm)}, right-click the
+  \texttt{+}, choose \textbf{Add pause}.
+  \item When the printer pauses, drop the disc (no thicker than 2.0 mm, no wider than 25.9 mm) into the pocket. A dab
+  of glue stick holds it flat.
+  \item Resume. Layers above seal it in.
+\end{enumerate}
+\begin{warnbox}
+An empty pocket \emph{never} balances in the simulator. If the printer (or the vendor) cannot pause, ask for the
+pocket left open and glue the disc in afterwards at the same place.
+\end{warnbox}
+
+\section{Assembly}
+\begin{enumerate}
+  \item Motor into the motor plate, plate into the base.
+  \item Press the arm onto the motor shaft, pointing straight out (this is the zero; the software limit is $\pm$125°).
+  \item 608ZZ bearing into the arm tip; pendulum onto the bearing. It must swing freely for a long time. If it stops
+  quickly, the bearing is pinched.
+  \item AS5600 board facing the magnet on the pendulum shaft end, gap 1--2 mm.
+  \item Electronics on the protoboard, inside the base (wiring below). Route the encoder wires so that $\pm$135° of
+  arm travel never pulls them.
+  \item Weigh the finished pendulum and find its balance point on a knife edge (for the check in the Software section).
+\end{enumerate}
+
+\section{Wiring}
+\begin{center}
+\begin{adjustbox}{max width=\linewidth}\begin{tikzpicture}[node distance=8mm and 18mm]
+  \node[blk,minimum width=26mm,minimum height=34mm] (nano) {\textbf{Arduino Nano}\\[2pt]\scriptsize USB from PC};
+  \node[hw,minimum width=28mm,minimum height=26mm,right=of nano] (tmc) {\textbf{TMC2209}\\\scriptsize MS1, MS2 $\rightarrow$ 5 V\\\scriptsize Vref 0.9 V};
+  \node[hw,right=of tmc] (mot) {\textbf{NEMA17}};
+  \node[hw,below=of tmc] (as) {\textbf{AS5600}\\\scriptsize DIR $\rightarrow$ GND};
+  \node[hw,above=of tmc] (psu) {\textbf{12 V 5 A}\\\scriptsize switch + 100 µF + 100 nF};
+  \draw[arr] ([yshift=8mm]nano.east) -- node[lbl,above]{D9 STEP} ([yshift=8mm]tmc.west);
+  \draw[arr] ([yshift=2mm]nano.east) -- node[lbl,above]{D2 DIR} ([yshift=2mm]tmc.west);
+  \draw[arr] ([yshift=-4mm]nano.east) -- node[lbl,above]{D5 EN} ([yshift=-4mm]tmc.west);
+  \draw[arr,<->] (nano.south) |- node[lbl,pos=0.75,below]{A4 SDA, A5 SCL, 5 V, GND} (as.west);
+  \draw[arr] (psu) -- node[lbl,right]{VM, GND} (tmc);
+  \draw[arr] (tmc) -- node[lbl,above]{2 coils} (mot);
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}llL@{}}
+\toprule
+\textbf{From} & \textbf{To} & \textbf{Notes} \\ \midrule
+Nano D9 & TMC2209 STEP & must be D9 (the step library needs Timer1) \\
+Nano D2 / D5 & DIR / EN & EN is active low; the firmware drives it \\
+Nano 5V & TMC2209 VIO, MS1, MS2; AS5600 VCC & MS1 = MS2 = HIGH gives 1/16 microstepping \\
+Nano GND & TMC2209 GND, AS5600 GND and DIR, \textbf{supply minus} & one common ground \\
+Nano A4 / A5 & AS5600 SDA / SCL & under 30 cm, twisted \\
+12 V (after switch) & TMC2209 VM & 100 µF + 100 nF across VM--GND at the module \\
+Motor coils & 1A/1B and 2A/2B & find each coil pair with a multimeter (a few ohms) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\begin{safetybox}
+Set \textbf{Vref = 0.9 V} with the motor disconnected before the first run (factory 1.2 V overheats the motor).
+\textbf{Never plug or unplug the motor while 12 V is on}: it kills the driver. Check barrel-jack and capacitor
+polarity with a multimeter before closing the switch.
+\end{safetybox}
+
+\section{Software}
+\begin{lstlisting}[language=bash]
+# 1. flash the firmware
+arduino-cli compile --fqbn arduino:avr:nano deploy/rotary_pendulum_fw/LowLevelServer
+arduino-cli upload  --fqbn arduino:avr:nano -p /dev/ttyUSB0 deploy/rotary_pendulum_fw/LowLevelServer
+
+# 2. does the weighed pendulum still work in simulation?  (mass in kg, balance point in m)
+venv/bin/python -m deploy.rotary_pendulum_fw.tip_mass_check --measured 0.0141 0.050
+
+# 3. live angles, motor off
+venv/bin/python -m deploy.rotary_pendulum_fw.host check
+
+# 4. swing-up with the trained policy (waits for the pendulum to hang still, then tares)
+venv/bin/python -m deploy.rotary_pendulum_fw.host run --seconds 10 --log run1.csv
+\end{lstlisting}
+If the weighed pendulum scores below 100\% with WM8M, add \path{--policy results/policies/rotary_pendulum_WM8M_tip.zip}.
+
+\section{Testing: power-on checks (in this order)}
+\begin{itemize}[label={}]
+  \chk Send READY: the board answers \texttt{0x01}. (No answer usually means the magnet is missing.)
+  \chk Motor off, turn the arm a quarter turn by hand: reads $\pm$1.571 rad. (3.14 means microstepping is wrong.)
+  \chk Pendulum hanging, TARE, lift upright by hand: $\cos\theta$ goes from $-1$ to $+1$.
+  \chk A small positive action increases the arm angle. If not, flip \texttt{ACCEL\_SIGN} in the host, not the firmware.
+  \chk Round-trip latency at 50 Hz printed by the host is under 40 ms (the policy's training range).
+  \chk After a few minutes the motor is warm but comfortable to hold.
+\end{itemize}
+
+\section{Troubleshooting}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\textbf{Symptom} & \textbf{Likely cause and fix} \\ \midrule
+No reply to READY & magnet missing or too far; check AS5600 wiring (SDA/SCL swapped?) \\
+Arm drifts, skips steps & Vref too low or arm loose on the shaft \\
+Motor very hot & Vref too high: lower it \\
+Swings up but falls over at once & wrong tip mass (weigh it), wrong sign, or tare taken while swinging \\
+Arm angle twice too big & MS1/MS2 not both HIGH \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{donebox}[Done when]
+The pendulum swings up and stays upright for 10 s in 4 of 5 tries, with the log file saved and a video recorded.
+This is the lab's first sim-to-real success: celebrate it, and write it in the monthly report.
+\end{donebox}

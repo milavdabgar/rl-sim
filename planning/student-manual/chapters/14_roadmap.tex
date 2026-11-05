@@ -1,0 +1,54 @@
+\chapter{The road ahead}
+
+\section{Milestones}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}clLl@{}}
+\toprule
+\textbf{\#} & \textbf{Team} & \textbf{Milestone} & \textbf{Target} \\ \midrule
+1 & B & Pendulum balances with a simulation-trained policy (the lab's first sim-to-real) & week 5 \\
+2 & B, A & Gate A: actuator bench numbers measured, humanoid plan confirmed & week 4 \\
+3 & D & Thrust stand fit, cameras calibrated & week 7 \\
+4 & B & SO-101 does pick-and-drop with ACT & week 7 \\
+5 & B & Cart-pole balances & week 8 \\
+6 & D & First policy flight: 30 s hold in the net & week 9 \\
+7 & A & 12 actuators built and bench-tested & week 12 \\
+8 & N & Pi 5 runs a policy over CAN on real joints & week 10 \\
+9 & A & Legs walk 10 steps on the gantry & week 18 \\
+10 & D & Figure-8 flight; then two quads in the air together & week 14 \\
+11 & A, N & Whole robot stands, then walks on the gantry & week 20+ \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{After the first success: what each project can do next}
+\begin{itemize}
+  \item \textbf{Pendulum and cart-pole:} the same rig with a heavier tip, a longer pole, or a policy trained with your
+  measured latency; compare with a classic PID / LQR controller (a good report topic).
+  \item \textbf{SO-101:} new tasks (stack two cubes, open a drawer); more demos; try Diffusion Policy; add a wrist camera.
+  \item \textbf{Drone:} figure-8 and other paths with velocity feedforward; two quads coordinating (keep a fixed
+  distance); record human motion with the 4 cameras for the humanoid.
+  \item \textbf{Humanoid:} walking straight on the real robot; turning on command; arms reaching while standing; then
+  walking with the arms on.
+\end{itemize}
+
+\section{Whole-robot integration (legs + upper body)}
+\begin{enumerate}
+  \item Mount the upper body on the legs on the gantry; weigh the whole robot; check the centre of mass.
+  \item Both CAN buses on the Pi 5; all 22 joints calibrated; DAMP $\leftrightarrow$ STAND tested.
+  \item Re-run the simulator check with the real mass and the Gate A numbers (the policies C396--C410 are being
+  trained for this).
+  \item Gantry: stand, step in place, walk forward slowly. Film everything.
+\end{enumerate}
+
+\section{What makes the programme a success}
+\begin{itemize}
+  \item Every machine runs at least one policy trained in simulation, with measured results.
+  \item Every team can explain, with numbers, where its robot differs from the simulator and what they did about it.
+  \item This book is kept up to date: when you find a better way, a mistake or a missing step, tell the mentor and
+  it goes into the next edition.
+\end{itemize}
+
+\begin{donebox}[Final words]
+Robots are built one tested step at a time. Simulation first, measure everything, change one thing at a time, film
+every run, write it down. That is the whole method.
+\end{donebox}

@@ -1,0 +1,113 @@
+\chapter{Build guide: the actuator bench (Gate A)}
+
+\section{Why this comes first}
+The humanoid's joints are home-made: a brushless drone-type motor turns a \textbf{3D-printed 15:1 cycloidal
+gearbox}. On paper the cheaper 5010 motor gives about 6 N$\cdot$m at the output and the walking policy needs 5
+N$\cdot$m: a thin margin, and only an estimate. Before \Rs3.5 lakh is spent on 22 joints, two joints are built and
+measured. This is \textbf{Gate A}, the most important test in the whole programme.
+
+\begin{center}
+\begin{adjustbox}{max width=\linewidth}\begin{tikzpicture}[node distance=5mm and 7mm]
+  \node[hw] (m) {D8108 or 5010\\motor}; \node[hw,right=of m] (g) {printed cycloid\\15:1}; \node[hw,right=of g] (o) {output\\flange};
+  \node[hw,right=of o] (arm) {lever arm\\100 mm}; \node[hw,right=of arm] (lc) {load cell\\+ HX711};
+  \node[sw,below=of g] (drv) {B-G431B-ESC1\\FOC driver}; \node[sw,right=of drv] (can) {USB-CAN}; \node[blk,right=of can] (pc) {PC / Pi 5};
+  \node[sw,below=of m] (enc) {AS5600\\encoder};
+  \draw[arr] (m)--(g); \draw[arr] (g)--(o); \draw[arr] (o)--(arm); \draw[arr] (arm)--(lc);
+  \draw[arr] (drv)--(m); \draw[arr] (enc)--(drv); \draw[arr,<->] (drv)--(can); \draw[arr,<->] (can)--(pc);
+  \draw[arr] (lc.south) |- (pc.east);
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+
+\section{What to order (buying guide Step 1, Bhavin's grant)}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}Lcr@{}}
+\toprule
+\textbf{Part} & \textbf{Qty} & \textbf{Approx. Rs} \\ \midrule
+Pro-Range D8108 100KV motor & 2 & 18,478 \\
+ST B-G431B-ESC1 FOC driver (CAN) & 2 & 8,789 \\
+AS5600 encoder + magnet & 2 & 272 \\
+Bearing sets (6811ZZ x2, 6701 x1, MR106ZZ x6 per joint) & 2 & 9,400 \\
+USB-CAN adapter & 1 & 2,086 \\
+\midrule
+\textbf{One 5010 joint} (Amir orders it early): 5010 motor, B-G431B driver, AS5600, 6809ZZ x2 + small bearings & 1 & $\sim$9,000 \\
+\midrule
+\multicolumn{3}{@{}p{\dimexpr\linewidth}}{\small From Amir's Step 1: 24 V 10 A supply, 5 kg load cell + HX711 + Nano, heat-set inserts, M3 kit, dowel pins.} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\begin{warnbox}
+Gate A must test \textbf{both} motor types: the D8108 (knees, ankle pitch) and the cheaper 5010 (all other joints).
+The 5010 is the one with the thin margin. Its gearbox is Berkeley Humanoid Lite's original 5010 actuator (download
+their CAD, Appendix~A); our own CAD below is the D8108 version.
+\end{warnbox}
+After the test, all three joints go onto the legs: nothing is wasted.
+
+\section{What to print: the actuator}
+\begin{center}
+\includegraphics[width=\linewidth]{figs/actuator_parts.png}
+\end{center}
+Files: \texttt{planning/desi-biped/cad/out/*.stl} (made from the parametric CadQuery file
+\texttt{d8108\_cycloid\_actuator.py}; every size is a named number at its top).
+Print PLA+ (or PETG), 0.2 mm layers, 4 walls, 40\% gyroid infill; disc and housing flat on the bed.
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\textbf{Part} & \textbf{What it does} \\ \midrule
+motor mount & back plate around the motor; slots fit 25--35 mm (M3) and 32 mm (M4) motor hole circles \\
+input shaft & clamps the 8 mm motor shaft (M3 grub screw); 1.2 mm offset cam carries the 6701 bearing \\
+cycloid disc & 15 lobes rolling on 16 pins; this is what gives 15:1 \\
+housing & 16 printed ring pins on a 33 mm radius, seat for the big 6811 bearing \\
+output flange & 6 steel dowel pins with MR106 rollers pass through the disc's holes; 4 x M4 to the next link \\
+front cover & holds the 6811 outer ring \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\begin{center}
+\includegraphics[width=0.5\linewidth]{figs/cycloid_mesh_check.png}\\
+{\small The disc against the 16 ring pins over one full turn: no clash (CAD check).}
+\end{center}
+\begin{warnbox}
+This is a first-pass design. Before printing the whole set: (1) check the real D8108's bolt circle and shaft length
+against the mount; (2) print the disc + housing alone and adjust the clearance numbers (\texttt{CLEAR},
+\texttt{PROFILE\_CLEAR}) to the printer. A tight gearbox wastes torque; a loose one has backlash.
+\end{warnbox}
+
+\section{Assembly of one joint}
+\begin{enumerate}
+  \item Melt the heat-set inserts into the housing and mount with a soldering iron (set to about 220 °C for PLA).
+  \item Motor onto the motor mount; input shaft onto the motor shaft, grub screw on the flat.
+  \item 6701 bearing pressed into the disc; disc onto the cam.
+  \item Housing over the disc (the lobes sit between the 16 pins).
+  \item Output flange: dowel pins with MR106 rollers into the disc's 6 holes; 6811 bearing into the housing seat.
+  \item Front cover on; 6 x M3 x 45 rim bolts through mount, housing and cover.
+  \item Turn the motor by hand: the output turns 15 times slower, smoothly, without tight spots.
+  \item AS5600 behind the motor facing a magnet on the motor shaft end (the driver needs the motor angle).
+\end{enumerate}
+
+\section{Driver firmware}
+The B-G431B-ESC1 runs the open \textbf{Recoil} motor firmware used by Berkeley Humanoid Lite (links in Appendix~A).
+Flash it, set the CAN ID and motor parameters (pole pairs: 14 for the D8108 and the 5010), calibrate the encoder
+offset, then test position control at low current limits first.
+
+\section{The tests (Gate A)}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.0cm}L>{\raggedright\arraybackslash}p{4.6cm}@{}}
+\toprule
+\textbf{Test} & \textbf{How} & \textbf{Pass if} \\ \midrule
+Peak torque & lever on the load cell, current stepped up to 20 A & $\geq$ 5 N$\cdot$m with margin (D8108: aim 16) \\
+Continuous torque and heat & 30 min duty cycle (walking-like) & motor and print stay touchable, no softening \\
+Backlash & lock the output, rock the motor; read the encoder & within the simulator's randomization (record it) \\
+Command latency & send a position step over CAN, time the motion & $\leq$ 20 ms \\
+Wear & 1 hour of cycling, then repeat torque and backlash & no skipping, no new play \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Write every number into the lab log and the bench report. The humanoid training uses them: the next policies are
+trained with your measured backlash and latency.
+
+\begin{donebox}[Gate A decision]
+\textbf{Pass}: buy the rest of the legs and arms as planned (Chapters 10, 11).\\
+\textbf{The 5010 joint is short}: the hip-pitch joints become D8108 joints (money for this is already in the plan),
+and the simulation is re-run with the real numbers before buying more.\\
+\textbf{Printed pins wear}: replace the ring pins with 6 mm steel dowels on the same circle, test again.
+\end{donebox}

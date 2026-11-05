@@ -1,0 +1,107 @@
+\chapter{Build guide: the cart-pole}
+
+\section{What you are building}
+A cart runs on a 400 mm linear rail, pulled by a belt from a stepper motor. A pole hangs from the cart on a bearing.
+The policy swings the pole up and balances it by moving the cart, without hitting the ends of the rail.
+
+\begin{center}
+\begin{adjustbox}{max width=\linewidth}\begin{tikzpicture}[x=1.6cm,y=1.6cm]
+  \draw[thick,fill=gray!25] (-2.6,-0.12) rectangle (2.6,0) node[pos=0.5,below=3pt,font=\scriptsize]{MGN12 rail on 2020 profile, 400 mm};
+  \draw[thick,fill=gpblue!25] (-0.25,0) rectangle (0.25,0.22) node[midway,font=\scriptsize]{cart};
+  \draw[line width=2pt,gpred] (0,0.11) -- (0.35,1.6);
+  \node[font=\scriptsize,right] at (0.35,1.4) {pole 300 mm, 25 g};
+  \fill (0,0.11) circle (1.5pt);
+  \draw[thick] (-2.45,0.3) circle (0.1) node[above=3pt,font=\scriptsize]{motor + 20T pulley};
+  \draw[thick] (2.45,0.3) circle (0.1) node[above=3pt,font=\scriptsize]{idler};
+  \draw[gporange,thick] (-2.45,0.4) -- (-0.25,0.2); \draw[gporange,thick] (0.25,0.2) -- (2.45,0.4);
+  \draw[gporange,thick] (-2.45,0.2) -- (2.45,0.2);
+  \node[font=\scriptsize,gporange] at (1.3,0.45) {open GT2 belt, ends clamped in the cart};
+  \fill[gpred] (-2.1,0.02) rectangle (-2.0,0.12); \fill[gpred] (2.0,0.02) rectangle (2.1,0.12);
+  \node[font=\scriptsize,gpred] at (-2.05,-0.32) {switch}; \node[font=\scriptsize,gpred] at (2.05,-0.32) {switch};
+  \draw[<->] (-1.47,-0.55) -- (1.47,-0.55) node[midway,below,font=\scriptsize]{usable travel $\pm$147 mm (soft limit)};
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+
+\section{What to order (buying guide Step 2)}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}Lcr@{}}
+\toprule
+\textbf{Part} & \textbf{Qty} & \textbf{Approx. Rs} \\ \midrule
+MGN12 400 mm linear rail + block & 1 & 1,481 \\
+GT2 open timing belt, 6 mm, 2 m & 1 & 237 \\
+GT2 20-tooth pulley, 5 mm bore & 2 & 86 \\
+2020 V-slot profile, 1 m & 2 & 1,127 \\
+Limit switches & 4 & 60 \\
+\midrule
+\multicolumn{3}{@{}p{\dimexpr\linewidth}}{\small Plus from the pendulum order: 1 Nano, 1 NEMA17, 1 TMC2209, 1 AS5600, 1 608ZZ, 1 coupling.} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{What to print: parts you will design}
+The cart-pole has no ready-made CAD in the repo. This is a good first design task (FreeCAD, Fusion 360 or Onshape).
+The simulator fixes the numbers, so the parts must match them:
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\textbf{Part} & \textbf{Must match the simulator} \\ \midrule
+Cart (on the MGN12 block) & total moving mass with block, belt clamps, bearing and encoder about \textbf{130 g}; 50 mm long; two belt clamps (belt ends) \\
+Pole & \textbf{300 mm long, 25 g}, centre of mass at 150 mm; a light rod (carbon or aluminium tube) in a printed hub \\
+Pole pivot & 608ZZ bearing in the cart; diametric magnet on the shaft end, AS5600 1--3 mm away \\
+Motor mount & NEMA17 at one end of the 2020 profile, pulley level with the cart's clamp \\
+Idler mount & second pulley (or a bearing) at the other end, with a belt tensioner slot \\
+Switch mounts & switches 162 mm from the rail centre (firmware constant \texttt{X\_SWITCH\_M}) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\begin{warnbox}
+If the built rig differs (different travel, heavier cart), change \texttt{track\_geometry} in
+\texttt{rlsim/cartpole\_rig\_env.py} and the firmware constants, then retrain. Weigh the cart and the pole before
+the first run.
+\end{warnbox}
+
+\section{Wiring}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}llL@{}}
+\toprule
+\textbf{Nano pin} & \textbf{To} & \textbf{Notes} \\ \midrule
+D9 / D2 / D5 & TMC2209 STEP / DIR / EN & as the pendulum \\
+\multicolumn{2}{@{}l}{MS1 = MS2 = \textbf{LOW}} & 1/8 step here (40,000 steps per metre) \\
+D3 & minus-end switch & wired \textbf{normally closed} to GND: a broken wire reads as ``pressed'' and stops the motor \\
+D4 & plus-end switch & same \\
+A4 / A5 & AS5600 SDA / SCL & magnet on the pole shaft \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Software}
+\begin{lstlisting}[language=bash]
+arduino-cli compile --fqbn arduino:avr:nano deploy/cartpole_fw/CartPoleServer
+arduino-cli upload  -p /dev/ttyUSB0 --fqbn arduino:avr:nano deploy/cartpole_fw/CartPoleServer
+venv/bin/python -m deploy.cartpole_fw.host check          # live state, flags
+venv/bin/python -m deploy.cartpole_fw.host run            # policy: results/policies/cartpole_rig_CP003_rail.zip
+\end{lstlisting}
+Homing from a Python shell: \texttt{r = Rig(port); r.engage(); r.home()}.
+
+\section{Safety built into the firmware}
+\begin{itemize}
+  \item \textbf{Soft limit}: the cart brakes on its own before the end of travel (same rule the policy trained with).
+  \item \textbf{Host timeout}: no command for 100 ms $\rightarrow$ the cart brakes to rest.
+  \item \textbf{Limit switch}: motor off, fault latched. Move the cart off the switch by hand, engage, home again.
+\end{itemize}
+
+\section{Testing: power-on checks}
+\begin{itemize}[label={}]
+  \chk \texttt{host check} shows flags \texttt{e0 f0 h0}; pressing each switch by hand shows its fault flag.
+  \chk Engage and home: the cart creeps to the minus switch, then to the centre; \texttt{x} reads 0. If it creeps the
+  wrong way, swap one motor coil pair.
+  \chk Pole sign: pole hanging, tare, push the tip toward $+x$: the angle must go \textbf{negative}. Otherwise set
+  \texttt{POLE\_SIGN = -1.0} in \texttt{host.py}.
+  \chk One full turn of the pole changes the angle by 360°.
+  \chk \texttt{r.accel(3.0)}: the cart accelerates and stops at about +147 mm without touching the switch. Repeat with $-3.0$.
+  \chk Only then: \texttt{host run}. Tare only when the pole hangs still (the host waits 2 s).
+\end{itemize}
+
+\begin{donebox}[Done when]
+The pole swings up and balances for 10 s in 4 of 5 tries without touching a switch; latency measured and logged.
+\end{donebox}

@@ -1,0 +1,98 @@
+\chapter{Sim-to-real in plain words}
+
+\section{What is a policy?}
+A \textbf{policy} is a function that looks at the robot's \textbf{observation} (what its sensors say) and chooses an
+\textbf{action} (what to send to the motors), many times per second. In our projects the policy is a small neural
+network, a few hundred kilobytes, saved as a \texttt{.onnx}, \texttt{.pt} or \texttt{.zip} file.
+
+\begin{center}
+\begin{adjustbox}{max width=\linewidth}\begin{tikzpicture}[node distance=9mm and 16mm]
+  \node[blk,minimum width=30mm] (pol) {\textbf{Policy}\\(neural network)};
+  \node[hw,minimum width=30mm,right=of pol] (rob) {\textbf{Robot}\\real or simulated};
+  \draw[arr] (pol.north) to[bend left=35] node[lbl,above]{action: motor commands, 25--100 times a second} (rob.north);
+  \draw[arr] (rob.south) to[bend left=35] node[lbl,below]{observation: angles, speeds, position} (pol.south);
+  \node[sw,minimum width=30mm,right=18mm of rob] (rew) {\textbf{Reward}\\(only in training)};
+  \draw[arr,dashed] (rob) -- node[lbl,above]{how good?} (rew);
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lLL@{}}
+\toprule
+\textbf{Robot} & \textbf{Observation (input)} & \textbf{Action (output)} \\ \midrule
+Pendulum & arm angle, pendulum angle, both speeds & arm acceleration \\
+Cart-pole & cart position and speed, pole angle and speed, last 3 actions & cart acceleration \\
+Drone & position and velocity error to the goal, tilt, yaw error, body rates, last action & total thrust and 3 body rates \\
+Humanoid & body tilt, turn rate, joint angles and speeds, walking command, last action & 22 joint target angles \\
+SO-101 arm & 6 joint angles + two camera images & 6 joint target angles \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Reinforcement learning (RL) in one picture}
+In training, the robot tries something, gets a \textbf{reward} (a score: ``stayed upright'' $= +1$, ``fell'' $=
+-20$), and the training algorithm nudges the network so that good actions become more likely. We use two standard
+algorithms: \textbf{PPO} (for the drone and the humanoid, thousands of robots in parallel on the GPU) and \textbf{SAC}
+(for the pendulum and cart-pole). You do not have to write them: they come from libraries (\texttt{rsl\_rl},
+\texttt{stable-baselines3}).
+
+\begin{tipbox}
+Training is like practising a sport: thousands of attempts, a score after each one, slow improvement. A humanoid
+policy practises about 100 million steps, which takes 4--5 hours on our RTX 5080 with 8,192 robots at once.
+\end{tipbox}
+
+\section{Imitation learning (for the SO-101 arm)}
+For the arm we do not use rewards. A student moves the \textbf{leader} arm by hand; the \textbf{follower} arm copies
+it, and the computer records cameras + joint angles. After about 50 recordings, a policy called \textbf{ACT} learns
+to repeat the task by itself (Chapter~7).
+
+\section{Why the real robot is different: the sim-to-real gap}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lLL@{}}
+\toprule
+\textbf{Difference} & \textbf{Example} & \textbf{How we handle it} \\ \midrule
+Mass and size & printed part heavier than in CAD; battery added & weigh the real part; randomize mass in training \\
+Motor strength & real motor 20--30\% weaker & randomize motor strength (0.6--1.0 $\times$) \\
+\textbf{Latency (delay)} & camera $\rightarrow$ computer $\rightarrow$ radio takes 40 ms & randomize delay; measure the real one; pick the policy trained for it \\
+Friction and backlash & printed gearbox play & randomize friction; measure on the bench \\
+Sensor noise & encoder jitter, camera jitter & add noise in training \\
+Pushes and wind & a hand pushes the robot & random pushes in training \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+This trick is called \textbf{domain randomization}: if the policy works for \emph{every} motor strength between 60\%
+and 100\%, it will also work for our real motor, whatever it turns out to be.
+
+\section{Our checking ladder}
+No policy goes onto hardware until it has climbed this ladder:
+\begin{center}
+\begin{adjustbox}{max width=\linewidth}\begin{tikzpicture}[node distance=4mm]
+  \node[sw,minimum width=120mm] (a) {\textbf{1. Train} in the main simulator (Isaac Lab or our own GPU simulator), with randomization};
+  \node[sw,minimum width=120mm,below=of a] (b) {\textbf{2. Test} on fixed hard cases: nominal, worst corner, extra delay (``lat75'' = 75 ms)};
+  \node[sw,minimum width=120mm,below=of b] (c) {\textbf{3. Watch the video}: numbers can hide circling, shuffling, jitter};
+  \node[sw,minimum width=120mm,below=of c] (d) {\textbf{4. Sim-to-sim}: run it in a \emph{different} simulator (MuJoCo) through the real runtime code};
+  \node[hw,minimum width=120mm,below=of d] (e) {\textbf{5. Real robot}: measure first (latency, thrust, torque), then run, with safety on};
+  \draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d); \draw[arr] (d)--(e);
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+
+\begin{warnbox}
+Never judge a policy by its training reward alone. In November 2026 we found that most humanoid policies with good
+rewards were walking in circles (Chapter~4). Always look at the video.
+\end{warnbox}
+
+\section{Latency, the most important number}
+\textbf{Latency} is the time from ``the robot moved'' to ``the motor reacts to it''. Every link adds a few
+milliseconds: camera exposure, USB, computing the policy, the radio or serial link, the motor driver. A policy trained
+for 10--50 ms of delay can crash at 100 ms. That is why every project measures its latency in bring-up, and the drone
+has four policies for four latency ranges (Chapter~8).
+
+\begin{center}
+\begin{adjustbox}{max width=\linewidth}\begin{tikzpicture}[node distance=2mm]
+  \node[hw] (c) {camera\\8 ms}; \node[blk,right=of c] (u) {USB + detect\\4 ms}; \node[blk,right=of u] (n) {network\\3 ms};
+  \node[sw,right=of n] (p) {policy\\2 ms}; \node[blk,right=of p] (s) {UART + FC\\5 ms}; \node[hw,right=of s] (m) {motors\\25 ms};
+  \draw[arr] (c)--(u); \draw[arr] (u)--(n); \draw[arr] (n)--(p); \draw[arr] (p)--(s); \draw[arr] (s)--(m);
+  \node[below=3mm of p,font=\small] {example drone chain: about 47 ms in total (measure yours!)};
+\end{tikzpicture}\end{adjustbox}
+\end{center}

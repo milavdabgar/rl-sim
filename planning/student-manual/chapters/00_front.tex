@@ -1,0 +1,96 @@
+\begin{titlepage}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[gpblue] (current page.north west) rectangle ([yshift=-9cm]current page.north east);
+  \node[anchor=north west,text=white,font=\Huge\bfseries,align=left] at ([xshift=2cm,yshift=-2.2cm]current page.north west)
+    {Robots that Learn\\[4pt]in Simulation};
+  \node[anchor=north west,text=white,font=\Large,align=left] at ([xshift=2cm,yshift=-5.2cm]current page.north west)
+    {The Student Handbook for the four SSIP projects\\of the GPP Reinforcement Learning Lab};
+  \node[anchor=north west,text=white!85!gpblue,font=\large] at ([xshift=2cm,yshift=-7.4cm]current page.north west)
+    {Government Polytechnic, Palanpur \quad$\cdot$\quad SSIP 2026--27};
+\end{tikzpicture}
+\vspace*{9cm}
+
+\begin{center}\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[node distance=6mm and 6mm]
+  \node[hw,minimum width=36mm] (p) {Pendulum, cart-pole,\\SO-101 arm\\\footnotesize(Bhavin's team)};
+  \node[hw,minimum width=36mm,right=of p] (d) {Drone and motion\\capture\\\footnotesize(Darshan's team)};
+  \node[hw,minimum width=36mm,right=of d] (h) {Desi-Lite humanoid\\legs and upper body\\\footnotesize(Amir's and Neel's teams)};
+  \node[sw,minimum width=130mm,below=12mm of d] (g) {One shared method: train on the RTX 5080 in simulation $\rightarrow$ test in a second simulator $\rightarrow$ run on the real robot};
+  \foreach \n in {p,d,h} \draw[arr] (g) -- (\n);
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+\vfill
+{\large Edition 1, November 2026}\\[2pt]
+{\small Mentors: Mr.\ M.\,J.\ Dabgar, Mr.\ N.\,J.\ Chauhan \quad$\cdot$\quad Prepared in the lab repository
+\texttt{rl-sim} (folder \texttt{planning/student-manual})}
+\end{titlepage}
+
+\chapter*{How to use this book}
+\addcontentsline{toc}{chapter}{How to use this book}
+
+This book is the single place to learn what our four SSIP projects are, what is already done, and exactly what to
+do next. It is written for diploma students: every chapter is practical, with parts lists, pictures, wiring tables,
+commands to type and checklists to tick.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\textbf{If you want to\dots} & \textbf{Read} \\ \midrule
+understand the big picture & Chapter~1 (the programme) and Chapter~2 (sim-to-real in plain words) \\
+set up a computer and run a simulation & Chapter~3 \\
+know what has already been achieved & Chapter~4 \\
+build your project & Part II: your project's chapter, from top to bottom \\
+order parts or get things printed & Chapter~12 and Appendix~C \\
+test, record results and write the monthly report & Chapter~13 \\
+see what comes after your first success & Chapter~14 \\
+find a pinout, a command or a word you do not know & Appendices~E, F and G \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section*{Every build chapter has the same shape}
+\begin{enumerate}
+  \item \textbf{What you are building and why}, with a picture.
+  \item \textbf{What to order} (it matches the buying guide, step by step).
+  \item \textbf{What to print}: the 3D files, their sizes and settings.
+  \item \textbf{Assembly}, numbered steps.
+  \item \textbf{Wiring}, as a table and a diagram.
+  \item \textbf{Software}: firmware, the computer side, the trained policy.
+  \item \textbf{Testing}: power-on checks first, then the policy.
+  \item \textbf{Done when\dots}: the result that finishes the stage.
+\end{enumerate}
+
+\section*{Boxes you will see}
+\begin{tipbox}A short hint that saves time.\end{tipbox}
+\begin{warnbox}A common mistake. Read it before you do the step.\end{warnbox}
+\begin{safetybox}Something that can hurt a person or destroy a part. Never skip these.\end{safetybox}
+
+\section*{Golden rules of the lab}
+\begin{enumerate}
+  \item \textbf{Simulation first, hardware second.} Nothing runs on a robot that has not run in the simulator.
+  \item \textbf{One change at a time.} If two things change and the result changes, you do not know why.
+  \item \textbf{Write it down.} Every test gets a line in the lab log: date, who, what, result, file names
+  (Chapter~13).
+  \item \textbf{Power off before touching wires.} Never plug or unplug a motor while its driver is powered.
+  \item \textbf{LiPo batteries} are charged on a fire-safe surface, in a LiPo bag, and never left alone.
+  \item \textbf{Spinning props and walking robots} need a net, a tether or a gantry, and a person with a hand on the
+  stop switch.
+  \item \textbf{Ask early.} A question costs a minute; a burnt driver costs \Rs4,400 and two weeks.
+\end{enumerate}
+
+\section*{The teams}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}llLr@{}}
+\toprule
+\textbf{Team leader} & \textbf{Dept.} & \textbf{Project (short name)} & \textbf{Grant} \\ \midrule
+Mali Bhavin & EC & Control testbeds: rotary pendulum, cart-pole, SO-101 arm & \Rs1,16,000 \\
+Thakkar Darshan & ICT & Motion capture and multi-robot platform (5'' drones) & \Rs2,10,500 \\
+Chhudaliya Amir & EC & Humanoid legs: actuators, legs, gantry, test rigs & \Rs2,15,000 \\
+Joshi Neel & ICT & Humanoid upper body: arms, torso, onboard computer & \Rs1,55,300 \\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{Total}} & \textbf{\Rs6,96,800} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Each team spends only its own grant, but may buy parts that another SSIP project uses. That is how the four
+projects support each other (Chapter~1).

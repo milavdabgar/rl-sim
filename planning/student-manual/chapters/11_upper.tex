@@ -1,0 +1,81 @@
+\chapter{Build guide: the humanoid upper body (Desi-Lite)}
+
+\section{What you are building}
+The torso, two 5-joint arms with simple grippers, and the robot's \textbf{brain}: a Raspberry Pi 5 that runs the
+walking policy for the whole robot 25 times a second and talks to all 22 motor drivers over two CAN buses.
+
+\begin{center}
+\begin{adjustbox}{max width=\linewidth}\begin{tikzpicture}[node distance=6mm and 10mm]
+  \node[sw,minimum width=30mm] (pi) {\textbf{Raspberry Pi 5}\\policy + runtime\\25 Hz};
+  \node[hw,left=of pi] (imu) {BNO085 IMU\\(tilt, turn rate)};
+  \node[blk,right=of pi,yshift=8mm] (c1) {USB-CAN 1\\legs (12 drivers)};
+  \node[blk,right=of pi,yshift=-8mm] (c2) {USB-CAN 2\\arms (10 drivers)};
+  \node[hw,right=of c1] (l) {leg actuators};
+  \node[hw,right=of c2] (a) {arm actuators};
+  \draw[arr] (imu)--(pi); \draw[arr,<->] (pi)--(c1); \draw[arr,<->] (pi)--(c2); \draw[arr,<->] (c1)--(l); \draw[arr,<->] (c2)--(a);
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\textbf{Arm joint} & \textbf{Motor} \\ \midrule
+shoulder pitch & D8108 (carries the arm's weight) \\
+shoulder roll, shoulder yaw, elbow pitch, elbow roll & 5010 \\
+gripper & MG996R hobby servo with a metal claw \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{What to order (Neel's grant)}
+\textbf{Step 3} (early, to test on the bench joints): Raspberry Pi 5 8 GB + active cooler, 2 USB-CAN adapters, USB
+hub (about \Rs23,000).\\
+\textbf{Step 4} (after Gate A): 2 D8108 + 9 5010 motors, 10 drivers, 11 encoders, the arm bearings, 2020 torso frame
+with brackets and T-nuts, grippers and servos, 5 V converters and a power meter.\\
+\textbf{Step 5}: one spare driver for the arm bus.
+
+\section{What to print}
+Arm links and the torso brackets from the Berkeley Humanoid Lite CAD (Appendix~A); the shoulder-pitch actuators use
+our D8108 actuator (Chapter~9). About 1.5 kg of parts. The torso is a 2020 aluminium-profile frame, so it is quick to
+change.
+
+\section{Work order}
+\begin{enumerate}
+  \item \textbf{Pi 5 first.} Install Raspberry Pi OS 64-bit, the runtime and its Python environment. Run the unit
+  tests and the sim-to-sim check on the Pi itself, and note the policy time per tick (must be well under 40 ms).
+  \item \textbf{CAN with the bench joints.} Connect a USB-CAN adapter to the bench joints (Chapter~9). Write the two
+  missing functions in \texttt{deploy/desi\_runtime/backends/hardware.py}: \texttt{RecoilBus.encode\_setpoint} and
+  \texttt{decode\_feedback}, copying the frame layout from the Recoil firmware. Test: command a slow sine wave, read
+  back position and current.
+  \item \textbf{IMU}: wire the BNO085, check the readings when tilting by hand.
+  \item \textbf{Torso frame} from 2020 profile, mount the Pi, CAN adapters, power board, e-stop.
+  \item \textbf{Arms}: build and bench-test each actuator, then assemble, calibrate like the legs.
+  \item \textbf{Join with the legs} (whole-robot integration, Chapter~14).
+\end{enumerate}
+
+\section{The runtime, in one picture}
+\begin{center}
+\begin{adjustbox}{max width=\linewidth}\begin{tikzpicture}[node distance=4mm and 6mm]
+  \node[hw] (s) {sensors\\IMU + joints}; \node[sw,right=of s] (o) {ObsBuilder\\(same as training)};
+  \node[sw,right=of o] (p) {ONNX policy\\25 Hz}; \node[sw,right=of p] (q) {target angle\\$q^* = q_0 + 0.25\,a$};
+  \node[hw,right=of q] (d) {PD control\\in each driver};
+  \draw[arr] (s)--(o); \draw[arr] (o)--(p); \draw[arr] (p)--(q); \draw[arr] (q)--(d);
+  \node[blk,below=6mm of p,minimum width=70mm] (c) {Controller: DAMP / STAND / POLICY, faults latch into DAMP};
+  \draw[arr,dashed] (c)--(p);
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+\begin{lstlisting}[language=python]
+# what one control tick does (simplified from deploy/desi_runtime/controller.py)
+state = backend.read()                    # joint angles/speeds, IMU
+if safety.check(state):                   # tilt > 50 deg, NaN, joint > 25 rad/s, late ticks
+    mode = "DAMP"
+obs = obs_builder.build(state, command, last_action)
+action = policy.run(obs)                  # numbers from the neural network
+targets = default_pose + 0.25 * action    # joint target angles
+backend.send(clip(targets, limits))       # drivers do the PD control
+\end{lstlisting}
+
+\begin{donebox}[Done when]
+The Pi 5 runs a policy closed-loop on the two bench joints over CAN (a slow sine and a hold), and both arms move
+through a recorded wave motion on command. Then: whole-robot integration with the legs.
+\end{donebox}
