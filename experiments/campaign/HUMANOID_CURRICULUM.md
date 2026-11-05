@@ -5623,3 +5623,11 @@ auto_eval did not cover biped tasks; extended (`results_desi/auto_eval.sh`: Bipe
 turns steadily from three-quarter view to profile. So it walks under the full DR (delay, 70-100% motors, friction,
 -1..+4 kg base) at 1.2% falls, and has the same heading drift as the humanoid runs: drift is a recipe problem, not an
 arms problem. Usable for the first gantry trials (the gantry and the operator take the heading); not a final policy.
+
+## 2026-11-05 -- C395 (heading fix C: plain yaw-rate commands) rejected; humanoid hold back on
+
+C395 = C378 warm, turn commands +-0.5 rad/s sampled directly (rel_heading_envs 0, no heading P-control). auto_eval at
+vx=0.4: speed 0.37 m/s, forward 0.28, det falls 0.8% (as C378), heading drift **-73 deg**. Video: faces the camera,
+swings to profile, back to three-quarter: it wanders. Three reward/command-side attempts (C392 -25, C393 +67,
+C395 -73 deg; C378 10) all fail. Per Milav the hold on new humanoid runs applies again; next humanoid step proposed,
+not queued: H2 runtime heading hold (eval only, no training).
