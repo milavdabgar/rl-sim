@@ -5604,3 +5604,13 @@ over 15 s, det falls 1.6% (C378: 0.42 m/s, 10 deg, 0.8%). Training yaw-rate erro
 (`results/videos/desi/desi_C392_vx0.4.mp4` vs C378): C378 stays in profile the whole clip; C392 starts facing the
 camera and turns steadily to three-quarter view, knock-kneed. Fails the heading gate (|drift| < 20 deg) and falls
 doubled: narrowing the turn range alone does not teach turn tracking. C393 (same + 20% standing envs) is running.
+
+## 2026-11-05 -- C393 (heading fix B) rejected; C394 note
+
+C393 = C392 + 20% standing envs (was 2%). auto_eval at vx=0.4: speed 0.43 m/s, forward 0.31, heading drift **+67 deg**
+over 15 s, det falls 1.6%. Video: starts three-quarter to the camera and ends in profile, a steady turn. Worse than
+C392 (-25) and C378 (10). Both reward-side heading fixes failed; the next attempt is H2 in planning/GPU_PLAN_2026-11.md
+(heading hold in the runtime, the IMU yaw error turned into a turn command as training's heading mode does), eval only.
+
+C394 (legs-only DR biped): warm start from C243 failed (logged "[WARM] FAILED", trains from scratch, fine for a
+biped at 6000 iterations). Power cut at 11:53; resumed from model_1600 at 11:55 ([RESUME] in the log).
