@@ -1,4 +1,4 @@
-"""Run a LeRobot ACT policy trained on the sim dataset (rlsim.so101_record_sim_dataset) back in the SO-101 sim: the
+"""Run a LeRobot policy (ACT, diffusion, ...) trained on the sim dataset (rlsim.so101_record_sim_dataset) back in the SO-101 sim: the
 rehearsal of `lerobot-record --policy.path=...` on the real arm. Reports the success rate and saves a front+top clip.
 
   venv-lerobot/bin/python -m rlsim.so101_act_rollout runs/act_so101_sim/checkpoints/last/pretrained_model \
@@ -18,8 +18,8 @@ from rlsim.so101_record_sim_dataset import CAMERAS, STRIDE, TASK, Cameras  # noq
 
 
 def main():
-    from lerobot.policies.act.modeling_act import ACTPolicy
-    from lerobot.policies.factory import make_pre_post_processors
+    from lerobot.configs.policies import PreTrainedConfig
+    from lerobot.policies.factory import get_policy_class, make_pre_post_processors
     ap = argparse.ArgumentParser()
     ap.add_argument("policy", help="pretrained_model directory from lerobot-train")
     ap.add_argument("--episodes", type=int, default=50)
@@ -27,7 +27,7 @@ def main():
     ap.add_argument("--seconds", type=float, default=12.0)
     ap.add_argument("--video", default=None, help="mp4 of the first 5 episodes")
     a = ap.parse_args()
-    policy = ACTPolicy.from_pretrained(a.policy).to("cuda").eval()
+    policy = get_policy_class(PreTrainedConfig.from_pretrained(a.policy).type).from_pretrained(a.policy).to("cuda").eval()
     pre, post = make_pre_post_processors(policy.config, pretrained_path=a.policy)
     env = gym.make("SO101PickPlace-v0", max_episode_steps=100_000)
     cams, frames, ok, grasped = Cameras(env), [], 0, 0
