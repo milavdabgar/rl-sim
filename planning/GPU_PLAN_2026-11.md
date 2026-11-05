@@ -82,6 +82,10 @@ rigs. The SO-101 is where the GPU helps.
       few positions it saw, the arm replays a remembered motion, closes on air and waves over the bin. Advice for the
       real arm: record at least 50 demos, cube spread over the whole workspace, as LeRobot's guide says; 25 is the
       minimum for a first try. Each training run takes ~20 min on the 5080.
+- [x] **S4 ACT vs Diffusion Policy** (same 100 demos, same 50 unseen cube positions): Diffusion (60k steps, batch 32,
+      2 h 43 min) 42/50 success, 43/50 grasped; ACT (40k steps, 23 min) 46/50. Clips: both reach, grip, carry and drop
+      into the bin; the first 5 diffusion episodes all succeed. For the lab: start with ACT (7x faster to train, at
+      least as good here); diffusion is the second policy to try if ACT jitters on the real arm.
 - [x] **S2 cheaper follower check**, first pass with the scripted demonstrator (30 episodes each; full STS3215: 20/30).
       Wrist and gripper at 0.44 N·m stall (STS3032 class): 0/30 if modelled slower too, 8/30 at the same speed
       (gripper alone 2/30, wrist flex alone 12/30); 0.25 N·m: 0/30. The sim's servo model (kp 998, damping 0.6 +
