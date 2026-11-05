@@ -1,0 +1,188 @@
+\chapter{અભ્યાસ સંસાધનો}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{5.2cm}L@{}}
+\toprule
+\textbf{વિષય} & \textbf{ક્યાં} \\ \midrule
+Reinforcement learning, શરૂઆત & Hugging Face Deep RL Course: \url{https://huggingface.co/learn/deep-rl-course} \\
+RL, થોડું ઊંડું & OpenAI Spinning Up: \url{https://spinningup.openai.com} \\
+MuJoCo સિમ્યુલેટર & \url{https://mujoco.readthedocs.io} \\
+Isaac Lab (હ્યુમનોઇડ ટ્રેનિંગ) & \url{https://isaac-sim.github.io/IsaacLab} \\
+રોટરી પેન્ડ્યુલમ ડિઝાઇન (આપણું રિગ) & \url{https://github.com/ferrolho/rotary-inverted-pendulum} \\
+Arduino CLI & \url{https://arduino.github.io/arduino-cli} \\
+FastAccelStepper (stepper library) & \url{https://github.com/gin66/FastAccelStepper} \\
+SO-101 આર્મ: LeRobot ગાઇડ & \url{https://huggingface.co/docs/lerobot/so101} \\
+SO-101 CAD અને પાર્ટ યાદી & \url{https://github.com/TheRobotStudio/SO-ARM100} \\
+Betaflight (ડ્રોન firmware) & \url{https://betaflight.com/docs} \\
+ExpressLRS (રેડિયો) & \url{https://www.expresslrs.org} \\
+AprilTag (કેમેરા નિશાન) & \url{https://april.eecs.umich.edu/software/apriltag} \\
+Berkeley Humanoid Lite (આપણા હ્યુમનોઇડની મૂળ ડિઝાઇન, CAD, Recoil motor firmware, docs) & \url{https://github.com/HybridRobotics/Berkeley-Humanoid-Lite} \\
+ST B-G431B-ESC1 motor driver & \url{https://www.st.com/en/evaluation-tools/b-g431b-esc1.html} \\
+Bambu Studio (slicer) & \url{https://bambulab.com/en/download/studio} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+રિપોઝિટરીમાં દરેક \texttt{deploy/*/README.md} તેના રિગનું સૌથી વિગતવાર અને અપ-ટુ-ડેટ વર્ણન છે; આ પુસ્તક તેનો સાર છે
+(README અંગ્રેજીમાં છે).
+
+\chapter{3D ફાઇલોની યાદી}
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{3.6cm}L>{\raggedright\arraybackslash}p{2.6cm}@{}}
+\toprule
+\textbf{પ્રોજેક્ટ} & \textbf{પાર્ટ} & \textbf{ફાઇલ / સ્રોત} & \textbf{સ્થિતિ} \\ \midrule
+પેન્ડ્યુલમ & base, lid, motor plate, arm, pendulum & \texttt{references/rotary-inverted-pendulum/meshes/*.stl} & તૈયાર, ફેરફાર વગર પ્રિન્ટ \\
+કાર્ટ-પોલ & કાર્ટ, પોલ hub, motor/idler/switch mount & ડિઝાઇન કરવાનું (પ્રકરણ 6 માં માપ) & \textbf{વિદ્યાર્થી કામ} \\
+SO-101 & આર્મના બધા પાર્ટ & કિટમાં પ્રિન્ટેડ; સ્પેર: SO-ARM100 repository & તૈયાર \\
+ડ્રોન & પ્રોપ ગાર્ડ, Pi mount, tag પ્લેટ holder & સાચા frame પ્રમાણે ડિઝાઇન & \textbf{વિદ્યાર્થી કામ} \\
+હ્યુમનોઇડ & D8108 actuator (6 પાર્ટ) & \texttt{planning/desi-biped/cad/out/*.stl} (+ CadQuery સ્રોત) & પહેલો તબક્કો, પહેલા fit-test \\
+હ્યુમનોઇડ & 5010 actuator, પગ અને હાથની કડીઓ, પેલ્વિસ & Berkeley Humanoid Lite CAD & ડાઉનલોડ, માપ તપાસો \\
+હ્યુમનોઇડ & ધડ & 2020 aluminium profile + પ્રિન્ટેડ bracket & ડિઝાઇન કરવાનું \\
+બેન્ચ & લીવર આર્મ, load-cell બેઝ & ડિઝાઇન કરવાનું (100 mm લીવર) & \textbf{વિદ્યાર્થી કામ} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\chapter{પિનઆઉટ કાર્ડ}
+\section*{રોટરી પેન્ડ્યુલમ (Arduino Nano)}
+\begin{tabular}{@{}ll@{}}\toprule
+D9 & TMC2209 STEP (D9 જ) \\ D2 & DIR \\ D5 & EN \\ A4 / A5 & AS5600 SDA / SCL \\
+5V & AS5600 VCC, TMC2209 VIO, MS1, MS2 (1/16 step) \\ GND & બધું, 12 V સપ્લાયના માઇનસ સહિત \\
+\bottomrule\end{tabular}
+\section*{કાર્ટ-પોલ (Arduino Nano)}
+\begin{tabular}{@{}ll@{}}\toprule
+D9 / D2 / D5 & STEP / DIR / EN \\ MS1, MS2 & LOW (1/8 step, મીટર દીઠ 40,000 step) \\
+D3 & માઇનસ છેડાની switch (GND સાથે normally closed) \\ D4 & પ્લસ છેડાની switch (GND સાથે normally closed) \\
+A4 / A5 & AS5600 SDA / SCL \\ \bottomrule\end{tabular}
+\section*{ડ્રોન thrust સ્ટેન્ડ}
+\begin{tabular}{@{}ll@{}}\toprule
+HX711 DOUT & Nano D3 \\ HX711 SCK & Nano D2 \\ HX711 RATE & 80 sample/s માટે VCC \\
+Nano & Pi ને USB \\ \bottomrule\end{tabular}
+\section*{ડ્રોન: Pi Zero 2 W થી Kakute H7}
+\begin{tabular}{@{}ll@{}}\toprule
+Pi GPIO14 (TX) & FC UART RX \\ Pi GPIO15 (RX) & FC UART TX \\ GND & GND \\ Pi 5V & FC 5 V pad ($\geq$ 0.5 A) \\
+MSP baud & 921600 \\ \bottomrule\end{tabular}
+
+\chapter{કમાન્ડ ચીટ શીટ}
+\begin{lstlisting}[language=bash]
+# --- pendulum
+venv/bin/python -m deploy.rotary_pendulum_fw.host check
+venv/bin/python -m deploy.rotary_pendulum_fw.host run --seconds 10 --log run1.csv
+venv/bin/python -m deploy.rotary_pendulum_fw.tip_mass_check --measured <kg> <m>
+# --- cart-pole
+venv/bin/python -m deploy.cartpole_fw.host check
+venv/bin/python -m deploy.cartpole_fw.host run
+# --- drone
+venv/bin/python -m deploy.quad5_runtime.tests.test_units
+venv/bin/python -m deploy.quad5_runtime.run_quad results/policies/quad5_Q003 --sim --seconds 20
+venv/bin/python -m deploy.quad5_runtime.run_quad auto --stand stand_fit.json --seconds 120
+venv/bin/python -m deploy.quad5_stand.fit_stand stand_runs/run1 --mocap-latency 0.012
+venv/bin/python -m deploy.lab_mocap.node --dev cam0=0 cam1=2 cam2=4 cam3=6 --to <Pi IP>
+# --- SO-101 (simulation rehearsal)
+venv-lerobot/bin/python -m rlsim.so101_record_sim_dataset --episodes 100 --root data/so101_sim_pickplace
+venv-lerobot/bin/python -m rlsim.so101_act_rollout <pretrained_model dir> --episodes 50 --video out.mp4
+# --- humanoid
+venv/bin/python -m deploy.desi_runtime.tests.test_units
+venv/bin/python -m deploy.desi_runtime.sim2sim results/policies/desi_C329 --vx 0.4 --seconds 20 --episodes 10
+# --- lab
+nvidia-smi ; tail experiments/campaign/curriculum.log ; git status
+\end{lstlisting}
+
+\chapter{શબ્દકોશ}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+ACT & Action Chunking Transformer: આર્મની ટૂંકી ગતિ-શ્રેણી ભાખતી imitation-learning policy \\
+Action & policy દરેક tick પર motor ને જે મોકલે \\
+Acro mode & ડ્રોન mode જેમાં stick ફરવાની ઝડપ આપે; flight controller જાતે સીધું નથી કરતું \\
+AprilTag & છાપેલું કાળું-સફેદ ચોરસ નિશાન જે કેમેરા શોધીને માપી શકે \\
+CAN bus & બે-વાયરનું નેટવર્ક જેને ઘણા motor driver વહેંચે \\
+Cycloidal gearbox & એવું reduction જેમાં lobe વાળી disc pin ની રિંગમાં ફરે; નાનું, પ્રિન્ટ કરી શકાય \\
+Domain randomization & random વજન, વિલંબ, ઘર્ષણ સાથે ટ્રેનિંગ જેથી policy સાચા રોબોટ પર ચાલે \\
+ESC & electronic speed controller: brushless motor ચલાવે \\
+FOC & field-oriented control: સરળ, ચોક્કસ brushless motor control (આપણા હ્યુમનોઇડ driver) \\
+Gate & એવી ટેસ્ટ જે આગળના (મોંઘા) પગલા પહેલાં પાસ થવી જ જોઈએ \\
+Latency & રોબોટ હલે અને motor પ્રતિભાવ આપે તે વચ્ચેનો વિલંબ \\
+LiPo & lithium-polymer બેટરી; શક્તિશાળી, નુકસાન કે વધુ ડિસ્ચાર્જ થાય તો જોખમી \\
+MSP & Pi Betaflight સાથે વાત કરવા વાપરે તે serial protocol \\
+Observation & policy દરેક tick પર જે જુએ \\
+ONNX & ટ્રેન થયેલા network નું ફાઇલ ફોર્મેટ જે કોઈ પણ કમ્પ્યુટર પર ચાલે \\
+PPO, SAC & આપણે વાપરીએ તે બે RL ટ્રેનિંગ algorithm \\
+Policy & action નક્કી કરતું ટ્રેન થયેલું neural network \\
+Reward & ટ્રેનિંગમાં વપરાતો સ્કોર \\
+Sim-to-real & સિમ્યુલેશનમાં ટ્રેન થયેલી policy ને સાચા મશીન પર ચલાવવી \\
+Sim-to-sim & હાર્ડવેર પહેલાં policy ને બીજા, અલગ સિમ્યુલેટરમાં ચકાસવી \\
+Tare & હાલનું વાંચન શૂન્ય તરીકે સેટ કરવું \\
+Vref & stepper driver નો current સેટ કરતું વોલ્ટેજ \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\chapter{છાપવાલાયક ચેકલિસ્ટ}
+\section*{કોઈ પણ રિગ ચાલુ કરતાં પહેલાં}
+\begin{itemize}[label={}]
+  \chk બીજી વ્યક્તિએ પિનઆઉટ કાર્ડ સાથે વાયરિંગ તપાસ્યું
+  \chk multimeter થી સપ્લાયની polarity તપાસી
+  \chk પાવર ચાલુ \emph{પહેલાં} motor જોડેલી; ચાલુ હોય ત્યારે ક્યારેય કાઢી નહીં
+  \chk Stepper Vref સેટ (પેન્ડ્યુલમ 0.9 V)
+  \chk આગ-સુરક્ષિત સપાટી, ફરતા ભાગ પાસે કંઈ ઢીલું નહીં
+\end{itemize}
+\section*{ડ્રોન: પહેલી ઉડાન (\texttt{deploy/quad5\_runtime/FIRST\_FLIGHT.md} પરથી)}
+\textbf{દિવસ પહેલાં}
+\begin{itemize}[label={}]
+  \chk અંતિમ throttle limit સાથે સ્ટેન્ડ રન થયો; \texttt{stand\_fit.json} છે, કોઈ ચેતવણી નહીં
+  \chk ભોંય નિશાન સામે mocap ચકાસ્યું (2 cm થી ઓછી ભૂલ); latency માપી; તેની સાથે સ્ટેન્ડ ફરી fit
+  \chk \texttt{run\_quad auto --stand stand\_fit.json} policy છાપે (120 ms થી ઉપર ના પાડે): \rule{3cm}{0.4pt}
+  \chk પાયલટે આ ક્વાડ જાળીમાં acro માં હાથથી ઉડાડ્યો છે: સ્થિર, નાની ગતિ, ઉતરાણ
+  \chk Pi પર unit test પાસ
+\end{itemize}
+\textbf{તૈયારી}
+\begin{itemize}[label={}]
+  \chk જાળી બધી બાજુથી બંધ, અંદર કોઈ નહીં; કેલિબ્રેશન પછી ભોંય tag ખસ્યા નથી
+  \chk ભોંય પરના વજન સાથે ટેથર, 1.5 m ઊંચાઈ જેટલું લાંબું, કેમેરા સ્ટેન્ડ સુધી ન પહોંચે
+  \chk બેટરી પૂરી (25.2 V), ફૂલેલી નહીં, ક્વાડ પર લાગે ત્યાં સુધી LiPo બેગમાં
+  \chk સાચી motor પર, સાચી દિશામાં પ્રોપ, nut ટાઇટ
+  \chk Tag પ્લેટ મજબૂત અને સાફ; બધા કેમેરા $\sim$120 fps; tag 2+ વ્યૂમાં દેખાય
+  \chk રેડિયો: ARM બંધ, OVERRIDE બંધ, throttle નીચે; આજે પ્રોપ વગર failsafe ચકાસ્યું
+\end{itemize}
+\textbf{ઉડાન}
+\begin{enumerate}
+  \item Pi પર runtime શરૂ કરો; તે \texttt{waiting: override off} છાપે. કોઈ FAULT કે error: અટકો.
+  \item પાયલટ arm કરે, acro માં હાથથી ઉડાડે, 1 m પર 5 s સ્થિર.
+  \item પાયલટ ``સોંપું છું'' કહે, OVERRIDE ચાલુ કરે, અંગૂઠો switch પર રહે.
+  \item 10 s hold; ઓપરેટર \texttt{err} મોટેથી વાંચે.
+  \item સાફ હોય તો જ: નાનાં \texttt{goto} પગલાં, 5 s ના અંતરે.
+  \item OVERRIDE બંધ, હાથથી ઉતારો, disarm.
+\end{enumerate}
+\textbf{તરત બંધ કરો જો}: 30 cm થી વધુ ખસે, ધ્રુજારી વધે, સતત ઉપર કે નીચે, FAULT, ટેથર તંગ, અજુગતો અવાજ.
+\section*{ગેન્ટ્રી પર હ્યુમનોઇડ}
+\begin{itemize}[label={}]
+  \chk રોબોટ ગેન્ટ્રી પરથી લટકતો, પટ્ટો થોડો ઢીલો
+  \chk e-stop પર એક વ્યક્તિનો હાથ, જ્યાં પડે ત્યાં કોઈ નહીં
+  \chk પહેલા DAMP: દરેક સાંધાની sign સાચી
+  \chk POLICY પહેલાં શૂન્ય કમાન્ડ પર STAND
+  \chk દરેક policy રન પહેલાં કેમેરા રેકોર્ડિંગ ચાલુ
+\end{itemize}
+
+\chapter{Bill of materials (પ્રોજેક્ટ પ્રમાણે)}
+દરેક લાઇન માટે ત્રણ દુકાન વિકલ્પ સાથે પ્રોજેક્ટ પ્રમાણે BOM (30 ઓક્ટોબર 2026 ના ભાવ). ફાઇલ:
+\path{planning/bom-india/SSIP_Final_BOM_All_Four_Projects.pdf}. (આ અને પછીનાં પરિશિષ્ટ અંગ્રેજીમાં છે.)
+\includepdf[pages=-,landscape,scale=0.92,pagecommand={\thispagestyle{fancy}}]{../bom-india/SSIP_Final_BOM_All_Four_Projects.pdf}
+
+\chapter{Buying guide (પગલે પગલે)}
+ચાર ગ્રાન્ટ પગલે પગલે કેવી રીતે વપરાય છે, દરેક ટીમના આશરે 10\% રાખીને. ફાઇલ: \path{planning/bom-india/BUYING_GUIDE.pdf}.
+\includepdf[pages=-,scale=0.9,pagecommand={\thispagestyle{fancy}}]{../bom-india/BUYING_GUIDE.pdf}
+
+\chapter{SO-101 ખરીદી માટેનું વાજબીપણું}
+\includepdf[pages=-,scale=0.9,pagecommand={\thispagestyle{fancy}}]{../bom-india/SO101_Purchase_Justification.pdf}
+
+\chapter{SSIP ફોર્મ (હાલની આવૃત્તિ)}
+ચારે પ્રોજેક્ટનાં હાલનાં (v4) અરજી ફોર્મ, એક શીટ પર બે પાનાં. દરેક ટીમને બાંધતી ગ્રાન્ટ રકમ institute approval form પર સહી
+થયેલી છે તે છે (શરૂઆતનાં પાનાં); v4 ફોર્મ હાલનો વ્યાપ વર્ણવે છે.
+\section*{ટેસ્ટબેડ (ભાવિન)}
+\includepdf[pages=-,nup=1x2,scale=0.95,pagecommand={\thispagestyle{fancy}}]{../ssip-forms/mali-control-fundamentals-v4.pdf}
+\section*{ડ્રોન અને મોશન કેપ્ચર (દર્શન)}
+\includepdf[pages=-,nup=1x2,scale=0.95,pagecommand={\thispagestyle{fancy}}]{../ssip-forms/darshan-drone-v4.pdf}
+\section*{હ્યુમનોઇડ નીચલું શરીર (અમીર)}
+\includepdf[pages=-,nup=1x2,scale=0.95,pagecommand={\thispagestyle{fancy}}]{../ssip-forms/amir-desi-lower-v4.pdf}
+\section*{હ્યુમનોઇડ ઉપરનું શરીર (નીલ)}
+\includepdf[pages=-,nup=1x2,scale=0.95,pagecommand={\thispagestyle{fancy}}]{../ssip-forms/neel-desi-upper-v4.pdf}

@@ -1,0 +1,95 @@
+\begin{titlepage}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[gpblue] (current page.north west) rectangle ([yshift=-9cm]current page.north east);
+  \node[anchor=north west,text=white,font=\Huge\bfseries,align=left] at ([xshift=2cm,yshift=-2.2cm]current page.north west)
+    {સિમ્યુલેશનમાં શીખતા\\[4pt]રોબોટ};
+  \node[anchor=north west,text=white,font=\Large,align=left] at ([xshift=2cm,yshift=-5.2cm]current page.north west)
+    {GPP Reinforcement Learning Lab ના ચાર SSIP પ્રોજેક્ટ માટે\\વિદ્યાર્થી હેન્ડબુક};
+  \node[anchor=north west,text=white!85!gpblue,font=\large] at ([xshift=2cm,yshift=-7.4cm]current page.north west)
+    {સરકારી પોલિટેકનિક, પાલનપુર \quad$\cdot$\quad SSIP 2026--27};
+\end{tikzpicture}
+\vspace*{9cm}
+
+\begin{center}\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[node distance=6mm and 6mm]
+  \node[hw,minimum width=36mm] (p) {પેન્ડ્યુલમ, કાર્ટ-પોલ,\\SO-101 આર્મ\\\footnotesize(ભાવિનની ટીમ)};
+  \node[hw,minimum width=36mm,right=of p] (d) {ડ્રોન અને મોશન\\કેપ્ચર\\\footnotesize(દર્શનની ટીમ)};
+  \node[hw,minimum width=36mm,right=of d] (h) {દેશી-લાઇટ હ્યુમનોઇડ\\પગ અને ઉપરનું શરીર\\\footnotesize(અમીર અને નીલની ટીમ)};
+  \node[sw,minimum width=130mm,below=12mm of d] (g) {એક જ પદ્ધતિ: RTX 5080 પર સિમ્યુલેશનમાં ટ્રેનિંગ $\rightarrow$ બીજા સિમ્યુલેટરમાં ચકાસણી $\rightarrow$ સાચા રોબોટ પર};
+  \foreach \n in {p,d,h} \draw[arr] (g) -- (\n);
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+\vfill
+{\large આવૃત્તિ 1, નવેમ્બર 2026}\\[2pt]
+{\small માર્ગદર્શક: શ્રી એમ.\,જે.\ દાબગર, શ્રી એન.\,જે.\ ચૌહાણ \quad$\cdot$\quad લેબ રિપોઝિટરી
+\texttt{rl-sim} (ફોલ્ડર \texttt{planning/student-manual}) માં તૈયાર}
+\end{titlepage}
+
+\chapter*{આ પુસ્તક કેવી રીતે વાપરવું}
+\addcontentsline{toc}{chapter}{આ પુસ્તક કેવી રીતે વાપરવું}
+
+આપણા ચાર SSIP પ્રોજેક્ટ શું છે, અત્યાર સુધી શું થયું છે અને હવે બરાબર શું કરવાનું છે, તે બધું આ એક જ પુસ્તકમાં છે.
+તે ડિપ્લોમાના વિદ્યાર્થીઓ માટે લખાયું છે: દરેક પ્રકરણ પ્રેક્ટિકલ છે, જેમાં પાર્ટ્સની યાદી, ચિત્રો, વાયરિંગ ટેબલ,
+ટાઇપ કરવાના કમાન્ડ અને ટિક કરવાની ચેકલિસ્ટ છે. ટેકનિકલ શબ્દો (motor, driver, policy વગેરે) અંગ્રેજીમાં જ રાખ્યા છે,
+કારણ કે લેબમાં, ડેટાશીટમાં અને સોફ્ટવેરમાં એ જ શબ્દો જોવા મળશે.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\textbf{જો તમારે\dots} & \textbf{વાંચો} \\ \midrule
+આખું ચિત્ર સમજવું હોય & પ્રકરણ 1 (પ્રોગ્રામ) અને પ્રકરણ 2 (સરળ ભાષામાં sim-to-real) \\
+કમ્પ્યુટર સેટ કરી સિમ્યુલેશન ચલાવવું હોય & પ્રકરણ 3 \\
+અત્યાર સુધી શું થયું તે જાણવું હોય & પ્રકરણ 4 \\
+તમારો પ્રોજેક્ટ બનાવવો હોય & ભાગ II: તમારા પ્રોજેક્ટનું પ્રકરણ, શરૂઆતથી અંત સુધી \\
+પાર્ટ્સ મંગાવવા કે 3D પ્રિન્ટ કરાવવું હોય & પ્રકરણ 12 અને પરિશિષ્ટ H \\
+ટેસ્ટ કરવો, પરિણામ નોંધવું, માસિક રિપોર્ટ લખવો હોય & પ્રકરણ 13 \\
+પહેલી સફળતા પછી આગળ શું, તે જાણવું હોય & પ્રકરણ 14 \\
+પિનઆઉટ, કમાન્ડ કે અજાણ્યો શબ્દ શોધવો હોય & પરિશિષ્ટ C, D અને E \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section*{દરેક બિલ્ડ પ્રકરણનું માળખું એક જેવું છે}
+\begin{enumerate}
+  \item \textbf{શું બનાવવાનું છે અને શા માટે}, ચિત્ર સાથે.
+  \item \textbf{શું મંગાવવું} (buying guide ના પગલા પ્રમાણે).
+  \item \textbf{શું પ્રિન્ટ કરવું}: 3D ફાઇલો, તેમનું માપ અને સેટિંગ.
+  \item \textbf{એસેમ્બલી}, ક્રમાંકિત પગલાં.
+  \item \textbf{વાયરિંગ}, ટેબલ અને ડાયાગ્રામ.
+  \item \textbf{સોફ્ટવેર}: firmware, કમ્પ્યુટર બાજુ, ટ્રેન થયેલી policy.
+  \item \textbf{ટેસ્ટિંગ}: પહેલા power-on ચેક, પછી policy.
+  \item \textbf{ક્યારે પૂરું ગણાય\dots}: એ પરિણામ જે આ તબક્કો પૂરો કરે.
+\end{enumerate}
+
+\section*{તમને દેખાશે તેવા બોક્સ}
+\begin{tipbox}સમય બચાવતી ટૂંકી ટીપ.\end{tipbox}
+\begin{warnbox}સામાન્ય ભૂલ. પગલું કરતાં પહેલાં વાંચો.\end{warnbox}
+\begin{safetybox}એવું કંઈક જે વ્યક્તિને ઇજા કરી શકે કે પાર્ટ બાળી શકે. ક્યારેય છોડશો નહીં.\end{safetybox}
+
+\section*{લેબના સોનેરી નિયમો}
+\begin{enumerate}
+  \item \textbf{પહેલા સિમ્યુલેશન, પછી હાર્ડવેર.} જે સિમ્યુલેટરમાં નથી ચાલ્યું તે રોબોટ પર નહીં ચાલે.
+  \item \textbf{એક સમયે એક જ ફેરફાર.} બે વસ્તુ બદલાય અને પરિણામ બદલાય, તો કારણ ખબર નહીં પડે.
+  \item \textbf{લખી રાખો.} દરેક ટેસ્ટની લેબ લોગમાં એક લાઇન: તારીખ, કોણ, શું, પરિણામ, ફાઇલનાં નામ (પ્રકરણ 13).
+  \item \textbf{વાયરને અડતાં પહેલાં પાવર બંધ.} driver ચાલુ હોય ત્યારે motor ક્યારેય જોડશો કે કાઢશો નહીં.
+  \item \textbf{LiPo બેટરી} આગ-સુરક્ષિત સપાટી પર, LiPo બેગમાં ચાર્જ કરો, અને ક્યારેય એકલી છોડશો નહીં.
+  \item \textbf{ફરતા પ્રોપેલર અને ચાલતા રોબોટ} માટે જાળી, ટેથર કે ગેન્ટ્રી જોઈએ, અને સ્ટોપ સ્વિચ પર એક વ્યક્તિનો હાથ.
+  \item \textbf{વહેલા પૂછો.} પ્રશ્ન પૂછવામાં એક મિનિટ જાય; બળેલો driver \Rs4,400 અને બે અઠવાડિયાં લઈ જાય.
+\end{enumerate}
+
+\section*{ટીમો}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}llLr@{}}
+\toprule
+\textbf{ટીમ લીડર} & \textbf{વિભાગ} & \textbf{પ્રોજેક્ટ (ટૂંકું નામ)} & \textbf{ગ્રાન્ટ} \\ \midrule
+માળી ભાવિન & EC & કંટ્રોલ ટેસ્ટબેડ: રોટરી પેન્ડ્યુલમ, કાર્ટ-પોલ, SO-101 આર્મ & \Rs1,16,000 \\
+ઠક્કર દર્શન & ICT & મોશન કેપ્ચર અને મલ્ટી-રોબોટ પ્લેટફોર્મ (5'' ડ્રોન) & \Rs2,10,500 \\
+છુડાળીયા અમીર & EC & હ્યુમનોઇડના પગ: actuator, પગ, ગેન્ટ્રી, ટેસ્ટ રિગ & \Rs2,15,000 \\
+જોશી નીલ & ICT & હ્યુમનોઇડનું ઉપરનું શરીર: હાથ, ધડ, ઓનબોર્ડ કમ્પ્યુટર & \Rs1,55,300 \\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{કુલ}} & \textbf{\Rs6,96,800} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+દરેક ટીમ ફક્ત પોતાની ગ્રાન્ટ વાપરે છે, પણ બીજા SSIP પ્રોજેક્ટમાં વપરાય તેવા પાર્ટ્સ ખરીદી શકે છે. આ રીતે ચારે
+પ્રોજેક્ટ એકબીજાને મદદ કરે છે (પ્રકરણ 1).

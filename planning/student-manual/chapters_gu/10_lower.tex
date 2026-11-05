@@ -1,0 +1,93 @@
+\chapter{બિલ્ડ ગાઇડ: હ્યુમનોઇડના પગ (દેશી-લાઇટ નીચલું શરીર)}
+
+\section{શું બનાવવાનું છે}
+દેશી-લાઇટના પગ, આપણો 22-સાંધાનો હ્યુમનોઇડ જે ઓપન-સોર્સ \textbf{Berkeley Humanoid Lite} (UC Berkeley) પર આધારિત છે:
+12 સાંધા (દરેક પગમાં 6), આખા રોબોટની પાવર સિસ્ટમ, સેફ્ટી ગેન્ટ્રી અને બેન્ચ રિગ. પગ પહેલા એકલા ગેન્ટ્રી પર, ઉપરના
+શરીરને બદલે વજન (ballast) સાથે ચકાસાય છે (policy C394, પ્રકરણ 4).
+
+\begin{center}\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \draw[thick,fill=gray!20] (-1.1,3.4) rectangle (1.1,4.2) node[midway,font=\scriptsize]{પેલ્વિસ / બેઝ};
+  \foreach \s/\n in {-1/L,1/R} {
+    \node[hw,font=\tiny,minimum height=5mm,inner sep=1pt] at (\s*0.75,3.0) {hip roll};
+    \node[hw,font=\tiny,minimum height=5mm,inner sep=1pt] at (\s*0.75,2.4) {hip yaw};
+    \node[hw,font=\tiny,minimum height=5mm,inner sep=1pt] at (\s*0.75,1.8) {hip pitch};
+    \node[draw=gpred,fill=gpred!15,rounded corners=2pt,font=\tiny,minimum height=5mm,inner sep=1pt] at (\s*0.75,1.0) {knee};
+    \node[draw=gpred,fill=gpred!15,rounded corners=2pt,font=\tiny,minimum height=5mm,inner sep=1pt] at (\s*0.75,0.2) {ankle pitch};
+    \node[hw,font=\tiny,minimum height=5mm,inner sep=1pt] at (\s*0.75,-0.4) {ankle roll};
+    \draw[thick] (\s*0.45,-0.85) rectangle (\s*1.15,-0.7);
+  }
+  \node[font=\scriptsize,align=left,right] at (2.0,2.4) {\textcolor{gporange}{નારંગી}: 5010 motor સાંધા (8)\\આશરે 6 N$\cdot$m (Gate A નક્કી કરે)};
+  \node[font=\scriptsize,align=left,right] at (2.0,0.6) {\textcolor{gpred}{લાલ}: D8108 motor સાંધા (4)\\આશરે 16 N$\cdot$m};
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+
+\section{શું મંગાવવું (અમીરની ગ્રાન્ટ)}
+\textbf{પગલું 1} (બેન્ચ સાથે): heat-set insert, M3 કિટ, dowel pin, load cell રિગ, એક 24 V સપ્લાય.\\
+\textbf{પગલું 4} (Gate A પછી):
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}Lcr@{}}
+\toprule
+\textbf{પાર્ટ} & \textbf{સંખ્યા} & \textbf{આશરે Rs} \\ \midrule
+D8108 motor (2 વધુ ઘૂંટણ/ઘૂંટી + 1 સ્પેર; બેન્ચ 2 લાવે છે) & 3 & 27,717 \\
+5010 360KV motor & 8 + 1 & 12,915 \\
+B-G431B-ESC1 FOC driver & 12 + 1 & 57,127 \\
+AS5600 encoder, BNO085 IMU, 2 USB-CAN adapter & & 8,113 \\
+Gearbox bearing (MR106ZZ, 6701, 6811ZZ, 6809ZZ, 6803ZZ) & BOM જુઓ & $\sim$35,000 \\
+6S 5200 mAh LiPo, charger, e-stop, XT60 વાયરિંગ, બીજો 24 V સપ્લાય & & 11,153 \\
+સેફ્ટી ગેન્ટ્રી: 6 x 1 m 4040 aluminium profile, T-nut & & 8,612 \\
+\midrule
+\textbf{પગલું 5 સ્પેર}: બીજી રોબોટ LiPo, 2 સ્પેર 5010, સ્પેર bearing સેટ & & 16,889 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{શું પ્રિન્ટ કરવું}
+બધા માળખા અને gearbox પાર્ટ Berkeley Humanoid Lite CAD માંથી (ડાઉનલોડ લિંક પરિશિષ્ટ A), ઘૂંટણ અને ઘૂંટી pitch પર આપણો
+D8108 actuator (પ્રકરણ 9). સૌથી મોટો પાર્ટ આશરે 200 mm, એટલે 256 mm bed વાળું કોઈ પણ પ્રિન્ટર ચાલે. અંદાજ: આશરે 2 kg
+પગના પાર્ટ અને 1 kg ફરી-પ્રિન્ટ. PLA+ (enclosed પ્રિન્ટર હોય તો gearbox પાર્ટ PETG), 0.2 mm layer, 4 walls.
+\begin{tipbox}
+પ્રિન્ટ બેચમાં કરાવો: પહેલા એક પૂરો સાંધો, fit તપાસો, પછી બાકીના. 12 સાંધા પર ખોટી bearing બેઠક એટલે 12 ફરી-પ્રિન્ટ.
+\end{tipbox}
+
+\section{એસેમ્બલીનો ક્રમ}
+\begin{enumerate}
+  \item બધા 12 actuator બનાવો (પ્રકરણ 9 ની રીત). દરેકને ઓછી current પર બેન્ચ પર તપાસો: સરળ ફરવું, encoder વાંચન, CAN જવાબ.
+  દરેક પર સાંધાનું નામ અને CAN ID લખો.
+  \item ગેન્ટ્રી બનાવો: એટલી ઊંચી 4040 ફ્રેમ કે રોબોટ લટકે અને પગ જમીનને માંડ અડે; પેલ્વિસ સુધી થોડી ઢીલી દોરી કે પટ્ટો.
+  \item દરેક પગ hip થી નીચે તરફ જોડો. દરેક સાંધો બંધ કરતાં પહેલાં હાથથી પૂરી રેન્જમાં ફેરવો: કોઈ કેબલ ખેંચાવો ન જોઈએ.
+  \item CAN bus વાયર કરો: બંને પગ માટે એક bus, બંને છેડે 120 $\Omega$ terminator, driver ક્રમશઃ જોડાયેલા.
+  \item પાવર: 6S LiPo (કે ટેથર હોય ત્યારે 24 V સપ્લાય) $\rightarrow$ e-stop $\rightarrow$ વિતરણ $\rightarrow$ driver.
+  E-stop motor નો પાવર કાપે, કમ્પ્યુટરનો નહીં.
+  \item પેલ્વિસ પર IMU, રોબોટની ધરી સાથે ગોઠવેલું.
+\end{enumerate}
+
+\section{કેલિબ્રેશન}
+દરેક સાંધા માટે \texttt{deploy/desi\_runtime/calibration.yaml} માં માપો: દિશા (ધન દિશા સિમ્યુલેટર સાથે મેળ ખાય છે?), zero
+offset (default ઊભા રહેવાની સ્થિતિમાં સાંધાનું સ્થાન) અને સુરક્ષિત limit. પછી IMU તપાસો: રોબોટ નાક-નીચે ઝુકાવતાં
+projected gravity $+x$ આપે; સીધો ઊભો હોય ત્યારે આશરે $(0, 0, -1)$.
+
+\section{સોફ્ટવેર}
+\begin{lstlisting}[language=bash]
+venv/bin/python -m deploy.desi_runtime.tests.test_units           # offline checks
+venv/bin/python -m deploy.desi_runtime.sim2sim results/policies/desi_C329 --vx 0.4 --seconds 20 \
+    --episodes 10 --latency-ms 20 --effort-scale 0.8 --push 0.5    # the policy in MuJoCo, through the runtime
+\end{lstlisting}
+Runtime માં ત્રણ mode છે: \textbf{DAMP} (motor નરમ), \textbf{STAND} (default સ્થિતિ પકડે) અને \textbf{POLICY}. કોઈ પણ fault
+(50° થી વધુ ઝુકાવ, NaN, 25 rad/s થી વધુ ઝડપી સાંધો, 5 મોડા tick) તેને DAMP માં મૂકે છે.
+
+\section{ગેન્ટ્રી પર ટેસ્ટિંગ}
+\begin{enumerate}
+  \item DAMP: દરેક સાંધો હાથથી હલાવો, વાંચન અને sign તપાસો.
+  \item શૂન્ય કમાન્ડ પર STAND, પગ જમીનને અડે, હાથ DAMP પર.
+  \item શૂન્ય ઝડપ કમાન્ડ પર POLICY: ઊભું રહેવું અને વજન ખસેડવું જોઈએ.
+  \item નાનો આગળનો કમાન્ડ (0.1 m/s), પછી 0.2, 0.3. દરેક પ્રયોગનો વિડિયો લો.
+\end{enumerate}
+\begin{safetybox}
+પડતો 16 kg નો રોબોટ પ્રિન્ટેડ પાર્ટ અને આંગળીઓ તોડે છે. હંમેશાં ગેન્ટ્રી પર, હંમેશાં e-stop પર એક વ્યક્તિનો હાથ, જ્યાં
+તે પડી શકે ત્યાં ક્યારેય ઊભા ન રહો.
+\end{safetybox}
+
+\begin{donebox}[ક્યારે પૂરું]
+ગેન્ટ્રી પર પગ 1 મિનિટ ઊભા રહે, પછી ગેન્ટ્રી પટ્ટો ઢીલો રાખીને 0.2 m/s પર આગળ 10 ડગલાં ચાલે, બાજુથી અને આગળથી વિડિયો સાથે.
+\end{donebox}

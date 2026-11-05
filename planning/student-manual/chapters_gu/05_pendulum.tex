@@ -1,0 +1,171 @@
+\chapter{બિલ્ડ ગાઇડ: રોટરી ઇન્વર્ટેડ પેન્ડ્યુલમ}
+
+\section{શું બનાવવાનું છે}
+એક motor આડો આર્મ ફેરવે છે; આર્મના છેડે bearing પર મુક્ત પેન્ડ્યુલમ લટકે છે. Policy એ ફક્ત આર્મ હલાવીને
+પેન્ડ્યુલમને ઉપર ઝુલાવી ઊભું રાખવાનું છે. આ સૌથી નાની સંપૂર્ણ sim-to-real સિસ્ટમ છે: એક motor, બે ખૂણા, એક Arduino.
+
+\begin{center}\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[scale=1.0]
+  \draw[thick,fill=gporange!15] (-1.6,-2) rectangle (1.6,0) node[midway,align=center,font=\small]{પ્રિન્ટેડ બેઝ\\(અંદર Nano, driver)};
+  \draw[thick,fill=gray!30] (-0.5,0) rectangle (0.5,0.4);
+  \node[font=\scriptsize,right] at (0.6,0.2) {ઢાંકણ નીચે NEMA17};
+  \draw[line width=3pt,gpblue] (0,0.45) -- (2.6,0.75) node[midway,above,font=\small,black]{આર્મ (74 mm)};
+  \draw[line width=2pt,gpred] (2.6,0.75) -- (3.1,2.4);
+  \fill[gpred] (3.1,2.4) circle (5pt);
+  \node[font=\small,right] at (3.2,2.4) {ટોચનું વજન 6--9 g};
+  \node[font=\small,right] at (2.85,1.4) {પેન્ડ્યુલમ (89 mm)};
+  \draw[->,thick] (-0.4,0.9) arc (160:20:0.45);
+  \node[font=\scriptsize] at (0,1.6) {આર્મનો ખૂણો $\alpha$};
+  \draw[->,thick] (2.3,1.6) arc (120:60:0.55);
+  \node[font=\scriptsize] at (2.0,2.1) {પેન્ડ્યુલમનો ખૂણો $\theta$};
+  \node[font=\scriptsize,align=left,right] at (2.65,0.35) {પિવોટ પર 608ZZ bearing +\\AS5600 magnet};
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+
+ડિઝાઇન ઓપન-સોર્સ \emph{ferrolho/rotary-inverted-pendulum} ની છે. આપણું સિમ્યુલેટર તેનાં ચોક્કસ માપ અને વજન વાપરે છે,
+એટલે \textbf{પાર્ટ્સ કોઈ ફેરફાર વગર પ્રિન્ટ કરો}: ડિઝાઇન બદલવી એટલે ફરી ટ્રેનિંગ.
+
+\section{શું મંગાવવું (buying guide પગલું 1, ભાવિનની ગ્રાન્ટ)}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}Lcr@{}}
+\toprule
+\textbf{પાર્ટ} & \textbf{સંખ્યા} & \textbf{આશરે Rs} \\ \midrule
+Arduino Nano (compatible) + USB કેબલ & 2 (દરેક રિગ માટે એક) & 410 \\
+NEMA17 stepper motor & 2 & 1,269 \\
+TMC2209 stepper driver & 2 & 895 \\
+diametric magnet સાથે AS5600 magnetic encoder & 2 & 349 \\
+608ZZ bearing (shielded ZZ, RS નહીં) & 6 & 145 \\
+12 V 5 A પાવર સપ્લાય & 2 & 876 \\
+M3 સ્ક્રૂ કિટ & 1 & 302 \\
+ST STEVAL-EDUKIT01 (તૈયાર સંદર્ભ પેન્ડ્યુલમ) & 1 & 20,350 \\
+\midrule
+\multicolumn{3}{@{}p{\dimexpr\linewidth}}{\small લેબ સ્ટોકમાંથી નાના પાર્ટ: barrel jack, rocker switch, 100 nF + 100 µF/25 V capacitor,
+protoboard, header strip, વાયર, \textbf{6--9 g સ્ટીલ ડિસ્ક} (25 mm $\times$ 2 mm).} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{શું પ્રિન્ટ કરવું}
+\begin{center}
+\includegraphics[width=\linewidth]{figs/pendulum_parts.png}
+\end{center}
+ફાઇલો: \texttt{references/rotary-inverted-pendulum/meshes/} (5 STL ફાઇલ). મટીરિયલ PLA કે PETG, 0.4 mm nozzle,
+0.2 mm layer (Bambu Studio ``0.20 mm Standard''), default walls અને infill. પાંચેય પાર્ટ 100\,g થી ઓછું filament વાપરે છે.
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lcLL@{}}
+\toprule
+\textbf{પાર્ટ} & \textbf{સંખ્યા} & \textbf{દિશા} & \textbf{નોંધ} \\ \midrule
+base.stl & 1 & ખુલ્લી બાજુ ઉપર, tree supports & 70 mm ઊંચું, દીવાલમાં કેબલ સ્લોટ \\
+lid.stl & 1 & ઉપરની સપાટી નીચે, tree supports & \\
+motor plate.stl & 1 & flange નીચે, supports નહીં & \\
+arm.stl & 1 & export થયું તેમ (hub નીચે), tree supports & 5 mm D-bore: motor shaft પર મજબૂત દબાઈને બેસવું જોઈએ \\
+pendulum.stl & 2 (1 સ્પેર) & \textbf{સપાટ બાજુ નીચે}, supports નહીં & ટોચના વજન માટે \textbf{layer 21 પહેલાં pause} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection*{ટોચનું વજન: એકમાત્ર અઘરી પ્રિન્ટ}
+પેન્ડ્યુલમમાં પિવોટથી 64 mm દૂર 26 mm પહોળું, 2 mm ઊંડું ખાનું છે. વજન અંદર બંધ કરવાનું છે:
+\begin{enumerate}
+  \item Bambu Studio ના preview માં layer slider \textbf{layer 21 (Z = 4.20 mm)} પર લઈ જાઓ, \texttt{+} પર right-click કરી
+  \textbf{Add pause} પસંદ કરો.
+  \item પ્રિન્ટર અટકે ત્યારે ડિસ્ક (2.0 mm થી જાડી નહીં, 25.9 mm થી પહોળી નહીં) ખાનામાં મૂકો. ગ્લુ સ્ટિકનો નાનો ડાઘ
+  તેને સપાટ રાખશે.
+  \item ફરી ચાલુ કરો. ઉપરના layer તેને બંધ કરી દેશે.
+\end{enumerate}
+\begin{warnbox}
+ખાલી ખાનાવાળું પેન્ડ્યુલમ સિમ્યુલેટરમાં \emph{ક્યારેય} સંતુલન નથી રાખતું. જો પ્રિન્ટર (કે વેન્ડર) pause ન કરી શકે, તો
+ખાનું ખુલ્લું રાખવા કહો અને પછી એ જ જગ્યાએ ડિસ્ક ચોંટાડો.
+\end{warnbox}
+
+\section{એસેમ્બલી}
+\begin{enumerate}
+  \item Motor ને motor plate માં, plate ને base માં.
+  \item આર્મને motor shaft પર સીધો બહારની તરફ દબાવો (આ zero છે; software limit $\pm$125° છે).
+  \item 608ZZ bearing આર્મના છેડે; પેન્ડ્યુલમ bearing પર. તે લાંબો સમય મુક્ત રીતે ઝૂલવું જોઈએ. જલદી અટકે તો bearing દબાયેલું છે.
+  \item AS5600 બોર્ડ પેન્ડ્યુલમ shaft ના છેડે magnet સામે, 1--2 mm અંતરે.
+  \item Base ની અંદર protoboard પર ઇલેક્ટ્રોનિક્સ (નીચે વાયરિંગ). Encoder ના વાયર એવી રીતે લો કે આર્મની $\pm$135° ગતિ તેને ક્યારેય ન ખેંચે.
+  \item તૈયાર પેન્ડ્યુલમ તોલો અને છરીની ધાર પર તેનું સંતુલન બિંદુ શોધો (સોફ્ટવેર વિભાગની ચકાસણી માટે).
+\end{enumerate}
+
+\section{વાયરિંગ}
+\begin{center}\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[node distance=8mm and 18mm]
+  \node[blk,minimum width=26mm,minimum height=34mm] (nano) {\textbf{Arduino Nano}\\[2pt]\scriptsize PC થી USB};
+  \node[hw,minimum width=28mm,minimum height=26mm,right=of nano] (tmc) {\textbf{TMC2209}\\\scriptsize MS1, MS2 $\rightarrow$ 5 V\\\scriptsize Vref 0.9 V};
+  \node[hw,right=of tmc] (mot) {\textbf{NEMA17}};
+  \node[hw,below=of tmc] (as) {\textbf{AS5600}\\\scriptsize DIR $\rightarrow$ GND};
+  \node[hw,above=of tmc] (psu) {\textbf{12 V 5 A}\\\scriptsize switch + 100 µF + 100 nF};
+  \draw[arr] ([yshift=8mm]nano.east) -- node[lbl,above]{D9 STEP} ([yshift=8mm]tmc.west);
+  \draw[arr] ([yshift=2mm]nano.east) -- node[lbl,above]{D2 DIR} ([yshift=2mm]tmc.west);
+  \draw[arr] ([yshift=-4mm]nano.east) -- node[lbl,above]{D5 EN} ([yshift=-4mm]tmc.west);
+  \draw[arr,<->] (nano.south) |- node[lbl,pos=0.75,below]{A4 SDA, A5 SCL, 5 V, GND} (as.west);
+  \draw[arr] (psu) -- node[lbl,right]{VM, GND} (tmc);
+  \draw[arr] (tmc) -- node[lbl,above]{2 coil} (mot);
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}llL@{}}
+\toprule
+\textbf{ક્યાંથી} & \textbf{ક્યાં} & \textbf{નોંધ} \\ \midrule
+Nano D9 & TMC2209 STEP & D9 જ જોઈએ (step library ને Timer1 જોઈએ) \\
+Nano D2 / D5 & DIR / EN & EN active low છે; firmware ચલાવે છે \\
+Nano 5V & TMC2209 VIO, MS1, MS2; AS5600 VCC & MS1 = MS2 = HIGH એટલે 1/16 microstepping \\
+Nano GND & TMC2209 GND, AS5600 GND અને DIR, \textbf{સપ્લાય માઇનસ} & એક જ common ground \\
+Nano A4 / A5 & AS5600 SDA / SCL & 30 cm થી ઓછા, વળ આપેલા \\
+12 V (switch પછી) & TMC2209 VM & module પાસે VM--GND વચ્ચે 100 µF + 100 nF \\
+Motor coils & 1A/1B અને 2A/2B & multimeter થી દરેક coil જોડી શોધો (થોડા ohm) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\begin{safetybox}
+પહેલા રન પહેલાં motor કાઢીને \textbf{Vref = 0.9 V} સેટ કરો (ફેક્ટરીનું 1.2 V motor ને વધુ ગરમ કરે છે).
+\textbf{12 V ચાલુ હોય ત્યારે motor ક્યારેય જોડશો કે કાઢશો નહીં}: driver બળી જાય છે. Switch ચાલુ કરતાં પહેલાં
+barrel jack અને capacitor ની polarity multimeter થી તપાસો.
+\end{safetybox}
+
+\section{સોફ્ટવેર}
+\begin{lstlisting}[language=bash]
+# 1. flash the firmware
+arduino-cli compile --fqbn arduino:avr:nano deploy/rotary_pendulum_fw/LowLevelServer
+arduino-cli upload  --fqbn arduino:avr:nano -p /dev/ttyUSB0 deploy/rotary_pendulum_fw/LowLevelServer
+
+# 2. does the weighed pendulum still work in simulation?  (mass in kg, balance point in m)
+venv/bin/python -m deploy.rotary_pendulum_fw.tip_mass_check --measured 0.0141 0.050
+
+# 3. live angles, motor off
+venv/bin/python -m deploy.rotary_pendulum_fw.host check
+
+# 4. swing-up with the trained policy (waits for the pendulum to hang still, then tares)
+venv/bin/python -m deploy.rotary_pendulum_fw.host run --seconds 10 --log run1.csv
+\end{lstlisting}
+તોલેલું પેન્ડ્યુલમ WM8M સાથે 100\% થી ઓછું આપે, તો \path{--policy results/policies/rotary_pendulum_WM8M_tip.zip} ઉમેરો.
+
+\section{ટેસ્ટિંગ: power-on ચેક (આ જ ક્રમમાં)}
+\begin{itemize}[label={}]
+  \chk READY મોકલો: બોર્ડ \texttt{0x01} જવાબ આપે. (જવાબ ન મળે તો મોટે ભાગે magnet નથી.)
+  \chk Motor બંધ, આર્મને હાથથી ચોથા ભાગ જેટલો ફેરવો: $\pm$1.571 rad વંચાય. (3.14 એટલે microstepping ખોટું.)
+  \chk પેન્ડ્યુલમ લટકતું, TARE, હાથથી ઊભું કરો: $\cos\theta$ $-1$ થી $+1$ થાય.
+  \chk નાનું ધન action આર્મનો ખૂણો વધારે. નહીં તો host માં \texttt{ACCEL\_SIGN} ઉલટાવો, firmware નહીં.
+  \chk Host દ્વારા છપાતી 50 Hz પરની round-trip latency 40 ms થી ઓછી (policy ની ટ્રેનિંગ રેન્જ).
+  \chk થોડી મિનિટ પછી motor ગરમ પણ પકડી શકાય તેવી.
+\end{itemize}
+
+\section{મુશ્કેલી નિવારણ}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\textbf{લક્ષણ} & \textbf{સંભવિત કારણ અને ઉપાય} \\ \midrule
+READY નો જવાબ નથી & magnet નથી કે દૂર છે; AS5600 વાયરિંગ તપાસો (SDA/SCL ઉલટા?) \\
+આર્મ ખસે, step ચૂકે & Vref બહુ ઓછું કે shaft પર આર્મ ઢીલો \\
+Motor બહુ ગરમ & Vref બહુ વધારે: ઘટાડો \\
+ઉપર ઝૂલે પણ તરત પડે & ખોટું ટોચનું વજન (તોલો), ખોટી sign, કે ઝૂલતી વખતે tare લીધું \\
+આર્મનો ખૂણો બમણો & MS1/MS2 બંને HIGH નથી \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{donebox}[ક્યારે પૂરું]
+5 માંથી 4 પ્રયત્નમાં પેન્ડ્યુલમ ઉપર ઝૂલીને 10 s ઊભું રહે, લોગ ફાઇલ સેવ અને વિડિયો રેકોર્ડ થયેલો. આ લેબની પહેલી
+sim-to-real સફળતા છે: ઉજવો, અને માસિક રિપોર્ટમાં લખો.
+\end{donebox}

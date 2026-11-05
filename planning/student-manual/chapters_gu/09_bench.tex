@@ -1,0 +1,112 @@
+\chapter{બિલ્ડ ગાઇડ: actuator બેન્ચ (Gate A)}
+
+\section{આ પહેલું કેમ}
+હ્યુમનોઇડના સાંધા ઘરે બનાવેલા છે: ડ્રોન જેવી brushless motor \textbf{3D-પ્રિન્ટેડ 15:1 cycloidal gearbox} ફેરવે છે.
+કાગળ પર સસ્તી 5010 motor આઉટપુટ પર આશરે 6 N$\cdot$m આપે છે અને ચાલવાની policy ને 5 N$\cdot$m જોઈએ: પાતળો ગાળો, અને
+તે પણ અંદાજ. 22 સાંધા પર \Rs3.5 લાખ ખર્ચાય તે પહેલાં, થોડા સાંધા બનાવીને માપીએ છીએ. આ છે \textbf{Gate A}, આખા
+પ્રોગ્રામની સૌથી મહત્ત્વની ટેસ્ટ.
+
+\begin{center}\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[node distance=5mm and 7mm]
+  \node[hw] (m) {D8108 કે 5010\\motor}; \node[hw,right=of m] (g) {પ્રિન્ટેડ cycloid\\15:1}; \node[hw,right=of g] (o) {આઉટપુટ\\flange};
+  \node[hw,right=of o] (arm) {લીવર આર્મ\\100 mm}; \node[hw,right=of arm] (lc) {load cell\\+ HX711};
+  \node[sw,below=of g] (drv) {B-G431B-ESC1\\FOC driver}; \node[sw,right=of drv] (can) {USB-CAN}; \node[blk,right=of can] (pc) {PC / Pi 5};
+  \node[sw,below=of m] (enc) {AS5600\\encoder};
+  \draw[arr] (m)--(g); \draw[arr] (g)--(o); \draw[arr] (o)--(arm); \draw[arr] (arm)--(lc);
+  \draw[arr] (drv)--(m); \draw[arr] (enc)--(drv); \draw[arr,<->] (drv)--(can); \draw[arr,<->] (can)--(pc);
+  \draw[arr] (lc.south) |- (pc.east);
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+
+\section{શું મંગાવવું (buying guide પગલું 1, ભાવિનની ગ્રાન્ટ)}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}Lcr@{}}
+\toprule
+\textbf{પાર્ટ} & \textbf{સંખ્યા} & \textbf{આશરે Rs} \\ \midrule
+Pro-Range D8108 100KV motor & 2 & 18,478 \\
+ST B-G431B-ESC1 FOC driver (CAN) & 2 & 8,789 \\
+AS5600 encoder + magnet & 2 & 272 \\
+Bearing સેટ (દરેક સાંધા માટે 6811ZZ x2, 6701 x1, MR106ZZ x6) & 2 & 9,400 \\
+USB-CAN adapter & 1 & 2,086 \\
+\textbf{એક 5010 સાંધો} (અમીર વહેલો મંગાવે): 5010 motor, B-G431B driver, AS5600, 6809ZZ x2 + નાનાં bearing & 1 & $\sim$9,000 \\
+\midrule
+\multicolumn{3}{@{}p{\dimexpr\linewidth}}{\small અમીરના પગલા 1 માંથી: 24 V 10 A સપ્લાય, 5 kg load cell + HX711 + Nano, heat-set insert, M3 કિટ, dowel pin.} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\begin{warnbox}
+Gate A એ \textbf{બંને} motor પ્રકાર ચકાસવા જ જોઈએ: D8108 (ઘૂંટણ, ઘૂંટી pitch) અને સસ્તી 5010 (બાકીના બધા સાંધા).
+પાતળો ગાળો 5010 નો છે. તેનો gearbox Berkeley Humanoid Lite નો મૂળ 5010 actuator છે (તેમનો CAD ડાઉનલોડ કરો,
+પરિશિષ્ટ A); નીચેનો આપણો CAD D8108 આવૃત્તિ છે.
+\end{warnbox}
+ટેસ્ટ પછી ત્રણે સાંધા પગ પર લાગે છે: કંઈ વેડફાતું નથી.
+
+\section{શું પ્રિન્ટ કરવું: actuator}
+\begin{center}
+\includegraphics[width=\linewidth]{figs/actuator_parts.png}
+\end{center}
+ફાઇલો: \texttt{planning/desi-biped/cad/out/*.stl} (parametric CadQuery ફાઇલ \texttt{d8108\_cycloid\_actuator.py} માંથી
+બનેલી; દરેક માપ તેની ટોચે નામવાળો આંકડો છે). PLA+ (કે PETG), 0.2 mm layer, 4 walls, 40\% gyroid infill; disc અને housing
+bed પર સપાટ.
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\textbf{પાર્ટ} & \textbf{શું કરે છે} \\ \midrule
+motor mount & motor ની આસપાસ પાછળની પ્લેટ; slot 25--35 mm (M3) અને 32 mm (M4) motor hole વર્તુળમાં બેસે \\
+input shaft & 8 mm motor shaft પકડે (M3 grub screw); 1.2 mm offset cam 6701 bearing રાખે \\
+cycloid disc & 16 pin પર ફરતાં 15 lobe; આથી 15:1 મળે છે \\
+housing & 33 mm ત્રિજ્યા પર 16 પ્રિન્ટેડ ring pin, મોટા 6811 bearing ની બેઠક \\
+output flange & MR106 roller સાથે 6 સ્ટીલ dowel pin disc ના કાણામાંથી; આગળની કડી માટે 4 x M4 \\
+front cover & 6811 ની બહારની રિંગ પકડે \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\begin{center}
+\includegraphics[width=0.5\linewidth]{figs/cycloid_mesh_check.png}\\
+{\small એક પૂરા ચક્કરમાં 16 ring pin સામે disc: ક્યાંય અથડામણ નથી (CAD ચકાસણી).}
+\end{center}
+\begin{warnbox}
+આ પહેલા તબક્કાની ડિઝાઇન છે. આખો સેટ પ્રિન્ટ કરતાં પહેલાં: (1) સાચી D8108 નું bolt વર્તુળ અને shaft લંબાઈ mount સાથે
+સરખાવો; (2) ફક્ત disc + housing પ્રિન્ટ કરી clearance આંકડા (\texttt{CLEAR}, \texttt{PROFILE\_CLEAR}) પ્રિન્ટર પ્રમાણે
+ગોઠવો. ટાઇટ gearbox ટોર્ક બગાડે; ઢીલું backlash આપે.
+\end{warnbox}
+
+\section{એક સાંધાની એસેમ્બલી}
+\begin{enumerate}
+  \item Soldering iron (PLA માટે આશરે 220 °C) થી housing અને mount માં heat-set insert ઓગાળીને બેસાડો.
+  \item Motor ને motor mount પર; input shaft motor shaft પર, grub screw સપાટ ભાગ પર.
+  \item 6701 bearing disc માં દબાવો; disc cam પર.
+  \item Disc પર housing (lobe 16 pin વચ્ચે બેસે).
+  \item Output flange: MR106 roller સાથે dowel pin disc ના 6 કાણામાં; 6811 bearing housing ની બેઠકમાં.
+  \item Front cover; mount, housing અને cover માંથી 6 x M3 x 45 rim bolt.
+  \item Motor હાથથી ફેરવો: આઉટપુટ 15 ગણું ધીમું, સરળ, ક્યાંય અટક્યા વગર ફરે.
+  \item Motor ની પાછળ, motor shaft ના છેડે magnet સામે AS5600 (driver ને motor નો ખૂણો જોઈએ).
+\end{enumerate}
+
+\section{Driver firmware}
+B-G431B-ESC1 પર Berkeley Humanoid Lite નું ઓપન \textbf{Recoil} motor firmware ચાલે છે (લિંક પરિશિષ્ટ A). Flash કરો, CAN ID
+અને motor parameters (pole pairs: D8108 અને 5010 બંને માટે 14) સેટ કરો, encoder offset કેલિબ્રેટ કરો, પછી પહેલા ઓછી
+current limit પર position control ચકાસો.
+
+\section{ટેસ્ટ (Gate A)}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.0cm}L>{\raggedright\arraybackslash}p{4.6cm}@{}}
+\toprule
+\textbf{ટેસ્ટ} & \textbf{કેવી રીતે} & \textbf{પાસ જો} \\ \midrule
+Peak torque & load cell પર લીવર, current 20 A સુધી પગલે વધારો & ગાળા સાથે $\geq$ 5 N$\cdot$m (D8108: લક્ષ્ય 16) \\
+સતત torque અને ગરમી & 30 મિનિટ duty cycle (ચાલવા જેવું) & motor અને પ્રિન્ટ અડી શકાય તેવાં, નરમ ન પડે \\
+Backlash & આઉટપુટ લૉક, motor હલાવો; encoder વાંચો & સિમ્યુલેટરના randomization ની અંદર (નોંધો) \\
+કમાન્ડ latency & CAN પર position step, ગતિ સુધીનો સમય & $\leq$ 20 ms \\
+ઘસારો & 1 કલાક ચક્ર, પછી torque અને backlash ફરી & step ન ચૂકે, નવી ઢીલાશ નહીં \\
+\bottomrule
+\end{tabularx}
+\end{center}
+દરેક આંકડો લેબ લોગ અને બેન્ચ રિપોર્ટમાં લખો. હ્યુમનોઇડ ટ્રેનિંગ તેને વાપરે છે: આગળની policy તમારા માપેલા backlash અને
+latency સાથે ટ્રેન થશે.
+
+\begin{donebox}[Gate A નિર્ણય]
+\textbf{પાસ}: પગ અને હાથના બાકીના પાર્ટ યોજના પ્રમાણે ખરીદો (પ્રકરણ 10, 11).\\
+\textbf{5010 સાંધો ઓછો પડે}: hip-pitch સાંધા D8108 બને (પૈસા યોજનામાં છે), અને વધુ ખરીદતાં પહેલાં સાચા આંકડા સાથે
+સિમ્યુલેશન ફરી ચલાવાય.\\
+\textbf{પ્રિન્ટેડ pin ઘસાય}: ring pin ને એ જ વર્તુળ પર 6 mm સ્ટીલ dowel થી બદલો, ફરી ટેસ્ટ કરો.
+\end{donebox}

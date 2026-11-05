@@ -1,0 +1,80 @@
+\chapter{બિલ્ડ ગાઇડ: હ્યુમનોઇડનું ઉપરનું શરીર (દેશી-લાઇટ)}
+
+\section{શું બનાવવાનું છે}
+ધડ, સાદા ગ્રિપર સાથે બે 5-સાંધાના હાથ, અને રોબોટનું \textbf{મગજ}: એક Raspberry Pi 5 જે આખા રોબોટ માટે ચાલવાની policy
+સેકન્ડમાં 25 વાર ચલાવે છે અને બે CAN bus પર બધા 22 motor driver સાથે વાત કરે છે.
+
+\begin{center}\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[node distance=6mm and 10mm]
+  \node[sw,minimum width=30mm] (pi) {\textbf{Raspberry Pi 5}\\policy + runtime\\25 Hz};
+  \node[hw,left=of pi] (imu) {BNO085 IMU\\(ઝુકાવ, વળાંક)};
+  \node[blk,right=of pi,yshift=8mm] (c1) {USB-CAN 1\\પગ (12 driver)};
+  \node[blk,right=of pi,yshift=-8mm] (c2) {USB-CAN 2\\હાથ (10 driver)};
+  \node[hw,right=of c1] (l) {પગના actuator};
+  \node[hw,right=of c2] (a) {હાથના actuator};
+  \draw[arr] (imu)--(pi); \draw[arr,<->] (pi)--(c1); \draw[arr,<->] (pi)--(c2); \draw[arr,<->] (c1)--(l); \draw[arr,<->] (c2)--(a);
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\textbf{હાથનો સાંધો} & \textbf{Motor} \\ \midrule
+shoulder pitch & D8108 (હાથનું વજન ઉપાડે) \\
+shoulder roll, shoulder yaw, elbow pitch, elbow roll & 5010 \\
+ગ્રિપર & મેટલ ક્લો સાથે MG996R hobby servo \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{શું મંગાવવું (નીલની ગ્રાન્ટ)}
+\textbf{પગલું 3} (વહેલું, બેન્ચ સાંધા પર ચકાસવા): Raspberry Pi 5 8 GB + active cooler, 2 USB-CAN adapter, USB hub (આશરે
+\Rs23,000).\\
+\textbf{પગલું 4} (Gate A પછી): 2 D8108 + 9 5010 motor, 10 driver, 11 encoder, હાથનાં bearing, bracket અને T-nut સાથે 2020
+ધડની ફ્રેમ, ગ્રિપર અને servo, 5 V converter અને પાવર મીટર.\\
+\textbf{પગલું 5}: હાથના bus માટે એક સ્પેર driver.
+
+\section{શું પ્રિન્ટ કરવું}
+હાથની કડીઓ અને ધડના bracket Berkeley Humanoid Lite CAD માંથી (પરિશિષ્ટ A); shoulder-pitch actuator આપણો D8108 actuator
+(પ્રકરણ 9). આશરે 1.5 kg પાર્ટ. ધડ 2020 aluminium-profile ફ્રેમ છે, એટલે ઝડપથી બદલી શકાય.
+
+\section{કામનો ક્રમ}
+\begin{enumerate}
+  \item \textbf{પહેલા Pi 5.} Raspberry Pi OS 64-bit, runtime અને તેનું Python environment ઇન્સ્ટોલ કરો. Pi પર જ unit test
+  અને sim-to-sim ચકાસણી ચલાવો, અને tick દીઠ policy નો સમય નોંધો (40 ms થી ઘણો ઓછો હોવો જોઈએ).
+  \item \textbf{બેન્ચ સાંધા સાથે CAN.} USB-CAN adapter બેન્ચ સાંધા (પ્રકરણ 9) સાથે જોડો.
+  \texttt{deploy/desi\_runtime/backends/hardware.py} માં બાકી રહેલાં બે ફંક્શન લખો: \texttt{RecoilBus.encode\_setpoint} અને
+  \texttt{decode\_feedback}, Recoil firmware માંથી frame layout લઈને. ટેસ્ટ: ધીમી sine wave કમાન્ડ આપો, position અને current
+  પાછાં વાંચો.
+  \item \textbf{IMU}: BNO085 જોડો, હાથથી ઝુકાવતાં વાંચન તપાસો.
+  \item \textbf{ધડની ફ્રેમ} 2020 profile થી, Pi, CAN adapter, પાવર બોર્ડ, e-stop લગાવો.
+  \item \textbf{હાથ}: દરેક actuator બનાવી બેન્ચ પર ચકાસો, પછી જોડો, પગની જેમ કેલિબ્રેટ કરો.
+  \item \textbf{પગ સાથે જોડો} (આખા રોબોટનું જોડાણ, પ્રકરણ 14).
+\end{enumerate}
+
+\section{એક ચિત્રમાં runtime}
+\begin{center}\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[node distance=4mm and 6mm]
+  \node[hw] (s) {sensor\\IMU + સાંધા}; \node[sw,right=of s] (o) {ObsBuilder\\(ટ્રેનિંગ જેવું જ)};
+  \node[sw,right=of o] (p) {ONNX policy\\25 Hz}; \node[sw,right=of p] (q) {લક્ષ્ય ખૂણો\\$q^* = q_0 + 0.25\,a$};
+  \node[hw,right=of q] (d) {દરેક driver માં\\PD control};
+  \draw[arr] (s)--(o); \draw[arr] (o)--(p); \draw[arr] (p)--(q); \draw[arr] (q)--(d);
+  \node[blk,below=6mm of p,minimum width=70mm] (c) {Controller: DAMP / STAND / POLICY, fault થાય તો DAMP માં લૉક};
+  \draw[arr,dashed] (c)--(p);
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+\begin{lstlisting}[language=python]
+# what one control tick does (simplified from deploy/desi_runtime/controller.py)
+state = backend.read()                    # joint angles/speeds, IMU
+if safety.check(state):                   # tilt > 50 deg, NaN, joint > 25 rad/s, late ticks
+    mode = "DAMP"
+obs = obs_builder.build(state, command, last_action)
+action = policy.run(obs)                  # numbers from the neural network
+targets = default_pose + 0.25 * action    # joint target angles
+backend.send(clip(targets, limits))       # drivers do the PD control
+\end{lstlisting}
+
+\begin{donebox}[ક્યારે પૂરું]
+Pi 5 CAN પર બે બેન્ચ સાંધા પર બંધ-લૂપ policy ચલાવે (ધીમી sine અને hold), અને કમાન્ડ આપતાં બંને હાથ રેકોર્ડ કરેલી હલાવવાની
+ગતિ કરે. પછી: પગ સાથે આખા રોબોટનું જોડાણ.
+\end{donebox}

@@ -1,0 +1,106 @@
+\chapter{બિલ્ડ ગાઇડ: કાર્ટ-પોલ}
+
+\section{શું બનાવવાનું છે}
+400 mm ની linear rail પર એક કાર્ટ ચાલે છે, જેને stepper motor થી belt ખેંચે છે. કાર્ટ પરથી bearing પર એક પોલ લટકે છે.
+Policy કાર્ટ ખસેડીને, રેલના છેડા અથડાયા વગર, પોલને ઉપર ઝુલાવી સંતુલિત રાખે છે.
+
+\begin{center}\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[x=1.6cm,y=1.6cm]
+  \draw[thick,fill=gray!25] (-2.6,-0.12) rectangle (2.6,0) node[pos=0.5,below=3pt,font=\scriptsize]{2020 profile પર MGN12 રેલ, 400 mm};
+  \draw[thick,fill=gpblue!25] (-0.25,0) rectangle (0.25,0.22) node[midway,font=\scriptsize]{કાર્ટ};
+  \draw[line width=2pt,gpred] (0,0.11) -- (0.35,1.6);
+  \node[font=\scriptsize,right] at (0.35,1.4) {પોલ 300 mm, 25 g};
+  \fill (0,0.11) circle (1.5pt);
+  \draw[thick] (-2.45,0.3) circle (0.1) node[above=3pt,font=\scriptsize]{motor + 20T pulley};
+  \draw[thick] (2.45,0.3) circle (0.1) node[above=3pt,font=\scriptsize]{idler};
+  \draw[gporange,thick] (-2.45,0.4) -- (-0.25,0.2); \draw[gporange,thick] (0.25,0.2) -- (2.45,0.4);
+  \draw[gporange,thick] (-2.45,0.2) -- (2.45,0.2);
+  \node[font=\scriptsize,gporange] at (1.3,0.45) {ખુલ્લો GT2 belt, છેડા કાર્ટમાં ક્લેમ્પ};
+  \fill[gpred] (-2.1,0.02) rectangle (-2.0,0.12); \fill[gpred] (2.0,0.02) rectangle (2.1,0.12);
+  \node[font=\scriptsize,gpred] at (-2.05,-0.32) {switch}; \node[font=\scriptsize,gpred] at (2.05,-0.32) {switch};
+  \draw[<->] (-1.47,-0.55) -- (1.47,-0.55) node[midway,below,font=\scriptsize]{વાપરી શકાય તેવી ગતિ $\pm$147 mm (soft limit)};
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+
+\section{શું મંગાવવું (buying guide પગલું 2)}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}Lcr@{}}
+\toprule
+\textbf{પાર્ટ} & \textbf{સંખ્યા} & \textbf{આશરે Rs} \\ \midrule
+MGN12 400 mm linear rail + block & 1 & 1,481 \\
+GT2 ખુલ્લો timing belt, 6 mm, 2 m & 1 & 237 \\
+GT2 20-દાંતની pulley, 5 mm bore & 2 & 86 \\
+2020 V-slot profile, 1 m & 2 & 1,127 \\
+Limit switch & 4 & 60 \\
+\midrule
+\multicolumn{3}{@{}p{\dimexpr\linewidth}}{\small પેન્ડ્યુલમના ઓર્ડરમાંથી: 1 Nano, 1 NEMA17, 1 TMC2209, 1 AS5600, 1 608ZZ, 1 coupling.} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{શું પ્રિન્ટ કરવું: તમારે ડિઝાઇન કરવાના પાર્ટ}
+કાર્ટ-પોલનો તૈયાર CAD રિપોમાં નથી. આ પહેલું સારું ડિઝાઇન કામ છે (FreeCAD, Fusion 360 કે Onshape). સિમ્યુલેટર આંકડા
+નક્કી કરે છે, એટલે પાર્ટ્સ તેની સાથે મેળ ખાવા જોઈએ:
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\textbf{પાર્ટ} & \textbf{સિમ્યુલેટર સાથે મેળ} \\ \midrule
+કાર્ટ (MGN12 block પર) & block, belt clamp, bearing, encoder સાથે કુલ ખસતું વજન આશરે \textbf{130 g}; 50 mm લાંબું; બે belt clamp \\
+પોલ & \textbf{300 mm લાંબો, 25 g}, ગુરુત્વ કેન્દ્ર 150 mm પર; પ્રિન્ટેડ hub માં હલકી સળિયો (carbon કે aluminium ટ્યુબ) \\
+પોલ પિવોટ & કાર્ટમાં 608ZZ bearing; shaft ના છેડે diametric magnet, AS5600 1--3 mm દૂર \\
+Motor mount & 2020 profile ના એક છેડે NEMA17, pulley કાર્ટના clamp ની સપાટીએ \\
+Idler mount & બીજા છેડે બીજી pulley (કે bearing), belt tension માટે slot સાથે \\
+Switch mount & રેલના કેન્દ્રથી 162 mm દૂર switch (firmware constant \texttt{X\_SWITCH\_M}) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\begin{warnbox}
+જો બનેલું રિગ અલગ હોય (અલગ ગતિ, ભારે કાર્ટ), તો \texttt{rlsim/cartpole\_rig\_env.py} માં \texttt{track\_geometry} અને
+firmware constants બદલો, પછી ફરી ટ્રેન કરો. પહેલા રન પહેલાં કાર્ટ અને પોલ તોલો.
+\end{warnbox}
+
+\section{વાયરિંગ}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}llL@{}}
+\toprule
+\textbf{Nano pin} & \textbf{ક્યાં} & \textbf{નોંધ} \\ \midrule
+D9 / D2 / D5 & TMC2209 STEP / DIR / EN & પેન્ડ્યુલમ જેવું \\
+\multicolumn{2}{@{}l}{MS1 = MS2 = \textbf{LOW}} & અહીં 1/8 step (મીટર દીઠ 40,000 step) \\
+D3 & માઇનસ છેડાની switch & GND સાથે \textbf{normally closed}: તૂટેલો વાયર ``દબાયેલ'' વંચાય અને motor અટકાવે \\
+D4 & પ્લસ છેડાની switch & એ જ રીતે \\
+A4 / A5 & AS5600 SDA / SCL & પોલ shaft પર magnet \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{સોફ્ટવેર}
+\begin{lstlisting}[language=bash]
+arduino-cli compile --fqbn arduino:avr:nano deploy/cartpole_fw/CartPoleServer
+arduino-cli upload  -p /dev/ttyUSB0 --fqbn arduino:avr:nano deploy/cartpole_fw/CartPoleServer
+venv/bin/python -m deploy.cartpole_fw.host check          # live state, flags
+venv/bin/python -m deploy.cartpole_fw.host run            # policy: results/policies/cartpole_rig_CP003_rail.zip
+\end{lstlisting}
+Python shell માંથી homing: \texttt{r = Rig(port); r.engage(); r.home()}.
+
+\section{Firmware માં રહેલી સલામતી}
+\begin{itemize}
+  \item \textbf{Soft limit}: ગતિના છેડા પહેલાં કાર્ટ જાતે બ્રેક મારે છે (policy એ જ નિયમ સાથે ટ્રેન થઈ છે).
+  \item \textbf{Host timeout}: 100 ms સુધી કમાન્ડ ન આવે તો કાર્ટ બ્રેક મારી અટકે.
+  \item \textbf{Limit switch}: motor બંધ, fault લૉક. કાર્ટને હાથથી switch પરથી ખસેડો, engage કરો, ફરી home કરો.
+\end{itemize}
+
+\section{ટેસ્ટિંગ: power-on ચેક}
+\begin{itemize}[label={}]
+  \chk \texttt{host check} flags \texttt{e0 f0 h0} બતાવે; દરેક switch હાથથી દબાવતાં તેનો fault flag દેખાય.
+  \chk Engage અને home: કાર્ટ ધીમે માઇનસ switch સુધી જાય, પછી કેન્દ્રમાં; \texttt{x} 0 વંચાય. ઊંધી દિશામાં જાય તો motor ની
+  એક coil જોડી બદલો.
+  \chk પોલની sign: પોલ લટકતો, tare, ટોચને $+x$ તરફ ધક્કો: ખૂણો \textbf{ઋણ} થવો જોઈએ. નહીં તો \texttt{host.py} માં
+  \texttt{POLE\_SIGN = -1.0}.
+  \chk પોલનું એક પૂરું ચક્કર ખૂણો 360° બદલે.
+  \chk \texttt{r.accel(3.0)}: કાર્ટ ઝડપ પકડે અને switch ને અડ્યા વગર આશરે +147 mm પર અટકે. $-3.0$ સાથે ફરી.
+  \chk પછી જ: \texttt{host run}. પોલ સ્થિર લટકતો હોય ત્યારે જ tare (host 2 s રાહ જુએ છે).
+\end{itemize}
+
+\begin{donebox}[ક્યારે પૂરું]
+5 માંથી 4 પ્રયત્નમાં switch ને અડ્યા વગર પોલ ઉપર ઝૂલીને 10 s સંતુલિત રહે; latency માપીને નોંધેલી.
+\end{donebox}

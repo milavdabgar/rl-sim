@@ -1,0 +1,128 @@
+\chapter{બિલ્ડ ગાઇડ: ડ્રોન અને મોશન કેપ્ચર}
+
+\section{શું બનાવવાનું છે}
+બે 5-ઇંચ ક્વાડકોપ્ટર, જે સિમ્યુલેશનમાં ટ્રેન થયેલી policy થી ઊડે છે. પાયલટ હાથથી ઉડાડે છે; ક્વાડ 1 m પર સ્થિર થાય ત્યારે
+પાયલટ એક switch ફ્લિપ કરે છે અને policy કંટ્રોલ લે છે. સ્ટેન્ડ પરના કેમેરા ક્વાડ પરનો AprilTag ટ્રેક કરે છે અને તેનું
+સ્થાન ઉપરના નાના કમ્પ્યુટરને મોકલે છે.
+
+\begin{center}\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[node distance=6mm and 9mm]
+  \node[hw] (cams) {4 કેમેરા\\120 fps};
+  \node[blk,right=of cams] (lap) {\textbf{લેપટોપ}\\કેમેરા node\\\scriptsize tag $\rightarrow$ સ્થાન};
+  \node[sw,right=of lap] (pi) {\textbf{Pi Zero 2 W}\\ક્વાડ પર\\\scriptsize policy, 50 Hz};
+  \node[hw,right=of pi] (fc) {\textbf{Kakute H7}\\Betaflight acro};
+  \node[hw,below=of fc] (esc) {4-in-1 ESC\\4 motor};
+  \node[hw,above=of fc] (rc) {\textbf{રેડિયો}\\પાયલટ: arm, override};
+  \draw[arr] (cams)--node[lbl,above]{USB}(lap); \draw[arr] (lap)--node[lbl,above]{Wi-Fi UDP}(pi);
+  \draw[arr] (pi)--node[lbl,above]{UART MSP}(fc); \draw[arr] (fc)--(esc); \draw[arr] (rc)--node[lbl,right]{ELRS}(fc);
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+
+\section{શું મંગાવવું (buying guide પગલું 2, દર્શનની ગ્રાન્ટ)}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}Lcr@{}}
+\toprule
+\textbf{પાર્ટ} & \textbf{સંખ્યા} & \textbf{આશરે Rs} \\ \midrule
+Holybro Kakute H7 v1.3 flight controller & 2 & 22,206 \\
+AIKON AK32PIN 35A 6S 4-in-1 ESC & 2 & 9,688 \\
+T-Motor 2306.3 1700KV motor & 8 + 1 & 17,241 \\
+5'' carbon frame (Mini Long Range Ultralight) & 2 & 5,898 \\
+5x4.8x3 પ્રોપ (સેટ) & 6 & 1,344 \\
+6S 1300 mAh LiPo & 4 & 13,698 \\
+LiPo balance charger, XT60 current sensor & 1-1 & 2,428 \\
+RadioMaster Pocket ELRS + 2 XR1 receiver & 1 + 2 & 11,299 \\
+Raspberry Pi Zero 2 W & 2 & 4,058 \\
+OV9281 global-shutter USB કેમેરા, 2.8 mm M12 lens, 9 ft લાઇટ સ્ટેન્ડ & 4-4 & 18,928 \\
+Thrust સ્ટેન્ડ: 5 kg load cell, HX711, optical RPM sensor & 1 & 350 \\
+નાયલોન જાળી, XT60 + 14 AWG વાયર & & 1,766 \\
+\midrule
+\multicolumn{3}{@{}p{\dimexpr\linewidth}}{\small આ પણ જોઈએ: 2 microSD કાર્ડ, LiPo બેગ, ટેથર દોરી, ફોમ પ્લેટ પર 12 cm AprilTag.} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{શું પ્રિન્ટ કરવું}
+પ્રોપ ગાર્ડ, Pi mount અને tag પ્લેટ holder હજી રિપોમાં નથી: frame આવે પછી તેના માપ પ્રમાણે ડિઝાઇન કરો (હલકા રાખો;
+તૈયાર ક્વાડ તોલો). AprilTag પોતે કાગળ પર છપાય છે: \texttt{calibrate board} \texttt{quad\_tag\_0.png} બનાવે છે; 100\% પર
+છાપો જેથી કાળું ચોરસ 120 mm માપે.
+
+\section{એસેમ્બલી}
+\begin{enumerate}
+  \item Frame: આર્મ અને motor (દરેક મુક્ત ફરવી જોઈએ), stack ના તળિયે 4-in-1 ESC, તેની ઉપર soft mount પર Kakute H7,
+  current sensor સાથે XT60 pigtail.
+  \item ELRS receiver FC ના UART (CRSF) પર; antenna carbon થી દૂર.
+  \item ઉપર Pi Zero 2 W: તેનો UART (GPIO14/15) FC ના ખાલી UART પર, \textbf{TX થી RX ક્રોસ}, common GND, FC ના 5 V pad
+  થી પાવર (0.5 A આપી શકે તે તપાસો).
+  \item ઉપર tag પ્લેટ, ગુરુત્વ કેન્દ્ર ઉપર.
+  \item બેટરી, Pi, પ્લેટ અને ગાર્ડ સાથે આખો ક્વાડ તોલો (સ્ટેન્ડ અને સિમ્યુલેટરને જોઈએ).
+  \item સ્ટેન્ડ સુધી \textbf{પ્રોપ નહીં}.
+\end{enumerate}
+
+\section{Firmware અને Pi}
+\begin{enumerate}
+  \item Betaflight 4.5 (target KAKUTEH7). Configurator માં: board alignment (3D મોડેલ બોર્ડ સાથે ફરવું જોઈએ), motor ક્રમ
+  અને દિશા (Motors tab), ELRS bind, AUX1 = ARM, AUX2 = MSP OVERRIDE.
+  \item \texttt{deploy/quad5\_runtime/betaflight\_cli.txt} CLI tab માં paste કરો; બે \texttt{serial} લાઇન તમે જોડેલા UART
+  પ્રમાણે સેટ કરો. તે acro + airmode, 340/170°/s rates (expo નહીં), channel 1--4 પર MSP override, Pi ના UART પર 921600 baud
+  MSP અને સ્ટેન્ડ સેટિંગ સેટ કરે છે.
+  \item Pi: Raspberry Pi OS Lite 64-bit flash કરો (SSH ચાલુ, hostname \texttt{quadpi}), પછી:
+\end{enumerate}
+\begin{lstlisting}[language=bash]
+deploy/quad5_runtime/pi_setup.sh push pi@quadpi.local      # from the lab PC
+~/quad/deploy/quad5_runtime/pi_setup.sh pi                 # on the Pi
+\end{lstlisting}
+
+\section{Thrust સ્ટેન્ડ: ઉડતાં પહેલાં માપો}
+સ્ટેન્ડ એ માપે છે જેનો સિમ્યુલેટર ફક્ત અંદાજ લગાવી શકે: thrust curve, motor lag અને કમાન્ડથી thrust સુધીનો વિલંબ.
+\begin{center}\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[node distance=5mm and 10mm]
+  \node[hw] (q) {load cell પર બોલ્ટ\\કરેલો ક્વાડ (પ્રોપ સાથે)}; \node[hw,right=of q] (hx) {HX711 $\rightarrow$\\Nano};
+  \node[sw,right=of hx] (pi) {Pi:\\\texttt{log\_stand run}}; \node[sw,right=of pi] (fit) {\texttt{fit\_stand}\\$\rightarrow$ \texttt{stand\_fit.json}};
+  \draw[arr] (q)--(hx); \draw[arr] (hx)--(pi); \draw[arr] (pi)--(fit);
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+\begin{lstlisting}[language=bash]
+venv/bin/python -m deploy.quad5_stand.log_stand calib --lc /dev/ttyUSB0 --grams 500
+venv/bin/python -m deploy.quad5_stand.log_stand run --fc /dev/serial0 --lc /dev/ttyUSB0 \
+    --out stand_runs/run1 --mass 0.62 --note "pack 2, 25.1 V"
+venv/bin/python -m deploy.quad5_stand.fit_stand stand_runs/run1
+\end{lstlisting}
+રન આશરે 2 મિનિટ ચાલે છે: idle, ધીમો throttle sweep, પછી 40 ઝડપી પગલાં. બેટરી સેલ દીઠ આશરે 3.7 V હોય ત્યારે એક વાર ફરી કરો.
+\begin{safetybox}
+Load cell ભારે બેઝ (10 kg કે બેન્ચ પર ક્લેમ્પ) પર બોલ્ટ હોવો જોઈએ. પ્રોપ કોઈ પણ સપાટીથી ઓછામાં ઓછા એક પ્રોપ જેટલા દૂર.
+પ્રોપની લાઇનમાં કોઈ નહીં. પાયલટ રેડિયો પકડી રાખે અને ગમે ત્યારે disarm કરી શકે.
+\end{safetybox}
+
+\section{મોશન કેપ્ચર}
+\begin{lstlisting}[language=bash]
+venv/bin/python -m deploy.lab_mocap.calibrate board                           # print the board and floor tags
+venv/bin/python -m deploy.lab_mocap.calibrate intrinsics --cam 0 --name cam0  # each camera, rms < 0.5 px
+venv/bin/python -m deploy.lab_mocap.calibrate extrinsics --cam 0 --name cam0  # each camera, floor tags in place
+venv/bin/python -m deploy.lab_mocap.node --dev cam0=0 cam1=2 cam2=4 cam3=6 --to <Pi IP>
+\end{lstlisting}
+4 સ્ટેન્ડ જાળીના ખૂણે, કેમેરા આશરે 2.5 m ઊંચે, 70° lens. ચકાસો: ક્વાડને ટેપ કરેલાં ભોંય નિશાન પર સ્થિર રાખો; node નું
+સ્થાન 2 cm ની અંદર મળવું જોઈએ. તે છાપે છે તે capture-to-send latency નોંધો.
+
+\section{Policy પસંદ કરવી}
+કેમેરા latency સાથે સ્ટેન્ડ ફરી fit કરો: \texttt{fit\_stand.py stand\_runs/run1 --mocap-latency 0.012}. પછી
+\texttt{run\_quad auto --stand stand\_fit.json} માપેલા કુલ પરથી policy પસંદ કરે છે (પ્રકરણ 4 નું ટેબલ). જો fit ચેતવે કે
+વજન કે motor lag ટ્રેનિંગ રેન્જની બહાર છે, તો ઉડતાં પહેલાં ફરી ટ્રેન કરો.
+
+\section{પહેલી ઉડાન}
+છાપેલી ચેકલિસ્ટ (પરિશિષ્ટ F) અનુસરો. ટૂંકમાં: જાળી બંધ, ક્વાડ ટેથર કરેલો, પાયલટ acro માં હાથથી ઉડાડી 1 m પર સ્થિર કરે,
+OVERRIDE ચાલુ કરે, અંગૂઠો switch પર; 10 s સ્થિર; પછી નાના \texttt{goto} પગલાં:
+\begin{lstlisting}[language=bash]
+venv/bin/python -m deploy.quad5_runtime.run_quad auto --stand stand_fit.json --seconds 120   # on the Pi
+echo "goto 0.3 0 1.0 0" | nc -u -w0 quadpi.local 9871                                       # from the laptop
+echo "fig8 10"          | nc -u -w0 quadpi.local 9871                                       # later: figure-8, 10 s lap
+\end{lstlisting}
+\begin{safetybox}
+તરત બંધ કરો (OVERRIDE off) જો: 30 cm થી વધુ ખસે, દરેક ચક્રમાં ધ્રુજારી વધે, સતત ઉપર કે નીચે જાય, ટેથર તંગ થાય, કે
+console FAULT છાપે. Runtime જાતે fault કરે છે: 100 ms થી જૂનું ટ્રેકિંગ, બોક્સની બહાર, 60° થી વધુ ઝુકાવ, 3 m/s થી વધુ
+ઝડપ, 19.8 V થી ઓછી બેટરી.
+\end{safetybox}
+
+\begin{donebox}[ક્યારે પૂરું]
+જાળીમાં, policy ક્વાડને 30 s સુધી 5 cm ની અંદર રાખે અને ત્રણ \texttt{goto} પગલાં અનુસરે, લોગ અને વિડિયો સાથે. આગળનો
+તબક્કો: આકૃતિ-8 (\texttt{fig8 10}), પછી બે ક્વાડ સાથે (multi-robot).
+\end{donebox}

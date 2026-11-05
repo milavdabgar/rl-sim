@@ -1,0 +1,114 @@
+\chapter{અત્યાર સુધી શું થયું (નવેમ્બર 2026)}
+
+\begin{donebox}[એક વાક્યમાં]
+પાંચેય મશીન પાસે સિમ્યુલેશનમાં ચાલતી અને બીજા સિમ્યુલેટરની ચકાસણી પાસ કરતી ટ્રેન થયેલી policy છે; \textbf{હજી કોઈ
+પણ સાચા હાર્ડવેર પર ચાલી નથી}, કારણ કે ડ્રોન, પેન્ડ્યુલમ કે કાર્ટ-પોલના પાર્ટ્સ આવ્યા નથી. હવેનું મોટું પગલું છે:
+બનાવવું.
+\end{donebox}
+
+\section{સ્થિતિ બોર્ડ}
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{1.9cm}>{\raggedright\arraybackslash}p{1.3cm}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{2.3cm}L@{}}
+\toprule
+& \textbf{સિમ policy} & \textbf{બીજું સિમ} & \textbf{Firmware / runtime} & \textbf{હાર્ડવેર} & \textbf{આગળ} \\ \midrule
+પેન્ડ્યુલમ & થઈ ગયું & થઈ ગયું & થઈ ગયું (નકલી બોર્ડ પર ટેસ્ટ) & બન્યું નથી & મંગાવો, પ્રિન્ટ, પ્રકરણ 5 \\
+કાર્ટ-પોલ & થઈ ગયું & થઈ ગયું & થઈ ગયું (નકલી બોર્ડ પર ટેસ્ટ) & બન્યું નથી & પ્રિન્ટ પાર્ટ ડિઝાઇન, પ્રકરણ 6 \\
+SO-101 આર્મ & થઈ ગયું (સિમમાં ACT) & -- & LeRobot તૈયાર & કિટ મંગાવી નથી & કિટ મંગાવો, પ્રકરણ 7 \\
+ડ્રોન & થઈ ગયું (4 policy) & થઈ ગયું & થઈ ગયું (SITL ટેસ્ટ) & બન્યું નથી & મંગાવો, સ્ટેન્ડ, કેમેરા, પ્રકરણ 8 \\
+Actuator & CAD પહેલો તબક્કો & -- & -- & બન્યું નથી & બેન્ચ કિટ, પ્રકરણ 9 \\
+હ્યુમનોઇડ & ઉમેદવાર policy & થઈ ગયું & runtime તૈયાર, CAN frame બાકી & ફક્ત bearing + motor & Gate A પછી \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{રોટરી પેન્ડ્યુલમ}
+\begin{center}
+\includegraphics[width=0.36\linewidth]{figs/pendulum_sim.png}
+\end{center}
+\begin{itemize}
+  \item Policy \textbf{WM8M}: છુપી motor સ્થિતિનો અંદાજ કાઢતા નાના ``world model'' સાથે SAC, 0--40 ms random વિલંબ સાથે
+  80 લાખ પગલાં ટ્રેન. ફાઇલ: \texttt{results/policies/rotary\_pendulum\_WM8M}.
+  \item ટોચની ડિસ્કનું વજન 6--9\,g હોય ત્યારે 95--100\% પ્રયત્નમાં ઉપર ઝૂલીને સંતુલન જાળવે છે. ખાલી ખાનું હોય તો
+  \emph{ક્યારેય} સંતુલન નથી રહેતું: ટોચનું વજન ફરજિયાત છે (પ્રકરણ 5).
+  \item બીજી policy, \texttt{rotary\_pendulum\_WM8M\_tip}, 3 થી 12\,g સુધી ચાલે છે; પ્રિન્ટ થયેલું પેન્ડ્યુલમ તોલ્યા પછી
+  બેમાંથી એક પસંદ કરીએ છીએ.
+\end{itemize}
+
+\section{કાર્ટ-પોલ}
+\begin{center}
+\includegraphics[width=0.6\linewidth]{figs/cartpole_sim.png}
+\end{center}
+\begin{center}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Policy} & \textbf{Nominal} & \textbf{Random} & \textbf{40 ms વિલંબ} & \textbf{60 ms વિલંબ} & \textbf{રેલ} \\ \midrule
+CP002 & 100\% & 76\% & 60\% & -- & પૂરી 400 mm \\
+\textbf{CP003\_rail} (વાપરવા યોગ્ય) & \textbf{100\%} & \textbf{100\%} & \textbf{100\%} & 80\% & પૂરી 400 mm \\
+\bottomrule
+\end{tabular}
+\end{center}
+પહેલા BOM ના 610 mm બંધ belt થી ફક્ત $\pm$82 mm ગતિ મળતી હતી; કાર્ટમાં ક્લેમ્પ કરેલો 1 m ખુલ્લો belt $\pm$147 mm
+આપે છે અને ઘણી સારી policy. 80 અને 100 ms વિલંબ માટેની ટ્રેનિંગ (CP005--CP007) હાલ ચાલુ છે.
+
+\section{SO-101 આર્મ (આખા LeRobot workflow નું સિમ્યુલેશન)}
+\begin{center}
+\includegraphics[width=0.75\linewidth]{figs/so101_act_frames.png}\\
+{\small સિમ્યુલેટરમાં ACT policy: લાલ ક્યુબ સુધી પહોંચો, પકડો, ઉપાડો, ડબ્બામાં નાખો (આગળ + ઉપરનો કેમેરા).}
+\end{center}
+\begin{center}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{ટ્રેનિંગ ડેટા} & \textbf{ACT સફળતા (50 નવાં ક્યુબ સ્થાન)} & \textbf{ટ્રેનિંગ સમય} \\ \midrule
+10 ડેમો & 21/50 (42\%) & $\sim$20 મિનિટ \\
+25 ડેમો & 38/50 (76\%) & $\sim$20 મિનિટ \\
+50 ડેમો & 42/50 (84\%) & $\sim$20 મિનિટ \\
+100 ડેમો & \textbf{46/50 (92\%)} & 23 મિનિટ \\
+100 ડેમો, Diffusion Policy & 42/50 (84\%) & 2 કલાક 43 મિનિટ \\
+\bottomrule
+\end{tabular}
+\end{center}
+સાચા આર્મ માટે શીખ: આખા ટેબલ પર ક્યુબ ફેલાવીને \textbf{ઓછામાં ઓછા 50 ડેમો} રેકોર્ડ કરો, અને ACT થી શરૂ કરો. સસ્તા
+wrist servo (STS3032 પ્રકાર) સાથેની ચકાસણી સિમ્યુલેશનમાં નિષ્ફળ ગઈ, એટલે કિટના STS3215 servo જ રાખો.
+
+\section{ડ્રોન}
+આપણું પોતાનું GPU સિમ્યુલેટર (\texttt{rlsim/quad5}) એકસાથે 8,192 ક્વાડ ટ્રેન કરે છે. ચાર policy તૈયાર છે, દરેક
+latency રેન્જ માટે એક. માપેલી latency પરથી runtime આપમેળે એક પસંદ કરે છે:
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lllL@{}}
+\toprule
+\textbf{માપેલી latency} & \textbf{Policy} & \textbf{સ્થિર રહેવાની ભૂલ (random)} & \textbf{આ કેમ} \\ \midrule
+45 ms સુધી & Q003 & 5.0 cm & સૌથી ચોક્કસ \\
+45--70 ms & Q021 & 4.8 cm & 75 ms પર 0.1\% ક્રેશ \\
+70--95 ms & Q005 & 6.6 cm & 100 ms પર 0.1\% ક્રેશ \\
+95--120 ms & Q027 & 6.5 cm & 125 ms પર 0.7\% ક્રેશ \\
+120 ms થી વધુ & કોઈ નહીં & -- & latency ઘટાડો કે ફરી ટ્રેન કરો \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\begin{center}
+\includegraphics[width=0.95\linewidth]{figs/drone_fig8.png}\\
+{\small ખસતા લક્ષ્યને અનુસરવું (આકૃતિ-8). લક્ષ્યની ઝડપ policy ને કહ્યા વગર તે 12--20 cm પાછળ રહે છે; લક્ષ્યનો વેગ આપીએ
+(``feedforward'') તો 6 s ના ચક્કરે ભૂલ આશરે 6 cm થઈ જાય છે.}
+\end{center}
+આ પણ થઈ ગયું છે: સાચા Betaflight code સામે sign અને unit ચકાસણી (ઉડાન પૂરી કરી દે તેવા બે bug મળ્યા), કેમેરા ટ્રેકર
+(render કરેલી છબીઓ પર 4 કેમેરાથી સૌથી ખરાબ ભૂલ 0.25 cm), thrust સ્ટેન્ડ સોફ્ટવેર, પહેલી ઉડાનની ચેકલિસ્ટ.
+
+\section{હ્યુમનોઇડ (દેશી-લાઇટ)}
+\begin{center}
+\includegraphics[width=\linewidth]{figs/humanoid_C378.jpg}\\
+{\small MuJoCo replay માં 0.4 m/s પર ચાલતો C378: સ્થિર, સીધો, 0.8\% પડવું.}
+\end{center}
+\begin{itemize}
+  \item Isaac Lab માં 373 હ્યુમનોઇડ ટ્રેનિંગ રન. ઘૂંટણ અને ઘૂંટીના pitch સાંધામાં D8108 motor (gearbox સાથે 16 N$\cdot$m),
+  બાકીમાં 5010 (આશરે 6 N$\cdot$m, અંદાજ).
+  \item ધક્કા સહન કરીને ચાલવું કામ કરે છે (C378). બાકી સમસ્યા છે \textbf{દિશા (heading)}: 169 રેકોર્ડ ક્લિપમાંથી ફક્ત 3 સીધું
+  ચાલે છે; મોટા ભાગની ધીમે ધીમે વળે છે. C396--C410 રન (હાલ ટ્રેનિંગમાં) ધીમું વળવું પકડતું reward ઉમેરે છે.
+  \item ગેન્ટ્રી તબક્કા માટે ફક્ત-પગની policy (C394) 1--4 kg વજન સાથે 1.2\% પડવા સાથે ચાલે છે, પણ તે પણ વળે છે.
+  \item Pi 5 માટેનો runtime (\texttt{deploy/desi\_runtime}) Isaac ના observation સાથે $7\times10^{-7}$ સુધી મેળ ખાય છે
+  અને MuJoCo માં policy ચલાવે છે; motor driver માટેનો CAN frame code હજી લખવાનો બાકી છે (પ્રકરણ 11).
+\end{itemize}
+\begin{center}
+\includegraphics[width=\linewidth]{figs/humanoid_C394.jpg}\\
+{\small C394, ફક્ત પગ, ગેન્ટ્રી પરના પહેલા પ્રયોગ માટે.}
+\end{center}

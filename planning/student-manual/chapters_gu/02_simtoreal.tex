@@ -1,0 +1,97 @@
+\chapter{સરળ ભાષામાં sim-to-real}
+
+\section{Policy એટલે શું?}
+\textbf{Policy} એક ફંક્શન છે જે રોબોટનું \textbf{observation} (તેના sensor શું કહે છે) જુએ છે અને \textbf{action}
+(motor ને શું મોકલવું) પસંદ કરે છે, દર સેકન્ડે ઘણી વાર. આપણા પ્રોજેક્ટમાં policy એક નાનું neural network છે, થોડા
+સો કિલોબાઇટનું, જે \texttt{.onnx}, \texttt{.pt} કે \texttt{.zip} ફાઇલમાં સેવ થાય છે.
+
+\begin{center}\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[node distance=9mm and 16mm]
+  \node[blk,minimum width=30mm] (pol) {\textbf{Policy}\\(neural network)};
+  \node[hw,minimum width=30mm,right=of pol] (rob) {\textbf{રોબોટ}\\સાચો કે સિમ્યુલેટેડ};
+  \draw[arr] (pol.north) to[bend left=35] node[lbl,above]{action: motor કમાન્ડ, સેકન્ડમાં 25--100 વાર} (rob.north);
+  \draw[arr] (rob.south) to[bend left=35] node[lbl,below]{observation: ખૂણા, ઝડપ, સ્થાન} (pol.south);
+  \node[sw,minimum width=30mm,right=18mm of rob] (rew) {\textbf{Reward}\\(ફક્ત ટ્રેનિંગમાં)};
+  \draw[arr,dashed] (rob) -- node[lbl,above]{કેટલું સારું?} (rew);
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lLL@{}}
+\toprule
+\textbf{રોબોટ} & \textbf{Observation (ઇનપુટ)} & \textbf{Action (આઉટપુટ)} \\ \midrule
+પેન્ડ્યુલમ & આર્મનો ખૂણો, પેન્ડ્યુલમનો ખૂણો, બંનેની ઝડપ & આર્મનું acceleration \\
+કાર્ટ-પોલ & કાર્ટનું સ્થાન અને ઝડપ, પોલનો ખૂણો અને ઝડપ, છેલ્લા 3 action & કાર્ટનું acceleration \\
+ડ્રોન & લક્ષ્યથી સ્થાન અને વેગની ભૂલ, ઝુકાવ, yaw ભૂલ, body rates, છેલ્લું action & કુલ thrust અને 3 body rates \\
+હ્યુમનોઇડ & શરીરનો ઝુકાવ, વળાંકની ઝડપ, સાંધાના ખૂણા અને ઝડપ, ચાલવાનો કમાન્ડ, છેલ્લું action & 22 સાંધાના લક્ષ્ય ખૂણા \\
+SO-101 આર્મ & 6 સાંધાના ખૂણા + બે કેમેરાની છબી & 6 સાંધાના લક્ષ્ય ખૂણા \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{એક ચિત્રમાં Reinforcement learning (RL)}
+ટ્રેનિંગમાં રોબોટ કંઈક અજમાવે છે, \textbf{reward} (સ્કોર: ``ઊભો રહ્યો'' $= +1$, ``પડી ગયો'' $= -20$) મેળવે છે, અને
+ટ્રેનિંગ algorithm network ને થોડું બદલે છે જેથી સારા action વધુ થાય. આપણે બે પ્રમાણભૂત algorithm વાપરીએ છીએ:
+\textbf{PPO} (ડ્રોન અને હ્યુમનોઇડ માટે, GPU પર હજારો રોબોટ એકસાથે) અને \textbf{SAC} (પેન્ડ્યુલમ અને કાર્ટ-પોલ માટે).
+તમારે તે લખવાના નથી: તે library (\texttt{rsl\_rl}, \texttt{stable-baselines3}) માંથી આવે છે.
+
+\begin{tipbox}
+ટ્રેનિંગ રમતની પ્રેક્ટિસ જેવી છે: હજારો પ્રયત્ન, દરેક પછી સ્કોર, ધીમો સુધારો. એક હ્યુમનોઇડ policy લગભગ 10 કરોડ
+પગલાં પ્રેક્ટિસ કરે છે, જેમાં આપણા RTX 5080 પર એકસાથે 8,192 રોબોટ સાથે 4--5 કલાક લાગે છે.
+\end{tipbox}
+
+\section{Imitation learning (SO-101 આર્મ માટે)}
+આર્મ માટે આપણે reward નથી વાપરતા. એક વિદ્યાર્થી \textbf{leader} આર્મને હાથથી હલાવે છે; \textbf{follower} આર્મ તેની નકલ
+કરે છે, અને કમ્પ્યુટર કેમેરા + સાંધાના ખૂણા રેકોર્ડ કરે છે. લગભગ 50 રેકોર્ડિંગ પછી \textbf{ACT} નામની policy કામ જાતે
+કરતાં શીખે છે (પ્રકરણ 7).
+
+\section{સાચો રોબોટ કેમ અલગ છે: sim-to-real gap}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lLL@{}}
+\toprule
+\textbf{તફાવત} & \textbf{ઉદાહરણ} & \textbf{આપણે શું કરીએ છીએ} \\ \midrule
+વજન અને માપ & પ્રિન્ટ થયેલો પાર્ટ CAD કરતાં ભારે; બેટરી ઉમેરાઈ & સાચો પાર્ટ તોલો; ટ્રેનિંગમાં વજન random રાખો \\
+Motor ની તાકાત & સાચી motor 20--30\% નબળી & motor તાકાત random (0.6--1.0 $\times$) \\
+\textbf{Latency (વિલંબ)} & કેમેરા $\rightarrow$ કમ્પ્યુટર $\rightarrow$ રેડિયો માં 40 ms & વિલંબ random; સાચો માપો; તેના માટે ટ્રેન થયેલી policy લો \\
+ઘર્ષણ અને backlash & પ્રિન્ટેડ gearbox માં ઢીલાશ & ઘર્ષણ random; બેન્ચ પર માપો \\
+Sensor noise & encoder કે કેમેરામાં ધ્રુજારી & ટ્રેનિંગમાં noise ઉમેરો \\
+ધક્કા અને પવન & હાથથી રોબોટને ધક્કો & ટ્રેનિંગમાં random ધક્કા \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+આ યુક્તિને \textbf{domain randomization} કહે છે: જો policy 60\% થી 100\% સુધીની \emph{દરેક} motor તાકાત માટે કામ કરે,
+તો આપણી સાચી motor માટે પણ કામ કરશે, ભલે તે ગમે તેટલી હોય.
+
+\section{આપણી ચકાસણીની સીડી}
+કોઈ policy આ સીડી ચડ્યા વગર હાર્ડવેર પર જતી નથી:
+\begin{center}\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[node distance=4mm]
+  \node[sw,minimum width=120mm] (a) {\textbf{1. ટ્રેન} મુખ્ય સિમ્યુલેટરમાં (Isaac Lab કે આપણું GPU સિમ્યુલેટર), randomization સાથે};
+  \node[sw,minimum width=120mm,below=of a] (b) {\textbf{2. ટેસ્ટ} નક્કી કરેલા અઘરા કેસ પર: nominal, worst corner, વધારાનો વિલંબ (``lat75'' = 75 ms)};
+  \node[sw,minimum width=120mm,below=of b] (c) {\textbf{3. વિડિયો જુઓ}: આંકડા ગોળ ફરવું, ઘસડાવું, ધ્રુજારી છુપાવી શકે};
+  \node[sw,minimum width=120mm,below=of c] (d) {\textbf{4. Sim-to-sim}: \emph{બીજા} સિમ્યુલેટર (MuJoCo) માં સાચા runtime code દ્વારા ચલાવો};
+  \node[hw,minimum width=120mm,below=of d] (e) {\textbf{5. સાચો રોબોટ}: પહેલા માપો (latency, thrust, torque), પછી સેફ્ટી ચાલુ રાખી ચલાવો};
+  \draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d); \draw[arr] (d)--(e);
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+
+\begin{warnbox}
+ફક્ત ટ્રેનિંગ reward જોઈને policy ને ક્યારેય સારી ન કહો. નવેમ્બર 2026 માં આપણને જાણવા મળ્યું કે સારા reward વાળી
+મોટા ભાગની હ્યુમનોઇડ policy ગોળ-ગોળ ફરતી ચાલતી હતી (પ્રકરણ 4). હંમેશાં વિડિયો જુઓ.
+\end{warnbox}
+
+\section{Latency, સૌથી મહત્ત્વનો આંકડો}
+\textbf{Latency} એટલે ``રોબોટ હલ્યો'' થી ``motor એ પ્રતિભાવ આપ્યો'' સુધીનો સમય. દરેક કડી થોડા મિલિસેકન્ડ ઉમેરે છે:
+કેમેરા exposure, USB, policy ગણતરી, રેડિયો કે serial લિંક, motor driver. 10--50 ms વિલંબ માટે ટ્રેન થયેલી policy 100
+ms પર ક્રેશ થઈ શકે. એટલે જ દરેક પ્રોજેક્ટ bring-up માં પોતાની latency માપે છે, અને ડ્રોન પાસે ચાર latency રેન્જ માટે
+ચાર policy છે (પ્રકરણ 8).
+
+\begin{center}\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[node distance=2mm]
+  \node[hw] (c) {કેમેરા\\8 ms}; \node[blk,right=of c] (u) {USB + detect\\4 ms}; \node[blk,right=of u] (n) {નેટવર્ક\\3 ms};
+  \node[sw,right=of n] (p) {policy\\2 ms}; \node[blk,right=of p] (s) {UART + FC\\5 ms}; \node[hw,right=of s] (m) {motor\\25 ms};
+  \draw[arr] (c)--(u); \draw[arr] (u)--(n); \draw[arr] (n)--(p); \draw[arr] (p)--(s); \draw[arr] (s)--(m);
+  \node[below=3mm of p,font=\small] {ડ્રોનનું ઉદાહરણ: કુલ આશરે 47 ms (તમારું માપો!)};
+\end{tikzpicture}\end{adjustbox}
+\end{center}

@@ -1,0 +1,84 @@
+\chapter{ટેસ્ટિંગ, રેકોર્ડિંગ અને રિપોર્ટિંગ}
+
+\section{ટેસ્ટ કાર્ડ}
+દરેક હાર્ડવેર ટેસ્ટ, ભલે નાની હોય, લેબ લોગમાં (સહિયારી નોટબુક કે \texttt{planning/lab-log/} માં markdown ફાઇલ) ટેસ્ટ કાર્ડ મેળવે છે:
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\textbf{વિગત} & \textbf{ઉદાહરણ} \\ \midrule
+તારીખ, વ્યક્તિઓ & 18-11-2026, ભાવિન, કલ્પેશ \\
+મશીન અને સ્થિતિ & પેન્ડ્યુલમ રિગ 1, ટોચની ડિસ્ક 7.6 g, પેન્ડ્યુલમ 14.3 g, COM 50 mm \\
+ગયા વખતથી શું બદલાયું & Vref 0.9 $\rightarrow$ 0.85 V \\
+ટેસ્ટ & \texttt{host run --seconds 10}, 5 પ્રયત્ન \\
+પરિણામ (આંકડા) & 5 માંથી 4 swing-up 10 s ટક્યા; loop period 20.1 ms; latency 17 ms \\
+ફાઇલો & \texttt{runs/pendulum/2026-11-18\_run3.csv}, વિડિયો \texttt{IMG\_2041.mp4} \\
+આગળ & એ જ રિગ પર WM8M\_tip policy અજમાવો \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{હંમેશાં વિડિયો લો}
+દરેક policy રનનો નિશ્ચિત જગ્યાએથી ફોન વિડિયો. SSIP રિપોર્ટ માટે તે શ્રેષ્ઠ પુરાવો છે અને આંકડા છુપાવે તેવી સમસ્યા જોવાનો
+એકમાત્ર રસ્તો છે (હ્યુમનોઇડનું ધીમું વળવું ફક્ત વિડિયો જોઈને પકડાયું). વિડિયોનું નામ ટેસ્ટ કાર્ડ પરથી રાખો.
+
+\section{Policy ને કેવી રીતે માપીએ છીએ}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\textbf{મશીન} & \textbf{પાસ માર્ક (``gate'')} \\ \midrule
+પેન્ડ્યુલમ, કાર્ટ-પોલ & 5 માંથી 4 પ્રયત્નમાં swing-up અને 10 s hold \\
+ડ્રોન & 30 s સુધી 5 cm ની અંદર; માપેલી latency પર સિમ્યુલેટરમાં ક્રેશ દર હાલની policy થી ખરાબ નહીં \\
+SO-101 & નવાં સ્થાનોથી 10 માંથી 7 ઉપાડ-નાખ \\
+હ્યુમનોઇડ (સિમ્યુલેટર) & 15 s માં 20° થી ઓછું વળવું, 0.4 m/s કમાન્ડ પર 0.3 m/s થી વધુ ઝડપ, પડવું હાલના શ્રેષ્ઠથી ખરાબ નહીં, \textbf{વિડિયો જોયેલો} \\
+હ્યુમનોઇડ (સાચો) & ગેન્ટ્રી પર 1 મિનિટ ઊભો, પછી 0.2 m/s પર 10 ડગલાં \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Latency માપવી}
+\begin{itemize}
+  \item \textbf{પેન્ડ્યુલમ / કાર્ટ-પોલ:} host round-trip સમય છાપે છે; તેમાં motor નો પ્રતિભાવ ઉમેરો (કમાન્ડ step કરો, માપેલી ઝડપ જુઓ).
+  \item \textbf{ડ્રોન:} સ્ટેન્ડ કમાન્ડ $\rightarrow$ thrust આપે; કેમેરા node capture $\rightarrow$ send છાપે. કુલ પરથી policy નક્કી થાય.
+  \item \textbf{હ્યુમનોઇડ:} બેન્ચ પર CAN position step; encoder હલે ત્યાં સુધીનો સમય.
+\end{itemize}
+
+\section{સાચો રોબોટ સિમ્યુલેટર સાથે મેળ ન ખાય ત્યારે}
+\begin{center}\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[node distance=4mm and 8mm]
+  \node[blk] (a) {સાચો રોબોટ નિષ્ફળ}; \node[blk,right=of a] (b) {માપો: વજન, latency,\\torque, ઘર્ષણ, sign};
+  \node[blk,right=of b] (c) {ટ્રેનિંગ રેન્જની\\અંદર?};
+  \node[sw,above right=2mm and 8mm of c] (d) {હા: bug શોધો\\(sign, unit, વાયરિંગ)};
+  \node[hw,below right=2mm and 8mm of c] (e) {ના: સાચા આંકડા સિમ્યુલેટરમાં\\મૂકો, ફરી ટ્રેન કરો};
+  \draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d); \draw[arr] (c)--(e);
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+મોટા ભાગની પહેલી નિષ્ફળતા \textbf{sign} (સાંધો કે sensor ઊંધી દિશામાં) અને \textbf{unit} (ડિગ્રી કે radian, Betaflight gyro
+scale) ની હોય છે. દરેક પ્રકરણના power-on ચેક policy ચાલે તે પહેલાં તેને પકડવા માટે છે.
+
+\section{માસિક SSIP રિપોર્ટ (Annexure E)}
+દરેક ટીમ લીડર માસિક પ્રગતિ રિપોર્ટ આપે છે. લેબ લોગ પરથી બનાવો:
+\begin{enumerate}
+  \item \textbf{આ મહિને થયેલું કામ}: આંકડા સાથે 3--5 મુદ્દા (``પેન્ડ્યુલમ 5 માંથી 4 વાર સંતુલિત'').
+  \item \textbf{વપરાયેલા પૈસા}: ખાતાવહીમાંથી, કુલ અને મુખ્ય વસ્તુઓ.
+  \item \textbf{ફોટા}: એક બિલ્ડ ફોટો, ટેસ્ટ વિડિયોમાંથી એક ફ્રેમ.
+  \item \textbf{સમસ્યા અને શું કર્યું}: પ્રામાણિક, ટૂંકું.
+  \item \textbf{આવતા મહિનાની યોજના}: આ પુસ્તકનો આગળનો તબક્કો.
+\end{enumerate}
+
+\section{GPU queue (લાંબી ટ્રેનિંગ માટે)}
+લાંબા job હાથથી શરૂ ન કરતાં queue માં મૂકાય છે, જેથી GPU ક્યારેય ખાલી ન રહે અને job અંદરોઅંદર ન ટકરાય:
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\textbf{Queue ફાઇલ} (\texttt{experiments/campaign/}) & \textbf{તેમાંથી શું ચાલે} \\ \midrule
+\texttt{curriculum\_queue.tsv} & હ્યુમનોઇડ ટ્રેનિંગ (Isaac Lab), એક સમયે એક, દરેક 4--8 કલાક; આપમેળે મૂલ્યાંકન અને વિડિયો \\
+\texttt{drone\_queue.tsv} & ડ્રોન ટ્રેનિંગ + મૂલ્યાંકન, દરેક થોડી મિનિટ \\
+\texttt{testbed\_queue.tsv} & કાર્ટ-પોલ, પેન્ડ્યુલમ અને SO-101 job, એક સમયે એક \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\texttt{testbed\_queue.tsv} ની એક લાઇન એટલે ફક્ત નામ, કમાન્ડ અને નોંધ, tab થી અલગ:
+\begin{lstlisting}
+CP008	venv/bin/python -m rlsim.train_cartpole_rig --track rail --timesteps 5000000 --lat-max 0.06 --run-name CP008	retrain with the measured cart mass
+\end{lstlisting}
+પરિણામ \texttt{results/testbed\_<name>.txt} માં અને \texttt{testbed\_fill.log} માં એક લાઇન તરીકે આવે છે.

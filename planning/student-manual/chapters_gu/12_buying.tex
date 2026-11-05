@@ -1,0 +1,83 @@
+\chapter{પાર્ટ્સ ખરીદવા અને પ્રિન્ટ કરાવવું}
+
+\section{નિયમો}
+\begin{enumerate}
+  \item દરેક ટીમ \textbf{ફક્ત પોતાની ગ્રાન્ટ} વાપરે છે. બીજા SSIP પ્રોજેક્ટમાં વપરાતો પાર્ટ પણ ખરીદી શકે.
+  \item દરેક ગ્રાન્ટના \textbf{આશરે 10\% ભાવ ફેરફાર અને ખામી માટે રાખેલા}; બાકીનું આયોજિત છે.
+  \item \textbf{પગલે પગલે ખરીદો}, એકસાથે નહીં. સસ્તી ટેસ્ટ પહેલા; મોંઘા હ્યુમનોઇડ પાર્ટ Gate A ની રાહ જુએ.
+  \item \textbf{ઓર્ડરના દિવસે ભાવ અને સ્ટોક ફરી તપાસો} (આ પુસ્તકના ભાવ 30 ઓક્ટોબર 2026 ના છે).
+  \item દરેક ખરીદી એ જ દિવસે સહિયારા \textbf{ખાતાવહી (ledger)} માં લખાય.
+\end{enumerate}
+
+\section{ખરીદીનાં પાંચ પગલાં}
+\begin{center}\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[node distance=4mm]
+  \node[blk,minimum width=150mm,align=left] (s1) {\textbf{પગલું 1, અઠવાડિયું 1: પહેલા પુરાવા}\quad પેન્ડ્યુલમ રિગ (B), actuator બેન્ચ (B + A), fit-test પ્રિન્ટ (D)};
+  \node[blk,minimum width=150mm,align=left,below=of s1] (s2) {\textbf{પગલું 2, અઠવાડિયું 1--2}\quad ડ્રોન, 4 કેમેરા, સ્ટેન્ડ (D); કાર્ટ-પોલ, SO-101 કિટ (B); ટેસ્ટ પ્રિન્ટ (D)};
+  \node[blk,minimum width=150mm,align=left,below=of s2] (s3) {\textbf{પગલું 3, અઠવાડિયું 2}\quad Pi 5, CAN adapter, USB hub (N): બેન્ચ સાંધા પર ચકાસણી};
+  \node[draw=gpred,fill=gpred!10,rounded corners=3pt,thick,minimum width=150mm,minimum height=8mm,below=of s3,font=\small] (g) {\textbf{Gate A}: બેન્ચનું પરિણામ (પ્રકરણ 9)};
+  \node[blk,minimum width=150mm,align=left,below=of g] (s4) {\textbf{પગલું 4, અઠવાડિયું 3--5}\quad પગ (A), હાથ + ધડ (N), હ્યુમનોઇડ પ્રિન્ટ (D), hip-pitch નિર્ણય (D + A)};
+  \node[blk,minimum width=150mm,align=left,below=of s4] (s5) {\textbf{પગલું 5, પહેલા પ્રયોગ પછી}\quad પ્રયોગ બતાવે તે સ્પેર (બધા)};
+  \draw[arr] (s1)--(s2); \draw[arr] (s2)--(s3); \draw[arr] (s3)--(g); \draw[arr] (g)--(s4); \draw[arr] (s4)--(s5);
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+B = ભાવિન, D = દર્શન, A = અમીર, N = નીલ. રકમ અને દુકાન સાથે લાઇન-બાય-લાઇન આખી યાદી \textbf{buying guide} (પરિશિષ્ટ H)
+છે; દરેક લાઇન માટે ત્રણ દુકાન વિકલ્પ સાથેનું પ્રોજેક્ટ પ્રમાણે bill of materials પરિશિષ્ટ G છે.
+
+\section{ઓર્ડર કેવી રીતે આપવો}
+\begin{enumerate}
+  \item Buying guide માં લાઇન શોધો. BOM ની લિંક (પરિશિષ્ટ G) અને બીજા બે વિકલ્પ ખોલો.
+  \item સ્ટોક અને GST તથા શિપિંગ સહિતનો ભાવ તપાસો. ભાવ 10\% થી વધુ વધ્યો હોય તો ઓર્ડર પહેલાં માર્ગદર્શકને કહો.
+  \item ટીમ લીડરના નામે GST બિલ સાથે ઓર્ડર આપો (utilization certificate માટે જરૂરી).
+  \item ખાતાવહીમાં લાઇન લખો: તારીખ, ગ્રાન્ટ, વસ્તુ, સંખ્યા, રકમ, બિલ નંબર, કયો પ્રોજેક્ટ વાપરે છે.
+  \item આવે ત્યારે: ગણો, તપાસો, શક્ય હોય તો ટેસ્ટ કરો (motor ફરે, બોર્ડ ચાલુ થાય), ટીમના લેબલવાળા ડબ્બામાં રાખો.
+\end{enumerate}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}llLrlL@{}}
+\toprule
+\textbf{તારીખ} & \textbf{ગ્રાન્ટ} & \textbf{વસ્તુ} & \textbf{Rs} & \textbf{બિલ} & \textbf{કોણ વાપરે} \\ \midrule
+12-11-2026 & B & NEMA17 x2 & 1,269 & RK-55123 & પેન્ડ્યુલમ \\
+12-11-2026 & B & D8108 x2 (બેન્ચ) & 18,478 & ROBU-99812 & બેન્ચ, પછી પગ (A) \\
+\bottomrule
+\end{tabularx}\\[2pt]
+{\small ખાતાવહીની ઉદાહરણ લાઇન.}
+\end{center}
+
+\section{પોતાના પ્રિન્ટર વગર 3D પ્રિન્ટિંગ}
+આપણે પાલનપુરના આપણા alumni (કે વેન્ડર) પાસે પ્રિન્ટ કરાવીએ છીએ, દર્શનની ગ્રાન્ટમાંથી (આશરે 7 kg માટે આશરે \Rs45,000 આયોજિત).
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{5.4cm}L>{\raggedright\arraybackslash}p{4.2cm}@{}}
+\toprule
+\textbf{પ્રિન્ટર} & \textbf{આપણા પાર્ટ પ્રિન્ટ કરી શકે?} & \textbf{નોંધ} \\ \midrule
+Bambu Lab A1 mini (180 mm) & \textbf{ના}, સૌથી મોટા હ્યુમનોઇડ પાર્ટ $\sim$200 mm & ફક્ત નાના પાર્ટ \\
+Bambu Lab A1 (256 mm, ખુલ્લું) & હા & PLA બરાબર; મોટા પાર્ટ પર PETG વળી શકે \\
+Bambu Lab P1S / P2S / X1C (256 mm, enclosed) & હા, \textbf{શ્રેષ્ઠ પસંદગી} & PETG gearbox પાર્ટ સારા છપાય \\
+Bambu Lab H2 શ્રેણી (મોટું, enclosed) & હા & \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection*{પ્રિન્ટ બેચ}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}clLr@{}}
+\toprule
+\textbf{બેચ} & \textbf{ક્યારે} & \textbf{શું} & \textbf{બજેટ Rs} \\ \midrule
+1 & પગલું 1 & fit-test નમૂના: bearing બેઠક, heat-set insert કાણાં, પેન્ડ્યુલમનું ટોચનું ખાનું; એક cycloid disc + housing & 3,000 \\
+2 & પગલું 2 & પેન્ડ્યુલમ સેટ, કાર્ટ-પોલ પાર્ટ, ડ્રોન ગાર્ડ અને mount ($\sim$1 kg) & 7,000 \\
+3 & પગલું 4 & હ્યુમનોઇડ actuator અને કડીઓ ($\sim$4 kg + $\sim$2 kg ફરી-પ્રિન્ટ) & 35,000 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection*{દરેક પ્રિન્ટ ઓર્ડર સાથે શું મોકલવું}
+\begin{itemize}
+  \item \texttt{project\_part\_qty.stl} નામવાળી STL ફાઇલો (ઉદાહરણ: \texttt{pendulum\_arm\_x1.stl}).
+  \item એક ટેબલ: મટીરિયલ, layer height (0.2 mm), walls (gearbox પાર્ટ માટે 4), infill, દિશા, supports.
+  \item ખાસ સૂચના: પેન્ડ્યુલમનું \textbf{layer 21 પર pause} (પ્રકરણ 5).
+  \item દરેક પ્રિન્ટ થયેલા પાર્ટનું વજન માંગો (સિમ્યુલેટરને સાચું વજન જોઈએ).
+\end{itemize}
+\begin{tipbox}
+પહેલા પ્રિન્ટર પાસે 20 mm ટેસ્ટ ક્યુબ અને એક bearing-બેઠક નમૂનો માંગો. જો 608 bearing મજબૂત દબાણે હાથથી ન બેસે, તો એ
+પ્રિન્ટર માટે કાણાનું માપ બદલવું પડશે: મોટા બેચ પહેલાં ડિઝાઇનરને કહો.
+\end{tipbox}

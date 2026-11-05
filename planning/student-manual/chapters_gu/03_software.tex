@@ -1,0 +1,109 @@
+\chapter{લેબ કમ્પ્યુટર અને સોફ્ટવેર}
+
+\section{મશીનો}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lLL@{}}
+\toprule
+\textbf{મશીન} & \textbf{શા માટે} & \textbf{નોંધ} \\ \midrule
+લેબ વર્કસ્ટેશન (RTX 5080, 16 GB) & બધી ટ્રેનિંગ, સિમ્યુલેશન, ACT ટ્રેનિંગ & દિવસ-રાત queue ના પ્રયોગ ચાલે છે; પૂછ્યા વગર ચાલુ job બંધ ન કરો \\
+બીજું GPU (AMD R9700) & બીજા કામ માટે અનામત & આપણી ટ્રેનિંગ માટે \textbf{ન વાપરો} \\
+Raspberry Pi Zero 2 W (દરેક ડ્રોન પર) & ડ્રોન policy ચલાવે, flight controller સાથે વાત કરે & \texttt{pi\_setup.sh} થી સેટ થાય \\
+Raspberry Pi 5 (હ્યુમનોઇડ પર) & 25 Hz પર હ્યુમનોઇડ policy & નીલનો પ્રોજેક્ટ \\
+Arduino Nano (પેન્ડ્યુલમ, કાર્ટ-પોલ, સ્ટેન્ડ) & નીચલા સ્તરનો motor અને sensor લૂપ & \texttt{arduino-cli} થી flash \\
+લેબ લેપટોપ & કેમેરા node, Betaflight configurator, LeRobot રેકોર્ડિંગ & USB 3 વાળું કોઈ પણ Linux લેપટોપ \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{રિપોઝિટરી}
+બધું એક git રિપોઝિટરી \texttt{\textasciitilde/code/rl-sim} માં છે. તમે વાપરશો તે ફોલ્ડર:
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\textbf{ફોલ્ડર} & \textbf{અંદર શું છે} \\ \midrule
+\texttt{rlsim/} & સિમ્યુલેટર અને ટ્રેનિંગ સ્ક્રિપ્ટ (પેન્ડ્યુલમ, કાર્ટ-પોલ, SO-101, ડ્રોન માટે \texttt{quad5/}) \\
+\texttt{deploy/rotary\_pendulum\_fw/} & પેન્ડ્યુલમ firmware, host પ્રોગ્રામ, \texttt{BUILD.md} (વાયરિંગ અને પ્રિન્ટિંગ) \\
+\texttt{deploy/cartpole\_fw/} & કાર્ટ-પોલ firmware અને host \\
+\texttt{deploy/quad5\_runtime/} & Pi માટે ડ્રોન runtime, Betaflight સેટિંગ, પહેલી ઉડાનની ચેકલિસ્ટ \\
+\texttt{deploy/quad5\_stand/} & ડ્રોન માટે thrust અને latency સ્ટેન્ડ \\
+\texttt{deploy/lab\_mocap/} & કેમેરા મોશન કેપ્ચર (કેલિબ્રેશન, લાઇવ node) \\
+\texttt{deploy/desi\_runtime/} & હ્યુમનોઇડ runtime (Pi 5, CAN, સેફ્ટી સ્ટેટ મશીન) \\
+\texttt{experiments/campaign/} & હ્યુમનોઇડ ટ્રેનિંગ queue, લોગ, મૂલ્યાંકન વિડિયો \\
+\texttt{results/policies/} & હાર્ડવેર માટે તૈયાર ટ્રેન થયેલી policy \\
+\texttt{planning/} & યોજનાઓ, BOM, SSIP ફોર્મ, આ પુસ્તક \\
+\texttt{references/} & ઓપન-સોર્સ ડિઝાઇન જેના પર આપણે બનાવીએ છીએ (STL ફાઇલ, મૂળ code) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Python environments}
+અલગ સાધનોને અલગ Python version જોઈએ, એટલે રિપોમાં ઘણા ``venv'' છે. હંમેશાં સાચું જ વાપરો:
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\textbf{કમાન્ડની શરૂઆત} & \textbf{શા માટે} \\ \midrule
+\texttt{venv/bin/python} & પેન્ડ્યુલમ, કાર્ટ-પોલ, MuJoCo ચેક, હાર્ડવેર host, મોટા ભાગના સાધન \\
+\texttt{venv-isaac/bin/python} & ડ્રોન ટ્રેનિંગ (\texttt{rlsim.quad5}) અને હ્યુમનોઇડ મૂલ્યાંકન \\
+\texttt{venv-lerobot/bin/python} & SO-101: LeRobot રેકોર્ડિંગ, ACT ટ્રેનિંગ, rollout (Python 3.12) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{તમારી પહેલી દસ મિનિટ}
+\begin{lstlisting}[language=bash]
+cd ~/code/rl-sim
+git log --oneline -5                    # what changed recently
+nvidia-smi                              # is the GPU busy? (training may be running)
+tail -3 experiments/campaign/curriculum.log    # what the humanoid queue is doing
+
+# run the drone runtime against the simulator (no hardware needed)
+venv/bin/python -m deploy.quad5_runtime.run_quad results/policies/quad5_Q003 --sim --seconds 20
+
+# run the drone unit tests
+venv/bin/python -m deploy.quad5_runtime.tests.test_units
+\end{lstlisting}
+
+\begin{tipbox}
+GPU સહિયારું છે. નાનું કામ (ટેસ્ટ, મૂલ્યાંકન) ગમે ત્યારે ચાલે. 30 મિનિટથી લાંબું કંઈ પણ હાથથી શરૂ કરવાને બદલે
+queue માં ઉમેરો (પ્રકરણ 13).
+\end{tipbox}
+
+\section{Arduino સાધનો}
+\begin{lstlisting}[language=bash]
+arduino-cli core install arduino:avr
+arduino-cli lib install FastAccelStepper AS5600
+arduino-cli compile --fqbn arduino:avr:nano deploy/rotary_pendulum_fw/LowLevelServer
+arduino-cli upload  --fqbn arduino:avr:nano -p /dev/ttyUSB0 deploy/rotary_pendulum_fw/LowLevelServer
+# clone Nano with the old bootloader:  --fqbn arduino:avr:nano:cpu=atmega328old
+\end{lstlisting}
+
+\section{પાંચ કમાન્ડમાં Git}
+\begin{lstlisting}[language=bash]
+git status                      # what did I change?
+git diff                        # show the changes
+git add deploy/my_file.py       # add only the files you mean
+git commit -m "pendulum: measured latency 18 ms"
+git log --oneline -10           # history
+\end{lstlisting}
+મોટો ડેટા (વિડિયો, dataset, checkpoint) ક્યારેય commit ન કરો: તે \texttt{runs/}, \texttt{data/} અને
+\texttt{results/videos/} માં રહે છે, જેને git અવગણે છે.
+
+\section{પાયાનું શીખવું (અભ્યાસ યાદી)}
+પહેલાં બે અઠવાડિયાં રોજ એક કલાક આના પર આપો. લિંક પરિશિષ્ટ A માં છે.
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lLl@{}}
+\toprule
+\textbf{વિષય} & \textbf{શા માટે જરૂરી} & \textbf{કોણ} \\ \midrule
+Python ની પાયાની બાબતો, NumPy & host પ્રોગ્રામ વાંચવા અને બદલવા & બધા \\
+Linux terminal, git & બધું ચલાવવા & બધા \\
+Arduino, stepper motor, I2C & પેન્ડ્યુલમ, કાર્ટ-પોલ, સ્ટેન્ડ & ભાવિન, દર્શન \\
+PID control & policy શેનું સ્થાન લે છે તે સમજવા & બધા \\
+RL નો પરિચય (Hugging Face Deep RL course, unit 1--3) & ટ્રેનિંગ સમજવા & બધા \\
+Brushless motor, ESC, LiPo સેફ્ટી & ડ્રોન, હ્યુમનોઇડ & દર્શન, અમીર, નીલ \\
+Betaflight અને ExpressLRS & ડ્રોન & દર્શન \\
+CAN bus, field-oriented control (FOC) & હ્યુમનોઇડ actuator & અમીર, નીલ \\
+SO-101 માટે LeRobot ટ્યુટોરિયલ & આર્મ & ભાવિન \\
+3D પ્રિન્ટ સેટિંગ (PLA, PETG), heat-set insert & દરેક પ્રોજેક્ટ & બધા \\
+\bottomrule
+\end{tabularx}
+\end{center}

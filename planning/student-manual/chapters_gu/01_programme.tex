@@ -1,0 +1,107 @@
+\chapter{પ્રોગ્રામ: ચાર પ્રોજેક્ટ, એક લેબ}
+
+\section{એક ફકરામાં ધ્યેય}
+આધુનિક રોબોટને લાઇન-બાય-લાઇન પ્રોગ્રામ નથી કરાતા; તે \emph{શીખે} છે. એક policy (નાનું neural network)
+સિમ્યુલેટરમાં, સાચા સમય કરતાં લાખો ગણી ઝડપે, ટ્રાયલ-એન્ડ-એરરથી ટ્રેન થાય છે, અને પછી સાચા રોબોટ પર મૂકાય છે.
+મુશ્કેલ ભાગ છે \textbf{sim-to-real gap}: સાચી motor નબળી હોય, સાચો sensor અવાજવાળો (noisy) હોય, સાચું કમ્પ્યુટર મોડું
+હોય. આપણા ચાર પ્રોજેક્ટ વધતી મુશ્કેલીના ચાર સાચાં મશીન બનાવે છે, જેથી દરેક ટીમ આ કૌશલ્ય શીખે અને લેબ પાસે
+14\,g ના પેન્ડ્યુલમથી 22 સાંધાવાળા હ્યુમનોઇડ સુધીના ટેસ્ટ રિગનો આખો સેટ તૈયાર થાય.
+
+\section{ચાર પ્રોજેક્ટ}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}p{2.5cm}LLL@{}}
+\toprule
+& \textbf{શું બને છે} & \textbf{શું શીખવે છે} & \textbf{મુશ્કેલી} \\ \midrule
+\textbf{ટેસ્ટબેડ} (ભાવિન) & રોટરી ઇન્વર્ટેડ પેન્ડ્યુલમ, રેલ પર કાર્ટ-પોલ, SO-101 લીડર--ફોલોઅર રોબોટ આર્મ &
+  motor, encoder, Arduino firmware, નાના સુરક્ષિત મશીન પર આખો sim-to-real લૂપ; આર્મ પર imitation learning &
+  સૌથી સરળ. અહીંથી શરૂ કરો. \\
+\textbf{ડ્રોન} (દર્શન) & બે 5-ઇંચ ક્વાડકોપ્ટર, જાળીવાળી જગ્યામાં કેમેરા મોશન કેપ્ચર &
+  flight controller, રેડિયો, બેટરી, કેમેરા કેલિબ્રેશન, latency & મધ્યમ: ઝડપી, જાળી અને પાયલટ જોઈએ \\
+\textbf{પગ} (અમીર) & 3D-પ્રિન્ટેડ cycloidal gearbox વાળા 12 સાંધાના હ્યુમનોઇડ પગ, સેફ્ટી ગેન્ટ્રી, ટોર્ક બેન્ચ &
+  actuator બનાવવા, CAN bus, motor driver, ચાલવાની policy & અઘરું: સૌથી મોટું જોખમ \\
+\textbf{ઉપરનું શરીર} (નીલ) & ધડ, બે 5-સાંધાના હાથ, Raspberry Pi 5 કમ્પ્યુટર, CAN bus, ગ્રિપર &
+  ઓનબોર્ડ કમ્પ્યુટિંગ, રોબોટ runtime, હાથનું કંટ્રોલ & અઘરું: પગ પર આધારિત \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{પ્રોજેક્ટ એકબીજાને કેવી રીતે મદદ કરે છે}
+\begin{center}\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[node distance=14mm and 22mm]
+  \node[hw,minimum width=42mm] (b) {\textbf{ટેસ્ટબેડ}\\પેન્ડ્યુલમ, કાર્ટ-પોલ, SO-101\\actuator બેન્ચ કિટ};
+  \node[hw,minimum width=42mm,right=of b] (d) {\textbf{ડ્રોન + મોશન કેપ્ચર}\\4 કેમેરા, 2 ક્વાડ\\બધા માટે પ્રિન્ટ બજેટ};
+  \node[hw,minimum width=42mm,below=of b] (a) {\textbf{હ્યુમનોઇડના પગ}\\actuator, ગેન્ટ્રી, પાવર};
+  \node[hw,minimum width=42mm,below=of d] (n) {\textbf{હ્યુમનોઇડનું ઉપરનું શરીર}\\Pi 5, CAN, હાથ};
+  \node[sw,minimum width=40mm] at ($(b)!0.5!(n)$) (g) {\textbf{RTX 5080}\\બધા માટે ટ્રેનિંગ};
+  \draw[arr] (b) -- node[lbl,left]{બેન્ચનું પરિણામ પગ નક્કી કરે} (a);
+  \draw[arr] (d) -- node[lbl,above]{પ્રિન્ટ, ટ્રેકિંગ} (b);
+  \draw[arr] (d) -- node[lbl,right]{પ્રિન્ટ, મોશન ડેટા, સ્પેર motor} (n);
+  \draw[arr] (a) -- node[lbl,below]{actuator ડિઝાઇન + ડેટા} (n);
+  \draw[arr] (n) to[bend right=25] node[lbl,above]{આખા રોબોટ માટે કમ્પ્યુટર અને CAN} (a);
+  \foreach \x in {b,d,a,n} \draw[arr,dashed] (g) -- (\x);
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+
+\begin{itemize}
+  \item \textbf{પેન્ડ્યુલમ} આપણી પદ્ધતિનો પહેલો સાચો પુરાવો છે: સિમ્યુલેશનમાં ટ્રેન થયેલી policy થી જો તે ઉપર ઝૂલીને
+  સંતુલન જાળવે, તો આપણી લેબમાં પદ્ધતિ કામ કરે છે.
+  \item \textbf{actuator બેન્ચ} (ટેસ્ટ સ્ટેન્ડ પર હ્યુમનોઇડના સાંધા) ટેસ્ટબેડ ગ્રાન્ટમાંથી ખરીદાય છે. તે હ્યુમનોઇડના
+  મોટા ભાગના પૈસા ખર્ચાય \emph{તે પહેલાં} આપણા ઘરે બનાવેલા gearbox નો સાચો ટોર્ક, ગરમી અને backlash માપે છે.
+  પછી આ સાંધા ઘૂંટણ કે પગની ઘૂંટી બને છે.
+  \item \textbf{ડ્રોન ગ્રાન્ટ} બધા માટે 3D પ્રિન્ટિંગ (અમારા alumni ના પ્રિન્ટર કે વેન્ડર પાસે) ચૂકવે છે અને સાથે વપરાતા
+  મોશન-કેપ્ચર કેમેરા રાખે છે, જે હ્યુમનોઇડ માટે માણસની હિલચાલ પણ રેકોર્ડ કરે છે.
+  \item \textbf{પગ} અને \textbf{ઉપરનું શરીર} એક જ રોબોટ છે, દેશી-લાઇટ. નીલનું કમ્પ્યુટર આખો રોબોટ ચલાવે છે;
+  અમીરની actuator ડિઝાઇન બંને ભાગમાં વપરાય છે.
+\end{itemize}
+
+\section{તબક્કા}
+દરેક પ્રોજેક્ટ આ જ પાંચ તબક્કામાંથી પસાર થાય છે. તબક્કાની ``ક્યારે પૂરું'' ટેસ્ટ પાસ થાય ત્યારે જ તે પૂરો ગણાય.
+\begin{center}\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[node distance=5mm]
+  \node[blk,minimum width=26mm] (s0) {\textbf{0 સિમ}\\policy ટ્રેન\\અને ચકાસાઈ};
+  \node[blk,minimum width=26mm,right=of s0] (s1) {\textbf{1 પાર્ટ્સ}\\મંગાવ્યા, પ્રિન્ટ,\\તપાસ્યા};
+  \node[blk,minimum width=26mm,right=of s1] (s2) {\textbf{2 બિલ્ડ}\\જોડ્યું,\\વાયરિંગ};
+  \node[blk,minimum width=26mm,right=of s2] (s3) {\textbf{3 બ્રિંગ-અપ}\\power-on ચેક,\\માપન};
+  \node[blk,minimum width=26mm,right=of s3] (s4) {\textbf{4 Policy}\\સાચા મશીન\\પર ચાલે};
+  \draw[arr] (s0)--(s1); \draw[arr] (s1)--(s2); \draw[arr] (s2)--(s3); \draw[arr] (s3)--(s4);
+  \draw[arr,gporange] (s3.south) to[bend left=25] node[lbl,below]{માપ ટ્રેનિંગની રેન્જની બહાર: ફરી ટ્રેન કરો} (s0.south);
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+
+\section{સમયરેખા}
+પહેલા પાર્ટ્સ મંગાવાય (અઠવાડિયું 1) ત્યારથી યોજના શરૂ થાય છે. સમય લક્ષ્ય છે, વચન નહીં; અઠવાડિયા 3 પછીનો Gate
+હ્યુમનોઇડની યોજના બદલી શકે છે.
+\begin{center}\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[x=6.6mm,y=6mm]
+  \foreach \w in {1,...,20} \node[font=\tiny,gray] at (\w+3.5,0.6) {\w};
+  \node[font=\scriptsize\bfseries,anchor=east] at (3.8,0.6) {અઠવાડિયું};
+  \newcommand{\gbar}[5]{\node[font=\scriptsize,anchor=east] at (3.8,-#1) {#2};
+    \fill[#5,rounded corners=1pt] (#3+3,-#1-0.35) rectangle (#4+4,-#1+0.35);}
+  \gbar{1}{પેન્ડ્યુલમ: મંગાવો, પ્રિન્ટ, બનાવો}{1}{3}{gporange!70}
+  \gbar{2}{પેન્ડ્યુલમ: બ્રિંગ-અપ, policy}{4}{5}{gpgreen!70}
+  \gbar{3}{actuator બેન્ચ + Gate A}{1}{4}{gpred!60}
+  \gbar{4}{ડ્રોન બિલ્ડ + સ્ટેન્ડ}{2}{6}{gporange!70}
+  \gbar{5}{કેમેરા + પહેલી ઉડાન}{6}{9}{gpgreen!70}
+  \gbar{6}{કાર્ટ-પોલ: ડિઝાઇન, બિલ્ડ, રન}{3}{8}{gporange!50}
+  \gbar{7}{SO-101: એસેમ્બલી, ડેમો, ACT}{3}{7}{gpgreen!50}
+  \gbar{8}{પગ: પ્રિન્ટ, 12 સાંધા જોડો}{5}{12}{gporange!70}
+  \gbar{9}{ગેન્ટ્રી પર પગ: ઊભા, ચાલો}{12}{18}{gpgreen!70}
+  \gbar{10}{ઉપરનું શરીર: Pi + CAN, પછી હાથ}{3}{14}{gporange!50}
+  \gbar{11}{આખા રોબોટનું જોડાણ}{15}{20}{gpgreen!50}
+  \draw[gpred,thick,dashed] (8,0.2) -- (8,-11.6) node[below,font=\scriptsize,gpred]{Gate A};
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+
+\section{પૈસા}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}LrrrL@{}}
+\toprule
+\textbf{ટીમ} & \textbf{ગ્રાન્ટ} & \textbf{આયોજિત} & \textbf{રાખેલ} & \textbf{શા માટે રાખેલ} \\ \midrule
+ભાવિન (ટેસ્ટબેડ) & 1,16,000 & 1,06,219 & 9,781 & ભાવ ફેરફાર, બળેલો driver \\
+દર્શન (ડ્રોન, mocap, પ્રિન્ટિંગ) & 2,10,500 & 1,96,522 & 13,978 & ક્રેશ નુકસાન, પ્રિન્ટિંગ વધારો \\
+અમીર (પગ) & 2,15,000 & 1,90,981 & 24,019 & બેન્ચ પછી gearbox ફરી ડિઝાઇન \\
+નીલ (ઉપરનું શરીર) & 1,55,300 & 1,40,689 & 14,611 & ભાવ ફેરફાર, ખામી \\
+\bottomrule
+\end{tabularx}
+\end{center}
+લાઇન-બાય-લાઇન ખરીદીનો આખો ક્રમ પરિશિષ્ટ H (buying guide) માં છે; પ્રોજેક્ટ પ્રમાણે bill of materials પરિશિષ્ટ G માં છે.

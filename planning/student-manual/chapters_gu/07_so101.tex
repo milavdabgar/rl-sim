@@ -1,0 +1,90 @@
+\chapter{બિલ્ડ ગાઇડ: SO-101 રોબોટ આર્મ}
+
+\section{શું બનાવવાનું છે}
+SO-101 એ TheRobotStudio અને Hugging Face નો ઓપન-સોર્સ 6-સાંધાનો આર્મ છે. કિટમાં બે આર્મ છે: \textbf{leader}, જેને તમે
+હાથથી હલાવો, અને \textbf{follower}, જે તરત નકલ કરે. તમે કામના લગભગ 50 ડેમો રેકોર્ડ કરો, RTX 5080 પર \textbf{ACT} policy
+ટ્રેન કરો, અને પછી follower કામ જાતે કરે. પહેલું કામ: \emph{ક્યુબ ઉપાડી વાટકીમાં નાખો}.
+
+\begin{center}\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[node distance=7mm and 12mm]
+  \node[hw] (lead) {\textbf{Leader આર્મ}\\હાથથી હલાવો\\\scriptsize 7.4 V servo, 5 V 6 A};
+  \node[blk,right=of lead] (pc) {\textbf{લેપટોપ / વર્કસ્ટેશન}\\LeRobot};
+  \node[hw,right=of pc] (fol) {\textbf{Follower આર્મ}\\leader ની નકલ\\\scriptsize 12 V servo, 12 V 7.5 A};
+  \node[hw,below=of pc] (cam) {2 USB કેમેરા\\આગળ + કાંડે};
+  \draw[arr] (lead) -- node[lbl,above]{USB: ખૂણા} (pc);
+  \draw[arr] (pc) -- node[lbl,above]{USB: લક્ષ્ય} (fol);
+  \draw[arr] (cam) -- (pc);
+  \node[sw,below=of cam] (rtx) {RTX 5080: ACT ટ્રેનિંગ ($\sim$20--60 મિનિટ)};
+  \draw[arr,dashed] (pc) to[bend right=40] node[lbl,left]{dataset} (rtx);
+\end{tikzpicture}\end{adjustbox}
+\end{center}
+
+\section{શું મંગાવવું (buying guide પગલું 2)}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}Lcr@{}}
+\toprule
+\textbf{પાર્ટ} & \textbf{સંખ્યા} & \textbf{આશરે Rs} \\ \midrule
+ThinkRobotics SO-101 કિટ (leader + follower, પ્રિન્ટેડ પાર્ટ, 2 driver board, 2 પાવર સપ્લાય, કેબલ, clamp) & 1 & 30,000 \\
+USB વેબકેમ (આગળનો અને કાંડાનો વ્યૂ) & 2 & 4,298 \\
+સ્પેર STS3215 C018 12 V servo (follower) (પગલું 5) & 2 & 4,838 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+કિટમાં પાર્ટ્સ પહેલેથી પ્રિન્ટ થયેલા આવે છે. સ્પેર માટે STL: github.com/TheRobotStudio/SO-ARM100.
+
+\section{એસેમ્બલી અને કેલિબ્રેશન}
+સત્તાવાર LeRobot SO-101 ગાઇડ પગલે પગલે અનુસરો (પરિશિષ્ટ A). ટૂંકમાં:
+\begin{enumerate}
+  \item બનાવતાં \emph{પહેલાં} \texttt{lerobot-setup-motors} થી દરેક servo ને ID આપો (એક સમયે એક servo).
+  \item પ્રિન્ટેડ પાર્ટથી બંને આર્મ બનાવો. Leader ના servo (7.4 V, ત્રણ gear ratio) ને follower ના (12 V) થી અલગ રાખો: દેખાવમાં સરખા છે.
+  \item બંને આર્મ ટેબલ પર ક્લેમ્પ કરો, driver board અને સપ્લાય જોડો.
+  \item દરેક આર્મ માટે \texttt{lerobot-calibrate} (કહે ત્યારે દરેક સાંધો તેની પૂરી રેન્જમાં ફેરવો).
+  \item \texttt{lerobot-teleoperate}: leader હલાવો; follower સરળતાથી નકલ કરવો જોઈએ.
+\end{enumerate}
+\begin{safetybox}
+12 V નો follower આંગળી દબાવી દે તેટલો મજબૂત છે. Policy ચલાવે ત્યારે હાથ તેની પહોંચથી દૂર રાખો, અને પાવર સપ્લાયની
+switch હાથવગી રાખો.
+\end{safetybox}
+
+\section{સાચા આર્મ પહેલાં: બધું સિમ્યુલેશનમાં રિહર્સ કરો}
+આખું workflow આપણા સિમ્યુલેટરમાં ચાલે છે. એક વાર કરો, જેથી સાચો આર્મ આવે ત્યારે દરેક કમાન્ડ આવડતો હોય:
+\begin{lstlisting}[language=bash]
+# 1. record 100 scripted demos as a LeRobot dataset (front + top camera, 25 fps)
+venv-lerobot/bin/python -m rlsim.so101_record_sim_dataset --episodes 100 --root data/so101_sim_pickplace
+
+# 2. train ACT (about 23 min on the RTX 5080)
+venv-lerobot/bin/lerobot-train --dataset.repo_id=local/so101_sim_pickplace \
+    --dataset.root=data/so101_sim_pickplace --policy.type=act --policy.device=cuda \
+    --policy.push_to_hub=false --steps=40000 --batch_size=8 --output_dir=runs/act_so101_sim
+
+# 3. run it in the simulator: success rate + a video
+venv-lerobot/bin/python -m rlsim.so101_act_rollout \
+    runs/act_so101_sim/checkpoints/last/pretrained_model --episodes 50 --video my_act.mp4
+\end{lstlisting}
+
+\section{સાચા આર્મ પર}
+\begin{lstlisting}[language=bash]
+lerobot-record   ...  --dataset.num_episodes=50 --dataset.single_task="Pick the cube, drop it in the bowl"
+lerobot-train    --dataset.repo_id=<your dataset> --policy.type=act --policy.device=cuda ...
+lerobot-record   ...  --policy.path=outputs/train/<run>/checkpoints/last/pretrained_model
+\end{lstlisting}
+(port અને કેમેરા માટેના ચોક્કસ arguments LeRobot SO-101 ગાઇડમાં છે; તે તમારા લેપટોપ પર આધાર રાખે છે.)
+
+\section{સારા ડેમો કેવી રીતે રેકોર્ડ કરવા}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\textbf{આ કરો} & \textbf{કેમ} \\ \midrule
+ઓછામાં ઓછા 50 ડેમો રેકોર્ડ કરો & સિમ્યુલેશનમાં 10 ડેમોથી 42\%, 50 થી 84\%, 100 થી 92\% \\
+ક્યુબ આખા ટેબલ પર ફેલાવો & થોડાં સ્થાન હોય તો આર્મ ``યાદ રાખેલી ગતિ'' દોહરાવે અને ચૂકે \\
+દર વખતે સરળ અને એકસરખી ગતિ & policy તમારી ટેવ શીખે, ઝટકા સહિત \\
+કેમેરા સ્થિર રાખો; લાઇટિંગ ન બદલો & policy છબીઓ પરથી શીખે છે \\
+ગડબડવાળા ડેમો કાઢી નાખો & ખરાબ ડેમો ખરાબ ટેવ શીખવે \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{donebox}[ક્યારે પૂરું]
+ડેમોમાં ન વપરાયેલાં સ્થાનોથી, 10 માંથી ઓછામાં ઓછા 7 પ્રયત્નમાં follower જાતે ક્યુબ ઉપાડી વાટકીમાં નાખે. સફળતા ટેબલ
+(પ્રકરણ 4 જેવું) અને વિડિયો રેકોર્ડ કરો.
+\end{donebox}
