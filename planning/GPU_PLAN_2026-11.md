@@ -77,6 +77,11 @@ rigs. The SO-101 is where the GPU helps.
       (camera images + joint states) saved as a LeRobot dataset, ACT trained on the 5080, rollouts with
       video. Students then meet the real arm with a working pipeline and a sim baseline. Needs its own
       Python 3.12 venv with LeRobot (pip, no sudo).
+- [x] **S3 how many demos** (2026-11-05): ACT, 40k steps each, on the first N recorded demos, 50 unseen cube positions:
+      N=10: 21/50 (grasped 24), N=25: 38/50, N=50: 42/50, N=100: 46/50. Clip at N=10: when the cube is away from the
+      few positions it saw, the arm replays a remembered motion, closes on air and waves over the bin. Advice for the
+      real arm: record at least 50 demos, cube spread over the whole workspace, as LeRobot's guide says; 25 is the
+      minimum for a first try. Each training run takes ~20 min on the 5080.
 - [x] **S2 cheaper follower check**, first pass with the scripted demonstrator (30 episodes each; full STS3215: 20/30).
       Wrist and gripper at 0.44 N·m stall (STS3032 class): 0/30 if modelled slower too, 8/30 at the same speed
       (gripper alone 2/30, wrist flex alone 12/30); 0.25 N·m: 0/30. The sim's servo model (kp 998, damping 0.6 +
