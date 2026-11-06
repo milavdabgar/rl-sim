@@ -1,2 +1,1 @@
 name	command	note
-PEND4EVAL	venv/bin/python -m deploy.rotary_pendulum_fw.tip_mass_check --policy runs/sac_rotarypendulum_tipmass_physicsdr_1793940303/best_model/best_model.zip	tip-mass sweep of fine-tune 4
