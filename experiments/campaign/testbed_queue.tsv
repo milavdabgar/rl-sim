@@ -1,4 +1,3 @@
 name	command	note
-DIF300	venv-lerobot/bin/lerobot-train --dataset.repo_id=local/so101_sim_pickplace --policy.device=cuda --policy.push_to_hub=false --wandb.enable=false --log_freq=2000 --dataset.root=data/so101_sim_300 --policy.type=diffusion --steps=100000 --batch_size=32 --save_freq=100000 --output_dir=runs/diffusion_so101_300 && venv-lerobot/bin/python -m rlsim.so101_act_rollout runs/diffusion_so101_300/checkpoints/last/pretrained_model --episodes 100 --video results/videos/so101_diffusion_300.mp4	Diffusion on 300 demos
 PEND3EVAL	venv/bin/python -m deploy.rotary_pendulum_fw.tip_mass_check --policy runs/sac_rotarypendulum_tipmass_physicsdr_1793901684/best_model/best_model.zip	tip-mass sweep of fine-tune 3
 PEND4EVAL	venv/bin/python -m deploy.rotary_pendulum_fw.tip_mass_check --policy runs/sac_rotarypendulum_tipmass_physicsdr_1793940303/best_model/best_model.zip	tip-mass sweep of fine-tune 4
