@@ -1,1 +1,2 @@
 name	command	note
+ACT300S2	venv-lerobot/bin/lerobot-train --dataset.repo_id=local/so101_sim_pickplace --policy.device=cuda --policy.push_to_hub=false --wandb.enable=false --log_freq=2000 --dataset.root=data/so101_sim_300 --policy.type=act --steps=100000 --batch_size=8 --seed=2 --save_freq=100000 --output_dir=runs/act_so101_300s2 && venv-lerobot/bin/python -m rlsim.so101_act_rollout runs/act_so101_300s2/checkpoints/last/pretrained_model --episodes 100 --video results/videos/so101_act_300s2.mp4	ACT300 seed 2: is 92% repeatable
