@@ -24,6 +24,20 @@ over 1 s, std 0.1 rad/s, weight 2.
 | Darshan (drone) | Q031/Q033 gentler moving-goal fine-tunes (0.2), Q032 from scratch | yaw < 5 deg, crashes no worse, fig8ff_4 better |
 | Testbeds | CP005 cart-pole to 80 ms; pendulum fine-tune 3 from WM8M_tip (worst corner 0.45); SO-101 next: far-cube grip, camera bump test | CP003 at 60 ms 80%; pendulum mean > 0.62 and worst > 0.45 |
 
+## Results of round 2 (review 2026-11-06)
+
+- **Humanoid:** the averaged-yaw reward failed (C396 drift +119 deg; C397 legs stopped walking). Rows C399-C410 now
+  train without it; next heading step is H2 (runtime heading hold, eval only). C398 (hand payload) running.
+- **Drone (Q031-Q043):** Q031 (Q021 + 20% moving goals) is the best in Isaac (dr 4.5 vs 4.8 cm, yaw 0.8 vs 2.0 deg,
+  fig8ff_4 15.2 vs 16.5 cm, 75 ms 0.0%) but MuJoCo worst corner 1/20 crashes (Q021 0/20): not adopted, Q021 stays.
+  From-scratch moving-goal runs (Q032-Q043) are no better than the exported policies at their latency (Q036/Q037 at
+  50 ms: 8-11% crashes at 75 ms; Q041 yaw 4.6 deg). Table: `results/quad5_Q0*_eval.txt`.
+- **Cart-pole (CP005-CP007, act-hist 5, latency to 80-100 ms):** 58-76% randomized vs CP003's 100%; CP007 keeps 58% at
+  80 ms where the others fall to 4-20%. CP003_rail stays; CP007 is the fallback if the rig's latency is over 60 ms.
+- **Pendulum:** fine-tunes 3 and 4 done (`runs/sac_rotarypendulum_tipmass_physicsdr_179390*`, `_179394*`); tip-mass and
+  latency evaluations queued.
+- **SO-101:** 300-demo dataset recorded; ACT on 300 demos training.
+
 ## 1. Desi-Lite lower body (Amir) and upper body (Neel): one robot, shared policy
 
 The open problem in simulation: no candidate holds its heading. C378 walks straight, but the policies

@@ -5640,3 +5640,14 @@ C339 only; their walking stopped (noted 2026-10-22). Contact sheets viewed: C378
 view, visibly knock-kneed; C341 keeps its view, legs more parallel. C330 and C339 hold a deep crouch with an arm raised.
 Ranking for walking: C378 > C384 > C341. C355 ("all skills") and C368 fail heading. Not viewed: the other 160 clips,
 rejected on numbers.
+
+## 2026-11-06 -- C396/C397 (averaged-yaw reward) rejected; queue changed
+
+The yaw_rate_avg_exp term (yaw rate averaged over 1 s, std 0.1, weight 2) did not fix heading:
+- C396 (whole robot, warm C378): 0.42 m/s, 0 det falls, but heading drift **+119 deg**. Sheet: steady gait, turns
+  from profile to facing the camera.
+- C397 (legs only, warm C394): does not walk (speed 0, det falls 22.7%). Sheet: frozen in a lunge.
+Queue rows C399-C410 (not started) changed: the term is switched off (`yaw_rate_avg.weight=0.0`) and the turn range is
+back to the C378 default, warm starts from C378 / C394 instead of C396-C398; C402 keeps one gentler try (weight 0.5,
+std 0.25, turn range +-0.5). C398 (carry + term) keeps running for the hand-payload result. The next heading attempt is
+the runtime heading hold (H2, eval only). C378 stays the walking candidate.
