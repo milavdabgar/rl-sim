@@ -1,2 +1,1 @@
 name	train_args	note
-Q043	--integral --int-leak 1.0 --int-clamp 1.0 --lat-max 0.075 --iters 6000 --seed 9 --traj-frac 0.6	moving goals at 60%
