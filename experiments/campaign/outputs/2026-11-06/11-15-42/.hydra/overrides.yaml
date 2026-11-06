@@ -1,0 +1,8 @@
+- env.events.add_base_mass.params.mass_distribution_params=[-1.0,4.0]
+- agent.run_name=C397
+- env.rewards.feet_too_close.weight=-5.0
+- env.actions.joint_pos.max_delay_substeps=6
+- env.events.scale_effort.params.scale_range=[0.7,1.0]
+- env.events.physics_material.params.static_friction_range=[0.3,1.3]
+- env.events.physics_material.params.dynamic_friction_range=[0.3,1.3]
+- env.commands.base_velocity.ranges.ang_vel_z=[-0.5,0.5]
