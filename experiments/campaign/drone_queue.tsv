@@ -1,5 +1,4 @@
 name	train_args	note
-Q040	--integral --int-leak 1.0 --int-clamp 1.0 --lat-max 0.125 --iters 6000 --seed 5 --traj-frac 0.3	moving goals, 125 ms range (Q027 role)
 Q041	--integral --int-leak 1.0 --int-clamp 1.0 --lat-max 0.125 --iters 6000 --seed 6 --traj-frac 0.3	seed check
 Q042	--integral --int-leak 1.0 --int-clamp 1.0 --lat-max 0.075 --iters 6000 --seed 8 --traj-frac 0.1	moving goals at 10% only
 Q043	--integral --int-leak 1.0 --int-clamp 1.0 --lat-max 0.075 --iters 6000 --seed 9 --traj-frac 0.6	moving goals at 60%
