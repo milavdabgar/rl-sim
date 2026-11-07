@@ -1,5 +1,4 @@
 name	train_args	note
-Q056	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --lat-max 0.1 --iters 1000 --traj-frac 0.4 --mocap-real 1.0 --seed 15 --resume runs/quad5/Q048/model_6995.pt	real mocap effects (fixed arg)
 Q057	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --lat-max 0.1 --iters 1000 --traj-frac 0.4 --yaw-wide 0.05 --seed 16 --resume runs/quad5/Q048/model_6995.pt	wide yaw (fixed arg)
 Q058	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --lat-max 0.1 --iters 2000 --traj-frac 0.5 --seed 17 --resume runs/quad5/Q048/model_6995.pt	more trajectory, 2000 iters
 Q059	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --lat-max 0.1 --iters 1000 --traj-frac 0.4 --mocap-real 0.5 --seed 18 --resume runs/quad5/Q048/model_6995.pt	half mocap effects
