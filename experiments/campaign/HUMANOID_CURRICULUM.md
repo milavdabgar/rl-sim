@@ -5651,3 +5651,11 @@ Queue rows C399-C410 (not started) changed: the term is switched off (`yaw_rate_
 back to the C378 default, warm starts from C378 / C394 instead of C396-C398; C402 keeps one gentler try (weight 0.5,
 std 0.25, turn range +-0.5). C398 (carry + term) keeps running for the hand-payload result. The next heading attempt is
 the runtime heading hold (H2, eval only). C378 stays the walking candidate.
+
+Review 2026-11-07 (sheets checked):
+- C398 (carry + avg-yaw term, weight 2): 0.35 m/s, 0 falls, drift **-90 deg**. Reject on heading; carry itself works.
+- C399 (whole robot, term off, warm C378): 0.29 m/s, det falls 2.7%, drift **-152 deg**. Sheet: turns from facing the
+  camera to profile and back. Reject.
+- C400 (legs only, term off, warm C394): 0.35 m/s, 0 falls, drift **-31 deg**, upright, short steps (3.1 Hz). Sheet:
+  stays facing the camera, slight turn. Closest to the gate so far; fails |drift| < 20.
+C378 stays the walking candidate. C400 is the legs-only reference for H2 (runtime heading hold, eval only).

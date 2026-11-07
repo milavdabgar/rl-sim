@@ -1,0 +1,230 @@
+INFO 2026-11-06 16:30:04 ot_train.py:272 {'batch_size': 32,
+ 'checkpoint_path': None,
+ 'cudnn_deterministic': False,
+ 'dataloader_multiprocessing_context': 'spawn',
+ 'dataset': {'depth_output_unit': 'mm',
+             'episodes': None,
+             'eval_split': 0.0,
+             'image_transforms': {'enable': False,
+                                  'max_num_transforms': 3,
+                                  'random_order': False,
+                                  'tfs': {'affine': {'kwargs': {'degrees': [-5.0,
+                                                                            5.0],
+                                                                'translate': [0.05,
+                                                                              0.05]},
+                                                     'type': 'RandomAffine',
+                                                     'weight': 1.0},
+                                          'brightness': {'kwargs': {'brightness': [0.8,
+                                                                                   1.2]},
+                                                         'type': 'ColorJitter',
+                                                         'weight': 1.0},
+                                          'contrast': {'kwargs': {'contrast': [0.8,
+                                                                               1.2]},
+                                                       'type': 'ColorJitter',
+                                                       'weight': 1.0},
+                                          'hue': {'kwargs': {'hue': [-0.05,
+                                                                     0.05]},
+                                                  'type': 'ColorJitter',
+                                                  'weight': 1.0},
+                                          'saturation': {'kwargs': {'saturation': [0.5,
+                                                                                   1.5]},
+                                                         'type': 'ColorJitter',
+                                                         'weight': 1.0},
+                                          'sharpness': {'kwargs': {'sharpness': [0.5,
+                                                                                 1.5]},
+                                                        'type': 'SharpnessJitter',
+                                                        'weight': 1.0}}},
+             'repo_id': 'local/so101_sim_pickplace',
+             'repo_type': 'dataset',
+             'return_uint8': False,
+             'revision': None,
+             'root': 'data/so101_sim_300',
+             'streaming': False,
+             'use_imagenet_stats': True,
+             'video_backend': 'torchcodec'},
+ 'env': None,
+ 'env_eval_freq': 20000,
+ 'eval': {'batch_size': 22,
+          'n_episodes': 50,
+          'recording': False,
+          'recording_private': False,
+          'recording_repo_id': None,
+          'use_async_envs': True},
+ 'eval_steps': 0,
+ 'job': {'detach': False,
+         'image': 'huggingface/lerobot-gpu:latest',
+         'tags': [],
+         'target': None,
+         'timeout': '2d'},
+ 'job_name': 'diffusion',
+ 'log_freq': 2000,
+ 'max_eval_samples': 0,
+ 'num_workers': 4,
+ 'optimizer': {'betas': [0.95, 0.999],
+               'eps': 1e-08,
+               'grad_clip_norm': 10.0,
+               'lr': 0.0001,
+               'type': 'adam',
+               'weight_decay': 1e-06},
+ 'output_dir': 'runs/diffusion_so101_300',
+ 'peft': None,
+ 'persistent_workers': True,
+ 'policy': {'beta_end': 0.02,
+            'beta_schedule': 'squaredcos_cap_v2',
+            'beta_start': 0.0001,
+            'clip_sample': True,
+            'clip_sample_range': 1.0,
+            'compile_mode': 'reduce-overhead',
+            'compile_model': False,
+            'crop_is_random': True,
+            'crop_ratio': 1.0,
+            'crop_shape': None,
+            'device': 'cuda',
+            'diffusion_step_embed_dim': 128,
+            'do_mask_loss_for_padding': False,
+            'down_dims': [512, 1024, 2048],
+            'drop_n_last_frames': 7,
+            'gradient_checkpointing': False,
+            'horizon': 64,
+            'input_features': {},
+            'kernel_size': 5,
+            'license': None,
+            'n_action_steps': 32,
+            'n_groups': 8,
+            'n_obs_steps': 2,
+            'noise_scheduler_type': 'DDPM',
+            'normalization_mapping': {'ACTION': <NormalizationMode.MIN_MAX: 'MIN_MAX'>,
+                                      'STATE': <NormalizationMode.MIN_MAX: 'MIN_MAX'>,
+                                      'VISUAL': <NormalizationMode.MEAN_STD: 'MEAN_STD'>},
+            'num_inference_steps': None,
+            'num_train_timesteps': 100,
+            'optimizer_betas': [0.95, 0.999],
+            'optimizer_eps': 1e-08,
+            'optimizer_lr': 0.0001,
+            'optimizer_weight_decay': 1e-06,
+            'output_features': {},
+            'prediction_type': 'epsilon',
+            'pretrained_backbone_weights': 'ResNet18_Weights.IMAGENET1K_V1',
+            'pretrained_path': None,
+            'pretrained_revision': None,
+            'private': None,
+            'push_to_hub': False,
+            'repo_id': None,
+            'resize_shape': None,
+            'scheduler_name': 'cosine',
+            'scheduler_warmup_steps': 500,
+            'spatial_softmax_num_keypoints': 32,
+            'tags': None,
+            'type': 'diffusion',
+            'use_amp': False,
+            'use_film_scale_modulation': True,
+            'use_group_norm': False,
+            'use_peft': False,
+            'use_separate_rgb_encoder_per_camera': True,
+            'vision_backbone': 'resnet18'},
+ 'prefetch_factor': 4,
+ 'rename_map': {},
+ 'resume': False,
+ 'reward_model': None,
+ 'sample_weighting': None,
+ 'save_checkpoint': True,
+ 'save_checkpoint_to_hub': False,
+ 'save_freq': 100000,
+ 'scheduler': {'name': 'cosine', 'num_warmup_steps': 500, 'type': 'diffuser'},
+ 'seed': 1000,
+ 'steps': 100000,
+ 'tolerance_s': 0.0001,
+ 'use_policy_training_preset': True,
+ 'wandb': {'add_tags': True,
+           'disable_artifact': False,
+           'enable': False,
+           'entity': None,
+           'mode': None,
+           'notes': None,
+           'project': 'lerobot',
+           'run_id': None}}
+INFO 2026-11-06 16:30:04 ot_train.py:280 Logs will be saved locally.
+INFO 2026-11-06 16:30:04 ot_train.py:298 Creating dataset
+INFO 2026-11-06 16:30:04 ot_train.py:324 Creating policy
+INFO 2026-11-06 16:30:05 ot_train.py:402 Creating optimizer and scheduler
+INFO 2026-11-06 16:30:05 ot_train.py:434 Output dir: runs/diffusion_so101_300
+INFO 2026-11-06 16:30:05 ot_train.py:441 cfg.steps=100000 (100K)
+INFO 2026-11-06 16:30:05 ot_train.py:442 dataset.num_frames=36943 (37K)
+INFO 2026-11-06 16:30:05 ot_train.py:443 dataset.num_episodes=300
+INFO 2026-11-06 16:30:05 ot_train.py:446 Effective batch size: 32 x 1 = 32
+INFO 2026-11-06 16:30:05 ot_train.py:447 num_learnable_params=277819846 (278M)
+INFO 2026-11-06 16:30:05 ot_train.py:448 num_total_params=277819846 (278M)
+Training:   0%|          | 0/100000 [00:00<?, ?step/s]INFO 2026-11-06 16:30:05 ot_train.py:597 Start offline training on a fixed dataset, with effective batch size: 32
+Training:   0%|          | 1/100000 [00:05<139:28:39,  5.02s/step]Traceback (most recent call last):
+  File "/home/milav/code/rl-sim/venv-lerobot/bin/lerobot-train", line 8, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/lerobot/scripts/lerobot_train.py", line 806, in main
+    train()
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/lerobot/configs/parser.py", line 436, in wrapper_inner
+    response = fn(cfg, *args, **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/lerobot/scripts/lerobot_train.py", line 610, in train
+    train_tracker, _ = update_policy(
+                       ^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/lerobot/scripts/lerobot_train.py", line 170, in update_policy
+    loss, output_dict = policy.forward(batch)
+                        ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/lerobot/policies/diffusion/modeling_diffusion.py", line 171, in forward
+    loss = self.diffusion.compute_loss(batch)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/lerobot/policies/diffusion/modeling_diffusion.py", line 358, in compute_loss
+    global_cond = self._prepare_global_conditioning(batch)  # (B, global_cond_dim)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/lerobot/policies/diffusion/modeling_diffusion.py", line 281, in _prepare_global_conditioning
+    encoder(images)
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/lerobot/policies/diffusion/modeling_diffusion.py", line 556, in forward
+    x = torch.flatten(self.pool(self.backbone(x)), start_dim=1)
+                                ^^^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/torch/nn/modules/container.py", line 253, in forward
+    input = module(input)
+            ^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/torch/nn/modules/container.py", line 253, in forward
+    input = module(input)
+            ^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/torchvision/models/resnet.py", line 97, in forward
+    out = self.bn2(out)
+          ^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/torch/nn/modules/batchnorm.py", line 194, in forward
+    return F.batch_norm(
+           ^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/torch/nn/functional.py", line 2846, in batch_norm
+    return torch.batch_norm(
+           ^^^^^^^^^^^^^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 38.00 MiB. GPU 0 has a total capacity of 15.47 GiB of which 84.94 MiB is free. Process 4110975 has 5.86 GiB memory in use. Including non-PyTorch memory, this process has 7.89 GiB memory in use. Of the allocated memory 7.13 GiB is allocated by PyTorch, and 421.02 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
+Training:   0%|          | 1/100000 [00:25<704:47:37, 25.37s/step]

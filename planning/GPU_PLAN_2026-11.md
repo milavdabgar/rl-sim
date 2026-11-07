@@ -125,3 +125,15 @@ rigs. The SO-101 is where the GPU helps.
       mixed-servo kit is worth offering.
 - [ ] Cart-pole and pendulum: nothing queued. Their remaining checks need the rigs (CAD dimensions,
       measured latency, the weighed tip mass).
+
+### Review 2026-11-07 09:15
+- Drone: Q046/Q047 (100 ms latency training, from Q045/Q044). Q047 is the **new drone best**: worst-corner crash 0.0%,
+  lat100 crash 0.2% (was 12-18%), yaw 0.7-1.4 deg, nominal 1.2 cm. Price: fig8ff_6 6.2 cm (was 5.3), fig8ff_4 19.7 cm
+  (was 14.5). Queued Q048-Q054: more moving-goal training (traj-frac 0.4/0.6), 125 ms latency, real mocap noise,
+  wide yaw, two 3000-iter runs.
+- SO-101 (clips checked: reach, grip, carry, drop in bin): ACT300 92/100, DIF300B (diffusion, batch 16) 89/100,
+  ACT300S2 (seed 2) 80/100. ACT is still first but seed spread is wide (80-92). ACT100L lost to a corrupt video in
+  the old 100-demo set. Queued ACT300S3, ACTC50 (chunk 50), ACT200K, DIF200K.
+- Pendulum (PEND3EVAL/PEND4EVAL): swing-up+hold 95-100% for tip mass 4-9 g, 5% with no tip mass, 35-45% at 13 g.
+  Build rule: tip mass 4-9 g.
+- The testbed and drone queues ran dry 17:00-23:30 on 06 Nov and again 00:55/04:11-09:15 on 07 Nov; refilled deeper.

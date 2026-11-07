@@ -1,0 +1,28 @@
+--------------------------------------------------------------------------------
+Resolved observation sets: 
+	 policy :  ['policy']
+	 critic :  ['policy']
+--------------------------------------------------------------------------------
+Actor MLP: MLP(
+  (0): Linear(in_features=21, out_features=128, bias=True)
+  (1): ELU(alpha=1.0)
+  (2): Linear(in_features=128, out_features=128, bias=True)
+  (3): ELU(alpha=1.0)
+  (4): Linear(in_features=128, out_features=4, bias=True)
+)
+Critic MLP: MLP(
+  (0): Linear(in_features=21, out_features=256, bias=True)
+  (1): ELU(alpha=1.0)
+  (2): Linear(in_features=256, out_features=256, bias=True)
+  (3): ELU(alpha=1.0)
+  (4): Linear(in_features=256, out_features=1, bias=True)
+)
+nominal  {'crash_pct': 0.0, 'pos_err_med_cm': 1.1, 'pos_err_p95_cm': 2.2, 'yaw_err_med_deg': 1.3}
+dr       {'crash_pct': 0.0, 'pos_err_med_cm': 5.0, 'pos_err_p95_cm': 62.9, 'yaw_err_med_deg': 1.9}
+worst    {'crash_pct': 0.39, 'pos_err_med_cm': 6.8, 'pos_err_p95_cm': 63.2, 'yaw_err_med_deg': 3.1}
+lat75    {'crash_pct': 0.0, 'pos_err_med_cm': 6.1, 'pos_err_p95_cm': 64.9, 'yaw_err_med_deg': 2.1}
+lat100   {'crash_pct': 0.49, 'pos_err_med_cm': 9.9, 'pos_err_p95_cm': 63.7, 'yaw_err_med_deg': 2.7}
+mocap2   {'crash_pct': 0.0, 'pos_err_med_cm': 6.0, 'pos_err_p95_cm': 60.3, 'yaw_err_med_deg': 3.5}
+fig8_6   {'crash_pct': 0.0, 'pos_err_med_cm': 19.8, 'pos_err_p95_cm': 32.6, 'yaw_err_med_deg': 2.2}
+fig8ff_6 {'crash_pct': 0.0, 'pos_err_med_cm': 6.1, 'pos_err_p95_cm': 13.2, 'yaw_err_med_deg': 1.7}
+fig8ff_4 {'crash_pct': 0.0, 'pos_err_med_cm': 19.2, 'pos_err_p95_cm': 32.1, 'yaw_err_med_deg': 4.1}
