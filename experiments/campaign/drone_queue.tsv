@@ -1,2 +1,1 @@
 name	train_args	note
-Q060	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --lat-max 0.1 --iters 2000 --traj-frac 0.4 --seed 19 --resume runs/quad5/Q047/model_5996.pt	Q048 recipe from Q047, longer
