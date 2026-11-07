@@ -1,4 +1,3 @@
 name	train_args	note
-Q052	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --iters 1000 --traj-frac 0.2 --lat-max 0.1 --yaw-wide --seed 11 --resume runs/quad5/Q047/model_5996.pt	wide yaw goals
 Q053	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --iters 3000 --traj-frac 0.4 --lat-max 0.1 --seed 12 --resume runs/quad5/Q047/model_5996.pt	long run
 Q054	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --iters 3000 --traj-frac 0.4 --lat-max 0.1 --seed 13 --resume runs/quad5/Q046/model_5996.pt	long run from Q046
