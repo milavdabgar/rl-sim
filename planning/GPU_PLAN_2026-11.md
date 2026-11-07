@@ -137,3 +137,12 @@ rigs. The SO-101 is where the GPU helps.
 - Pendulum (PEND3EVAL/PEND4EVAL): swing-up+hold 95-100% for tip mass 4-9 g, 5% with no tip mass, 35-45% at 13 g.
   Build rule: tip mass 4-9 g.
 - The testbed and drone queues ran dry 17:00-23:30 on 06 Nov and again 00:55/04:11-09:15 on 07 Nov; refilled deeper.
+
+### Review 2026-11-07 15:40 (after a reboot at 15:32; C401 resumed from model_4600)
+- Drone, Q048-Q054 from Q047: **Q048 (traj-frac 0.4) is the new figure-8 best**: fig8ff_6 5.7 cm, fig8ff_4 17.0 cm
+  (Q047: 6.2 / 19.7), worst crash 0.0%, yaw < 2 deg, lat100 crash 0.68% (Q047 0.2%, Q047 stays the latency fallback).
+  Rejects: Q049 (traj 0.6, yaw 4.2 deg nominal), Q050 (125 ms, fig8ff_4 23 cm), Q053 (lat100 1.6%), Q054 (yaw 13 deg).
+  Q051/Q052 did not run: `--mocap-real` / `--yaw-wide` take a value. Requeued as Q056/Q057; Q055-Q060 build on Q048.
+- SO-101 (clips: pick, lift, drop in bin in all three): ACT300S3 87/100, ACTC50 (chunk 50) 92/100 with 96 grasps,
+  ACT200K 92/100. ACT seeds at chunk 100 spread 80-92; chunk 50 is as good with a smaller policy step. DIF200K was
+  killed by the reboot and is requeued after chunk-50 seeds 2/3 and chunk 25.
