@@ -146,3 +146,32 @@ rigs. The SO-101 is where the GPU helps.
 - SO-101 (clips: pick, lift, drop in bin in all three): ACT300S3 87/100, ACTC50 (chunk 50) 92/100 with 96 grasps,
   ACT200K 92/100. ACT seeds at chunk 100 spread 80-92; chunk 50 is as good with a smaller policy step. DIF200K was
   killed by the reboot and is requeued after chunk-50 seeds 2/3 and chunk 25.
+
+### Physical drone + pendulum prep 2026-11-07 16:30-17:40 (no training queued or changed)
+Owner direction 2026-11-07: no new humanoid/biped training; rl-sim focuses on the physical drone and pendulum.
+- Drone: exported Q047 and Q048 to `results/policies/quad5_Q047|Q048.{onnx,json}`. MuJoCo sim2sim, 20 episodes each:
+
+  | policy | worst | lat100 | lat125 | lat50 err | heavy_weak err |
+  |---|---|---|---|---|---|
+  | Q003 (<=45 ms slot) | 0/20 | 3/20 | 20/20 | 0.7 cm | 5.1 cm |
+  | Q021 (<=70 ms slot) | 0/20 | 2/20 | 19/20 | 0.6 cm | 6.2 cm |
+  | Q005 (<=95 ms slot) | 0/20 | 0/20 | 0/20 | 0.5 cm | 10.1 cm |
+  | Q027 (<=120 ms slot) | 0/20 | 0/20 | 0/20 | 0.5 cm | 10.7 cm |
+  | Q047 | 0/20 | 2/20 | 4/20 | 0.6 cm | 6.2 cm |
+  | **Q048** | 0/20 | **0/20** | 2/20 | **0.3 cm** | 6.8 cm |
+
+  Q048 passes the MuJoCo gate that kept Q031 out, beats Q021 in its slot (and trained on moving goals: fig8ff_6 5.7 cm
+  vs Q021's untrained tracking). Runtime check: `run_quad ... --sim` holds 1.2 cm at 19 s, `--fig8 6` tracks within
+  2-6 cm; unit tests pass. Proposed (awaiting owner): POLICY_BY_LATENCY 45-70 ms slot Q021 -> Q048. Q027/Q005 stay
+  for slow links. Q055 (Q048 recipe, new seed) was worse (worst 0.9%), so Q048 is partly a lucky seed; MuJoCo agrees
+  it is sound.
+- Pendulum: tip-mass sweep of the deployed policy (host.py default) vs fine-tune 4 (PEND4EVAL), swing-up+hold:
+
+  | tip g | 0 | 3 | 4 | 5 | 6-9 | 11 | 12 | 13 |
+  |---|---|---|---|---|---|---|---|---|
+  | deployed | 0 | 40 | 70 | 95 | 100 | 90 | 10 | 0 |
+  | fine-tune 4 | 5 | 70 | 100 | 95 | 100 | 90 | 70 | 45 |
+
+  Fine-tune 4 (`runs/sac_rotarypendulum_tipmass_physicsdr_1793940303/final_model.zip`) tolerates a wider coin range
+  (>=90% for 4-11 g vs 5-11 g). Proposed (awaiting owner): copy it to `results/policies/` and make it host.py's tip
+  policy. Either way the build rule stands: weigh the tip mass, aim for 6-9 g.
