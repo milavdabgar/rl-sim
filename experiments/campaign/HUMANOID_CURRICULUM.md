@@ -5690,3 +5690,16 @@ Verdict: heading is solved at runtime. Candidates: **C378 + H2** (walk/push, 0.8
 with H2 are not measured yet (eval_falls.py has no hold). The real robot runtime (deploy/desi_runtime) needs the same
 yaw-rate loop on the IMU yaw: next. Queue: C406-C408 (heading retrains, now pointless) replaced by jog runs C411/C412
 (C378 + forward commands to 1.2 m/s) and C413 (legs-only jog from C400).
+
+H2 at scale (2026-11-09, `eval_falls.py --heading-hold K`, 256 envs x 25 s, training pushes and command speeds, turn
+commands 0; K=0 is the matching baseline; heading error averaged over all envs and steps):
+
+| run | K=0: falls / mean abs heading err | K=1: falls / mean abs heading err |
+|---|---|---|
+| C378 (walk/push) | 0.0% / 62.8 deg | 0.8% (2/257) / **5.4 deg** |
+| C398 (carry) | 0.4% / 60.6 deg | **0.0%** / **0.9 deg** |
+| C355 (all skills) | 7.6% / 59.6 deg | 7.6% / 15.3 deg |
+
+Without the hold every policy wanders ~60 deg on average (the single 16 s clips, e.g. C378's 10 deg, were lucky).
+With it, falls stay the same within noise. **C398 + H2 is the best humanoid policy: 0 falls, 0.9 deg.** C378 + H2
+second. C355 holds heading only roughly and falls 7.6%: not a deployable all-skills policy yet.
