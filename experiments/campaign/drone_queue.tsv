@@ -1,1 +1,4 @@
 name	train_args	note
+Q061	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --lat-max 0.1 --iters 1000 --traj-frac 0.4 --mocap-real 0.5 --seed 20 --resume runs/quad5/Q048/model_6995.pt	Q048 + half mocap effects, seed 2 of Q059 recipe
+Q062	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --lat-max 0.1 --iters 2000 --traj-frac 0.5 --mocap-real 0.5 --seed 21 --resume runs/quad5/Q059/model_7994.pt	from Q059, longer: fig8ff_4 (17-20 cm) is the weak point
+Q063	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --lat-max 0.1 --iters 2000 --traj-frac 0.5 --seed 22 --resume runs/quad5/Q048/model_6995.pt	Q048, more trajectory, longer

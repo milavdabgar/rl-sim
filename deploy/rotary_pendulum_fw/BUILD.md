@@ -50,7 +50,7 @@ Before power:
 
 Power-on checks 1-5 are in `README.md` (READY reply and magnet, quarter turn reads ±1.571 rad, tare flips cos θ, positive action raises the arm angle, round-trip latency).
 
-## Printing (Bambu P1S, Bambu Studio)
+## Printing (Bambu P1S or similar, Bambu Studio)
 
 | Part (STL) | Qty | Orientation | Supports | Notes |
 |---|---|---|---|---|
@@ -62,6 +62,11 @@ Power-on checks 1-5 are in `README.md` (READY reply and magnet, quarter turn rea
 
 Settings: PLA (or PETG), 0.4 mm nozzle, **0.2 mm layers with a 0.2 mm first layer** (the Bambu Studio "0.20 mm Standard"
 process), default walls and infill. The whole set is about 142 cm³ of model volume, well under 100 g of filament.
+
+**Printed outside (alumni in Palanpur or a vendor), not in the lab:** send a sliced `.3mf` with the layer-21 pause
+already added, plus the weighed discs (two per pendulum, in case one is rejected), and ask the person at the printer to
+drop a disc in at the pause and resume. If they cannot attend the pause, print the pendulum without it and glue the disc
+into the open pocket with CA glue; the result is the same mass and COM, only less tidy.
 
 ### Tip mass: the pause
 
