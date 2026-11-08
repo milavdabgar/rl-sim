@@ -5668,3 +5668,25 @@ Review 2026-11-08 (owner: humanoid runs allowed and wanted again):
   C399/C401 (rejects) or from each other. state/no_autofill left in place (an auto-fill would keep training a circler).
 - C402 (gentle avg-yaw term 0.5 / std 0.25, turn range +-0.5, warm C378): 0.42 m/s, falls 0.8%, drift **-81 deg**.
   Sheet: profile to facing the camera within the clip. Reject: the seventh reward/training-side heading attempt.
+
+## 2026-11-08 -- H2 runtime heading hold fixes heading on every policy (eval only, no retraining)
+`rollout_log.py --heading-hold 1.0`: yaw-rate command = clip(K * wrap(yaw_start - yaw), +-0.5 rad/s), updated each
+step; the policy is unchanged. vx=0.4, 16 s, one env each. Sheets checked: every run keeps one orientation to the
+camera for the whole clip.
+
+| run | drift without -> with H2 | speed with H2 | notes |
+|---|---|---|---|
+| C378 (push/walk) | 10 -> **2 deg** | 0.48 m/s | profile all clip |
+| C398 (carry) | -90 -> **2** | 0.49 | |
+| C399 | -152 -> **0** | 0.37 | step 7 Hz, quick |
+| C400 (legs only) | -31 -> **0** | 0.42 | |
+| C401 (carry) | +95 -> **7** | 0.35 | |
+| C402 | -81 -> **-1** | 0.43 | |
+| C355 (all skills), walking | n/a -> **8** | 0.46 | crouched, one arm held out, tilt 7.8 deg |
+| C355, standing | -47 -> **3** | 0.02 | crouched lunge stance, arm raised |
+
+Verdict: heading is solved at runtime. Candidates: **C378 + H2** (walk/push, 0.8% falls), **C398 + H2** (carry),
+**C400 + H2** (legs only), **C355 + H2** as the all-skills policy (passes the gate; posture is ugly). Det fall rates
+with H2 are not measured yet (eval_falls.py has no hold). The real robot runtime (deploy/desi_runtime) needs the same
+yaw-rate loop on the IMU yaw: next. Queue: C406-C408 (heading retrains, now pointless) replaced by jog runs C411/C412
+(C378 + forward commands to 1.2 m/s) and C413 (legs-only jog from C400).
