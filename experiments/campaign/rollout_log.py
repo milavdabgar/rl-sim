@@ -24,6 +24,10 @@ ap.add_argument("--vy", type=float, default=0.0)
 ap.add_argument("--wz", type=float, default=0.0)
 ap.add_argument("--seconds", type=float, default=12.0)
 ap.add_argument("--num_envs", type=int, default=4)
+ap.add_argument("--heading-hold", type=float, default=0.0,
+                help="H2 (2026-11-08): runtime heading hold, eval only. Gain K: the yaw-rate command becomes "
+                     "clip(wz + K * wrap(yaw_start - yaw), +-hold_max). 0 = off (the policy is unchanged)")
+ap.add_argument("--hold-max", type=float, default=0.5, help="clip of the heading-hold yaw-rate command, rad/s")
 ap.add_argument("overrides", nargs="*", help="key=value env cfg overrides (dotted, e.g. rewards.x.weight=-10)")
 AppLauncher.add_app_launcher_args(ap)
 args, _ = ap.parse_known_args()
@@ -81,6 +85,19 @@ obs = obs[0] if isinstance(obs, tuple) else obs
 with torch.inference_mode():
     for t in range(steps):
         obs, _, _, _ = env.step(policy(obs))
+        if args.heading_hold > 0:   # H2: set the yaw-rate command for the next step from the heading error
+            q = robot.data.root_quat_w
+            yaw = torch.atan2(2 * (q[:, 0] * q[:, 3] + q[:, 1] * q[:, 2]), 1 - 2 * (q[:, 2] ** 2 + q[:, 3] ** 2))
+            if t == 0:
+                yaw0 = yaw.clone()
+            err = torch.atan2(torch.sin(yaw0 - yaw), torch.cos(yaw0 - yaw))
+            cmd_term = env.unwrapped.command_manager.get_term("base_velocity")
+            cmd_term.vel_command_b[:, 2] = (args.wz + args.heading_hold * err).clamp(-args.hold_max, args.hold_max)
+            new_obs = env.unwrapped.observation_manager.compute_group("policy")   # so the policy sees it now
+            if hasattr(obs, "keys"):
+                obs["policy"] = new_obs
+            else:
+                obs = new_obs
         T.append(t * env.unwrapped.step_dt)
         P.append((robot.data.root_pos_w[0] - origin).cpu().numpy())
         Q.append(robot.data.root_quat_w[0].cpu().numpy())
