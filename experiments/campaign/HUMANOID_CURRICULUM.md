@@ -5659,3 +5659,10 @@ Review 2026-11-07 (sheets checked):
 - C400 (legs only, term off, warm C394): 0.35 m/s, 0 falls, drift **-31 deg**, upright, short steps (3.1 Hz). Sheet:
   stays facing the camera, slight turn. Closest to the gate so far; fails |drift| < 20.
 C378 stays the walking candidate. C400 is the legs-only reference for H2 (runtime heading hold, eval only).
+
+Review 2026-11-08 (owner: humanoid runs allowed and wanted again):
+- C401 (carry, term off, warm C378): 0.40 m/s, 0 falls, drift **+95 deg**. Sheet: profile to facing the camera. Reject.
+- Restored from the parked file (`curriculum_queue.tsv.paused-C402-C410-20261107-175350`, parked 2026-11-07 17:53 by
+  another agent): C402 (gentle avg-yaw term from C378), C404 (legs only from C400, the closest at -31 deg), C406/C408
+  (whole robot from scratch, 20k), C407 (legs only from scratch). Dropped C403/C405/C409/C410: they warm-start from
+  C399/C401 (rejects) or from each other. state/no_autofill left in place (an auto-fill would keep training a circler).
