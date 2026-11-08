@@ -29,7 +29,7 @@ DT = 0.02
 # Policy by measured total latency (stand dead time + mocap), from the seed checks in planning/DRONE_TESTBEDS_PLAN.md:
 # each one is used up to a few ms below the top of its trained range, since the measurement has its own spread.
 POLICY_BY_LATENCY = [(0.045, "results/policies/quad5_Q003"),   # trained 10-50 ms: most precise (dr 5.0 cm)
-                     (0.070, "results/policies/quad5_Q021"),   # Q015 + 5 cm fine-tune: 4.8 cm dr, 0.1% crashes at 75 ms (Q003 3-13%)
+                     (0.070, "results/policies/quad5_Q048"),   # Q047 + 40% moving goals (2026-11-08, replaces Q021): MuJoCo 0/20 at 100 ms (Q021 2/20), fig8ff_6 5.7 cm
                      (0.095, "results/policies/quad5_Q005"),   # trained 10-100 ms: 0.1% crashes at 100 ms
                      (0.120, "results/policies/quad5_Q027")]   # Q019 + 5 cm fine-tune: 0.7% crashes at 125 ms (Q005 4.3%)
 
