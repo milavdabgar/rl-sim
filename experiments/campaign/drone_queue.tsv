@@ -1,3 +1,2 @@
 name	train_args	note
-Q064	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --lat-max 0.1 --traj-frac 0.4 --mocap-real 0.5 --iters 6000 --seed 30	from scratch with the final recipe: fine-tunes of Q048 have plateaued
 Q065	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --lat-max 0.1 --traj-frac 0.4 --mocap-real 0.5 --iters 6000 --seed 31	same, seed 2
