@@ -5666,3 +5666,5 @@ Review 2026-11-08 (owner: humanoid runs allowed and wanted again):
   another agent): C402 (gentle avg-yaw term from C378), C404 (legs only from C400, the closest at -31 deg), C406/C408
   (whole robot from scratch, 20k), C407 (legs only from scratch). Dropped C403/C405/C409/C410: they warm-start from
   C399/C401 (rejects) or from each other. state/no_autofill left in place (an auto-fill would keep training a circler).
+- C402 (gentle avg-yaw term 0.5 / std 0.25, turn range +-0.5, warm C378): 0.42 m/s, falls 0.8%, drift **-81 deg**.
+  Sheet: profile to facing the camera within the clip. Reject: the seventh reward/training-side heading attempt.

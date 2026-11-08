@@ -186,3 +186,6 @@ Owner direction 2026-11-07: no new humanoid/biped training; rl-sim focuses on th
   300 demos 91-96/100. DIF200K 88/100 (no better than 100k). Lab rule: 50 real demos gives a working arm, aim for
   150-300 for 90%+.
 - Testbeds queued: PEND5 (pendulum fine-tune 5 from 4), CP008/CP009 (cart-pole at 80-100 ms, longer).
+- 19:00: Q064/Q065 (from scratch, final recipe) reject: yaw 18 / 43 deg, nominal error 2.3-2.5 cm. The drone sim
+  is done: Q048 is final; no more drone rows unless a hardware measurement (stand fit, latency) changes the model.
+  C402 reject (-81 deg). PEND5 trained; PEND5EVAL queued ahead of CP009.
