@@ -172,6 +172,17 @@ Owner direction 2026-11-07: no new humanoid/biped training; rl-sim focuses on th
   | deployed | 0 | 40 | 70 | 95 | 100 | 90 | 10 | 0 |
   | fine-tune 4 | 5 | 70 | 100 | 95 | 100 | 90 | 70 | 45 |
 
-  Fine-tune 4 (`runs/sac_rotarypendulum_tipmass_physicsdr_1793940303/final_model.zip`) tolerates a wider coin range
+  Fine-tune 4 (`runs/sac_rotarypendulum_tipmass_physicsdr_1793940303/best_model/best_model.zip`) tolerates a wider coin range
   (>=90% for 4-11 g vs 5-11 g). Proposed (awaiting owner): copy it to `results/policies/` and make it host.py's tip
   policy. Either way the build rule stands: weigh the tip mass, aim for 6-9 g.
+
+### Review 2026-11-08 13:30
+- Drone Q061-Q063 (Q048/Q059 + half mocap effects, longer moving-goal training): all reject (worst 0.2-0.6% and
+  lat100 0.7-3.3% vs Q048's 0.0 / 0.68, yaw 3-4.5 deg vs 0.8). Ten fine-tunes since Q048 have not beaten it: **Q048
+  stays the drone policy**. Queued two from-scratch runs with the final recipe (Q064/Q065, 6000 iters) instead of more
+  fine-tunes. Earlier note corrected: mocap effects are not a hardware risk (Q048 mocap2 yaw 3.4 deg = Q021);
+  Q056's 14 deg yaw appears with mocap off too.
+- SO-101 demo count (ACT chunk 50; clips checked, pick-lift-drop in both): 50 demos 84/100, 100 demos 84/100,
+  300 demos 91-96/100. DIF200K 88/100 (no better than 100k). Lab rule: 50 real demos gives a working arm, aim for
+  150-300 for 90%+.
+- Testbeds queued: PEND5 (pendulum fine-tune 5 from 4), CP008/CP009 (cart-pole at 80-100 ms, longer).
