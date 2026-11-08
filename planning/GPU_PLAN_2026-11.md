@@ -189,3 +189,13 @@ Owner direction 2026-11-07: no new humanoid/biped training; rl-sim focuses on th
 - 19:00: Q064/Q065 (from scratch, final recipe) reject: yaw 18 / 43 deg, nominal error 2.3-2.5 cm. The drone sim
   is done: Q048 is final; no more drone rows unless a hardware measurement (stand fit, latency) changes the model.
   C402 reject (-81 deg). PEND5 trained; PEND5EVAL queued ahead of CP009.
+- 20:00 (owner: "take ur call"):
+  - Drone: **Q048 now in the 45-70 ms slot of run_quad.py POLICY_BY_LATENCY** (replaces Q021); unit tests pass.
+  - Pendulum: correction. The 2026-11-07 comparison used host.py's nominal WM8M, not the tip policy. Tip-mass sweep,
+    swing-up+hold, 20 seeds: WM8M_tip (current tip policy) 3 g 90%, 4-9 g 95-100%, 11 g 90, 12 g 85, 13 g 35;
+    fine-tune 4: 70 / 95-100 / 90 / 70 / 45; fine-tune 5 (PEND5EVAL): 60 / 95-100 / 95 / 80 / 80. **No swap:
+    WM8M_tip stays.** Fine-tune 5 (`runs/sac_rotarypendulum_tipmass_physicsdr_1794124803/best_model`) only if the
+    weighed disc is above 11 g. Build target unchanged: 6-9 g.
+  - Humanoid H2 (runtime heading hold, eval only): `rollout_log.py --heading-hold K` sets the yaw-rate command to
+    clip(K * wrap(yaw_start - yaw), +-0.5 rad/s) each step. First result, C401 at K=1: drift +95 -> **7 deg**,
+    forward 0.29 -> 0.35 m/s, speed 0.35, tilt 3.4 deg, no falls in the clip. Sheet: stays in profile all 16 s.
