@@ -1,2 +1,1 @@
 name	command	note
-CP009	venv/bin/python -m rlsim.train_cartpole_rig --track rail --timesteps 12000000 --lat-max 0.08 --act-hist 6 --seed 3 --run-name CP009	cart-pole to 80 ms only, longer
