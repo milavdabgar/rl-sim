@@ -5703,3 +5703,9 @@ commands 0; K=0 is the matching baseline; heading error averaged over all envs a
 Without the hold every policy wanders ~60 deg on average (the single 16 s clips, e.g. C378's 10 deg, were lucky).
 With it, falls stay the same within noise. **C398 + H2 is the best humanoid policy: 0 falls, 0.9 deg.** C378 + H2
 second. C355 holds heading only roughly and falls 7.6%: not a deployable all-skills policy yet.
+
+Review 2026-11-09 09:15:
+- C404 (legs only, warm C400, term off): speed 0.00, stands still, 0.4% falls. Sheet: upright, feet planted all clip.
+  Reject (collapsed to standing like C397). C413 (legs-only jog from C400) kept: C400 itself walks.
+- C406 started at 22:00, before the queue edit at 23:21 removed it; it finishes ~09:40 and gets auto_eval as usual.
+- Queued C414 (carry jog from C398, the H2 best) and C415 (C355 + 12k, all-skills falls 7.6%).

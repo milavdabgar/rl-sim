@@ -199,3 +199,10 @@ Owner direction 2026-11-07: no new humanoid/biped training; rl-sim focuses on th
   - Humanoid H2 (runtime heading hold, eval only): `rollout_log.py --heading-hold K` sets the yaw-rate command to
     clip(K * wrap(yaw_start - yaw), +-0.5 rad/s) each step. First result, C401 at K=1: drift +95 -> **7 deg**,
     forward 0.29 -> 0.35 m/s, speed 0.35, tilt 3.4 deg, no falls in the clip. Sheet: stays in profile all 16 s.
+
+### Review 2026-11-09 09:15
+- Humanoid: H2 at 256 envs (HUMANOID_CURRICULUM.md): C398 + H2 0 falls / 0.9 deg mean heading error = best;
+  C378 + H2 0.8% / 5.4; C355 + H2 7.6% / 15.3. C404 reject (stands still). Queued C414 (carry jog), C415 (C355 +12k).
+- Cart-pole CP008 (CP007 recipe 2x longer, seed 2): reject, 0% at 80 ms (CP007 58%), 4% at 60 ms. CP009 running;
+  queued CP010/CP011 (CP007 recipe, seeds 3/4) to see whether CP007 was a lucky seed.
+- Drone queue empty on purpose (Q048 final). Pendulum: WM8M_tip kept.
