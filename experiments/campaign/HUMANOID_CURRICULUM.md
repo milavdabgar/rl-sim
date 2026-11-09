@@ -5717,3 +5717,9 @@ Evaluated by hand: its queue row had been parked, so the automatic evaluation sk
 - Contact sheet: upright, clean alternating steps.
 
 Verdict: the recipe reproduces from scratch, but the result is no better than C398 + H2 (0% falls, 0.9° heading error). C398 stays the best policy.
+
+### C398 over-turns (09 Nov)
+Asked for vx 0.3, wz 0.3 rad/s, C398 turns at 0.96 rad/s in Isaac and 0.84 in MuJoCo, about 3x too fast. Auto_eval only
+tests straight walking, so this went unnoticed. On the robot, the closed-loop heading hold in `deploy/desi_runtime`
+fixes it: 0.30 rad/s tracked, 0/10 falls (README there). Training fix to try in a later run: check yaw-rate tracking
+(the track_ang_vel_z weight) and add a turn rollout to auto_eval.
