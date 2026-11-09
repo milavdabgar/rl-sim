@@ -77,7 +77,7 @@ lerobot-record   ...  --policy.path=outputs/train/<run>/checkpoints/last/pretrai
 \begin{tabularx}{\linewidth}{@{}lL@{}}
 \toprule
 \textbf{Do} & \textbf{Why} \\ \midrule
-Record at least 50 demos & in simulation, 10 demos gave 42\%, 50 gave 84\%, 100 gave 92\% \\
+Record 50 demos for a working arm, 150--300 for 90\%+ & in simulation, 10 demos gave 42\%, 50 gave 84\%, 300 gave 91--96\% \\
 Spread the cube over the whole table & with few positions the arm ``replays a memory'' and misses \\
 Move smoothly and the same way each time & the policy learns your habits, jerks included \\
 Keep the cameras fixed; do not change the lighting & the policy learns from the images \\

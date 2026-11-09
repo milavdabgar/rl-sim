@@ -70,18 +70,25 @@ projected gravity $+x$ આપે; સીધો ઊભો હોય ત્યા�
 \section{સોફ્ટવેર}
 \begin{lstlisting}[language=bash]
 venv/bin/python -m deploy.desi_runtime.tests.test_units           # offline checks
-venv/bin/python -m deploy.desi_runtime.sim2sim results/policies/desi_C329 --vx 0.4 --seconds 20 \
-    --episodes 10 --latency-ms 20 --effort-scale 0.8 --push 0.5    # the policy in MuJoCo, through the runtime
+venv/bin/python -m deploy.desi_runtime.sim2sim results/policies/desi_C398 --vx 0.4 --seconds 20 \
+    --episodes 10 --latency-ms 20 --effort-scale 0.8 --push 0.5 \
+    --heading-hold 1.0                                             # the policy in MuJoCo, through the runtime
 \end{lstlisting}
 Runtime માં ત્રણ mode છે: \textbf{DAMP} (motor નરમ), \textbf{STAND} (default સ્થિતિ પકડે) અને \textbf{POLICY}. કોઈ પણ fault
 (50° થી વધુ ઝુકાવ, NaN, 25 rad/s થી વધુ ઝડપી સાંધો, 5 મોડા tick) તેને DAMP માં મૂકે છે.
+
+\textbf{દિશા-પકડ (heading hold)} (\texttt{SafetyCfg(heading\_hold\_k=1.0)}): તેને ચાલુ રાખો. POLICY શરૂ થાય ત્યારે તે
+રોબોટની દિશા પકડી લે છે, અને વળવાનો કમાન્ડ એ દિશાને માગેલી ઝડપે ફેરવે છે. તેના વગર policy રસ્તો છોડીને વળે છે અને
+માગ્યા કરતાં આશરે 3 ગણી ઝડપે વળે છે. તે IMU નો game rotation vector વાપરે છે, જેમાં હોકાયંત્ર નથી, એટલે દિશા મિનિટોમાં
+ધીમે ધીમે ખસે છે: એક ચાલ માટે વાંધો નથી, પણ દરેક પ્રયોગ વચ્ચે POLICY ફરી શરૂ કરો.
 
 \section{ગેન્ટ્રી પર ટેસ્ટિંગ}
 \begin{enumerate}
   \item DAMP: દરેક સાંધો હાથથી હલાવો, વાંચન અને sign તપાસો.
   \item શૂન્ય કમાન્ડ પર STAND, પગ જમીનને અડે, હાથ DAMP પર.
   \item શૂન્ય ઝડપ કમાન્ડ પર POLICY: ઊભું રહેવું અને વજન ખસેડવું જોઈએ.
-  \item નાનો આગળનો કમાન્ડ (0.1 m/s), પછી 0.2, 0.3. દરેક પ્રયોગનો વિડિયો લો.
+  \item નાનો આગળનો કમાન્ડ (0.1 m/s), પછી 0.2, 0.3, દિશા-પકડ ચાલુ. દરેક પ્રયોગનો વિડિયો લો; તે એક જ દિશામાં રહેવો જોઈએ.
+  \item પછી જ ધીમું વળવું (0.1, પછી 0.3 rad/s): વિડિયોમાં વળવાની ઝડપ કમાન્ડ જેટલી છે તે તપાસો.
 \end{enumerate}
 \begin{safetybox}
 પડતો 16 kg નો રોબોટ પ્રિન્ટેડ પાર્ટ અને આંગળીઓ તોડે છે. હંમેશાં ગેન્ટ્રી પર, હંમેશાં e-stop પર એક વ્યક્તિનો હાથ, જ્યાં

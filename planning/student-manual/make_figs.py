@@ -37,3 +37,5 @@ subprocess.run(["cp", f"{A}/mesh_check.png", f"{F}/cycloid_mesh_check.png"])
 subprocess.run(["cp", "results/quad5_fig8_paths.png", f"{F}/drone_fig8.png"])
 for c in ("C378", "C394"):
     subprocess.run(["cp", f"experiments/campaign/results_desi/sheets/{c}_vx0.4.jpg", f"{F}/humanoid_{c}.jpg"])
+# C398 through deploy/desi_runtime in MuJoCo, heading hold on (sim2sim --heading-hold 1.0 --npz, rendered 2026-11-09)
+subprocess.run(["cp", "experiments/campaign/results_desi/sheets/C398_sim2sim_h2_s2s.jpg", f"{F}/humanoid_C398.jpg"])

@@ -82,7 +82,7 @@ venv-lerobot/bin/python -m rlsim.so101_record_sim_dataset --episodes 100 --root 
 venv-lerobot/bin/python -m rlsim.so101_act_rollout <pretrained_model dir> --episodes 50 --video out.mp4
 # --- humanoid
 venv/bin/python -m deploy.desi_runtime.tests.test_units
-venv/bin/python -m deploy.desi_runtime.sim2sim results/policies/desi_C329 --vx 0.4 --seconds 20 --episodes 10
+venv/bin/python -m deploy.desi_runtime.sim2sim results/policies/desi_C398 --vx 0.4 --seconds 20 --episodes 10 --heading-hold 1.0
 # --- lab
 nvidia-smi ; tail experiments/campaign/curriculum.log ; git status
 \end{lstlisting}

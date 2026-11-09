@@ -139,7 +139,8 @@ venv/bin/python -m deploy.rotary_pendulum_fw.host check
 # 4. swing-up with the trained policy (waits for the pendulum to hang still, then tares)
 venv/bin/python -m deploy.rotary_pendulum_fw.host run --seconds 10 --log run1.csv
 \end{lstlisting}
-તોલેલું પેન્ડ્યુલમ WM8M સાથે 100\% થી ઓછું આપે, તો \path{--policy results/policies/rotary_pendulum_WM8M_tip.zip} ઉમેરો.
+તોલેલું પેન્ડ્યુલમ WM8M સાથે 100\% થી ઓછું આપે, તો \path{--policy results/policies/rotary_pendulum_WM8M_tip.zip} ઉમેરો
+(4 થી 9\,g પર 95--100\%). ફક્ત 11\,g થી ભારે ડિસ્ક માટે વધારાની policy (fine-tune 5) માગો.
 
 \section{ટેસ્ટિંગ: power-on ચેક (આ જ ક્રમમાં)}
 \begin{itemize}[label={}]

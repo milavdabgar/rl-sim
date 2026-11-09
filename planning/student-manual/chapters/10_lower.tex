@@ -74,18 +74,25 @@ IMU: tilting the robot nose-down must give projected gravity $+x$; upright reads
 \section{Software}
 \begin{lstlisting}[language=bash]
 venv/bin/python -m deploy.desi_runtime.tests.test_units           # offline checks
-venv/bin/python -m deploy.desi_runtime.sim2sim results/policies/desi_C329 --vx 0.4 --seconds 20 \
-    --episodes 10 --latency-ms 20 --effort-scale 0.8 --push 0.5    # the policy in MuJoCo, through the runtime
+venv/bin/python -m deploy.desi_runtime.sim2sim results/policies/desi_C398 --vx 0.4 --seconds 20 \
+    --episodes 10 --latency-ms 20 --effort-scale 0.8 --push 0.5 \
+    --heading-hold 1.0                                             # the policy in MuJoCo, through the runtime
 \end{lstlisting}
 The runtime has three modes: \textbf{DAMP} (motors soft), \textbf{STAND} (hold the default pose) and
 \textbf{POLICY}. Any fault (tilt over 50°, a NaN, a joint over 25 rad/s, 5 late ticks) drops it to DAMP.
+
+\textbf{Heading hold} (\texttt{SafetyCfg(heading\_hold\_k=1.0)}): keep it on. It locks the robot's heading when POLICY
+starts, and a turn command moves that heading at the requested rate. Without it the policies drift off course and turn
+about 3$\times$ faster than asked. It uses the IMU's game rotation vector, which has no compass, so the heading slowly
+drifts over minutes: harmless for a walk, but restart POLICY between trials.
 
 \section{Testing on the gantry}
 \begin{enumerate}
   \item DAMP: move each joint by hand, check the readings and signs.
   \item STAND at zero command, feet touching, hand on DAMP.
   \item POLICY at zero speed command: it should stand and shift weight.
-  \item Small forward command (0.1 m/s), then 0.2, 0.3. Film every trial.
+  \item Small forward command (0.1 m/s), then 0.2, 0.3, heading hold on. Film every trial; it must keep facing the same way.
+  \item Only then a slow turn (0.1, then 0.3 rad/s): check the turn rate on the video matches the command.
 \end{enumerate}
 \begin{safetybox}
 A falling 16 kg robot breaks printed parts and fingers. Always on the gantry, always a person with a hand on the
