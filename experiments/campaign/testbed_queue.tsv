@@ -1,1 +1,2 @@
 name	command	note
+CP012	venv/bin/python -m rlsim.train_cartpole_rig --track rail --timesteps 16000000 --lat-max 0.1 --act-hist 6 --seed 3 --run-name CP012	CP010 (best 80 ms) recipe, 2x longer

@@ -5709,3 +5709,11 @@ Review 2026-11-09 09:15:
   Reject (collapsed to standing like C397). C413 (legs-only jog from C400) kept: C400 itself walks.
 - C406 started at 22:00, before the queue edit at 23:21 removed it; it finishes ~09:40 and gets auto_eval as usual.
 - Queued C414 (carry jog from C398, the H2 best) and C415 (C355 + 12k, all-skills falls 7.6%).
+
+### C406 (09 Nov): whole robot from scratch, 20k iterations
+Evaluated by hand: its queue row had been parked, so the automatic evaluation skipped it. The checkpoint is model_19800.
+- Without the hold: 0.30 m/s, drifts 160°, falls 1.6% (256 envs).
+- With H2 (K=1): 0.40 m/s, drift 1°, falls 1.2%, mean heading error 5.5°.
+- Contact sheet: upright, clean alternating steps.
+
+Verdict: the recipe reproduces from scratch, but the result is no better than C398 + H2 (0% falls, 0.9° heading error). C398 stays the best policy.

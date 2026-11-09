@@ -206,3 +206,8 @@ Owner direction 2026-11-07: no new humanoid/biped training; rl-sim focuses on th
 - Cart-pole CP008 (CP007 recipe 2x longer, seed 2): reject, 0% at 80 ms (CP007 58%), 4% at 60 ms. CP009 running;
   queued CP010/CP011 (CP007 recipe, seeds 3/4) to see whether CP007 was a lucky seed.
 - Drone queue empty on purpose (Q048 final). Pendulum: WM8M_tip kept.
+
+## Review 09 Nov 15:00
+- CP010 (CP007 recipe, seed 3) beats CP007 at every delay: 0 ms 82, 40 ms 80, 60 ms 94, 80 ms 66 (CP007: 66 / 60 / 70 / 58); nominal 100, DR 72. It is now the 80 ms fallback. CP011 (seed 4) is running, and CP012 (CP010 recipe, 16M steps) is queued.
+- C406 + H2: falls 1.2%, heading error 5.5°. No better than C398 + H2.
+- C411 (jog) is at 8.8k of 12k iterations.
