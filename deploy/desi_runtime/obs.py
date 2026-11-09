@@ -31,6 +31,12 @@ def quat_rotate_inverse(q_wxyz: np.ndarray, v: np.ndarray) -> np.ndarray:
     return v * (2.0 * w * w - 1.0) - np.cross(xyz, v) * w * 2.0 + xyz * np.dot(xyz, v) * 2.0
 
 
+def yaw_of(q_wxyz: np.ndarray) -> float:
+    """Heading [rad] of orientation q (w, x, y, z) about world z, as rollout_log.py's heading hold computes it."""
+    w, x, y, z = (float(v) for v in q_wxyz)
+    return float(np.arctan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z)))
+
+
 def projected_gravity(q_wxyz: np.ndarray) -> np.ndarray:
     return quat_rotate_inverse(np.asarray(q_wxyz, dtype=np.float64), np.array([0.0, 0.0, -1.0])).astype(np.float32)
 
@@ -39,7 +45,7 @@ def projected_gravity(q_wxyz: np.ndarray) -> np.ndarray:
 class RobotState:
     q: np.ndarray            # joint positions [rad], spec.joint_names order
     qd: np.ndarray           # joint velocities [rad/s]
-    quat_wxyz: np.ndarray    # base orientation (IMU, world-aligned yaw is irrelevant: only gravity direction is used)
+    quat_wxyz: np.ndarray    # base orientation (IMU, yaw only used by the optional heading hold)
     gyro: np.ndarray         # base angular velocity in the base frame [rad/s]
     t: float = 0.0
 

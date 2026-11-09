@@ -1,0 +1,234 @@
+{
+  "run": "C398",
+  "checkpoint": "logs/rsl_rl/humanoid/2026-11-06_13-48-09_C398/model_11999.pt",
+  "obs_dim": 75,
+  "action_dim": 22,
+  "control_hz": 25,
+  "output": "joint position offsets (scaled, as in the training env's action term)",
+  "check": "max|onnx-torch|=1.73e-04 cpu_latency=8us",
+  "deploy": {
+    "joint_names": [
+      "arm_left_shoulder_pitch_joint",
+      "arm_left_shoulder_roll_joint",
+      "arm_left_shoulder_yaw_joint",
+      "arm_left_elbow_pitch_joint",
+      "arm_left_elbow_roll_joint",
+      "arm_right_shoulder_pitch_joint",
+      "arm_right_shoulder_roll_joint",
+      "arm_right_shoulder_yaw_joint",
+      "arm_right_elbow_pitch_joint",
+      "arm_right_elbow_roll_joint",
+      "leg_left_hip_roll_joint",
+      "leg_left_hip_yaw_joint",
+      "leg_left_hip_pitch_joint",
+      "leg_left_knee_pitch_joint",
+      "leg_left_ankle_pitch_joint",
+      "leg_left_ankle_roll_joint",
+      "leg_right_hip_roll_joint",
+      "leg_right_hip_yaw_joint",
+      "leg_right_hip_pitch_joint",
+      "leg_right_knee_pitch_joint",
+      "leg_right_ankle_pitch_joint",
+      "leg_right_ankle_roll_joint"
+    ],
+    "default_joint_pos": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      -0.2,
+      0.4,
+      -0.3,
+      0.0,
+      0.0,
+      0.0,
+      -0.2,
+      0.4,
+      -0.3,
+      0.0
+    ],
+    "action_scale": 0.25,
+    "train_max_delay_substeps": 6,
+    "joint_kp": [
+      10.0,
+      10.0,
+      10.0,
+      10.0,
+      10.0,
+      10.0,
+      10.0,
+      10.0,
+      10.0,
+      10.0,
+      20.0,
+      20.0,
+      20.0,
+      20.0,
+      20.0,
+      20.0,
+      20.0,
+      20.0,
+      20.0,
+      20.0,
+      20.0,
+      20.0
+    ],
+    "joint_kd": [
+      2.0,
+      2.0,
+      2.0,
+      2.0,
+      2.0,
+      2.0,
+      2.0,
+      2.0,
+      2.0,
+      2.0,
+      2.0,
+      2.0,
+      2.0,
+      2.0,
+      2.0,
+      2.0,
+      2.0,
+      2.0,
+      2.0,
+      2.0,
+      2.0,
+      2.0
+    ],
+    "effort_limit": [
+      16.0,
+      4.5,
+      4.5,
+      4.5,
+      4.5,
+      16.0,
+      4.5,
+      4.5,
+      4.5,
+      4.5,
+      4.5,
+      4.5,
+      4.5,
+      16.0,
+      16.0,
+      4.5,
+      4.5,
+      4.5,
+      4.5,
+      16.0,
+      16.0,
+      4.5
+    ],
+    "armature": [
+      0.008,
+      0.002,
+      0.002,
+      0.002,
+      0.002,
+      0.008,
+      0.002,
+      0.002,
+      0.002,
+      0.002,
+      0.007,
+      0.007,
+      0.007,
+      0.028,
+      0.008,
+      0.002,
+      0.007,
+      0.007,
+      0.007,
+      0.028,
+      0.008,
+      0.002
+    ],
+    "physics_dt": 0.005,
+    "decimation": 8,
+    "obs_terms": [
+      {
+        "name": "velocity_commands",
+        "func": "generated_commands"
+      },
+      {
+        "name": "base_ang_vel",
+        "func": "base_ang_vel"
+      },
+      {
+        "name": "projected_gravity",
+        "func": "projected_gravity"
+      },
+      {
+        "name": "joint_pos",
+        "func": "joint_pos_rel"
+      },
+      {
+        "name": "joint_vel",
+        "func": "joint_vel_rel"
+      },
+      {
+        "name": "actions",
+        "func": "last_action"
+      }
+    ],
+    "command_ranges": {
+      "lin_vel_x": [
+        -1.0,
+        1.0
+      ],
+      "lin_vel_y": [
+        -0.5,
+        0.5
+      ],
+      "ang_vel_z": [
+        -0.5,
+        0.5
+      ]
+    },
+    "constants": {
+      "height_cmd": {
+        "min": 0.33,
+        "max": 0.47,
+        "center": 0.4,
+        "gain": 5.0
+      },
+      "reach_cmd": {
+        "lo": [
+          0.08,
+          -0.22,
+          -0.3
+        ],
+        "hi": [
+          0.3,
+          -0.02,
+          0.05
+        ],
+        "gain": 5.0
+      },
+      "touch": {
+        "t_lo": [
+          0.18,
+          -0.18,
+          -0.3
+        ],
+        "t_hi": [
+          0.3,
+          -0.04,
+          -0.12
+        ],
+        "goto_gain": 1.5,
+        "goto_deadband": 0.04
+      }
+    }
+  }
+}

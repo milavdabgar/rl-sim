@@ -15,7 +15,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .obs import ObsBuilder, RobotState, TaskInputs, projected_gravity
+from .obs import ObsBuilder, RobotState, TaskInputs, projected_gravity, yaw_of
 from .policy import OnnxPolicy
 from .spec import PolicySpec
 
@@ -34,6 +34,8 @@ class SafetyCfg:
     stand_ramp_s: float = 2.0
     max_cmd_accel: tuple = (1.0, 0.5, 2.0)   # vx, vy [m/s^2], wz [rad/s^2]
     max_overruns: int = 5             # consecutive ticks later than half a period
+    heading_hold_k: float = 0.0       # H2 (2026-11-08): yaw-rate command += K * wrap(yaw_hold - yaw); 0 = off. Evals use 1.0
+    heading_hold_max: float = 0.5     # clip of the heading-hold yaw-rate term [rad/s]
 
 
 class Controller:
@@ -49,6 +51,7 @@ class Controller:
         self._cmd = np.zeros(3, np.float32)
         self._stand_from, self._stand_t = None, 0.0
         self._overruns = 0
+        self._yaw_hold = None
         lim = getattr(backend, "joint_limits", None)
         self.q_lo, self.q_hi = (lim[:, 0], lim[:, 1]) if lim is not None else (np.full(n, -np.inf), np.full(n, np.inf))
         r = spec.command_ranges
@@ -67,6 +70,7 @@ class Controller:
                 raise RuntimeError("enter POLICY only from a completed STAND")
             self.last_action[:] = 0.0      # the env resets last_action to 0 with the episode
             self._cmd[:] = 0.0
+            self._yaw_hold = None          # latched from the IMU on the first POLICY tick
         self.mode = mode
 
     def reset_fault(self):
@@ -95,7 +99,10 @@ class Controller:
         # POLICY: rate-limit the command towards the requested one, observe, infer, act
         step = np.asarray(sf.max_cmd_accel, np.float32) * dt
         self._cmd += np.clip(self.task.vel_cmd - self._cmd, -step, step)
-        task = TaskInputs(**{**self.task.__dict__, "vel_cmd": self._cmd.copy()})
+        cmd = self._cmd.copy()
+        if sf.heading_hold_k > 0:
+            cmd[2] = self._heading_hold(s, cmd[2])
+        task = TaskInputs(**{**self.task.__dict__, "vel_cmd": cmd})
         obs = self.obs_builder.build(s, task, self.last_action)
         action = self.policy(obs)
         if not np.all(np.isfinite(action)):
@@ -104,7 +111,25 @@ class Controller:
         self.last_obs = obs
         target = sp.default_joint_pos + sp.action_scale * action
         self.backend.write(np.clip(target, self.q_lo, self.q_hi), sp.joint_kp, sp.joint_kd)
-        return {"mode": self.mode.name, "cmd": self._cmd.copy()}
+        return {"mode": self.mode.name, "cmd": cmd}
+
+    def _heading_hold(self, s: RobotState, wz: float) -> float:
+        """H2: closed-loop heading. The hold heading is latched from the IMU on the first POLICY tick and then moves at
+        the operator's (rate-limited) yaw-rate command; the policy gets clip(K * wrap(yaw_hold - yaw), +-max) instead
+        of the raw rate. This keeps a straight walk straight and also fixes over-turning: C398 asked for 0.3 rad/s
+        turns at 0.96 (Isaac) / 0.84 (MuJoCo) open loop. Uses the IMU's relative yaw (game rotation vector, no
+        magnetometer; slow drift does not matter over a walk). The hold heading never leads the robot by more than
+        max/K, so a robot held back (wall, push) does not wind up a big turn to make up later."""
+        sf, yaw = self.safety, yaw_of(s.quat_wxyz)
+        if self._yaw_hold is None:
+            self._yaw_hold = yaw
+        lead = sf.heading_hold_max / sf.heading_hold_k
+        err = np.arctan2(np.sin(self._yaw_hold + wz * self.spec.control_dt - yaw),
+                         np.cos(self._yaw_hold + wz * self.spec.control_dt - yaw))
+        err = float(np.clip(err, -lead, lead))
+        self._yaw_hold = yaw + err
+        lim = min(sf.heading_hold_max, float(self._cmd_hi[2]))
+        return float(np.clip(sf.heading_hold_k * err, max(-lim, float(self._cmd_lo[2])), lim))
 
     def _check(self, s: RobotState):
         if self.fault:

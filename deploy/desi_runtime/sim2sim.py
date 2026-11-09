@@ -10,14 +10,14 @@ import argparse
 import numpy as np
 
 from .backends.mujoco_backend import MujocoBackend
-from .controller import Controller, Mode
+from .controller import Controller, Mode, SafetyCfg
 from .spec import load_spec
 
 
 def episode(spec, a, seed):
     rng = np.random.default_rng(seed)
     be = MujocoBackend(spec, latency_s=a.latency_ms / 1000, effort_scale=a.effort_scale, seed=seed)
-    ctl = Controller(spec, be)
+    ctl = Controller(spec, be, SafetyCfg(heading_hold_k=a.heading_hold))
     ctl.task.hip_height = a.height
     ctl.task.reach_target = np.array(a.reach, np.float32)
     be.gantry = True                       # as on the robot: ramp to the default pose hanging from the stand
@@ -49,6 +49,9 @@ def episode(spec, a, seed):
     end = len(v) if fell_at is None else int(fell_at / spec.control_dt)
     vx = float(v[settle:end, 0].mean()) if end > settle else float("nan")
     vy = float(v[settle:end, 1].mean()) if end > settle else float("nan")
+    from .obs import yaw_of
+    yaws = np.unwrap([yaw_of(q) for q in log["quat"][settle:end]]) if end > settle else [np.nan]
+    log["yaw_drift_deg"] = float(np.degrees(yaws[-1] - yaws[0]))
     return fell_at, vx, vy, ctl.fault, {k: np.array(x) for k, x in log.items()}
 
 
@@ -65,6 +68,7 @@ def main():
     ap.add_argument("--effort-scale", type=float, default=1.0)
     ap.add_argument("--height", type=float, default=0.47, help="hip height command for crouch policies [m]")
     ap.add_argument("--reach", type=float, nargs=3, default=(0.15, -0.12, -0.15), help="reach target rel. shoulder")
+    ap.add_argument("--heading-hold", type=float, default=0.0, help="H2 heading-hold gain K (evals use 1.0); 0 = off")
     ap.add_argument("--npz", help="save the first episode's log")
     a = ap.parse_args()
     spec = load_spec(a.policy)
@@ -73,13 +77,13 @@ def main():
         fell_at, vx, vy, fault, log = episode(spec, a, seed=ep)
         falls.append(fell_at is not None)
         print(f"{spec.run} ep{ep}: {'FELL at %.1fs' % fell_at if fell_at else 'upright'}  vx={vx:.3f} vy={vy:.3f} "
-              f"(cmd {a.vx:.2f}, {a.vy:.2f})" + (f"  fault: {fault}" if fault else ""), flush=True)
+              f"(cmd {a.vx:.2f}, {a.vy:.2f})  yaw drift {log['yaw_drift_deg']:+.0f} deg" + (f"  fault: {fault}" if fault else ""), flush=True)
         if ep == 0 and a.npz:
             # also in rollout_log.py's format, so experiments/campaign/render_mujoco_replay.py can render it
             np.savez(a.npz, joint_names=spec.joint_names, root_pos=log["pos"], root_quat_wxyz=log["quat"],
                      joint_pos=log["q"], step_dt=spec.control_dt, **log)
     print(f"{spec.run}: fell {sum(falls)}/{len(falls)}  latency {a.latency_ms:.0f} ms  effort x{a.effort_scale}  "
-          f"push {a.push}")
+          f"push {a.push}  heading hold K={a.heading_hold}")
 
 
 if __name__ == "__main__":
