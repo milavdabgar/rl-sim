@@ -389,3 +389,4 @@ C406	bhl_register	Velocity-DesiLite-Humanoid-8108S-PushDRYaw-v0	8192	7	20000	[-1
 C411	bhl_register	Velocity-DesiLite-Humanoid-8108S-PushDR-v0	8192	50	12000	[-1.0,2.0]	0	25619	11.37	0.3700	-0.3827
 C412	bhl_register	Velocity-DesiLite-Humanoid-8108S-PushDR-v0	8192	51	12000	[-1.0,2.0]	0	25025	2.16	0.6713	-0.3533
 C413	bhl_register	Velocity-DesiLite-Biped-8108DRYaw-v0	8192	52	12000	[-1.0,4.0]	1	17934	14.51	0.2761	-0.1192
+C414	bhl_register	Velocity-DesiLite-Humanoid-8108S-PushDRYawCarry-v0	8192	53	12000	[-1.0,2.0]	0	19067	27.20	0.2118	-0.5658
