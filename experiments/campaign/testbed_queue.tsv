@@ -1,1 +1,2 @@
 name	command	note
+CP014b	venv/bin/python -m rlsim.train_cartpole_rig --track rail --timesteps 8000000 --lat-max 0.1 --act-hist 6 --seed 6 --run-name CP014b	CP010 recipe, seed 6 (CP014 cut off by the 15:53 reboot; fresh run name)

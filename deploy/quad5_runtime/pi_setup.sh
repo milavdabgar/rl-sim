@@ -2,7 +2,7 @@
 # Two steps to get the Pi Zero 2 W ready for run_quad. Nothing here needs the quad.
 #
 #   On the PC, with the Pi on the network (Raspberry Pi OS Lite 64-bit, SSH enabled in Raspberry Pi Imager):
-#     deploy/quad5_runtime/pi_setup.sh push pi@quadpi.local      # copies the runtime + the four policies
+#     deploy/quad5_runtime/pi_setup.sh push pi@quadpi.local      # copies the runtime + every policy run_quad can pick
 #   Then on the Pi:
 #     ~/quad/deploy/quad5_runtime/pi_setup.sh pi                 # UART, Python packages; reboots once
 #     cd ~/quad && venv/bin/python -m deploy.quad5_runtime.tests.test_units
@@ -17,7 +17,14 @@ push)
   cd "$(dirname "$0")/../.."
   FILES=(deploy/__init__.py deploy/quad5_runtime/*.py deploy/quad5_runtime/pi_setup.sh deploy/quad5_runtime/tests
          rlsim/__init__.py rlsim/quad5/__init__.py rlsim/quad5/obs_np.py rlsim/quad5/params.py rlsim/quad5/sim2sim_mujoco.py)
-  for q in Q003 Q021 Q005 Q027; do FILES+=(results/policies/quad5_$q.onnx results/policies/quad5_$q.json); done
+  # The policies run_quad can pick, read from its POLICY_BY_LATENCY table, so this list cannot drift from it
+  # (2026-11-10: it still named Q021 after Q048 took the 45-70 ms slot, so that slot had no file on the Pi).
+  POLS=$(awk '/^POLICY_BY_LATENCY = \[/,/\)\]/' deploy/quad5_runtime/run_quad.py | grep -oE 'results/policies/quad5_Q[0-9]+')
+  [ -n "$POLS" ] || { echo "no policies found in run_quad.py POLICY_BY_LATENCY"; exit 1; }
+  for q in $POLS; do
+    for f in $q.onnx $q.json; do [ -f "$f" ] || { echo "missing $f"; exit 1; }; FILES+=("$f"); done
+  done
+  echo "policies: $(echo $POLS | tr ' ' '\n' | sed 's|.*/quad5_||' | tr '\n' ' ')"
   tar czf - --exclude=__pycache__ "${FILES[@]}" | ssh "$HOST" 'mkdir -p ~/quad && tar xzf - -C ~/quad'
   echo "copied to $HOST:~/quad; stand_fit.json goes there too once the stand has been run"
   ;;

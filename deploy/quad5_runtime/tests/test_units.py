@@ -77,6 +77,23 @@ def test_pick_policy():
         pass
 
 
+def test_policy_files_present():
+    """Every policy pick_policy can return has its .onnx and .json (pi_setup.sh push copies exactly these)."""
+    import os
+    import subprocess
+    from deploy.quad5_runtime.run_quad import POLICY_BY_LATENCY
+    root = os.path.join(os.path.dirname(__file__), "..", "..", "..")
+    for _, p in POLICY_BY_LATENCY:
+        for ext in (".onnx", ".json"):
+            assert os.path.exists(os.path.join(root, p + ext)), f"missing {p}{ext}"
+    sh = os.path.join(root, "deploy/quad5_runtime/pi_setup.sh")
+    out = subprocess.run(["bash", "-c", "cd " + root + " && awk '/^POLICY_BY_LATENCY = \\[/,/\\)\\]/' "
+                          "deploy/quad5_runtime/run_quad.py | grep -oE 'results/policies/quad5_Q[0-9]+'"],
+                         capture_output=True, text=True).stdout.split()
+    assert out == [p for _, p in POLICY_BY_LATENCY], (out, "pi_setup.sh's extraction does not match the table")
+    assert "awk '/^POLICY_BY_LATENCY" in open(sh).read()
+
+
 def test_engage_on_override():
     """The hold goal is latched when the override switch is seen on, not at program start; no battery reading yet
     must not latch a 0 V fault; switching off and on again re-arms after a fault."""
