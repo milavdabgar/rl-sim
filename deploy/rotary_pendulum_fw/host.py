@@ -22,6 +22,9 @@ POLICY = "results/policies/rotary_pendulum_WM8M.zip"
 # Fine-tuned 2026-11-03 for a 3-12 g tip disc plus mass/damping/gear DR (same world model). Use it when the weighed
 # pendulum is outside WM8M's band (tip_mass_check --measured): see planning/BUILD_PLAN_DRONE_PENDULUM.md.
 POLICY_TIP = "results/policies/rotary_pendulum_WM8M_tip.zip"
+# Fine-tune 5 of the tip policy (2026-11-08, runs/sac_rotarypendulum_tipmass_physicsdr_1794124803): only for a disc
+# heavier than 11 g (12 g 80%, 13 g 80% vs WM8M_tip 85 / 35%); otherwise WM8M_tip is as good or better.
+POLICY_TIP_HEAVY = "results/policies/rotary_pendulum_WM8M_tip_heavy.zip"
 WORLD_MODEL = "results/policies/rotary_pendulum_WM8M_worldmodel.pt"
 ARM_ABORT_RAD = math.radians(120)    # the firmware brakes at 125 deg on its own; stop the run just before
 

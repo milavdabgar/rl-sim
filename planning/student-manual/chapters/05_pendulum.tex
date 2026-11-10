@@ -143,8 +143,9 @@ venv/bin/python -m deploy.rotary_pendulum_fw.host check
 # 4. swing-up with the trained policy (waits for the pendulum to hang still, then tares)
 venv/bin/python -m deploy.rotary_pendulum_fw.host run --seconds 10 --log run1.csv
 \end{lstlisting}
-If the weighed pendulum scores below 100\% with WM8M, add \path{--policy results/policies/rotary_pendulum_WM8M_tip.zip}
-(95--100\% from 4 to 9\,g). Only for a disc heavier than 11\,g, ask for the backup policy (fine-tune 5).
+\texttt{tip\_mass\_check --measured} tries all three shipped policies on the weighed pendulum (WM8M; WM8M\_tip,
+95--100\% from 4 to 9\,g; WM8M\_tip\_heavy, for a disc heavier than 11\,g) and prints the \texttt{host run} command to
+use, with a warning if even the best is under 90\%.
 
 \section{Testing: power-on checks (in this order)}
 \begin{itemize}[label={}]

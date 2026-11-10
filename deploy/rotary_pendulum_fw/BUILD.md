@@ -89,5 +89,9 @@ pendulum and find its balance point on a knife edge, then:
 venv/bin/python -m deploy.rotary_pendulum_fw.tip_mass_check --measured <mass kg> <balance point from the pivot, m>
 ```
 
+It runs the weighed pendulum in the sim with all three shipped policies (`rotary_pendulum_WM8M`, `_WM8M_tip`, and
+`_WM8M_tip_heavy` for a disc above 11 g) and prints the `host run` command to use, with a warning if even the best is
+under 90%.
+
 If the first layer height is not 0.2 mm, or a different layer height is used, recompute: the pause goes before the
 first layer whose top is above 4.0 mm.

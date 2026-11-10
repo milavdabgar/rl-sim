@@ -61,12 +61,31 @@ def omega(m, d, i_com):
     return math.sqrt(m * pe.GRAVITY * d / (i_com + m * d * d))
 
 
+def pick_for_measured(mass_kg, com_m, seeds):
+    from deploy.rotary_pendulum_fw.host import POLICY, POLICY_TIP, POLICY_TIP_HEAVY
+    m, d, i = measured(mass_kg, com_m)
+    print(f"measured pendulum: {1000 * m:.2f} g, COM {1000 * d:.1f} mm from the pivot ({seeds} seeds each)")
+    best = None
+    for p in (POLICY, POLICY_TIP, POLICY_TIP_HEAVY):     # ties go to the earlier (more tested) policy
+        r = success_rate(m, d, i, BeliefPolicy(policy=p), seeds)
+        print(f"  {p:48s} swing-up+hold {100 * r:4.0f}%", flush=True)
+        if best is None or r > best[1]:
+            best = (p, r)
+    p, r = best
+    flag = "" if p == POLICY else f" --policy {p}"
+    print(f"use: venv/bin/python -m deploy.rotary_pendulum_fw.host run --seconds 10 --log run1.csv{flag}")
+    if r < 0.9:
+        print(f"warning: best is {100 * r:.0f}%; re-check the weighing, or change the tip disc towards 6-9 g")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--measured", nargs=2, type=float, metavar=("MASS_KG", "COM_M"))
     ap.add_argument("--seeds", type=int, default=20)
     ap.add_argument("--policy", default=None, help="SAC zip (default: the deployed one in host.py)")
     a = ap.parse_args()
+    if a.measured and not a.policy:     # the lab step: try every shipped policy on the weighed pendulum, name the one to use
+        return pick_for_measured(*a.measured, a.seeds)
     pol = BeliefPolicy(policy=a.policy) if a.policy else BeliefPolicy()
     cases = ([("measured", *measured(*a.measured))] if a.measured else
              [(f"tip {1000 * t:.1f} g", *with_tip(t)) for t in (0.0, 0.003, 0.004, 0.005, 0.006, 0.00712, 0.008, 0.009,
