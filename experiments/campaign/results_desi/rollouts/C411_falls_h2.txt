@@ -1,0 +1,2 @@
+[33m09:15:51 [velocity_command.py] WARNING: The velocity command has the 'ranges.heading' attribute set to '(-3.141592653589793, 3.141592653589793)' but the heading command is not active. Consider setting the flag for the heading command to True.[0m
+eval_falls Velocity-DesiLite-Humanoid-8108S-PushDR-v0 hold=1.0 episodes=258 falls=5 fall_rate=0.019 mean_abs_heading_err_deg=5.1
