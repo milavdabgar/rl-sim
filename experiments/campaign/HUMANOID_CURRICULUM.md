@@ -5723,3 +5723,13 @@ Asked for vx 0.3, wz 0.3 rad/s, C398 turns at 0.96 rad/s in Isaac and 0.84 in Mu
 tests straight walking, so this went unnoticed. On the robot, the closed-loop heading hold in `deploy/desi_runtime`
 fixes it: 0.30 rad/s tracked, 0/10 falls (README there). Training fix to try in a later run: check yaw-rate tracking
 (the track_ang_vel_z weight) and add a turn rollout to auto_eval.
+
+### C411-C413 (10 Nov): first jog
+- **C411 (jog, C378 + commands to 1.2 m/s): new jog candidate.** Open loop at vx 1.2: 1.11 m/s, flight 27%, clearance
+  10.7 cm, but drifts -63 deg, 3.1% falls. With H2 (K = 1): 1.16 m/s, flight 30%, drift -1 deg; 256 envs x 25 s over the
+  training commands: **1.9% falls, 5.1 deg mean heading error**. Sheet (`C411_vx1.2_h2.jpg`): stays in profile, upright,
+  real jog with both feet off the ground between steps.
+- C412 (C411 seed 2): reject. -131 deg, 5.0% falls, sheet turns from front to profile.
+- C413 (legs-only jog from C400): reject. 0.01 m/s forward, tilt RMS 18.7 deg, sheet lurches in place.
+- Queued C416 (C398 turn fix: track_ang_vel_z weight 2, std 0.25), C417 (C411 + 12k with the turn fix), C418 (legs-only
+  C400 + yaw-rate weight 2), C419 (run: C411 + commands to 1.6 m/s; auto_eval scores it at 1.2).

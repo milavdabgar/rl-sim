@@ -211,3 +211,13 @@ Owner direction 2026-11-07: no new humanoid/biped training; rl-sim focuses on th
 - CP010 (CP007 recipe, seed 3) beats CP007 at every delay: 0 ms 82, 40 ms 80, 60 ms 94, 80 ms 66 (CP007: 66 / 60 / 70 / 58); nominal 100, DR 72. It is now the 80 ms fallback. CP011 (seed 4) is running, and CP012 (CP010 recipe, 16M steps) is queued.
 - C406 + H2: falls 1.2%, heading error 5.5°. No better than C398 + H2.
 - C411 (jog) is at 8.8k of 12k iterations.
+
+## Review 10 Nov 09:15
+- Humanoid: **C411 = first jog** (with H2: 1.16 m/s, 30% flight, 1.9% falls, 5.1 deg). C412 and C413 reject. C414 at
+  10.4k/12k, C415 next. Queued C416 (C398 turn fix), C417 (C411 polish + turn fix), C418 (legs-only turn fix), C419
+  (run to 1.6 m/s).
+- Cart-pole: CP011 (seed 4) reject, 4% at 80 ms. CP012 (CP010 recipe, 16M) best checkpoint identical to CP010 (same
+  seed, so the first 8M steps are the same and longer training found nothing better). CP010 stays. Testbed queue had run
+  dry at 05:03; queued CP013/CP014 (seeds 5, 6).
+- Drone: Q048 final, nothing queued on purpose. Pendulum: WM8M_tip. SO-101: 91-96%.
+- Disk / at 97% (60 GB free): watch it; no deletes without the owner.
