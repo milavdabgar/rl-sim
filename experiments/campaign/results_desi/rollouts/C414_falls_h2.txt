@@ -1,0 +1,1 @@
+eval_falls Velocity-DesiLite-Humanoid-8108S-PushDRYawCarry-v0 hold=1.0 episodes=257 falls=1 fall_rate=0.004 mean_abs_heading_err_deg=0.9
