@@ -221,3 +221,5 @@ Owner direction 2026-11-07: no new humanoid/biped training; rl-sim focuses on th
   dry at 05:03; queued CP013/CP014 (seeds 5, 6).
 - Drone: Q048 final, nothing queued on purpose. Pendulum: WM8M_tip. SO-101: 91-96%.
 - Disk / at 97% (60 GB free): watch it; no deletes without the owner.
+- 15:30: **C414 + H2 = jog best** (1.08 m/s, 0.4% falls, 0.9 deg; C411 1.9% / 5.1). C417/C419 rewired to warm from
+  C414. CP013 (seed 5) reject: 8% at 80 ms (DR 86% better than CP010's 72, but 80 ms is the job). CP014 running.

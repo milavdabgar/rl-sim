@@ -5733,3 +5733,6 @@ fixes it: 0.30 rad/s tracked, 0/10 falls (README there). Training fix to try in 
 - C413 (legs-only jog from C400): reject. 0.01 m/s forward, tilt RMS 18.7 deg, sheet lurches in place.
 - Queued C416 (C398 turn fix: track_ang_vel_z weight 2, std 0.25), C417 (C411 + 12k with the turn fix), C418 (legs-only
   C400 + yaw-rate weight 2), C419 (run: C411 + commands to 1.6 m/s; auto_eval scores it at 1.2).
+- **C414 (carry jog from C398): new jog best.** Open loop at vx 1.2: 1.00 m/s, drift -92 deg, 1.2% falls. With H2: 1.08
+  m/s, flight 20%, drift -2 deg; 256 envs x 25 s over the training commands (-0.5 to 1.2 m/s): **0.4% falls, 0.9 deg**
+  (C411: 1.9%, 5.1). Sheet: upright, same facing throughout, alternating steps. C417/C419 now warm-start from C414.
