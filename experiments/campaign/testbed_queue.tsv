@@ -1,2 +1,1 @@
 name	command	note
-DIF600	venv-lerobot/bin/lerobot-train --dataset.repo_id=local/so101_sim_pickplace --policy.device=cuda --policy.push_to_hub=false --wandb.enable=false --log_freq=2000 --dataset.root=data/so101_sim_600 --policy.type=diffusion --steps=200000 --batch_size=16 --save_freq=200000 --output_dir=runs/diffusion_so101_600 && venv-lerobot/bin/python -m rlsim.so101_act_rollout runs/diffusion_so101_600/checkpoints/last/pretrained_model --episodes 100 --video results/videos/so101_diffusion_so101_600.mp4	diffusion on 600 demos (300: 88-89)
