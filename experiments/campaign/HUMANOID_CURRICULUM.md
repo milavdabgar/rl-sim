@@ -5736,3 +5736,6 @@ fixes it: 0.30 rad/s tracked, 0/10 falls (README there). Training fix to try in 
 - **C414 (carry jog from C398): new jog best.** Open loop at vx 1.2: 1.00 m/s, drift -92 deg, 1.2% falls. With H2: 1.08
   m/s, flight 20%, drift -2 deg; 256 envs x 25 s over the training commands (-0.5 to 1.2 m/s): **0.4% falls, 0.9 deg**
   (C411: 1.9%, 5.1). Sheet: upright, same facing throughout, alternating steps. C417/C419 now warm-start from C414.
+
+### C415 verdict (2026-11-11, eval only)
+All-skills (C355 + 12k, CrouchReachPushDR). Open loop: walk 0.385 m/s, drift 32 deg, hand_in_box 0.998. With H2 (K=1, 256 envs, 25 s): 4.3% falls (11/256), mean |heading err| 14.2 deg -- the hold cannot keep it straight. C398 + H2: 0% / 0.9 deg; C414 + H2: 0.4% / 0.9 deg. **Reject.** Humanoid training on hold per owner (2026-11-10); C398 (walk/carry/turn) and C414 (jog) remain the candidates.

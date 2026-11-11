@@ -228,4 +228,5 @@ Owner direction 2026-11-07: no new humanoid/biped training; rl-sim focuses on th
 
 - Humanoid lane idle (owner 10 Nov: no humanoid training starts/restarts). CP014b: lat80 30% (CP010 66%) -> reject; cart-pole seed search stopped, CP010 stays the 80 ms fallback.
 - GPU refill (owner: never idle): drone Q066-Q070 on Q048's weak spots. Q066/Q068 = Q048 + 60% moving goals (target fig8ff_4 < 17 cm); Q067/Q069 = Q048 widened to 130 ms (gate: beat Q005 at lat100 0.1%, Q027 at 125 ms 0.7%); Q070 = from scratch, 130 ms + 50% moving.
+- C415 + H2: 4.3% falls, 14.2 deg -> reject (C398/C414 stay).
 - Pi file-set check: pi_setup push tarball extracted to a clean dir, `run_quad auto --stand --sim` with latency 30/60/90/110 ms picks Q003/Q048/Q005/Q027, all fly the step sequence (settled err 4-10 cm); Q048 fig8 6 s 2-6 cm.
