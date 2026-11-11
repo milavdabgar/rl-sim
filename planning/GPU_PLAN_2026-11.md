@@ -247,3 +247,10 @@ Owner direction 2026-11-07: no new humanoid/biped training; rl-sim focuses on th
   Q072 is the best figure-8 so far (fig8ff_4 14.3 cm vs 17.0, fig8ff_6 5.3, yaw 1.1-2.3 deg, lat75 0%) but worst
   0.2% vs 0.0. Queued Q074-Q077 (same recipe, 4 seeds) to see whether that holds before a MuJoCo check.
 - Queued: SO600B -> ACTC50D600, ACTC50D600S2, ACTC50D600L (200k), DIF600. About 12-15 h of GPU work.
+- 00:45 (owner: "keep the gpu busy"; humanoid training still off). Q074/Q075 (Q072 recipe, new seeds): fig8ff_4
+  16.2 / 17.2 cm, lat100 3.8 / 1.6% -> Q072's 14.3 cm looks like a lucky seed. ~2.5 days queued:
+  - Testbed lane: 600-demo ACT/diffusion (as before); PENDW1/PENDW2 = one pendulum policy for 5-20 g discs
+    (train_rotary_pendulum_tipmass --tip-min/--tip-max, new). Baseline: WM8M_tip_heavy 75% at 11-13 g, 25% at 15 g,
+    0% at 17-20 g (tip_mass_check sweep now goes to 20 g). SO1000 (1000 demos) -> ACT x3, chunk 100,
+    diffusion 1000 / 600 seed 2.
+  - Drone lane: Q078-Q085 from scratch, 12k iters (2x Q064/Q065), cosine yaw; 60% moving, or 40% + half mocap effects.

@@ -1,2 +1,10 @@
 name	train_args	note
 Q077	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --lat-max 0.1 --traj-frac 0.6 --yaw-wide 0.05 --iters 2000 --seed 56 --resume runs/quad5/Q048/model_6995.pt	Q072 recipe seed check (Q072 fig8ff_4 14.3 cm but lat100 1.56%)
+Q078	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --lat-max 0.1 --yaw-wide 0.05 --traj-frac 0.6 --iters 12000 --seed 60	from scratch, 12k iters (2x Q064), 60% moving + cosine yaw: one-shot recipe without the Q044-Q048 chain
+Q079	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --lat-max 0.1 --yaw-wide 0.05 --traj-frac 0.6 --iters 12000 --seed 61	from scratch, 12k iters (2x Q064), 60% moving + cosine yaw: one-shot recipe without the Q044-Q048 chain
+Q080	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --lat-max 0.1 --yaw-wide 0.05 --traj-frac 0.6 --iters 12000 --seed 62	from scratch, 12k iters (2x Q064), 60% moving + cosine yaw: one-shot recipe without the Q044-Q048 chain
+Q081	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --lat-max 0.1 --yaw-wide 0.05 --traj-frac 0.6 --iters 12000 --seed 63	from scratch, 12k iters (2x Q064), 60% moving + cosine yaw: one-shot recipe without the Q044-Q048 chain
+Q082	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --lat-max 0.1 --yaw-wide 0.05 --traj-frac 0.4 --mocap-real 0.5 --iters 12000 --seed 64	from scratch 12k, 40% moving + half mocap effects
+Q083	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --lat-max 0.1 --yaw-wide 0.05 --traj-frac 0.4 --mocap-real 0.5 --iters 12000 --seed 65	from scratch 12k, 40% moving + half mocap effects
+Q084	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --lat-max 0.1 --yaw-wide 0.05 --traj-frac 0.4 --mocap-real 0.5 --iters 12000 --seed 66	from scratch 12k, 40% moving + half mocap effects
+Q085	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --lat-max 0.1 --yaw-wide 0.05 --traj-frac 0.4 --mocap-real 0.5 --iters 12000 --seed 67	from scratch 12k, 40% moving + half mocap effects

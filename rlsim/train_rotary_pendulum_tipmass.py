@@ -28,6 +28,7 @@ from rlsim.diag_rotary_pendulum_worldmodel import (ACTION_LATENCY_RANGE, DAMPING
 from rlsim.domain_randomization import DomainRandomizationWrapper
 
 TIP_RANGE_KG = (0.005, 0.012)
+TIP_RANGE = TIP_RANGE_KG          # what make_env uses; main() --tip-min/--tip-max override it
 
 
 class TipMassWrapper(gym.Wrapper):
@@ -57,7 +58,7 @@ def make_env(seed=None, for_eval=False, physics_dr=False):
     pendulum by TipMassWrapper (inner, reset after it); the arm keeps it."""
     def _make():
         wm, ckpt = _load_world_model(WORLD_MODEL)
-        env = TipMassWrapper(gym.make(ENV_ID), seed=seed)
+        env = TipMassWrapper(gym.make(ENV_ID), tip_range_kg=TIP_RANGE, seed=seed)
         dr = physics_dr and not for_eval
         env = DomainRandomizationWrapper(env, mass_range=MASS_RANGE if dr else NO_OP_RANGE,
                                          damping_range=DAMPING_RANGE if dr else NO_OP_RANGE,
@@ -74,8 +75,12 @@ def main():
     ap.add_argument("--steps", type=int, default=2_000_000)
     ap.add_argument("--from", dest="init", default=POLICY)
     ap.add_argument("--physics-dr", action="store_true")
+    ap.add_argument("--tip-min", type=float, default=TIP_RANGE_KG[0], help="kg")
+    ap.add_argument("--tip-max", type=float, default=TIP_RANGE_KG[1], help="kg (2026-11-12: one policy for 5-20 g discs)")
     a = ap.parse_args()
-    run = f"runs/sac_rotarypendulum_tipmass{'_physicsdr' if a.physics_dr else ''}_{int(time.time())}"
+    global TIP_RANGE
+    TIP_RANGE = (a.tip_min, a.tip_max)
+    run = f"runs/sac_rotarypendulum_tipmass{'_physicsdr' if a.physics_dr else ''}{'_wide' if TIP_RANGE != TIP_RANGE_KG else ''}_{int(time.time())}"
     train_env = make_vec_env(make_env(seed=0, physics_dr=a.physics_dr), n_envs=4, vec_env_cls=SubprocVecEnv)
     eval_env = make_vec_env(make_env(seed=10_000, for_eval=True), n_envs=1)
     model = SAC.load(a.init, env=train_env, device="cuda")

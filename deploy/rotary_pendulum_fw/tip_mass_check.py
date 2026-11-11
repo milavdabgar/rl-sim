@@ -89,7 +89,7 @@ def main():
     pol = BeliefPolicy(policy=a.policy) if a.policy else BeliefPolicy()
     cases = ([("measured", *measured(*a.measured))] if a.measured else
              [(f"tip {1000 * t:.1f} g", *with_tip(t)) for t in (0.0, 0.003, 0.004, 0.005, 0.006, 0.00712, 0.008, 0.009,
-                                                                0.011, 0.012, 0.013)])
+                                                                0.011, 0.012, 0.013, 0.015, 0.017, 0.020)])
     w0 = omega(pe.PENDULUM_MASS_KG, pe.PENDULUM_COM_M, pe.PENDULUM_I_COM_SWING_KG_M2)
     print(f"{'case':12s} {'mass g':>7s} {'COM mm':>7s} {'omega/omega0':>12s} {'swing-up+hold':>14s}")
     for name, m, d, i in cases:
