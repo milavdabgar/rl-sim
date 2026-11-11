@@ -1,0 +1,1 @@
+eval_falls Velocity-DesiLite-Humanoid-8108S-CrouchReachPushDR-v0 hold=1.0 episodes=256 falls=11 fall_rate=0.043 mean_abs_heading_err_deg=14.2
