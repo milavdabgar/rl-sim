@@ -1,2 +1,1 @@
 name	train_args	note
-Q073	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --lat-max 0.1 --traj-frac 0.6 --yaw-wide 0.05 --iters 4000 --seed 52 --resume runs/quad5/Q048/model_6995.pt	Q071 2x longer
