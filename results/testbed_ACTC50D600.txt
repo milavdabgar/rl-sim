@@ -1,0 +1,219 @@
+INFO 2026-11-11 10:00:03 ot_train.py:272 {'batch_size': 8,
+ 'checkpoint_path': None,
+ 'cudnn_deterministic': False,
+ 'dataloader_multiprocessing_context': 'spawn',
+ 'dataset': {'depth_output_unit': 'mm',
+             'episodes': None,
+             'eval_split': 0.0,
+             'image_transforms': {'enable': False,
+                                  'max_num_transforms': 3,
+                                  'random_order': False,
+                                  'tfs': {'affine': {'kwargs': {'degrees': [-5.0,
+                                                                            5.0],
+                                                                'translate': [0.05,
+                                                                              0.05]},
+                                                     'type': 'RandomAffine',
+                                                     'weight': 1.0},
+                                          'brightness': {'kwargs': {'brightness': [0.8,
+                                                                                   1.2]},
+                                                         'type': 'ColorJitter',
+                                                         'weight': 1.0},
+                                          'contrast': {'kwargs': {'contrast': [0.8,
+                                                                               1.2]},
+                                                       'type': 'ColorJitter',
+                                                       'weight': 1.0},
+                                          'hue': {'kwargs': {'hue': [-0.05,
+                                                                     0.05]},
+                                                  'type': 'ColorJitter',
+                                                  'weight': 1.0},
+                                          'saturation': {'kwargs': {'saturation': [0.5,
+                                                                                   1.5]},
+                                                         'type': 'ColorJitter',
+                                                         'weight': 1.0},
+                                          'sharpness': {'kwargs': {'sharpness': [0.5,
+                                                                                 1.5]},
+                                                        'type': 'SharpnessJitter',
+                                                        'weight': 1.0}}},
+             'repo_id': 'local/so101_sim_pickplace',
+             'repo_type': 'dataset',
+             'return_uint8': False,
+             'revision': None,
+             'root': 'data/so101_sim_600',
+             'streaming': False,
+             'use_imagenet_stats': True,
+             'video_backend': 'torchcodec'},
+ 'env': None,
+ 'env_eval_freq': 20000,
+ 'eval': {'batch_size': 22,
+          'n_episodes': 50,
+          'recording': False,
+          'recording_private': False,
+          'recording_repo_id': None,
+          'use_async_envs': True},
+ 'eval_steps': 0,
+ 'job': {'detach': False,
+         'image': 'huggingface/lerobot-gpu:latest',
+         'tags': [],
+         'target': None,
+         'timeout': '2d'},
+ 'job_name': 'act',
+ 'log_freq': 2000,
+ 'max_eval_samples': 0,
+ 'num_workers': 4,
+ 'optimizer': {'betas': [0.9, 0.999],
+               'eps': 1e-08,
+               'grad_clip_norm': 10.0,
+               'lr': 1e-05,
+               'type': 'adamw',
+               'weight_decay': 0.0001},
+ 'output_dir': 'runs/act_so101_c50_d600',
+ 'peft': None,
+ 'persistent_workers': True,
+ 'policy': {'chunk_size': 50,
+            'device': 'cuda',
+            'dim_feedforward': 3200,
+            'dim_model': 512,
+            'dropout': 0.1,
+            'feedforward_activation': 'relu',
+            'input_features': {},
+            'kl_weight': 10.0,
+            'latent_dim': 32,
+            'license': None,
+            'n_action_steps': 50,
+            'n_decoder_layers': 1,
+            'n_encoder_layers': 4,
+            'n_heads': 8,
+            'n_obs_steps': 1,
+            'n_vae_encoder_layers': 4,
+            'normalization_mapping': {'ACTION': <NormalizationMode.MEAN_STD: 'MEAN_STD'>,
+                                      'STATE': <NormalizationMode.MEAN_STD: 'MEAN_STD'>,
+                                      'VISUAL': <NormalizationMode.MEAN_STD: 'MEAN_STD'>},
+            'optimizer_lr': 1e-05,
+            'optimizer_lr_backbone': 1e-05,
+            'optimizer_weight_decay': 0.0001,
+            'output_features': {},
+            'pre_norm': False,
+            'pretrained_backbone_weights': 'ResNet18_Weights.IMAGENET1K_V1',
+            'pretrained_path': None,
+            'pretrained_revision': None,
+            'private': None,
+            'push_to_hub': False,
+            'replace_final_stride_with_dilation': False,
+            'repo_id': None,
+            'tags': None,
+            'temporal_ensemble_coeff': None,
+            'type': 'act',
+            'use_amp': False,
+            'use_peft': False,
+            'use_vae': True,
+            'vision_backbone': 'resnet18'},
+ 'prefetch_factor': 4,
+ 'rename_map': {},
+ 'resume': False,
+ 'reward_model': None,
+ 'sample_weighting': None,
+ 'save_checkpoint': True,
+ 'save_checkpoint_to_hub': False,
+ 'save_freq': 100000,
+ 'scheduler': None,
+ 'seed': 1,
+ 'steps': 100000,
+ 'tolerance_s': 0.0001,
+ 'use_policy_training_preset': True,
+ 'wandb': {'add_tags': True,
+           'disable_artifact': False,
+           'enable': False,
+           'entity': None,
+           'mode': None,
+           'notes': None,
+           'project': 'lerobot',
+           'run_id': None}}
+INFO 2026-11-11 10:00:03 ot_train.py:280 Logs will be saved locally.
+INFO 2026-11-11 10:00:03 ot_train.py:298 Creating dataset
+INFO 2026-11-11 10:00:03 ot_train.py:324 Creating policy
+INFO 2026-11-11 10:00:04 ot_train.py:402 Creating optimizer and scheduler
+INFO 2026-11-11 10:00:04 ot_train.py:434 Output dir: runs/act_so101_c50_d600
+INFO 2026-11-11 10:00:04 ot_train.py:441 cfg.steps=100000 (100K)
+INFO 2026-11-11 10:00:04 ot_train.py:442 dataset.num_frames=73882 (74K)
+INFO 2026-11-11 10:00:04 ot_train.py:443 dataset.num_episodes=600
+INFO 2026-11-11 10:00:04 ot_train.py:446 Effective batch size: 8 x 1 = 8
+INFO 2026-11-11 10:00:04 ot_train.py:447 num_learnable_params=51571590 (52M)
+INFO 2026-11-11 10:00:04 ot_train.py:448 num_total_params=51571590 (52M)
+Training:   0%|          | 0/100000 [00:00<?, ?step/s]INFO 2026-11-11 10:00:04 ot_train.py:597 Start offline training on a fixed dataset, with effective batch size: 8
+Training:   0%|          | 1/100000 [00:02<77:52:39,  2.80s/step]Training:   0%|          | 5/100000 [00:02<12:12:35,  2.27step/s]Training:   0%|          | 9/100000 [00:03<5:53:49,  4.71step/s] Training:   0%|          | 13/100000 [00:03<3:36:55,  7.68step/s]Training:   0%|          | 17/100000 [00:03<2:29:41, 11.13step/s]Training:   0%|          | 21/100000 [00:03<1:51:29, 14.94step/s]Training:   0%|          | 25/100000 [00:03<1:28:04, 18.92step/s]Training:   0%|          | 29/100000 [00:03<1:13:10, 22.77step/s]Training:   0%|          | 33/100000 [00:03<1:03:17, 26.33step/s]Training:   0%|          | 37/100000 [00:03<56:54, 29.28step/s]  Training:   0%|          | 41/100000 [00:03<52:18, 31.85step/s]Training:   0%|          | 45/100000 [00:03<49:07, 33.91step/s]Training:   0%|          | 49/100000 [00:04<46:54, 35.51step/s]Training:   0%|          | 53/100000 [00:04<45:22, 36.71step/s]Training:   0%|          | 57/100000 [00:04<44:18, 37.60step/s]Training:   0%|          | 61/100000 [00:04<43:33, 38.24step/s]Training:   0%|          | 65/100000 [00:04<43:04, 38.67step/s]Training:   0%|          | 69/100000 [00:04<42:45, 38.95step/s]Training:   0%|          | 73/100000 [00:04<42:38, 39.06step/s]Training:   0%|          | 77/100000 [00:04<42:29, 39.20step/s]Training:   0%|          | 81/100000 [00:04<42:20, 39.33step/s]Training:   0%|          | 85/100000 [00:04<42:28, 39.21step/s]Training:   0%|          | 89/100000 [00:05<42:19, 39.34step/s]Training:   0%|          | 93/100000 [00:05<42:13, 39.44step/s]Training:   0%|          | 97/100000 [00:05<42:11, 39.46step/s]Training:   0%|          | 101/100000 [00:05<42:10, 39.48step/s]Training:   0%|          | 105/100000 [00:05<42:06, 39.54step/s]Training:   0%|          | 109/100000 [00:05<42:10, 39.48step/s]Training:   0%|          | 113/100000 [00:05<42:03, 39.59step/s]Training:   0%|          | 117/100000 [00:05<41:59, 39.65step/s]Training:   0%|          | 121/100000 [00:05<41:56, 39.69step/s]Training:   0%|          | 125/100000 [00:05<41:57, 39.67step/s]Training:   0%|          | 129/100000 [00:06<41:54, 39.71step/s]Training:   0%|          | 133/100000 [00:06<41:52, 39.75step/s]Training:   0%|          | 137/100000 [00:06<41:52, 39.75step/s]Training:   0%|          | 141/100000 [00:06<41:51, 39.76step/s]Training:   0%|          | 145/100000 [00:06<41:51, 39.76step/s]Training:   0%|          | 149/100000 [00:06<41:51, 39.76step/s]Training:   0%|          | 153/100000 [00:06<41:48, 39.80step/s]Training:   0%|          | 157/100000 [00:06<41:50, 39.77step/s]Training:   0%|          | 161/100000 [00:06<41:49, 39.78step/s]Training:   0%|          | 165/100000 [00:06<41:51, 39.76step/s]Training:   0%|          | 169/100000 [00:07<41:51, 39.75step/s]Training:   0%|          | 173/100000 [00:07<41:50, 39.76step/s]Training:   0%|          | 177/100000 [00:07<41:51, 39.75step/s]Training:   0%|          | 181/100000 [00:07<41:50, 39.76step/s]Training:   0%|          | 185/100000 [00:07<41:59, 39.62step/s]Training:   0%|          | 189/100000 [00:07<42:03, 39.55step/s]Training:   0%|          | 193/100000 [00:07<42:15, 39.36step/s]Training:   0%|          | 197/100000 [00:07<42:17, 39.33step/s]Training:   0%|          | 201/100000 [00:07<42:19, 39.29step/s]Training:   0%|          | 205/100000 [00:07<42:19, 39.30step/s]Training:   0%|          | 209/100000 [00:08<42:15, 39.35step/s]Training:   0%|          | 213/100000 [00:08<42:14, 39.37step/s]Training:   0%|          | 217/100000 [00:08<42:09, 39.45step/s]Training:   0%|          | 221/100000 [00:08<42:10, 39.44step/s]Training:   0%|          | 225/100000 [00:08<42:09, 39.45step/s]Training:   0%|          | 229/100000 [00:08<42:06, 39.49step/s]Training:   0%|          | 233/100000 [00:08<42:01, 39.57step/s]Training:   0%|          | 237/100000 [00:08<41:57, 39.63step/s]Training:   0%|          | 241/100000 [00:08<42:03, 39.53step/s]Training:   0%|          | 245/100000 [00:08<41:58, 39.61step/s]Training:   0%|          | 249/100000 [00:09<42:07, 39.46step/s]Training:   0%|          | 253/100000 [00:09<42:02, 39.54step/s]Training:   0%|          | 257/100000 [00:09<41:58, 39.61step/s]Traceback (most recent call last):
+  File "/home/milav/code/rl-sim/venv-lerobot/bin/lerobot-train", line 8, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/lerobot/scripts/lerobot_train.py", line 806, in main
+    train()
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/lerobot/configs/parser.py", line 436, in wrapper_inner
+    response = fn(cfg, *args, **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/lerobot/scripts/lerobot_train.py", line 603, in train
+    batch = next(dl_iter)
+            ^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/lerobot/utils/utils.py", line 295, in cycle
+    yield next(iterator)
+          ^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/accelerate/data_loader.py", line 598, in __iter__
+    next_batch = next(dataloader_iter)
+                 ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/torch/utils/data/dataloader.py", line 741, in __next__
+    data = self._next_data()
+           ^^^^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/torch/utils/data/dataloader.py", line 1548, in _next_data
+    return self._process_data(data, worker_id)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/torch/utils/data/dataloader.py", line 1586, in _process_data
+    data.reraise()
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/torch/_utils.py", line 785, in reraise
+    raise exception
+RuntimeError: Caught RuntimeError in DataLoader worker process 2.
+Original Traceback (most recent call last):
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/torch/utils/data/_utils/worker.py", line 358, in _worker_loop
+    data = fetcher.fetch(index)  # type: ignore[possibly-undefined]
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/torch/utils/data/_utils/fetch.py", line 54, in fetch
+    data = [self.dataset[idx] for idx in possibly_batched_index]
+            ~~~~~~~~~~~~^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/lerobot/datasets/lerobot_dataset.py", line 524, in __getitem__
+    return reader.get_item(idx)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/lerobot/datasets/dataset_reader.py", line 334, in get_item
+    video_frames = self._query_videos(query_timestamps, ep_idx)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/lerobot/datasets/dataset_reader.py", line 310, in _query_videos
+    return dict(f.result() for f in futures)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/lerobot/datasets/dataset_reader.py", line 310, in <genexpr>
+    return dict(f.result() for f in futures)
+                ^^^^^^^^^^
+  File "/home/milav/.local/share/uv/python/cpython-3.12.8-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/milav/.local/share/uv/python/cpython-3.12.8-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+  File "/home/milav/.local/share/uv/python/cpython-3.12.8-linux-x86_64-gnu/lib/python3.12/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/lerobot/datasets/dataset_reader.py", line 281, in _decode_single
+    frames = decode_video_frames(
+             ^^^^^^^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/lerobot/datasets/video_utils.py", line 93, in decode_video_frames
+    return decode_video_frames_torchcodec(video_path, timestamps, tolerance_s, return_uint8=return_uint8)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/lerobot/datasets/video_utils.py", line 389, in decode_video_frames_torchcodec
+    frames_batch = decoder.get_frames_at(indices=frame_indices)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/torchcodec/decoders/_video_decoder.py", line 359, in get_frames_at
+    data, pts_seconds, duration_seconds = core.get_frames_at_indices(
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/torchcodec/_core/ops.py", line 252, in get_frames_at_indices
+    return _get_frames_at_indices_tensor_input(decoder, frame_indices=frame_indices)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-lerobot/lib/python3.12/site-packages/torch/_ops.py", line 865, in __call__
+    return self._op(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: decodeAVFrame, /__w/torchcodec/torchcodec/meta-pytorch/torchcodec/src/torchcodec/_core/SingleStreamDecoder.cpp:1397, Could not push packet to decoder: Invalid data found when processing input
+
+Training:   0%|          | 257/100000 [00:19<41:58, 39.61step/s]Training:   0%|          | 257/100000 [00:29<3:11:11,  8.70step/s]

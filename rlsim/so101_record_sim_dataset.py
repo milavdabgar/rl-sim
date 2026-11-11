@@ -56,6 +56,9 @@ def main():
     a = ap.parse_args()
     ds = LeRobotDataset.create("local/so101_sim_pickplace", FPS, features(), root=a.root, robot_type="so101_follower",
                                use_videos=True, image_writer_threads=4)
+    # 2026-11-12: one video file per camera. At the default 200 MB rollover LeRobot 0.6.1 wrote a top-camera file
+    # with undecodable AV1 packets (600 demos: training died in the DataLoader); the 300-demo set never rolled over.
+    ds.meta.update_chunk_settings(video_files_size_in_mb=4000)
     env = gym.make("SO101PickPlace-v0", max_episode_steps=2000)
     cams, kept, tried = Cameras(env), 0, 0
     while kept < a.episodes:

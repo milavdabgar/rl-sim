@@ -232,3 +232,18 @@ Owner direction 2026-11-07: no new humanoid/biped training; rl-sim focuses on th
 - Pi file-set check: pi_setup push tarball extracted to a clean dir, `run_quad auto --stand --sim` with latency 30/60/90/110 ms picks Q003/Q048/Q005/Q027, all fly the step sequence (settled err 4-10 cm); Q048 fig8 6 s 2-6 cm.
 - 09:15 review. Drone Q066-Q070 all reject (gate: yaw < 5 deg, crashes no worse, fig8ff better). Q066 fig8ff_4 16.5 cm but yaw 8 deg; Q068 fig8ff_4 16.2 cm, yaw 3.4 but lat100 1.66% (Q048 0.68); Q067 lat100 0.1% = no gain over Q005/Q027 (0.0), fig8ff_4 23 cm; Q069/Q070 yaw 10-13 deg. Q048 still final (15 fine-tunes have not beaten it). The runs took 6 min each, not 1 h: GPU idle 07:48-09:16.
 - Refill: drone Q071-Q073 (Q068 + cosine yaw reward 0.05); testbed SO600 (600-demo dataset) -> ACTC50D600/ACTC50D600S2, ACTC50S4/S5 seed checks, CP015 (act-hist 10), DIF600. About 1 day of work: without humanoid training there is no meaningful 3-day backlog.
+
+## 2026-11-12 (after the 23:57 reboot)
+
+- GPU idle 2026-11-11 13:50 -> 11-12 00:02: the queue ran out early because three SO-101 rows died in seconds.
+  Cause: SO600's top-camera video rolled over at LeRobot's 200 MB limit and file-000 has undecodable AV1 packets
+  (ffmpeg: "Invalid data found"), so ACTC50D600 / ACTC50D600S2 / DIF600 crashed in the DataLoader. Fix:
+  so101_record_sim_dataset.py sets video_files_size_in_mb=4000 (one file per camera, like the 300 set);
+  re-recording as data/so101_sim_600b (SO600B checks both videos decode). The broken data/so101_sim_600 is kept (no deletes).
+- SO-101 seeds (clips checked: reach, grasp, carry, drop in bin): ACTC50S4 91/100, ACTC50S5 87/100. Chunk 50 on
+  300 demos over 5 seeds: 92 / 91 / 96 / 91 / 87, mean 91.
+- Cart-pole CP015 (act-hist 10): lat80 6%, dr 48% -> reject. Cart-pole search stopped: CP003 / CP010 stay.
+- Drone Q071-Q073 (Q048 + 60% moving goals + cosine yaw 0.05): reject by the gate (lat100 1.3-2.1% vs 0.68).
+  Q072 is the best figure-8 so far (fig8ff_4 14.3 cm vs 17.0, fig8ff_6 5.3, yaw 1.1-2.3 deg, lat75 0%) but worst
+  0.2% vs 0.0. Queued Q074-Q077 (same recipe, 4 seeds) to see whether that holds before a MuJoCo check.
+- Queued: SO600B -> ACTC50D600, ACTC50D600S2, ACTC50D600L (200k), DIF600. About 12-15 h of GPU work.
