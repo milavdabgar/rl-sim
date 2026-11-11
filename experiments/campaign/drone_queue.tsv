@@ -1,3 +1,2 @@
 name	train_args	note
-Q069	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --lat-max 0.13 --traj-frac 0.4 --iters 2000 --seed 43 --resume runs/quad5/Q048/model_6995.pt	Q067 seed check
 Q070	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --lat-max 0.13 --traj-frac 0.5 --iters 6000 --seed 44	from scratch, 130 ms + 50% moving
