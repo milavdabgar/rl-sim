@@ -1,2 +1,1 @@
 name	train_args	note
-Q070	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --lat-max 0.13 --traj-frac 0.5 --iters 6000 --seed 44	from scratch, 130 ms + 50% moving
