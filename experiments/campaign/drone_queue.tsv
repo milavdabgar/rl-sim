@@ -1,3 +1,2 @@
 name	train_args	note
-Q086	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --yaw-wide 0.05 --traj-frac 0.6 --iters 12000 --lat-max 0.13 --seed 68	Q078 recipe trained to 130 ms: keep fig8ff_4 13.6 cm, fix lat100 2.15%
 Q087	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --yaw-wide 0.05 --traj-frac 0.6 --iters 12000 --lat-max 0.13 --seed 69	Q078 recipe trained to 130 ms: keep fig8ff_4 13.6 cm, fix lat100 2.15%
