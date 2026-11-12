@@ -1,5 +1,4 @@
 name	train_args	note
-Q081	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --lat-max 0.1 --yaw-wide 0.05 --traj-frac 0.6 --iters 12000 --seed 63	from scratch, 12k iters (2x Q064), 60% moving + cosine yaw: one-shot recipe without the Q044-Q048 chain
 Q082	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --lat-max 0.1 --yaw-wide 0.05 --traj-frac 0.4 --mocap-real 0.5 --iters 12000 --seed 64	from scratch 12k, 40% moving + half mocap effects
 Q083	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --lat-max 0.1 --yaw-wide 0.05 --traj-frac 0.4 --mocap-real 0.5 --iters 12000 --seed 65	from scratch 12k, 40% moving + half mocap effects
 Q084	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --lat-max 0.1 --yaw-wide 0.05 --traj-frac 0.4 --mocap-real 0.5 --iters 12000 --seed 66	from scratch 12k, 40% moving + half mocap effects
