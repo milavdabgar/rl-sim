@@ -1,5 +1,4 @@
 name	train_args	note
-Q082	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --lat-max 0.1 --yaw-wide 0.05 --traj-frac 0.4 --mocap-real 0.5 --iters 12000 --seed 64	from scratch 12k, 40% moving + half mocap effects
 Q083	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --lat-max 0.1 --yaw-wide 0.05 --traj-frac 0.4 --mocap-real 0.5 --iters 12000 --seed 65	from scratch 12k, 40% moving + half mocap effects
 Q084	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --lat-max 0.1 --yaw-wide 0.05 --traj-frac 0.4 --mocap-real 0.5 --iters 12000 --seed 66	from scratch 12k, 40% moving + half mocap effects
 Q085	--integral --int-leak 1.0 --int-clamp 1.0 --pos-fine 0.3 --lat-max 0.1 --yaw-wide 0.05 --traj-frac 0.4 --mocap-real 0.5 --iters 12000 --seed 67	from scratch 12k, 40% moving + half mocap effects
