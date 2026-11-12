@@ -254,3 +254,16 @@ Owner direction 2026-11-07: no new humanoid/biped training; rl-sim focuses on th
     0% at 17-20 g (tip_mass_check sweep now goes to 20 g). SO1000 (1000 demos) -> ACT x3, chunk 100,
     diffusion 1000 / 600 seed 2.
   - Drone lane: Q078-Q085 from scratch, 12k iters (2x Q064/Q065), cosine yaw; 60% moving, or 40% + half mocap effects.
+
+## 2026-11-12 09:15 review
+
+- **SO-101 new best: 600 demos** (clips checked: reach, grasp, carry, drop in bin). ACTC50D600 96/100 (grasp 99),
+  ACTC50D600S2 94/100, ACTC50D600L (200k) 94/100: mean 94.7 vs 91 on 300 demos (5 seeds, 87-96). 2x steps no gain.
+  The SO600B video fix worked (both cameras decode). DIF600 running; 1000-demo set next.
+- Drone: Q076/Q077 (Q072 seeds) reject (yaw 7 deg / lat100 1.56%). From scratch 12k: Q078 fig8ff_4 13.6 cm (best
+  yet), fig8ff_6 5.3, yaw 2.5, but lat100 2.15% / worst 0.29% vs Q048 0.68 / 0.0 -> reject by the gate; Q079 yaw
+  7.4 deg worst, Q080 yaw 15 deg -> reject. Pattern across 25 runs: more moving-goal training buys figure-8 accuracy
+  and costs latency robustness. Q048 stays. Queued Q086/Q087: the Q078 recipe trained to 130 ms.
+- Disk 29 GB free (37 GB yesterday): a new 2+ GB git pack plus the SO-101 runs (0.6 GB each). testbed_fill stops below 15 GB.
+- Queued ~2.5-3 days: testbed DIF600 (running) -> PENDW1, SO1000, ACT x4 on 1000 demos, chunk 100, PENDW2,
+  DIF1000 x2, DIF600S2; drone Q081 (running) -> Q082-Q087.
