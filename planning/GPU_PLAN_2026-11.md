@@ -297,3 +297,12 @@ Owner direction 2026-11-07: no new humanoid/biped training; rl-sim focuses on th
   experiments/campaign/curriculum_queue.tsv.paused-C416-C419-20261110-164155 (C416 C398 turn fix: track_ang_vel_z
   weight 2 / std 0.25; C417 C414 jog polish + turn fix; C418 legs-only turn fix; C419 run, commands to 1.6 m/s).
   ~6-8 h each, ~1.3 days, alongside the testbed lane.
+- 19:00 **SO-101 visual DR works** (clips checked: the nominal policy under DR hovers over the bin without the cube;
+  the DR-trained one reaches, grasps, carries across cyan/green/purple arms and lighting changes).
+  | policy | under visual DR | nominal scene |
+  | ACTC50D600 (nominal demos, best) | 29/100 | 96/100 |
+  | ACTV600 (600 DR demos) | 79/100 | 90/100 |
+  | ACTV600S2 | 87/100 | 87/100 |
+  DR training costs ~5-9 points on the clean scene and gains 50-58 under DR. For the real arm, the DR policy is the
+  sim rehearsal to copy (vary lighting / background / camera while recording real demos).
+  Also: DIF600S2 88, ACTC50D1000S3 93 (no change to the curve). Queued SOV1000 -> ACTV1000, ACTV1000L, ACTV600S3.
