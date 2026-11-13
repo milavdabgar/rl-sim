@@ -120,7 +120,7 @@ A stage is finished only when its \textbf{``done when''} test passes.
 \begin{itemize}
   \item A small neural network: sensors in, motor commands out, 25--100 times a second.
   \item \textbf{RL}: trained by trial and error with a score (reward). PPO, SAC.
-  \item \textbf{Imitation} (SO-101): learns from about 50 human demonstrations. ACT.
+  \item \textbf{Imitation} (SO-101): learns from 50--600 human demonstrations. ACT.
 \end{itemize}
 \end{columns}
 \end{frame}
@@ -163,11 +163,11 @@ If the policy works for every motor strength from 60\% to 100\%, it works for ou
 \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{3.8cm}L@{}}
 \toprule
 & \textbf{Sim policy} & \textbf{Firmware / runtime} & \textbf{Hardware} \\ \midrule
-Pendulum & 95--100\% swing-up (6--9 g tip) & done & not built \\
-Cart-pole & 100\% nominal, 100\% at 40 ms & done & not built \\
-SO-101 & ACT 46/50 in simulation & LeRobot ready & kit not ordered \\
-Drone & 4 policies by latency & done, SITL-tested & not built \\
-Humanoid & walks (C378); heading still drifts & runtime ready, CAN code to do & bearings + motors only \\
+Pendulum & 3 policies, 3--13 g tip; picked after weighing & done & not built \\
+Cart-pole & 100\% to 40 ms; 66\% at 80 ms (CP010) & done & not built \\
+SO-101 & ACT 94--96\% (600 demos); 79--87\% on changed scenes & LeRobot ready & kit not ordered \\
+Drone & 4 policies by latency (Q048 at 45--70 ms) & done, SITL- and Pi-tested & not built \\
+Humanoid & walks, turns, carries straight with heading hold (C398); jogs 1.1 m/s (C414) & runtime + heading hold ready, CAN code to do & bearings + motors only \\
 \bottomrule
 \end{tabularx}
 \vfill
@@ -184,8 +184,8 @@ Everything works in simulation; \textbf{nothing has run on real hardware yet}. T
 \column{0.5\textwidth}\centering
 \includegraphics[width=\linewidth]{../figs/drone_fig8.png}\\
 {\scriptsize Drone: following a figure-8}\\[3mm]
-\includegraphics[width=\linewidth]{../figs/humanoid_C378.jpg}\\
-{\scriptsize Humanoid C378 walking straight}
+\includegraphics[width=\linewidth]{../figs/humanoid_C398.jpg}\\
+{\scriptsize Humanoid C398 walking straight with the heading hold}
 \end{columns}
 \end{frame}
 
@@ -199,6 +199,7 @@ Everything works in simulation; \textbf{nothing has run on real hardware yet}. T
   \item 5 STL files, print unchanged, under 100 g of PLA
   \item \textbf{Pause at layer 21} and seal a 6--9 g steel disc in the tip
   \item Nano + TMC2209 + NEMA17 + AS5600, 12 V
+  \item Weigh it: \texttt{tip\_mass\_check --measured} picks one of 3 policies; keep the tip $\leq$ 13 g
 \end{itemize}
 \column{0.45\textwidth}
 \small
@@ -220,7 +221,7 @@ Swings up and holds 10 s in 4 of 5 tries, filmed.
   \item 400 mm MGN12 rail, open GT2 belt clamped to the cart, travel $\pm$147 mm
   \item Cart 130 g, pole 300 mm / 25 g: \textbf{design the printed parts to these numbers}
   \item Normally-closed limit switches; firmware soft limit and timeout
-  \item Policy CP003\_rail: 100\% up to 40 ms delay
+  \item Policy CP003\_rail: 100\% up to 40 ms delay; CP010 for 80 ms (66\%)
 \end{itemize}
 \end{columns}
 \end{frame}
@@ -232,14 +233,17 @@ Swings up and holds 10 s in 4 of 5 tries, filmed.
 \begin{itemize}
   \item Kit: leader + follower, printed parts, drivers, supplies (Rs 30,000)
   \item Rehearse the whole LeRobot workflow in simulation first
-  \item Record $\geq$ 50 demos, cube spread over the table
+  \item Record 300--600 demos, cube spread over the table
+  \item \textbf{Vary lighting, table cover, camera position} between sessions
 \end{itemize}
 \column{0.5\textwidth}
 \begin{tabular}{@{}lc@{}}\toprule
-\textbf{Demos} & \textbf{ACT success} \\ \midrule
-10 & 42\% \\ 25 & 76\% \\ 50 & 84\% \\ 100 & 92\% \\ \bottomrule
+\textbf{Demos (ACT, chunk 50)} & \textbf{Success} \\ \midrule
+10 & 42\% \\ 50 & 84\% \\ 300 & 91\% \\ 600 & 94--96\% \\ 1000 & 88--93\% \\ \midrule
+600, scene changed & 29\% \\ 600 varied, scene changed & \textbf{79--87\%} \\ \bottomrule
 \end{tabular}
 \end{columns}
+\centering\includegraphics[height=1.7cm]{../figs/so101_visual_dr.jpg}
 \vfill
 \begin{block}{Done when}
 The follower picks and drops alone in 7 of 10 tries from new positions.

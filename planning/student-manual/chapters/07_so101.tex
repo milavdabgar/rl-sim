@@ -51,17 +51,22 @@ and keep the power supply switch within reach.
 \section{Before the real arm: rehearse everything in simulation}
 The whole workflow already runs in our simulator. Do it once, so that you meet the real arm knowing every command:
 \begin{lstlisting}[language=bash]
-# 1. record 100 scripted demos as a LeRobot dataset (front + top camera, 25 fps)
-venv-lerobot/bin/python -m rlsim.so101_record_sim_dataset --episodes 100 --root data/so101_sim_pickplace
+# 1. record 600 scripted demos as a LeRobot dataset (front + top camera, 25 fps, ~45 min)
+#    --visual-dr: new lighting, camera pose and colours every episode (drop it for the clean scene)
+venv-lerobot/bin/python -m rlsim.so101_record_sim_dataset --episodes 600 --visual-dr \
+    --root data/so101_sim_600v
 
-# 2. train ACT (about 23 min on the RTX 5080)
+# 2. train ACT, action chunk 50 (about 50 min on the RTX 5080)
 venv-lerobot/bin/lerobot-train --dataset.repo_id=local/so101_sim_pickplace \
-    --dataset.root=data/so101_sim_pickplace --policy.type=act --policy.device=cuda \
-    --policy.push_to_hub=false --steps=40000 --batch_size=8 --output_dir=runs/act_so101_sim
+    --dataset.root=data/so101_sim_600v --policy.type=act --policy.device=cuda \
+    --policy.push_to_hub=false --steps=100000 --batch_size=8 \
+    --policy.chunk_size=50 --policy.n_action_steps=50 --output_dir=runs/act_so101_sim
 
-# 3. run it in the simulator: success rate + a video
+# 3. run it in the simulator: success rate + a video, on random scenes and on the clean one
 venv-lerobot/bin/python -m rlsim.so101_act_rollout \
-    runs/act_so101_sim/checkpoints/last/pretrained_model --episodes 50 --video my_act.mp4
+    runs/act_so101_sim/checkpoints/last/pretrained_model --episodes 100 --visual-dr --video my_act.mp4
+venv-lerobot/bin/python -m rlsim.so101_act_rollout \
+    runs/act_so101_sim/checkpoints/last/pretrained_model --episodes 100
 \end{lstlisting}
 
 \section{On the real arm}
@@ -77,10 +82,10 @@ lerobot-record   ...  --policy.path=outputs/train/<run>/checkpoints/last/pretrai
 \begin{tabularx}{\linewidth}{@{}lL@{}}
 \toprule
 \textbf{Do} & \textbf{Why} \\ \midrule
-Record 50 demos for a working arm, 150--300 for 90\%+ & in simulation, 10 demos gave 42\%, 50 gave 84\%, 300 gave 91--96\% \\
+Record 50 demos for a working arm, 300--600 for 90\%+ & in simulation, 10 demos gave 42\%, 50 gave 84\%, 300 about 91\%, 600 about 95\%; more did not help \\
 Spread the cube over the whole table & with few positions the arm ``replays a memory'' and misses \\
 Move smoothly and the same way each time & the policy learns your habits, jerks included \\
-Keep the cameras fixed; do not change the lighting & the policy learns from the images \\
+Mount the cameras rigidly, but between sessions change the lighting (lamps on/off, curtains), the table cover, and nudge the cameras a little & the policy learns from the images: trained on one clean scene it fell to 29\% when the scene changed, trained on varied scenes it kept 79--87\% \\
 Throw away fumbled demos & a bad demo teaches a bad habit \\
 \bottomrule
 \end{tabularx}

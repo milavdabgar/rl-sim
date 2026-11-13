@@ -123,7 +123,7 @@
 \begin{itemize}
   \item નાનું neural network: sensor અંદર, motor કમાન્ડ બહાર, સેકન્ડમાં 25--100 વાર.
   \item \textbf{RL}: સ્કોર (reward) સાથે ટ્રાયલ-એન્ડ-એરરથી ટ્રેન. PPO, SAC.
-  \item \textbf{Imitation} (SO-101): માણસના આશરે 50 ડેમોથી શીખે. ACT.
+  \item \textbf{Imitation} (SO-101): માણસના 50--600 ડેમોથી શીખે. ACT.
 \end{itemize}
 \end{columns}
 \end{frame}
@@ -165,11 +165,11 @@ Policy 60\% થી 100\% સુધીની દરેક motor તાકાત �
 \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{3.8cm}L@{}}
 \toprule
 & \textbf{સિમ policy} & \textbf{Firmware / runtime} & \textbf{હાર્ડવેર} \\ \midrule
-પેન્ડ્યુલમ & 95--100\% swing-up (6--9 g ટોચ) & થઈ ગયું & બન્યું નથી \\
-કાર્ટ-પોલ & 100\% nominal, 40 ms પર 100\% & થઈ ગયું & બન્યું નથી \\
-SO-101 & સિમ્યુલેશનમાં ACT 46/50 & LeRobot તૈયાર & કિટ મંગાવી નથી \\
-ડ્રોન & latency પ્રમાણે 4 policy & થઈ ગયું, SITL ટેસ્ટ & બન્યું નથી \\
-હ્યુમનોઇડ & ચાલે છે (C378); દિશા હજી ફરે છે & runtime તૈયાર, CAN code બાકી & ફક્ત bearing + motor \\
+પેન્ડ્યુલમ & 3 policy, 3--13 g ટોચ; વજન કર્યા પછી પસંદગી & થઈ ગયું & બન્યું નથી \\
+કાર્ટ-પોલ & 40 ms સુધી 100\%; 80 ms પર 66\% (CP010) & થઈ ગયું & બન્યું નથી \\
+SO-101 & ACT 94--96\% (600 ડેમો); બદલાયેલા દ્રશ્ય પર 79--87\% & LeRobot તૈયાર & કિટ મંગાવી નથી \\
+ડ્રોન & latency પ્રમાણે 4 policy (45--70 ms પર Q048) & થઈ ગયું, SITL અને Pi ટેસ્ટ & બન્યું નથી \\
+હ્યુમનોઇડ & heading hold સાથે સીધું ચાલે, વળે, વજન ઉપાડે (C398); 1.1 m/s દોડે (C414) & runtime + heading hold તૈયાર, CAN code બાકી & ફક્ત bearing + motor \\
 \bottomrule
 \end{tabularx}
 \vfill
@@ -186,8 +186,8 @@ SO-101 & સિમ્યુલેશનમાં ACT 46/50 & LeRobot તૈય�
 \column{0.5\textwidth}\centering
 \includegraphics[width=\linewidth]{../figs/drone_fig8.png}\\
 {\scriptsize ડ્રોન: આકૃતિ-8 અનુસરે}\\[3mm]
-\includegraphics[width=\linewidth]{../figs/humanoid_C378.jpg}\\
-{\scriptsize હ્યુમનોઇડ C378 સીધું ચાલે}
+\includegraphics[width=\linewidth]{../figs/humanoid_C398.jpg}\\
+{\scriptsize હ્યુમનોઇડ C398 heading hold સાથે સીધું ચાલે}
 \end{columns}
 \end{frame}
 
@@ -200,6 +200,7 @@ SO-101 & સિમ્યુલેશનમાં ACT 46/50 & LeRobot તૈય�
   \item 5 STL ફાઇલ, ફેરફાર વગર પ્રિન્ટ, 100 g થી ઓછું PLA
   \item \textbf{Layer 21 પર pause} કરી ટોચમાં 6--9 g સ્ટીલ ડિસ્ક બંધ કરો
   \item Nano + TMC2209 + NEMA17 + AS5600, 12 V
+  \item વજન કરો: \texttt{tip\_mass\_check --measured} 3 માંથી એક policy પસંદ કરે; ટોચ $\leq$ 13 g રાખો
 \end{itemize}
 \column{0.45\textwidth}
 \small
@@ -221,7 +222,7 @@ D9 & STEP \\ D2 / D5 & DIR / EN \\ A4 / A5 & AS5600 SDA / SCL \\ MS1, MS2 & 5 V 
   \item 400 mm MGN12 રેલ, કાર્ટમાં ક્લેમ્પ કરેલો ખુલ્લો GT2 belt, ગતિ $\pm$147 mm
   \item કાર્ટ 130 g, પોલ 300 mm / 25 g: \textbf{આ આંકડા પ્રમાણે પ્રિન્ટ પાર્ટ ડિઝાઇન કરો}
   \item Normally-closed limit switch; firmware soft limit અને timeout
-  \item Policy CP003\_rail: 40 ms વિલંબ સુધી 100\%
+  \item Policy CP003\_rail: 40 ms વિલંબ સુધી 100\%; 80 ms માટે CP010 (66\%)
 \end{itemize}
 \end{columns}
 \end{frame}
@@ -233,14 +234,17 @@ D9 & STEP \\ D2 / D5 & DIR / EN \\ A4 / A5 & AS5600 SDA / SCL \\ MS1, MS2 & 5 V 
 \begin{itemize}
   \item કિટ: leader + follower, પ્રિન્ટેડ પાર્ટ, driver, સપ્લાય (Rs 30,000)
   \item પહેલા આખું LeRobot workflow સિમ્યુલેશનમાં રિહર્સ કરો
-  \item ટેબલ પર ફેલાયેલા ક્યુબ સાથે $\geq$ 50 ડેમો રેકોર્ડ કરો
+  \item ટેબલ પર ફેલાયેલા ક્યુબ સાથે 300--600 ડેમો રેકોર્ડ કરો
+  \item સત્રો વચ્ચે \textbf{લાઇટિંગ, ટેબલ કવર, કેમેરા સ્થાન બદલો}
 \end{itemize}
 \column{0.5\textwidth}
 \begin{tabular}{@{}lc@{}}\toprule
-\textbf{ડેમો} & \textbf{ACT સફળતા} \\ \midrule
-10 & 42\% \\ 25 & 76\% \\ 50 & 84\% \\ 100 & 92\% \\ \bottomrule
+\textbf{ડેમો (ACT, chunk 50)} & \textbf{સફળતા} \\ \midrule
+10 & 42\% \\ 50 & 84\% \\ 300 & 91\% \\ 600 & 94--96\% \\ 1000 & 88--93\% \\ \midrule
+600, દ્રશ્ય બદલાયું & 29\% \\ 600 વૈવિધ્યસભર, દ્રશ્ય બદલાયું & \textbf{79--87\%} \\ \bottomrule
 \end{tabular}
 \end{columns}
+\centering\includegraphics[height=1.7cm]{../figs/so101_visual_dr.jpg}
 \vfill
 \begin{block}{ક્યારે પૂરું}
 નવાં સ્થાનોથી 10 માંથી 7 વાર follower જાતે ઉપાડ-નાખ કરે.

@@ -71,13 +71,29 @@ balances 66\% of the time at 80 ms (CP003 is trained only up to 60 ms).
 \multicolumn{3}{@{}l}{\emph{Repeat check, 100 new cube positions each (ACT, chunk 50):}} \\
 50 demos & 84/100 (84\%) & \\
 100 demos & 84/100 (84\%) & \\
-300 demos & \textbf{91--96/100} & \\
+300 demos (5 seeds) & 87--96/100, mean 91 & 45 min \\
+600 demos (4 seeds) & \textbf{94--96/100} & 50 min \\
+1000 demos (3 seeds) & 88--93/100 & 50 min \\
+600 demos, Diffusion Policy & 88--90/100 & 6 h \\ \midrule
+\multicolumn{3}{@{}l}{\emph{Visual randomization: new lighting, camera pose, colours, arm colour each episode:}} \\
+600 normal demos, tested on random scenes & 29/100 & \\
+600 random-scene demos, tested on random scenes & \textbf{79--87/100} & 50 min \\
+\quad the same policies on the normal scene & 87--90/100 & \\
 \bottomrule
 \end{tabular}
 \end{center}
-With 100 test positions, 100 demos were no better than 50 (the 92\% above was partly luck); 300 demos reached
-91--96\%. Lesson for the real arm: \textbf{50 demos} give a working arm, \textbf{150--300} are needed for 90\%+. Spread
-the cube over the whole table, and start with ACT. A check with cheaper wrist servos (STS3032 class) failed in simulation, so keep the kit's STS3215 servos.
+With 100 test positions, 100 demos were no better than 50 (the 92\% above was partly luck). Success rises to about
+\textbf{95\% at 600 demos} and stops there: 1000 demos, longer training, a longer action chunk (100) and Diffusion
+Policy were all no better. A policy trained on one clean scene breaks when the scene changes (29\%); trained on
+demos with varied lighting, camera pose and colours it keeps 79--87\% (figure below). The real lab will never look
+exactly like the training day, so this is the result that matters for the real arm.
+\begin{center}
+\includegraphics[width=\linewidth]{figs/so101_visual_dr.jpg}\\
+{\small Six randomized scenes (front and top camera): lighting, table, bin, cube shade, arm filament colour, camera pose.}
+\end{center}
+Lesson for the real arm: \textbf{50 demos} give a working arm, \textbf{300--600} give 90\%+, and the demos must
+\textbf{vary the lighting, table cover and camera position} (Chapter~7). Spread the cube over the whole table, and
+use ACT with action chunk 50. A check with cheaper wrist servos (STS3032 class) failed in simulation, so keep the kit's STS3215 servos.
 
 \section{Drone}
 Our own GPU simulator (\texttt{rlsim/quad5}) trains 8,192 quads at once. Four policies are exported, one per latency
