@@ -26,13 +26,15 @@ def main():
     ap.add_argument("--seed", type=int, default=10_000, help="episode seeds start here (the dataset used 0..)")
     ap.add_argument("--seconds", type=float, default=12.0)
     ap.add_argument("--video", default=None, help="mp4 of the first 5 episodes")
+    ap.add_argument("--visual-dr", action="store_true", help="randomized lighting / cameras / colours (so101_visual_dr)")
     a = ap.parse_args()
     policy = get_policy_class(PreTrainedConfig.from_pretrained(a.policy).type).from_pretrained(a.policy).to("cuda").eval()
     pre, post = make_pre_post_processors(policy.config, pretrained_path=a.policy)
     env = gym.make("SO101PickPlace-v0", max_episode_steps=100_000)
-    cams, frames, ok, grasped = Cameras(env), [], 0, 0
+    cams, frames, ok, grasped = Cameras(env, a.visual_dr), [], 0, 0
     for ep in range(a.episodes):
         env.reset(seed=a.seed + ep)
+        cams.episode(a.seed + ep)
         u, success, act = env.unwrapped, False, None
         policy.reset()
         for i in range(int(a.seconds * 100)):           # 100 Hz control, the policy at 25 Hz holds its target

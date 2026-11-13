@@ -34,16 +34,25 @@ def features():
 
 
 class Cameras:
-    def __init__(self, env):
+    def __init__(self, env, visual_dr=False):
         import mujoco
         self.u = env.unwrapped
         self.r = mujoco.Renderer(self.u.model, H, W)
+        self.dr = None
+        if visual_dr:                               # 2026-11-13: lighting / camera / colour randomization
+            from rlsim.so101_visual_dr import VisualDR
+            self.dr = VisualDR(self.u.model, list(CAMERAS.values()))
+
+    def episode(self, seed):
+        """Call after env.reset(seed=...): draws this episode's visual randomization (no-op without it)."""
+        if self.dr is not None:
+            self.dr.episode(seed)
 
     def __call__(self):
         out = {}
         for k, cam in CAMERAS.items():
             self.r.update_scene(self.u.data, camera=cam)
-            out[k] = self.r.render().copy()
+            out[k] = self.r.render().copy() if self.dr is None else self.dr.image(self.r.render())
         return out
 
 
@@ -53,6 +62,7 @@ def main():
     ap.add_argument("--episodes", type=int, default=100, help="successful episodes to keep")
     ap.add_argument("--root", default="data/so101_sim_pickplace")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--visual-dr", action="store_true", help="randomize lighting, cameras, colours (so101_visual_dr)")
     a = ap.parse_args()
     ds = LeRobotDataset.create("local/so101_sim_pickplace", FPS, features(), root=a.root, robot_type="so101_follower",
                                use_videos=True, image_writer_threads=4)
@@ -60,9 +70,10 @@ def main():
     # with undecodable AV1 packets (600 demos: training died in the DataLoader); the 300-demo set never rolled over.
     ds.meta.update_chunk_settings(video_files_size_in_mb=4000)
     env = gym.make("SO101PickPlace-v0", max_episode_steps=2000)
-    cams, kept, tried = Cameras(env), 0, 0
+    cams, kept, tried = Cameras(env, a.visual_dr), 0, 0
     while kept < a.episodes:
         env.reset(seed=a.seed + tried)
+        cams.episode(a.seed + tried)
         tried += 1
         u, demo, success = env.unwrapped, Demonstrator(env), False
         for i, act in enumerate(demo.actions()):

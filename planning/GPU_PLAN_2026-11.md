@@ -280,3 +280,20 @@ Owner direction 2026-11-07: no new humanoid/biped training; rl-sim focuses on th
   Q048 have not passed the gate: **drone sim line closed, Q048 final**; no drone rows until hardware data.
 - Disk 591 GB free (was 29 GB; space freed outside this pipeline).
 - Queue ~1.5 days (testbed lane only): DIF600S2 (running), ACTC50D1000S3, DIF1000S2, ACTC50D600S4/S5, PENDW3/PENDW4.
+
+## 2026-11-13 10:00 (request relayed as "Milav's answer: do both")
+
+- Checked first: DIF600S2 is running on the RTX 5080 (98%, 7.4 GB, step 96k/200k, ~3 h left). rocm-smi only lists
+  the AMD cards (R9700), which this pipeline never uses, so 0% there is expected. Nothing to restart.
+- **SO-101 visual DR (new, rlsim/so101_visual_dr.py)**, render-only: main light 0.4-1.6x + tint + position,
+  headlight, camera pose +-2 cm / +-4 deg / fov +-4 deg, table/floor colour, bin colour, target cube shade (stays
+  red), distractors (never red), arm filament colour (60% of episodes; servos stay dark), image gain/bias/noise.
+  `--visual-dr` on so101_record_sim_dataset and so101_act_rollout (one draw per episode seed). Frames checked.
+  Smoke test: the nominal 600-demo policy (96/100) got 1/3 under DR.
+  Queued first: VDRBASE (that policy under DR, 100 eps), SOV600 (600 DR demos), ACTV600 / ACTV600S2 (eval under DR
+  and nominal). Gate: DR success close to nominal, nominal not worse than 94.
+- **Humanoid plan, staged and not live**: the 10 Nov owner instruction stopped humanoid training; this reversal came
+  relayed, so it waits for Milav's direct confirmation. Rows ready: C416-C419 in
+  experiments/campaign/curriculum_queue.tsv.paused-C416-C419-20261110-164155 (C416 C398 turn fix: track_ang_vel_z
+  weight 2 / std 0.25; C417 C414 jog polish + turn fix; C418 legs-only turn fix; C419 run, commands to 1.6 m/s).
+  ~6-8 h each, ~1.3 days, alongside the testbed lane.
