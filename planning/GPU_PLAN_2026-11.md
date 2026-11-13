@@ -267,3 +267,16 @@ Owner direction 2026-11-07: no new humanoid/biped training; rl-sim focuses on th
 - Disk 29 GB free (37 GB yesterday): a new 2+ GB git pack plus the SO-101 runs (0.6 GB each). testbed_fill stops below 15 GB.
 - Queued ~2.5-3 days: testbed DIF600 (running) -> PENDW1, SO1000, ACT x4 on 1000 demos, chunk 100, PENDW2,
   DIF1000 x2, DIF600S2; drone Q081 (running) -> Q082-Q087.
+
+## 2026-11-13 09:15 review
+
+- SO-101 (clips checked: pick, carry, drop): demo-count curve saturates at 600. 600 demos ACT chunk 50: 96/94/94/94
+  (4 seeds, ACTC50D600S3 94). 1000 demos: 93/88, 200k steps 90 -> no gain. Chunk 100 on 600: 87 (worse). Diffusion
+  600: 90, 1000: 88 (ACT stays). **Lab rule: 600 demos, ACT chunk 50, 100k steps.**
+- Pendulum wide range (5-20 g): PENDW1 100% at 4-8 g but 55-65% at 9-13 g; PENDW2 90-100% at 4-11 g, 80/65% at
+  12/13 g, 20/5/10% at 15/17/20 g; measured 19.9 g disc 60 / 50% (tip_heavy 55%). Neither replaces the three
+  policies -> reject. Queued PENDW3/PENDW4 (10-20 g / 12-20 g only) to test whether >15 g is reachable at all.
+- Drone Q081-Q087: all reject (yaw 4-10 deg or worst 0.2-1.3% vs 0.0). Q081 lat100 0.49% but yaw 6.5. 30 runs since
+  Q048 have not passed the gate: **drone sim line closed, Q048 final**; no drone rows until hardware data.
+- Disk 591 GB free (was 29 GB; space freed outside this pipeline).
+- Queue ~1.5 days (testbed lane only): DIF600S2 (running), ACTC50D1000S3, DIF1000S2, ACTC50D600S4/S5, PENDW3/PENDW4.
