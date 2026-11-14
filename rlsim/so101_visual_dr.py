@@ -7,6 +7,8 @@ The target cube stays red (the task says "the red cube") but its shade varies; d
 One draw per episode (`episode(seed)`), so a rollout with the same seed sees the same scene. Used by
 rlsim.so101_record_sim_dataset --visual-dr and rlsim.so101_act_rollout --visual-dr.
 """
+import os
+
 import mujoco
 import numpy as np
 
@@ -30,6 +32,13 @@ CAM_FOVY_DEG = 4.0
 IMG_GAIN = (0.8, 1.2)
 IMG_BIAS = 15.0                 # +- grey levels
 IMG_NOISE = 3.0                 # std, grey levels, per frame
+# 2026-11-14: SO101_VDR_SCALE (default 1) widens every range above about its centre, e.g. 1.5 for the "wide" sweep
+SCALE = float(os.environ.get("SO101_VDR_SCALE", "1"))
+
+
+def _w(lo, hi, s=SCALE):
+    c, h = (lo + hi) / 2, (hi - lo) / 2 * s
+    return c - h, c + h
 
 
 def _quat_mul(a, b):
@@ -61,21 +70,21 @@ class VisualDR:
         r = self.rng = np.random.default_rng(seed + 7_919)
         m, u = self.m, r.uniform
         # lighting
-        tint = 1 + u(-LIGHT_TINT, LIGHT_TINT, 3)
-        m.light_diffuse[:] = np.clip(self.nom["light_diffuse"] * u(*LIGHT_SCALE) * tint, 0, 1)
-        m.light_pos[:] = self.nom["light_pos"] + u(-LIGHT_POS, LIGHT_POS, self.nom["light_pos"].shape)
-        m.vis.headlight.ambient[:] = u(*HEAD_AMBIENT)
-        m.vis.headlight.diffuse[:] = u(*HEAD_DIFFUSE)
+        tint = 1 + u(-LIGHT_TINT * SCALE, LIGHT_TINT * SCALE, 3)
+        m.light_diffuse[:] = np.clip(self.nom["light_diffuse"] * u(*np.clip(_w(*LIGHT_SCALE), 0.25, None)) * tint, 0, 1)
+        m.light_pos[:] = self.nom["light_pos"] + u(-LIGHT_POS * SCALE, LIGHT_POS * SCALE, self.nom["light_pos"].shape)
+        m.vis.headlight.ambient[:] = u(*np.clip(_w(*HEAD_AMBIENT), 0.02, 1))
+        m.vis.headlight.diffuse[:] = u(*np.clip(_w(*HEAD_DIFFUSE), 0.05, 1))
         # cameras
         for c in self.cams:
-            m.cam_pos[c] = self.nom["cam_pos"][c] + u(-CAM_POS, CAM_POS, 3)
+            m.cam_pos[c] = self.nom["cam_pos"][c] + u(-CAM_POS * SCALE, CAM_POS * SCALE, 3)
             axis = r.normal(size=3)
             axis /= np.linalg.norm(axis)
-            ang = np.radians(u(-CAM_ROT_DEG, CAM_ROT_DEG))
+            ang = np.radians(u(-CAM_ROT_DEG * SCALE, CAM_ROT_DEG * SCALE))
             dq = np.concatenate([[np.cos(ang / 2)], np.sin(ang / 2) * axis])
             q = _quat_mul(self.nom["cam_quat"][c], dq)
             m.cam_quat[c] = q / np.linalg.norm(q)
-            m.cam_fovy[c] = self.nom["cam_fovy"][c] + u(-CAM_FOVY_DEG, CAM_FOVY_DEG)
+            m.cam_fovy[c] = self.nom["cam_fovy"][c] + u(-CAM_FOVY_DEG * SCALE, CAM_FOVY_DEG * SCALE)
         # colours
         for i in FLOOR_TABLE_MATS:
             m.mat_rgba[i, :3] = np.clip(self.nom["mat_rgba"][i, :3] * u(0.5, 1.5) * (1 + u(-0.25, 0.25, 3)), 0, 1)
@@ -92,8 +101,8 @@ class VisualDR:
             rgb[0] = min(rgb[0], max(rgb[1], rgb[2]))          # never redder than it is green/blue
             m.geom_rgba[g, :3] = np.clip(rgb, 0, 1)
         # image
-        self.gain, self.bias = u(*IMG_GAIN), u(-IMG_BIAS, IMG_BIAS) + u(-4, 4, 3)
+        self.gain, self.bias = u(*_w(*IMG_GAIN)), u(-IMG_BIAS * SCALE, IMG_BIAS * SCALE) + u(-4, 4, 3)
 
     def image(self, img):
-        out = img.astype(np.float32) * self.gain + self.bias + self.rng.normal(0, IMG_NOISE, img.shape)
+        out = img.astype(np.float32) * self.gain + self.bias + self.rng.normal(0, IMG_NOISE * SCALE, img.shape)
         return np.clip(out, 0, 255).astype(np.uint8)

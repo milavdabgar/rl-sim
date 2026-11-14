@@ -306,3 +306,19 @@ Owner direction 2026-11-07: no new humanoid/biped training; rl-sim focuses on th
   DR training costs ~5-9 points on the clean scene and gains 50-58 under DR. For the real arm, the DR policy is the
   sim rehearsal to copy (vary lighting / background / camera while recording real demos).
   Also: DIF600S2 88, ACTC50D1000S3 93 (no change to the curve). Queued SOV1000 -> ACTV1000, ACTV1000L, ACTV600S3.
+
+## 2026-11-14 (Sat) review
+
+- Health: testbed lane busy all night (PENDW3 running on the 5080 since 08:00), 557 GB free, no reboot.
+- SO-101, clips checked (ACTV1000 DR and clean, DIF1000S2: reach, grasp, carry to bin across arm colours/lighting):
+  | policy | under visual DR | nominal scene |
+  | ACTV1000 (1000 DR demos, 100k) | 86/100 | 92/100 | **new best DR policy** (best balance)
+  | ACTV1000L (200k) | 84/100 | 90/100 | longer training no help
+  | ACTV600S3 | 88/100 | 88/100 | 600-DR seeds: 79/87/88 under DR
+  More DR data closed the clean-scene cost from 6-9 to 2-4 points while keeping DR success. Nominal-demo seeds
+  ACTC50D600S4/S5 92/92 (600-demo mean over 6 seeds 93.7); DIF1000S2 92 (diffusion still at or under ACT).
+- New: `SO101_VDR_SCALE` env var in rlsim/so101_visual_dr.py widens every DR range (1.5 = "wide"); sample scenes
+  checked (darker light, larger camera shift, cube still in view). All new evals report DR, wide DR and clean.
+- Queue (~2.5 days, testbed lane): PENDW4, ACTV1000S2, SOV1000W -> ACTV1000W, ACTV1000S3, DIFV1000, SOV2000 ->
+  ACTV2000/ACTV2000L, ACTV1000WS2, DIFV1000W, DIFV2000, DIFV1000S2, ACTV2000S2/S3. Humanoid C416-C419 still staged
+  only (waiting for Milav's direct confirmation); drone line closed.
