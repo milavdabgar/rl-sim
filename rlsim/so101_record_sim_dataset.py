@@ -56,6 +56,13 @@ class Cameras:
         return out
 
 
+def _physics_dr(env, on):
+    if not on:
+        return None
+    from rlsim.so101_physics_dr import PhysicsDR
+    return PhysicsDR(env.unwrapped.model)
+
+
 def main():
     from lerobot.datasets.lerobot_dataset import LeRobotDataset
     ap = argparse.ArgumentParser()
@@ -63,6 +70,7 @@ def main():
     ap.add_argument("--root", default="data/so101_sim_pickplace")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--visual-dr", action="store_true", help="randomize lighting, cameras, colours (so101_visual_dr)")
+    ap.add_argument("--physics-dr", action="store_true", help="randomize cube, servos, gripper, delay (so101_physics_dr)")
     a = ap.parse_args()
     ds = LeRobotDataset.create("local/so101_sim_pickplace", FPS, features(), root=a.root, robot_type="so101_follower",
                                use_videos=True, image_writer_threads=4)
@@ -71,9 +79,12 @@ def main():
     ds.meta.update_chunk_settings(video_files_size_in_mb=4000)
     env = gym.make("SO101PickPlace-v0", max_episode_steps=2000)
     cams, kept, tried = Cameras(env, a.visual_dr), 0, 0
+    pdr = _physics_dr(env, a.physics_dr)
     while kept < a.episodes:
         env.reset(seed=a.seed + tried)
         cams.episode(a.seed + tried)
+        if pdr:
+            pdr.episode(a.seed + tried)
         tried += 1
         u, demo, success = env.unwrapped, Demonstrator(env), False
         for i, act in enumerate(demo.actions()):
@@ -83,7 +94,7 @@ def main():
                          "action": np.asarray(act, dtype=np.float32), "task": TASK}
                 frame.update({f"observation.images.{k}": v for k, v in img.items()})
                 ds.add_frame(frame)
-            _, _, term, _, info = env.step(act)
+            _, _, term, _, info = env.step(pdr.act(act) if pdr else act)   # dataset keeps the commanded action
             success |= info["success"]
         if success:
             ds.save_episode()

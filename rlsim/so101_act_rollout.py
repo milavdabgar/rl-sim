@@ -14,7 +14,7 @@ import numpy as np  # noqa: E402
 import torch  # noqa: E402
 
 import rlsim.so101_pickplace_env  # noqa: E402,F401
-from rlsim.so101_record_sim_dataset import CAMERAS, STRIDE, TASK, Cameras  # noqa: E402
+from rlsim.so101_record_sim_dataset import CAMERAS, STRIDE, TASK, Cameras, _physics_dr  # noqa: E402
 
 
 def main():
@@ -27,14 +27,18 @@ def main():
     ap.add_argument("--seconds", type=float, default=12.0)
     ap.add_argument("--video", default=None, help="mp4 of the first 5 episodes")
     ap.add_argument("--visual-dr", action="store_true", help="randomized lighting / cameras / colours (so101_visual_dr)")
+    ap.add_argument("--physics-dr", action="store_true", help="randomized cube / servos / gripper / delay (so101_physics_dr)")
     a = ap.parse_args()
     policy = get_policy_class(PreTrainedConfig.from_pretrained(a.policy).type).from_pretrained(a.policy).to("cuda").eval()
     pre, post = make_pre_post_processors(policy.config, pretrained_path=a.policy)
     env = gym.make("SO101PickPlace-v0", max_episode_steps=100_000)
     cams, frames, ok, grasped = Cameras(env, a.visual_dr), [], 0, 0
+    pdr = _physics_dr(env, a.physics_dr)
     for ep in range(a.episodes):
         env.reset(seed=a.seed + ep)
         cams.episode(a.seed + ep)
+        if pdr:
+            pdr.episode(a.seed + ep)
         u, success, act = env.unwrapped, False, None
         policy.reset()
         for i in range(int(a.seconds * 100)):           # 100 Hz control, the policy at 25 Hz holds its target
@@ -48,7 +52,7 @@ def main():
                 act = act[0].cpu().numpy() if torch.is_tensor(act) else np.asarray(act["action"][0])
                 if a.video and ep < 5:
                     frames.append(np.hstack([img[k] for k in CAMERAS]))
-            _, _, term, _, info = env.step(act)
+            _, _, term, _, info = env.step(pdr.act(act) if pdr else act)
             success |= info["success"]
             if term:
                 break

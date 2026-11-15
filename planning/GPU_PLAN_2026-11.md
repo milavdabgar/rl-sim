@@ -330,3 +330,20 @@ Owner direction 2026-11-07: no new humanoid/biped training; rl-sim focuses on th
 - PENDW4 **hung**: training log stopped at 10:56 on 14 Nov (~17.55M steps), main thread spinning at 100% CPU, env
   workers idle, GPU 0% since. The 24 h timeout in testbed_fill.sh kills it at 10:15 on 15 Nov, then the SO-101 queue
   resumes. GPU idle ~23 h. Asked Milav whether to kill it sooner.
+
+## 2026-11-15 (Sun) review + new direction (owner: "do it as per your recommendations")
+
+- PENDW4 killed at 08:55 (hung since 10:56 on 14 Nov, rc=143). Pendulum heavy-tip training stopped: keep the tip <= 13 g;
+  next pendulum step is fitting the sim to the real rig's swing logs. Cart-pole / drone: no new sim runs until real logs.
+- Dropped DIFV1000W, DIFV2000, DIFV1000S2 (diffusion has never beaten ACT); kept DIFV1000 as the one check.
+- Humanoid C416-C419 appended to curriculum_queue.tsv (owner's go-ahead on the recommendation); C416 started 09:00.
+- SO-101, clips checked:
+  | run | visual DR | wide DR | nominal |
+  | ACTV1000S2 (seed 3) | 48 | 39 | 64 | **rejected**: bad seed (same final loss 0.031 as S1; clip: arm hovers / misses grasps)
+  | ACTV1000W (1000 wide-DR demos) | 83 | 79 | 88 | most robust to wide scenes, -4 nominal vs ACTV1000; candidate
+  ACT on DR data is seed-sensitive (1000v: 86 vs 48 under DR), so every DR recipe needs >= 3 seeds before a verdict.
+- New: rlsim/so101_physics_dr.py (`--physics-dr` in recorder and rollout): cube size x0.88-1.12, mass x0.5-2,
+  friction x0.6-1.3, per-joint kp x0.8-1.2 and damping x0.7-1.3, gripper force x0.6-1, 0-60 ms control delay.
+  Scripted demos still succeed 29/40 (nominal 30/40). Evals now report visual DR, visual+physics, physics, nominal.
+- Queue (testbed lane ~1.5 days + humanoid C416-C419 ~1.3 days): PDRBASE (ACTV1000 under physics DR), SOV1000P ->
+  ACTV1000P, DIFV1000, SOV2000 -> ACTV2000/L, ACTV1000WS2, ACTV2000S2/S3, ACTV1000PS2/PS3, SOV2000P -> ACTV2000P.

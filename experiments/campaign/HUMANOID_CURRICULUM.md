@@ -5739,3 +5739,9 @@ fixes it: 0.30 rad/s tracked, 0/10 falls (README there). Training fix to try in 
 
 ### C415 verdict (2026-11-11, eval only)
 All-skills (C355 + 12k, CrouchReachPushDR). Open loop: walk 0.385 m/s, drift 32 deg, hand_in_box 0.998. With H2 (K=1, 256 envs, 25 s): 4.3% falls (11/256), mean |heading err| 14.2 deg -- the hold cannot keep it straight. C398 + H2: 0% / 0.9 deg; C414 + H2: 0.4% / 0.9 deg. **Reject.** Humanoid training on hold per owner (2026-11-10); C398 (walk/carry/turn) and C414 (jog) remain the candidates.
+
+### 2026-11-15: humanoid training resumed (C416-C419)
+Owner's go-ahead on the recommended plan. C416-C419 appended to curriculum_queue.tsv from the 10 Nov paused file; C416
+(C398 turn fix: yaw-rate tracking weight 2, std 0.25) started 09:00, then C417 (C414 jog polish + turn fix), C418
+(legs-only turn fix), C419 (run, commands to 1.6 m/s). Gate as before: |heading drift| < 20 deg, speed > 0.3 m/s,
+falls no worse than C398 (walk/turn/carry) / C414 (jog).
