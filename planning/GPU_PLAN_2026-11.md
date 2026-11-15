@@ -347,3 +347,18 @@ Owner direction 2026-11-07: no new humanoid/biped training; rl-sim focuses on th
   Scripted demos still succeed 29/40 (nominal 30/40). Evals now report visual DR, visual+physics, physics, nominal.
 - Queue (testbed lane ~1.5 days + humanoid C416-C419 ~1.3 days): PDRBASE (ACTV1000 under physics DR), SOV1000P ->
   ACTV1000P, DIFV1000, SOV2000 -> ACTV2000/L, ACTV1000WS2, ACTV2000S2/S3, ACTV1000PS2/PS3, SOV2000P -> ACTV2000P.
+
+## 2026-11-15 19:30: GPU fell off the bus (Xid 79), machine rebooted 19:21
+
+- 13:58:14 kernel: `NVRM: Xid 79, GPU has fallen off the bus` (RTX 5080), seconds after C416 resumed (5900/8000)
+  while ACTV1000S3 was running its evals; both lanes were loading the GPU. Hardware-level (power / PCIe), not a
+  training bug. thermal.csv only logs the AMD sensors, so there is no 5080 temperature or power trace for it.
+- Damage: C416 stopped at 5900/8000; C417, C418, C419 burned their 3 retries in seconds and were marked done
+  without training; ACTV1000S3 lost its wide / physics / nominal evals (visual DR 83/100 got through); PDRBASE
+  failed (rc=1, CUDA unknown error); ACTV1000P hung from 16:30 until the reboot. SOV1000P (render-only) is fine:
+  1000 of 1377, frames checked. ~5.5 h of GPU time lost.
+- Recovery: C416-C419 removed from state/curriculum_done.txt and curriculum_retries.txt; the empty C417/C419 run
+  folders renamed *_xid79failed so they start fresh from their warm-starts; C416 resumes from model_5900.
+  Testbed queue head: PDRBASE, ACTV1000P (output runs/act_so101_c50_v1000p_r), ACTV1000S3E (evals only).
+- For Milav: if Xid 79 repeats, check the 5080's power cables / PCIe seating and the PSU, or lower the power
+  limit (`nvidia-smi -pl`, needs sudo).
