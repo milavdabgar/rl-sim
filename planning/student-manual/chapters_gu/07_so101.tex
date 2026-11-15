@@ -51,10 +51,12 @@ switch હાથવગી રાખો.
 \begin{lstlisting}[language=bash]
 # 1. record 600 scripted demos as a LeRobot dataset (front + top camera, 25 fps, ~45 min)
 #    --visual-dr: new lighting, camera pose and colours every episode (drop it for the clean scene)
+#    --physics-dr: also vary the cube's size, weight and friction, servo stiffness, grip, 0-60 ms delay
 venv-lerobot/bin/python -m rlsim.so101_record_sim_dataset --episodes 600 --visual-dr \
     --root data/so101_sim_600v
 
 # 2. train ACT, action chunk 50 (about 50 min on the RTX 5080)
+#    train 2-3 times with --seed=1, 2, 3: runs on the same data can differ a lot
 venv-lerobot/bin/lerobot-train --dataset.repo_id=local/so101_sim_pickplace \
     --dataset.root=data/so101_sim_600v --policy.type=act --policy.device=cuda \
     --policy.push_to_hub=false --steps=100000 --batch_size=8 \
@@ -77,13 +79,15 @@ lerobot-record   ...  --policy.path=outputs/train/<run>/checkpoints/last/pretrai
 
 \section{સારા ડેમો કેવી રીતે રેકોર્ડ કરવા}
 \begin{center}
-\begin{tabularx}{\linewidth}{@{}lL@{}}
+\begin{tabularx}{\linewidth}{@{}LL@{}}
 \toprule
 \textbf{આ કરો} & \textbf{કેમ} \\ \midrule
 ચાલતા આર્મ માટે 50 ડેમો, 90\%+ માટે 300--600 & સિમ્યુલેશનમાં 10 ડેમોથી 42\%, 50 થી 84\%, 300 થી લગભગ 91\%, 600 થી લગભગ 95\%; વધુ ડેમોથી ફાયદો ન થયો \\
 ક્યુબ આખા ટેબલ પર ફેલાવો & થોડાં સ્થાન હોય તો આર્મ ``યાદ રાખેલી ગતિ'' દોહરાવે અને ચૂકે \\
 દર વખતે સરળ અને એકસરખી ગતિ & policy તમારી ટેવ શીખે, ઝટકા સહિત \\
 કેમેરા મજબૂત રીતે લગાવો, પણ સત્રો વચ્ચે લાઇટિંગ (લેમ્પ ચાલુ/બંધ, પડદા), ટેબલ કવર બદલો અને કેમેરા થોડા ખસેડો & policy છબીઓ પરથી શીખે છે: એક સ્વચ્છ દ્રશ્ય પર ટ્રેન થયેલી policy દ્રશ્ય બદલાતાં 29\% પર આવી, બદલાતાં દ્રશ્યો પર ટ્રેન થયેલીએ 79--87\% જાળવ્યા \\
+થોડા અલગ કદ અને વજનના બે-ત્રણ ક્યુબ (2--3\,cm) વાપરો & સાચો ક્યુબ સિમ્યુલેશનના ક્યુબ જેવો બરાબર નહીં હોય; સિમ્યુલેશનમાં physics રેન્ડમાઇઝેશનથી આ કેટલું મહત્ત્વનું છે તે ચકાસાય છે \\
+બે-ત્રણ વાર ટ્રેન કરો (\texttt{--seed}) અને દરેકને આર્મ પર અજમાવો & એ જ 1000 સિમ્યુલેટેડ ડેમો પર, ફક્ત seed માં જુદી બે ટ્રેનિંગે 86\% અને 48\% મેળવ્યા \\
 ગડબડવાળા ડેમો કાઢી નાખો & ખરાબ ડેમો ખરાબ ટેવ શીખવે \\
 \bottomrule
 \end{tabularx}

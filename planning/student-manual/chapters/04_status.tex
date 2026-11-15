@@ -32,8 +32,9 @@ Humanoid & candidates & done & runtime ready, CAN frames to do & bearings + moto
   \item Swings up and balances in 95--100\% of tries when the tip disc weighs 6--9\,g. With an empty pocket it
   \emph{never} balances: the tip mass is not optional (Chapter~5).
   \item The tip policy, \texttt{rotary\_pendulum\_WM8M\_tip} (20 seeds, swing-up and hold): 90\% at 3\,g, 95--100\%
-  from 4 to 9\,g, 90\% at 11\,g, 85\% at 12\,g. A third policy, \texttt{WM8M\_tip\_heavy}, is for a disc heavier than 11\,g. Weigh
-  the printed pendulum first; the build target stays 6--9\,g.
+  from 4 to 9\,g, 90\% at 11\,g, 85\% at 12\,g. A third policy, \texttt{WM8M\_tip\_heavy}, is for a disc heavier than 11\,g: 75\% at 11--13\,g
+  but only 25\% at 15\,g. Policies retrained for 10--20\,g discs were no better, so \textbf{keep the disc at 13\,g or less}.
+  Weigh the printed pendulum first; the build target stays 6--9\,g.
 \end{itemize}
 
 \section{Cart-pole}
@@ -79,6 +80,9 @@ balances 66\% of the time at 80 ms (CP003 is trained only up to 60 ms).
 600 normal demos, tested on random scenes & 29/100 & \\
 600 random-scene demos, tested on random scenes & \textbf{79--87/100} & 50 min \\
 \quad the same policies on the normal scene & 87--90/100 & \\
+1000 random-scene demos (2 seeds) & \textbf{86} and 48/100 & 50 min \\
+\quad the same policies on the normal scene & 92 and 64/100 & \\
+1000 demos with wider randomization, wider test & 79/100 (normal 88) & 50 min \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -86,14 +90,17 @@ With 100 test positions, 100 demos were no better than 50 (the 92\% above was pa
 \textbf{95\% at 600 demos} and stops there: 1000 demos, longer training, a longer action chunk (100) and Diffusion
 Policy were all no better. A policy trained on one clean scene breaks when the scene changes (29\%); trained on
 demos with varied lighting, camera pose and colours it keeps 79--87\% (figure below). The real lab will never look
-exactly like the training day, so this is the result that matters for the real arm.
+exactly like the training day, so this is the result that matters for the real arm. With 1000 random-scene demos the
+best policy kept 86\% on random scenes and 92\% on the clean one, but a second run on the same data, with only the
+random seed changed, reached 48\%: \textbf{train two or three times and keep the run that works best}. Being tested
+next: physics randomization (cube 2.2--2.8\,cm and 15--60\,g, softer or stiffer servos, weaker grip, 0--60\,ms delay).
 \begin{center}
 \includegraphics[width=\linewidth]{figs/so101_visual_dr.jpg}\\
 {\small Six randomized scenes (front and top camera): lighting, table, bin, cube shade, arm filament colour, camera pose.}
 \end{center}
 Lesson for the real arm: \textbf{50 demos} give a working arm, \textbf{300--600} give 90\%+, and the demos must
-\textbf{vary the lighting, table cover and camera position} (Chapter~7). Spread the cube over the whole table, and
-use ACT with action chunk 50. A check with cheaper wrist servos (STS3032 class) failed in simulation, so keep the kit's STS3215 servos.
+\textbf{vary the lighting, table cover and camera position} (Chapter~7). Spread the cube over the whole table,
+use ACT with action chunk 50, and train two or three times with different seeds. A check with cheaper wrist servos (STS3032 class) failed in simulation, so keep the kit's STS3215 servos.
 
 \section{Drone}
 Our own GPU simulator (\texttt{rlsim/quad5}) trains 8,192 quads at once. Four policies are exported, one per latency
