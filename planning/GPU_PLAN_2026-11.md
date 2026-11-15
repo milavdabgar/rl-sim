@@ -322,3 +322,11 @@ Owner direction 2026-11-07: no new humanoid/biped training; rl-sim focuses on th
 - Queue (~2.5 days, testbed lane): PENDW4, ACTV1000S2, SOV1000W -> ACTV1000W, ACTV1000S3, DIFV1000, SOV2000 ->
   ACTV2000/ACTV2000L, ACTV1000WS2, DIFV1000W, DIFV2000, DIFV1000S2, ACTV2000S2/S3. Humanoid C416-C419 still staged
   only (waiting for Milav's direct confirmation); drone line closed.
+
+## 2026-11-15 (Sun) 08:50 check
+
+- PENDW3 (tip_heavy fine-tuned on 10-20 g) **rejected**: 55/40/25% at 11/12/13 g (baseline 75%), 50% at 15 g,
+  5% at 17 g, 0% at 20 g, measured disc 15%. Worse than WM8M_tip_heavy where it matters.
+- PENDW4 **hung**: training log stopped at 10:56 on 14 Nov (~17.55M steps), main thread spinning at 100% CPU, env
+  workers idle, GPU 0% since. The 24 h timeout in testbed_fill.sh kills it at 10:15 on 15 Nov, then the SO-101 queue
+  resumes. GPU idle ~23 h. Asked Milav whether to kill it sooner.
