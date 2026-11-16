@@ -5745,3 +5745,10 @@ Owner's go-ahead on the recommended plan. C416-C419 appended to curriculum_queue
 (C398 turn fix: yaw-rate tracking weight 2, std 0.25) started 09:00, then C417 (C414 jog polish + turn fix), C418
 (legs-only turn fix), C419 (run, commands to 1.6 m/s). Gate as before: |heading drift| < 20 deg, speed > 0.3 m/s,
 falls no worse than C398 (walk/turn/carry) / C414 (jog).
+
+### C416 verdict (2026-11-16)
+Turn fix on C398 (track_ang_vel_z weight 2, std 0.25), 8000 iters (interrupted by the Xid 79 on 15 Nov, resumed
+from 5900). auto_eval vx=0.4 open loop: speed 0.372, tilt_rms 4.5, clearance 4.5 cm, step 5.4 Hz, **yaw drift -4 deg**
+(C398 -90), det falls 1.6% (C398 0.0%). Sheet: upright, same facing in all 12 frames, alternating steps. Heading and speed
+pass; falls 1.6 points worse, so C398 stays the walk/turn/carry candidate. First policy that walks straight without H2.
+Next: C420 = C416 + 6k (WARM=C416) to bring falls down; a turn-rate check at 0.3 rad/s is still to do.

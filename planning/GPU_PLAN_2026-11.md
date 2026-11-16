@@ -362,3 +362,24 @@ Owner direction 2026-11-07: no new humanoid/biped training; rl-sim focuses on th
   Testbed queue head: PDRBASE, ACTV1000P (output runs/act_so101_c50_v1000p_r), ACTV1000S3E (evals only).
 - For Milav: if Xid 79 repeats, check the 5080's power cables / PCIe seating and the PSU, or lower the power
   limit (`nvidia-smi -pl`, needs sudo).
+
+## 2026-11-16 (Mon) review
+
+- Health: no new Xid since the 19:21 reboot. C416 finished 21:10 (model_7999). C417 was killed once by the stale-log
+  watchdog at 04:30 (2200/12000) and resumed; now ~6850/12000 at 1.6 s/iter. SOV2000 recording. 499 GB free.
+- auto_eval had scored C416/C417/C419 at 14:30 on 15 Nov while the GPU was off the bus (NA rows, which it never
+  retries); removed those rows (old logs kept as *.xid79) and re-ran it.
+- **C416** (C398 + yaw-rate tracking weight 2, std 0.25), sheet checked: upright, same facing throughout, alternating
+  steps. Open loop: speed 0.37, **drift -4 deg** (C398: -90), falls 1.6% (C398: 0.0%). Passes heading and speed, fails
+  the falls gate by 1.6 points, so C398 stays the candidate. First policy that walks straight without the heading hold.
+  Queued C420: C416 + 6k, same rewards (WARM=C416).
+- SO-101 (clips checked, first episodes clean grasps):
+  | run | visual DR | visual+physics | physics | nominal |
+  | PDRBASE (ACTV1000, visual DR only) | 86 | 84 | 90 | 92 |
+  | ACTV1000P (trained with visual+physics DR) | 78 | 76 | 76 | 80 | worse everywhere, 1 seed
+  | ACTV1000S3E (seed 4) | 83 | 83 | 91 | 94 |
+  | DIFV1000 (diffusion, DR data; wide DR 78) | 87 | - | - | 88 |
+  ACT trained on visual DR alone already copes with the physics changes (cube 2.2-2.8 cm / 15-60 g, servo gains,
+  grip, 0-60 ms delay): 84-91. ACTV1000 seeds 1/3/4 under DR: 86/48/83. ACTV1000S3 is the best all-round so far.
+- Queue reordered: ACTV1000PS2/PS3 first (settle physics-DR training), then ACTV2000/L, ACTV1000WS2, ACTV2000S2/S3,
+  DIFV1000S2, DIFV2000, SOV2000P/ACTV2000P. Humanoid: C417 (running), C418, C419, C420.
