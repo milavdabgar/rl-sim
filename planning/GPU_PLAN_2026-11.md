@@ -383,3 +383,15 @@ Owner direction 2026-11-07: no new humanoid/biped training; rl-sim focuses on th
   grip, 0-60 ms delay): 84-91. ACTV1000 seeds 1/3/4 under DR: 86/48/83. ACTV1000S3 is the best all-round so far.
 - Queue reordered: ACTV1000PS2/PS3 first (settle physics-DR training), then ACTV2000/L, ACTV1000WS2, ACTV2000S2/S3,
   DIFV1000S2, DIFV2000, SOV2000P/ACTV2000P. Humanoid: C417 (running), C418, C419, C420.
+
+## 2026-11-16 22:15 update
+
+- C417 (C414 jog + turn fix), sheet checked: jogs 1.17 m/s, clearance 11 cm, falls 0.4% open loop (C414: 1.2%), but
+  turns from side-on to facing the camera: drift +79 deg (C414 open loop -92). Fails the heading gate open loop;
+  needs the H2 eval before comparing with C414 (0.4% / -2 deg with H2). Queued C421 = C417 + 6k, yaw weight 3.
+- C418 (legs-only, yaw weight 2), sheet checked: **rejected**, stands in place (speed 0.001); zero yaw error by not
+  walking. Queued C422 = C400 + yaw 1.5, lin-vel 3.
+- SO-101: physics-DR training seeds (visual / v+p / physics / nominal) 84/80/84/86 and 76/75/87/88 vs visual-DR-only
+  ACTV1000S3 83/83/91/94: training on physics DR does not help; SOV2000P/ACTV2000P dropped. 2000 DR demos: 87/58/88
+  under DR (seeds 2/3/4), nominal 91/82/91: no better than 1000. Wide-DR seed 2: 76/60/84. SO-101 sim has plateaued
+  at ~85-88% under DR; the big lever now is real demos.
