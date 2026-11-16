@@ -1,0 +1,78 @@
+Loading user config located at: '/home/milav/code/rl-sim/venv-isaac/lib/python3.11/site-packages/isaacsim/kit/data/Kit/Isaac-Sim/5.1/user.config.json'
+[Info] [carb] Logging to file: /home/milav/code/rl-sim/venv-isaac/lib/python3.11/site-packages/isaacsim/kit/logs/Kit/Isaac-Sim/5.1/kit_20261115_143009.log
+2026-11-15T09:00:09Z [0ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash] preventing upload of minidump due to user opt-out: '/home/milav/code/rl-sim/venv-isaac/lib/python3.11/site-packages/isaacsim/kit/data/Kit/Isaac-Sim/5.1/f24428da-f29e-419c-29c700a6-94ab8b95.dmp'
+2026-11-15T09:00:09Z [0ms] [Warning] [carb.crashreporter-breakpad.plugin] Failed to parse toml file '/home/milav/code/rl-sim/venv-isaac/lib/python3.11/site-packages/isaacsim/kit/data/Kit/Isaac-Sim/5.1/bea19509-b063-4fd8-e26ec080-d8f62a0c.dmp.toml': /home/milav/code/rl-sim/venv-isaac/lib/python3.11/site-packages/isaacsim/kit/data/Kit/Isaac-Sim/5.1/bea19509-b063-4fd8-e26ec080-d8f62a0c.dmp.toml could not be opened for parsing
+2026-11-15T09:00:09Z [0ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash] preventing upload of minidump due to user opt-out: '/home/milav/code/rl-sim/venv-isaac/lib/python3.11/site-packages/isaacsim/kit/data/Kit/Isaac-Sim/5.1/bea19509-b063-4fd8-e26ec080-d8f62a0c.dmp'
+2026-11-15T09:00:09Z [0ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash] preventing upload of minidump due to user opt-out: '/home/milav/code/rl-sim/venv-isaac/lib/python3.11/site-packages/isaacsim/kit/data/Kit/Isaac-Sim/5.1/8a2218f4-140e-4221-e0a21088-78cc24f0.dmp'
+2026-11-15T09:00:09Z [51ms] [Warning] [omni.usd_config.extension] Enable omni.materialx.libs extension to use MaterialX
+2026-11-15T09:00:09Z [222ms] [Warning] [omni.platforminfo.plugin] failed to open the default display.  Can't verify X Server version.
+2026-11-15T09:00:09Z [318ms] [Warning] [carb] Acquiring non optional plugin interface which is not listed as dependency: [omni::physx::IPhysxBenchmarks v1.0] (plugin: <default plugin>), by client: omni.physics.physx.plugin. Add it to CARB_PLUGIN_IMPL_DEPS() macro of a client.
+2026-11-15T09:00:09Z [323ms] [Warning] [omni.isaac.dynamic_control] omni.isaac.dynamic_control is deprecated as of Isaac Sim 4.5. No action is needed from end-users.
+2026-11-15T09:00:09Z [443ms] [Error] [omni.physx.tensors.plugin] CUDA error: unknown error: ../../../extensions/runtime/source/omni.physx.tensors/plugins/gpu/CudaCommon.h: 111
+2026-11-15T09:00:09Z [443ms] [Error] [omni.physx.tensors.plugin] Failed to create primary CUDA context
+Warp CUDA error 999: unknown error (in function init_cuda_driver, /builds/omniverse/warp/warp/native/cuda_util.cpp:266)
+Warp CUDA error 3: initialization error (in function cuda_device_get_count, /builds/omniverse/warp/warp/native/warp.cu:1769)
+2026-11-15T09:00:11Z [1,855ms] [Error] [omni.gpucompute-cuda.plugin] CUDA error in createContext: unknown error: ../../../source/plugins/omni.gpucompute-cuda/GpuCompute-Cuda.cpp: 179 (device -415682704)
+WARNING: radv is not a conformant Vulkan implementation, testing use only.
+2026-11-15T09:00:11Z [2,395ms] [Warning] [gpu.foundation.plugin] Skipping unsupported non-NVIDIA GPU: AMD Radeon AI PRO R9700 (RADV GFX1201)
+2026-11-15T09:00:11Z [2,395ms] [Warning] [gpu.foundation.plugin] Skipping unsupported non-NVIDIA GPU: AMD Ryzen 9 9950X3D 16-Core Processor (RADV RAPHAEL_MENDOCINO)
+2026-11-15T09:00:11Z [2,395ms] [Warning] [gpu.foundation.plugin] Skipping unsupported non-NVIDIA GPU: AMD Radeon AI PRO R9700 (RADV GFX1201)
+2026-11-15T09:00:11Z [2,395ms] [Warning] [gpu.foundation.plugin] Skipping unsupported non-NVIDIA GPU: AMD Ryzen 9 9950X3D 16-Core Processor (RADV RAPHAEL_MENDOCINO)
+
+|---------------------------------------------------------------------------------------------|
+| Driver Version: 6800008       | Graphics API: Vulkan
+|=============================================================================================|
+| GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+|     |                                  |        |     |            | Device-ID | UUID       |
+|     |                                  |        |     |            | Bus-ID    |            |
+|---------------------------------------------------------------------------------------------|
+| 0   | AMD Radeon AI PRO R9700 (RADV .. |        |     | 32624   MB | 1002      | 0          |
+|     |                                  |        |     |            | 7551      | 00000000.. |
+|     |                                  |        |     |            | 3         |            |
+|---------------------------------------------------------------------------------------------|
+| 1   | AMD Ryzen 9 9950X3D 16-Core Pr.. |        |     | 10586   MB | 1002      | 0          |
+|     |                                  |        |     |            | 13c0      | 00000000.. |
+|     |                                  |        |     |            | 7c        |            |
+|=============================================================================================|
+| OS: 26.04.1 LTS (Resolute Raccoon) ubuntu, Version: 26.04.1, Kernel: 7.0.0-43-generic
+| Processor: AMD Ryzen 9 9950X3D 16-Core Processor
+| Cores: 16 | Logical Cores: 32
+|---------------------------------------------------------------------------------------------|
+| Total Memory (MB): 30736 | Free Memory: 20345
+| Total Page/Swap (MB): 32767 | Free Page/Swap: 25604
+|---------------------------------------------------------------------------------------------|
+2026-11-15T09:00:11Z [2,395ms] [Error] [gpu.foundation.plugin] No device could be created. Some known system issues:
+- The driver is not installed properly and requires a clean re-install.
+- Your GPUs do not support RayTracing: DXR or Vulkan ray_tracing, or hardware is excluded due to performance.
+- The driver cannot enumerate any GPU: driver, display, TCC mode or a docker issue. For Vulkan, test it with Vulkaninfo tool from Vulkan SDK, instead of nvidia-smi.
+- For Ubuntu, it requires server-xorg-core 1.20.7+ and a display to work without --no-window.
+- For Linux dockers, the setup is not complete. Install the latest driver, xServer and NVIDIA container runtime.
+
+2026-11-15T09:00:11Z [2,397ms] [Error] [gpu.foundation.plugin] Invalid getDeviceInfo parameters.
+2026-11-15T09:00:11Z [2,397ms] [Warning] [omni.physx.foundation.plugin] PhysXFoundation: Couldn't get driver version, failed to getDeviceInfo
+2026-11-15T09:00:11Z [2,397ms] [Warning] [omni.physx.foundation.plugin] PhysXFoundation: Unable to get IGpuFoundation, GpuDevices or Graphics!
+2026-11-15T09:00:11Z [2,398ms] [Error] [carb.cudainterop.plugin] CUDA error 999: cudaErrorUnknown - unknown error)
+2026-11-15T09:00:11Z [2,398ms] [Error] [carb.cudainterop.plugin] Failed to get the CUDA device.
+2026-11-15T09:00:11Z [2,398ms] [Error] [carb.cudainterop.plugin] CUDA error 999: cudaErrorUnknown - unknown error)
+2026-11-15T09:00:11Z [2,398ms] [Error] [carb.cudainterop.plugin] Failed to set the CUDA device: 0
+2026-11-15T09:00:11Z [2,398ms] [Error] [omni.physx.plugin] No CUDA devices found
+2026-11-15T09:00:11Z [2,398ms] [Error] [omni.physx.plugin] Unable to create PxCudaContextManager!
+[INFO][AppLauncher]: Using device: cuda:0
+[INFO][AppLauncher]: Loading experience file: /home/milav/code/rl-sim/references/IsaacLab/apps/isaaclab.python.headless.kit
+[INFO]: Parsing configuration from: <class 'bhl_register.register.<locals>._with_yaw.<locals>.YawCfg'>
+[INFO]: Parsing configuration from: <class 'berkeley_humanoid_lite.tasks.locomotion.velocity.config.humanoid.agents.rsl_rl_ppo_cfg.BerkeleyHumanoidLitePPORunnerCfg'>
+Traceback (most recent call last):
+  File "/home/milav/code/rl-sim/experiments/campaign/rollout_log.py", line 63, in <module>
+    env = RslRlVecEnvWrapper(gym.make(args.task, cfg=cfg))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-isaac/lib/python3.11/site-packages/gymnasium/envs/registration.py", line 734, in make
+    env = env_creator(**env_spec_kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/references/IsaacLab/source/isaaclab/isaaclab/envs/manager_based_rl_env.py", line 77, in __init__
+    self.episode_length_buf = torch.zeros(cfg.scene.num_envs, device=cfg.sim.device, dtype=torch.long)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/milav/code/rl-sim/venv-isaac/lib/python3.11/site-packages/torch/cuda/__init__.py", line 372, in _lazy_init
+    torch._C._cuda_init()
+RuntimeError: CUDA unknown error - this may be due to an incorrectly set up environment, e.g. changing env variable CUDA_VISIBLE_DEVICES after program start. Setting the available devices to be zero.
+2026-11-15T09:00:12Z [3,383ms] [Warning] [omni.physx.plugin] USD stage detach not called, holding a loose ptr to a stage!
+2026-11-15T09:00:12Z [3,448ms] [Warning] [carb] Recursive unloadAllPlugins() detected!
