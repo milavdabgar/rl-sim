@@ -1,3 +1,71 @@
-{"Voltomni": {"base": {"PLA": 373, "PETG": 409}, "arm": {"PLA": 159, "PETG": 172}},
- "Robu":     {"base": {"PLA": 356, "PETG": 370}, "arm": {"PLA": 95, "PETG": 102}},
- "Zbotic":   {"base": {"PLA": 236, "PETG": 207}, "arm": {"PLA": 92, "PETG": 85}}}
+{
+ "Voltomni": {
+  "base": {
+   "PLA": 373,
+   "PETG": 409
+  },
+  "arm": {
+   "PLA": 159,
+   "PETG": 172
+  }
+ },
+ "Robu": {
+  "base": {
+   "PLA": 356,
+   "PETG": 370
+  },
+  "arm": {
+   "PLA": 95,
+   "PETG": 102
+  }
+ },
+ "Zbotic": {
+  "base": {
+   "PLA": 236,
+   "PETG": 207
+  },
+  "arm": {
+   "PLA": 92,
+   "PETG": 85
+  }
+ },
+ "Fabrilox": {
+  "base": {
+   "PLA": 571,
+   "PETG": 610
+  },
+  "arm": {
+   "PLA": 253,
+   "PETG": 265
+  }
+ },
+ "IamRapid": {
+  "base": {
+   "PLA": 580,
+   "PETG": 580
+  },
+  "arm": {
+   "PLA": 200,
+   "PETG": 200
+  }
+ },
+ "Partwork": {
+  "base": {
+   "PLA": 1240,
+   "PETG": 1240
+  },
+  "arm": {
+   "PLA": 670,
+   "PETG": 670
+  }
+ },
+ "_est": {
+  "Fabrilox": [
+   "base.PETG",
+   "arm.PETG"
+  ],
+  "IamRapid": "all",
+  "Partwork": "all"
+ },
+ "_note": "17/11/2026. Instant quotes except _est (from published rates). Voltomni at the new pricing live 14:45."
+}

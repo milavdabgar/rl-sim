@@ -19,7 +19,7 @@
 \hline
 What we need & About \textbf{\totalgrams{} kg} of FDM prints (PLA+ structure, PETG gearboxes and guards) for all four projects, ordered in three batches. \\ \hline
 Budget & Rs.~45,000, the shared printing pool in Darshan's grant (final BOM, 30/10/2026). \\ \hline
-Estimated cost & Zbotic \textbf{Rs.~\totalC} \quad Robu \textbf{Rs.~\totalB} \quad Voltomni \textbf{Rs.~\totalA} (GST included, shipping free at these order sizes). \\ \hline
+Estimated cost & Zbotic \textbf{Rs.~\totalC} \quad Robu \textbf{Rs.~\totalB} \quad Voltomni \textbf{Rs.~\totalA} (GST included, shipping free at these order sizes). Other vendors, from published rates or single quotes: IamRapid $\sim$Rs.~\totalE, Fabrilox $\sim$Rs.~\totalD, Partwork $\sim$Rs.~\totalF{} (section~3). \\ \hline
 Recommended & \textbf{Standard vendor: Robu.in} (Macfos Ltd, Pune), the largest Indian robotics store; instant quote, GST invoice, 35$\times$35$\times$35~cm printers. \newline
 \textbf{Low-cost vendor: Zbotic} (Moxie Supply Pvt Ltd, Pune), in-house Bambu Lab printers, sliced exact price, GST invoice. Lowest of the three, so the default for batches 2 and 3. \\ \hline
 Order plan & Batch 1 (fit test: one actuator set, bearing-seat and insert coupons, one pendulum set) from \emph{both} vendors, Rs.~1,000--1,500 each: compare fit and finish, then order batches 2 and 3 from the better one. \\ \hline
@@ -41,13 +41,13 @@ Order plan & Batch 1 (fit test: one actuator set, bearing-seat and insert coupon
 \fnote{Grams: 0.20~mm layers, 4 walls, 20\% infill (40\% for gearbox parts), 8\% waste. ``Measured'' rows come from our STL files (D8108 actuator from \texttt{planning/desi-biped/cad}, pendulum from the open-source rotary-pendulum repo); the rest are estimates from the handbook (ch.~5--11) and include re-prints after the first fit check.}
 
 % =========================================================
-\section*{2. Same file, three vendors}
-The same part was uploaded to each vendor's own instant-quote page on \qdate{} (0.20~mm standard quality, 20\% infill, black, one piece, GST included). Screenshots are on the last pages.
+\section*{2. Same file, six vendors}
+The same part was uploaded to each vendor's own instant-quote page on \qdate{} (0.20~mm standard quality, 20\% infill, black, one piece, GST included). $\sim$ = worked out from the vendor's published rates (no instant quote without a login or form). Screenshots of the four instant quotes are on the last pages.
 
 {\small\renewcommand{\arraystretch}{1.15}
-\noindent\begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{1.9cm}|>{\raggedleft\arraybackslash}p{2.0cm}|>{\raggedleft\arraybackslash}p{2.0cm}|>{\raggedleft\arraybackslash}p{2.0cm}|}
+\noindent\begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{1.5cm}|>{\raggedleft\arraybackslash}p{1.5cm}|>{\raggedleft\arraybackslash}p{1.5cm}|>{\raggedleft\arraybackslash}p{1.5cm}|>{\raggedleft\arraybackslash}p{1.5cm}|>{\raggedleft\arraybackslash}p{1.5cm}|>{\raggedleft\arraybackslash}p{1.5cm}|}
 \hline
-\theadrow \textbf{Test part} & \textbf{Material} & \textbf{Voltomni} & \textbf{Robu.in} & \textbf{Zbotic} \\ \hline
+\theadrow \textbf{Test part} & \textbf{Mat.} & {\footnotesize\textbf{Voltomni}} & {\footnotesize\textbf{Robu}} & {\footnotesize\textbf{Zbotic}} & {\footnotesize\textbf{Fabrilox}} & {\footnotesize\textbf{IamRapid}} & {\footnotesize\textbf{Partwork}} \\ \hline
 \quoterows
 \end{tabularx}}
 
@@ -55,27 +55,27 @@ The same part was uploaded to each vendor's own instant-quote page on \qdate{} (
 Rupees per gram of our estimate (both test parts together; Voltomni without its Rs.~29 setup fee, which is added per file below):
 
 {\small\renewcommand{\arraystretch}{1.15}
-\noindent\begin{tabularx}{\linewidth}{|X|>{\raggedleft\arraybackslash}p{2.0cm}|>{\raggedleft\arraybackslash}p{2.0cm}|>{\raggedleft\arraybackslash}p{2.0cm}|}
+\noindent\begin{tabularx}{\linewidth}{|X|>{\raggedleft\arraybackslash}p{1.5cm}|>{\raggedleft\arraybackslash}p{1.5cm}|>{\raggedleft\arraybackslash}p{1.5cm}|>{\raggedleft\arraybackslash}p{1.5cm}|>{\raggedleft\arraybackslash}p{1.5cm}|>{\raggedleft\arraybackslash}p{1.5cm}|}
 \hline
-\theadrow \textbf{Rs.\ per gram (GST incl.)} & \textbf{Voltomni} & \textbf{Robu.in} & \textbf{Zbotic} \\ \hline
+\theadrow \textbf{Rs.\ per gram (GST incl.)} & {\footnotesize\textbf{Voltomni}} & {\footnotesize\textbf{Robu}} & {\footnotesize\textbf{Zbotic}} & {\footnotesize\textbf{Fabrilox}} & {\footnotesize\textbf{IamRapid}} & {\footnotesize\textbf{Partwork}}\\ \hline
 \raterows
 \end{tabularx}}
 
 % =========================================================
 \section*{3. Whole order, per project}
 {\small\renewcommand{\arraystretch}{1.15}
-\noindent\begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}X|>{\raggedleft\arraybackslash}p{1.6cm}|>{\raggedleft\arraybackslash}p{2.0cm}|>{\raggedleft\arraybackslash}p{2.0cm}|>{\raggedleft\arraybackslash}p{2.0cm}|}
+\noindent\begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}X|>{\raggedleft\arraybackslash}p{1.2cm}|>{\raggedleft\arraybackslash}p{1.5cm}|>{\raggedleft\arraybackslash}p{1.5cm}|>{\raggedleft\arraybackslash}p{1.5cm}|>{\raggedleft\arraybackslash}p{1.5cm}|>{\raggedleft\arraybackslash}p{1.5cm}|>{\raggedleft\arraybackslash}p{1.5cm}|}
 \hline
-\theadrow \textbf{Project} & \textbf{Grams} & \textbf{Voltomni} & \textbf{Robu.in} & \textbf{Zbotic} \\ \hline
+\theadrow \textbf{Project} & \textbf{Grams} & {\footnotesize\textbf{Voltomni}} & {\footnotesize\textbf{Robu}} & {\footnotesize\textbf{Zbotic}} & {\footnotesize\textbf{Fabrilox}} & {\footnotesize\textbf{IamRapid}} & {\footnotesize\textbf{Partwork}} \\ \hline
 \costrows
 \end{tabularx}}
 
 \vspace{0.1cm}
-\fnote{Rs., GST included. Each vendor's rate from section~2 times the grams; Voltomni and Zbotic quantity breaks applied per file (5+ copies 5\%, 10+ 10\%); Voltomni setup fee Rs.~34 (with GST) per distinct file. Shipping is free at these order sizes (Robu and Zbotic above Rs.~999, Voltomni above Rs.~2,999). These are estimates: the real price comes from uploading each final file, and the invoice amount goes into Form 2.}
+\fnote{Rs., GST included. Each vendor's rate from section~2 times the grams; Voltomni and Zbotic quantity breaks applied per file (5+ copies 5\%, 10+ 10\%); Voltomni setup fee Rs.~34 (with GST) per distinct file. Fabrilox, IamRapid and Partwork: their test-part prices scaled by grams, no quantity breaks; IamRapid and Partwork come from published rates, so treat them as rough (Partwork's Rs.~200--500 setup per job weighs heavily on small parts). Shipping is free at these order sizes (Robu and Zbotic above Rs.~999, Voltomni above Rs.~2,999). These are estimates: the real price comes from uploading each final file, and the invoice amount goes into Form 2.}
 
 % =========================================================
-\section*{4. Vendors}
-{\small\renewcommand{\arraystretch}{1.15}
+\section*{4. The three main vendors}
+{\footnotesize\renewcommand{\arraystretch}{1.1}
 \noindent\begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}p{2.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
 \hline
 \theadrow & \textbf{Voltomni} & \textbf{Robu.in} & \textbf{Zbotic} \\ \hline
@@ -94,8 +94,8 @@ Invoice & GST invoice & GST invoice & GST invoice \\ \hline
 The same pendulum base and arm (PLA, 20\% infill, 0.20~mm, one piece, GST included). ``Instant'' = uploaded to the
 vendor's own quote page on \qdate; ``published'' = worked out from the rates on the vendor's website.
 
-{\small\renewcommand{\arraystretch}{1.15}
-\noindent\begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}p{2.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{2.0cm}|>{\raggedleft\arraybackslash}p{1.3cm}|>{\raggedleft\arraybackslash}p{1.3cm}|}
+{\footnotesize\renewcommand{\arraystretch}{1.1}
+\noindent\begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}p{2.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{2.0cm}|>{\raggedleft\arraybackslash}p{1.5cm}|>{\raggedleft\arraybackslash}p{1.5cm}|}
 \hline
 \theadrow \textbf{Vendor} & \textbf{Company and standing} & \textbf{Price data} & \textbf{Base} & \textbf{Arm} \\ \hline
 Robu.in & Macfos Ltd, Pune; NSE-listed; India's largest robotics store; 192 reviews on the print service & instant & 356 & 95 \\ \hline
@@ -182,6 +182,12 @@ Mr Milav J Dabgar & Thakkar Darshan Jagdishbhai \\
 \includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{print3d/quote_robu_base.jpg}\\[0.4cm]
 \textbf{3. Voltomni} (voltomni.com/print, new pricing) -- Rs.~373\\[2pt]
 \includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{print3d/quote_voltomni_base.jpg}
+\end{center}
+
+\newpage
+\begin{center}
+\textbf{4. Fabrilox} (print.fabrilox.com) -- Rs.~484 + GST = Rs.~571\\[2pt]
+\includegraphics[width=0.75\linewidth,height=0.82\textheight,keepaspectratio]{print3d/quote_fabrilox_base.jpg}
 \end{center}
 
 \end{document}

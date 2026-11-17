@@ -20,14 +20,14 @@ def rate(v, mat):
     tot = 0.0
     for part in ("base", "arm"):
         p = Q[v][part][mat]
-        if p is None:
+        if p is None or isinstance(p, str):
             return None
         tot += p - (SETUP_GST if v == "Voltomni" else 0)
     return tot / (DESIGN_G["base"][mat] + DESIGN_G["arm"][mat])
 
 
-def disc(copies, v):            # published quantity breaks (same file): Voltomni and Zbotic; Robu lists none
-    if v == "Robu":
+def disc(copies, v):            # published quantity breaks (same file): Voltomni and Zbotic; the others list none
+    if v not in ("Voltomni", "Zbotic"):
         return 0.0
     return 0.20 if copies >= 50 else .15 if copies >= 25 else .10 if copies >= 10 else .05 if copies >= 5 else 0.0
 
@@ -49,7 +49,18 @@ LINES = [
     ("Darshan", "Pi mount and AprilTag plate holder", 40, 2, 2, "PLA", "estimate"),
     ("Darshan", "Mocap camera clamps", 25, 4, 1, "PLA", "estimate"),
 ]
-VENDORS = ["Voltomni", "Robu", "Zbotic"]
+VENDORS = ["Voltomni", "Robu", "Zbotic", "Fabrilox", "IamRapid", "Partwork"]
+EST = Q.get("_est", {})          # vendor -> list of "part.MAT" that are estimates from published rates
+
+
+def is_est(v, part, mat):
+    e = EST.get(v, [])
+    return e == "all" or f"{part}.{mat}" in e
+
+
+def cell(v, part, mat):
+    return ("$\\sim$" if is_est(v, part, mat) else "") + rs(Q[v][part][mat])
+
 TEAM = {"Amir": "Amir: humanoid legs", "Neel": "Neel: humanoid upper body", "Bhavin": "Bhavin: testbeds",
         "Darshan": "Darshan: drone and mocap"}
 
@@ -84,7 +95,7 @@ def main():
     for part, name in (("base", "Pendulum base, 66.6 cm\\textsuperscript{3}, 87$\\times$87$\\times$70 mm"),
                        ("arm", "Pendulum arm, 38.2 cm\\textsuperscript{3}, 74$\\times$28$\\times$28 mm")):
         for mat, lab in (("PLA", "PLA / PLA+"), ("PETG", "PETG")):
-            cells = " & ".join(rs(Q[v][part][mat]) for v in VENDORS)
+            cells = " & ".join(cell(v, part, mat) for v in VENDORS)
             out.append(f"{name} & {lab} & {cells} \\\\ \\hline")
     out.append("}")
     out.append("\\newcommand{\\raterows}{%")
@@ -122,7 +133,7 @@ def main():
     out.append(f"\\textbf{{All four projects}} & \\textbf{{{rs(tot_g)}}} & " + " & ".join(f"\\textbf{{{rs(grand[v])}}}" for v in VENDORS) + " \\\\ \\hline")
     out.append("}")
     for v in VENDORS:
-        key = {"Voltomni": "A", "Robu": "B", "Zbotic": "C"}[v]
+        key = {"Voltomni": "A", "Robu": "B", "Zbotic": "C", "Fabrilox": "D", "IamRapid": "E", "Partwork": "F"}[v]
         out.append(f"\\newcommand{{\\total{key}}}{{{rs(grand[v])}}}")
     out.append(f"\\newcommand{{\\totalgrams}}{{{tot_g / 1000:.1f}}}")
     (HERE / "tables.tex").write_text("\n".join(out) + "\n")
