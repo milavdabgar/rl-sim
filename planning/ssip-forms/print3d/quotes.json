@@ -1,0 +1,3 @@
+{"Voltomni": {"base": {"PLA": 636, "PETG": 709}, "arm": {"PLA": 300, "PETG": 326}},
+ "Robu":     {"base": {"PLA": 356, "PETG": 370}, "arm": {"PLA": 95, "PETG": 102}},
+ "Zbotic":   {"base": {"PLA": 236, "PETG": 207}, "arm": {"PLA": 92, "PETG": 85}}}

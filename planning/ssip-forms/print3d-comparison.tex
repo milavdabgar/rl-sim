@@ -1,0 +1,160 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{ssipform}
+\ssipdoctitle{SSIP 3D Printing -- Vendor Price Comparison (all four projects)}
+
+% 3D-printing price comparison for the four SSIP projects, Nov 2026.
+% Numbers: print3d/print_costs.py (reads print3d/quotes.json, writes print3d/tables.tex).
+% Screenshots: print3d/quote_*_base.jpg, taken 17/11/2026 from each vendor's instant-quote page.
+
+\input{print3d/tables.tex}
+\newcommand{\qdate}{17/11/2026}
+\newcommand{\pr}[2]{#1\newline\textbf{Rs.~#2}}
+
+\begin{document}
+
+\coverheader{3D Printing for the SSIP Projects: Vendor Price Comparison}{Humanoid (Amir, Neel), testbeds (Bhavin), drone and mocap (Darshan) \quad$\cdot$\quad Mentor: Mr Milav J Dabgar \quad$\cdot$\quad Quotes taken \qdate}
+
+\fieldgroup{Summary}
+\begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}p{4.2cm}|X|}
+\hline
+What we need & About \textbf{\totalgrams{} kg} of FDM prints (PLA+ structure, PETG gearboxes and guards) for all four projects, ordered in three batches. \\ \hline
+Budget & Rs.~45,000, the shared printing pool in Darshan's grant (final BOM, 30/10/2026). \\ \hline
+Estimated cost & Zbotic \textbf{Rs.~\totalC} \quad Robu \textbf{Rs.~\totalB} \quad Voltomni \textbf{Rs.~\totalA} (GST included, shipping free at these order sizes). \\ \hline
+Recommended & \textbf{Standard vendor: Robu.in} (Macfos Ltd, Pune), the largest Indian robotics store; instant quote, GST invoice, 35$\times$35$\times$35~cm printers. \newline
+\textbf{Low-cost vendor: Zbotic} (Moxie Supply Pvt Ltd, Pune), in-house Bambu Lab printers, sliced exact price, GST invoice. Lowest of the three, so the default for batches 2 and 3. \\ \hline
+Order plan & Batch 1 (fit test: one actuator set, bearing-seat and insert coupons, one pendulum set) from \emph{both} vendors, Rs.~1,000--1,500 each: compare fit and finish, then order batches 2 and 3 from the better one. \\ \hline
+\end{tabularx}
+
+\vspace{0.2cm}
+\fnote{Voltomni was checked as asked. Its live pricing (material + Rs.~40/h machine time, 35\% margin, Rs.~99 setup per file) is the highest of the three for this order, about 3$\times$ Zbotic, and above the Rs.~45,000 budget.}
+
+% =========================================================
+\section*{1. What we print}
+{\small\renewcommand{\arraystretch}{1.15}
+\noindent\begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}X|>{\centering\arraybackslash}p{1.0cm}|>{\raggedleft\arraybackslash}p{1.2cm}|>{\raggedleft\arraybackslash}p{1.3cm}|>{\centering\arraybackslash}p{1.0cm}|>{\raggedright\arraybackslash}p{2.9cm}|}
+\hline
+\theadrow \textbf{Part / set} & \textbf{Qty} & \textbf{g each} & \textbf{g total} & \textbf{Mat.} & \textbf{Basis} \\ \hline
+\partrows
+\end{tabularx}}
+
+\vspace{0.1cm}
+\fnote{Grams: 0.20~mm layers, 4 walls, 20\% infill (40\% for gearbox parts), 8\% waste. ``Measured'' rows come from our STL files (D8108 actuator from \texttt{planning/desi-biped/cad}, pendulum from the open-source rotary-pendulum repo); the rest are estimates from the handbook (ch.~5--11) and include re-prints after the first fit check.}
+
+% =========================================================
+\section*{2. Same file, three vendors}
+The same part was uploaded to each vendor's own instant-quote page on \qdate{} (0.20~mm standard quality, 20\% infill, black, one piece, GST included). Screenshots are on the last pages.
+
+{\small\renewcommand{\arraystretch}{1.15}
+\noindent\begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{1.9cm}|>{\raggedleft\arraybackslash}p{2.0cm}|>{\raggedleft\arraybackslash}p{2.0cm}|>{\raggedleft\arraybackslash}p{2.0cm}|}
+\hline
+\theadrow \textbf{Test part} & \textbf{Material} & \textbf{Voltomni} & \textbf{Robu.in} & \textbf{Zbotic} \\ \hline
+\quoterows
+\end{tabularx}}
+
+\vspace{0.2cm}
+Rupees per gram of our estimate (both test parts together; Voltomni without its Rs.~99 setup fee, which is added per file below):
+
+{\small\renewcommand{\arraystretch}{1.15}
+\noindent\begin{tabularx}{\linewidth}{|X|>{\raggedleft\arraybackslash}p{2.0cm}|>{\raggedleft\arraybackslash}p{2.0cm}|>{\raggedleft\arraybackslash}p{2.0cm}|}
+\hline
+\theadrow \textbf{Rs.\ per gram (GST incl.)} & \textbf{Voltomni} & \textbf{Robu.in} & \textbf{Zbotic} \\ \hline
+\raterows
+\end{tabularx}}
+
+% =========================================================
+\section*{3. Whole order, per project}
+{\small\renewcommand{\arraystretch}{1.15}
+\noindent\begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}X|>{\raggedleft\arraybackslash}p{1.6cm}|>{\raggedleft\arraybackslash}p{2.0cm}|>{\raggedleft\arraybackslash}p{2.0cm}|>{\raggedleft\arraybackslash}p{2.0cm}|}
+\hline
+\theadrow \textbf{Project} & \textbf{Grams} & \textbf{Voltomni} & \textbf{Robu.in} & \textbf{Zbotic} \\ \hline
+\costrows
+\end{tabularx}}
+
+\vspace{0.1cm}
+\fnote{Rs., GST included. Each vendor's rate from section~2 times the grams; Voltomni and Zbotic quantity breaks applied per file (5+ copies 5\%, 10+ 10\%); Voltomni setup fee Rs.~117 (with GST) per distinct file. Shipping is free at these order sizes (Robu and Zbotic above Rs.~999, Voltomni above Rs.~2,999). These are estimates: the real price comes from uploading each final file, and the invoice amount goes into Form 2.}
+
+% =========================================================
+\section*{4. Vendors}
+{\small\renewcommand{\arraystretch}{1.15}
+\noindent\begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}p{2.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+\hline
+\theadrow & \textbf{Voltomni} & \textbf{Robu.in} & \textbf{Zbotic} \\ \hline
+Company & Voltomni, Gujarat (GSTIN 24BJPPM1261G1Z9) & Macfos Ltd, Pune (Robu.in) & Moxie Supply Pvt Ltd, Pune \\ \hline
+Quote & Instant, in the browser; human review before printing & Instant, after upload (4-step form) & Instant, sliced exact price \\ \hline
+Materials (FDM) & PLA+, PETG, ABS, ASA, TPU, PETG-CF, PA12-CF & PLA, PETG, ABS, ASA, TPU, PA-CF & PLA, PLA Pro, PETG, ABS, TPU, PLA-CF \\ \hline
+Max part size & 340$\times$320$\times$320 mm & 350$\times$350$\times$350 mm & 250$\times$210$\times$250 mm (our largest part is $\sim$200 mm) \\ \hline
+Pricing & Material + Rs.~40/h + 35\% + Rs.~99 per file & Not published; quote per file & PLA Rs.~1.32/cm\textsuperscript{3}, PETG Rs.~0.75/cm\textsuperscript{3}, + Rs.~30/h machine \\ \hline
+Quantity breaks & 5+ 5\%, 10+ 10\%, 25+ 15\%, 50+ 20\% & Bulk orders by e-mail & 5+ 5\%, 10+ 10\%, 25+ 15\%, 50+ 20\% \\ \hline
+Delivery & Tracked, pan-India; free over Rs.~2,999 & ``From 1 business day'' lead time; free over Rs.~999 & Dispatch in days, quote said 7--8 days to us; free over Rs.~999 \\ \hline
+Invoice & GST invoice & GST invoice & GST invoice \\ \hline
+\end{tabularx}}
+
+% =========================================================
+\newpage
+\formheader{FORM-01}{\guj{ખરીદીની પરવાનગી}}{Purchase permission, with price comparison (draft, estimates)}
+
+\begin{flushright}
+\guj{તા.} \fillinw{2.5cm}
+\end{flushright}
+
+\guj{પ્રતિ,}\\
+\guj{મેન્ટોર સાહેબશ્રી.}
+
+\vspace{0.1cm}
+\begin{center}
+\guj{\bfseries વિષય : SSIP માં અપ્રુવ POC નંબર} \fillinw{3.2cm} \guj{\bfseries માટે ખરીદીની પરવાનગી આપવા બાબત}
+\end{center}
+
+\guj{માનનીય સાહેબશ્રી,}
+
+\guj{મારે મારા પ્રોજેક્ટ નું કામ કરવા નીચે મુજબની વસ્તુની ખરીદી કરવાની જરૂરી છે તો મંજૂરી આપવા વિનંતી. વસ્તુના ભાવ સરખામણી નીચે મુજબ છે અને ભાવના સ્ક્રિનશોટ આ સાથે જોડેલ છે.}
+
+\vspace{0.2cm}
+\noindent\guj{\bfseries પ્રોજેક્ટ એપ્લીકેશન નંબર :} GPP/ICT/2026-27/02\\
+\guj{\bfseries પ્રોજેક્ટ ટાઈટલ:} Aerial Motion-Capture and Multi-Robot Coordination for Humanoid Imitation Learning (shared 3D-printing pool for the four SSIP projects)
+
+\vspace{0.2cm}
+{\small\renewcommand{\arraystretch}{1.15}
+\noindent\begin{tabularx}{\linewidth}{|>{\centering\arraybackslash}p{0.45cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{2.0cm}|>{\raggedright\arraybackslash}p{2.0cm}|>{\raggedright\arraybackslash}p{2.0cm}|>{\raggedright\arraybackslash}p{2.1cm}|>{\raggedright\arraybackslash}p{2.1cm}|}
+\hline
+\theadrow & \multicolumn{4}{c|}{\guj{\bfseries વિદ્યાર્થીએ ભરવું}} & \guj{\bfseries મેન્ટરએ ભરવું} & \guj{\bfseries મેન્ટરએ ભરવું} \\
+\hline
+\theadrow & \textbf{\guj{વસ્તુ} / Item} & \guj{\bfseries ભાવ 1} & \guj{\bfseries ભાવ 2} & \guj{\bfseries ભાવ 3} & \guj{\bfseries મેન્ટર દ્વારા અપ્રુવ કરેલ ભાવ} & \guj{\bfseries જરૂરી નોંધ} \\
+\hline
+1 & 3D printing (FDM, PLA+/PETG), test part: pendulum base, 1 pc, 20\% infill & \pr{Zbotic}{236} & \pr{Robu.in}{356} & \pr{Voltomni}{636} & & Same file on all three; screenshots attached \\
+\hline
+2 & 3D printing, all four projects, $\sim$\totalgrams{} kg in three batches (estimate, section~3) & \pr{Zbotic}{\totalC} & \pr{Robu.in}{\totalB} & \pr{Voltomni}{\totalA} & & Batch 1 from Zbotic and Robu, then the better one \\
+\hline
+3 & & & & & & \\ \hline
+4 & & & & & & \\ \hline
+5 & & & & & & \\ \hline
+\multicolumn{5}{|r|}{\textbf{Total (incl. GST and shipping)}} & & \\
+\hline
+\end{tabularx}
+}
+
+\vspace{0.1cm}
+\fnote{Prices GST included, sorted from lowest (\guj{ભાવ 1}) to highest. Row 2 is an estimate from the instant quotes; the approved amount and the invoices are filled in after each batch.}
+
+\vspace{0.6cm}
+\noindent\begin{tabularx}{\linewidth}{@{}X r@{}}
+\guj{\bfseries મેન્ટોર નામ અને સહી} & \guj{\bfseries ટીમ લીડર નામ અને સહી.} \\[1.1cm]
+Mr Milav J Dabgar & Thakkar Darshan Jagdishbhai \\
+\end{tabularx}
+
+% =========================================================
+\newpage
+\section*{Price screenshots, \qdate: the same pendulum base on each vendor's quote page}
+\begin{center}
+\textbf{1. Zbotic} (zbotic.in/3d-print-order) -- Rs.~236\\[2pt]
+\includegraphics[width=0.82\linewidth,height=0.8\textheight,keepaspectratio]{print3d/quote_zbotic_base.jpg}
+\end{center}
+\newpage
+\begin{center}
+\textbf{2. Robu.in} (robu.in, Robu Online FDM 3D Printing Service) -- Rs.~356\\[2pt]
+\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{print3d/quote_robu_base.jpg}\\[0.4cm]
+\textbf{3. Voltomni} (voltomni.com/print) -- Rs.~636\\[2pt]
+\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{print3d/quote_voltomni_base.jpg}
+\end{center}
+
+\end{document}
