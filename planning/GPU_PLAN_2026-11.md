@@ -408,3 +408,22 @@ Owner direction 2026-11-07: no new humanoid/biped training; rl-sim focuses on th
   clean grasps on varied scenes. Diffusion on DR data is the most seed-stable recipe (87/88 and 87/90 over two seeds;
   ACT 86/48/83).
 - Queue: C419 (to ~12:00), C420, C421, C422 (~22:00), then DIFV2000G (~9 h). ~1 day; refill after C419-C422 report.
+
+## 2026-11-18 (Wed) 01:30 review
+
+- Health: two Xid 13 (graphics exception) on 17 Nov, 13:51 (C421) and 15:36 (DIFV2000G + C421). The 14:00 gate slipped
+  in while C421 was restarting, so both lanes shared the GPU again. New gate experiments/campaign/wait_humanoid_idle.sh
+  (no train_custom.py AND no undone curriculum row, checked twice 10 min apart). DIFV2000G died at 47k/300k steps
+  (cuDNN error); re-queued as DIFV2000H behind the new gate. GPU idle 18:30-01:00 (queues empty).
+- C420 never trained: my row carried WARM=C398 (copied from C416's row) as well as WARM=C416. Fixed; re-run from 01:00,
+  warm start confirmed from C416.
+- Humanoid verdicts (sheets checked; H2 = eval_falls --heading-hold 1, 256 envs x 25 s, training commands):
+  | run | open loop (auto_eval) | H2 falls / heading err | verdict |
+  | C419 run to 1.6 m/s | 0.88 m/s at 1.2 cmd, -134 deg | 27.2% / 1.0 | reject |
+  | C421 C417 + yaw weight 3 | 0.99 m/s, +106 deg, 0.0% | **0.0% / 1.1** | **new jog best** (C414: 0.4% / 0.9) |
+  | C417 C414 jog polish + turn fix | 1.17 m/s, +79 deg, 0.4% | 0.8% / 0.9 | reject (worse than C414) |
+  | C422 legs-only, yaw 1.5, lin-vel 3 | 0.28 m/s, -153 deg | 0.4% / 3.3 | reject (speed under 0.3) |
+  | C400 legs-only (eval only) | 0.354 m/s, -31 deg | 1.2% / 2.7 (K=0: 51.6 deg) | stays legs-only best |
+  Every policy wanders without the hold and holds 1-3 deg with it; the H2 eval is the gate that matters. Stop
+  training for open-loop heading on legs-only (C418, C422 both lost speed).
+- Queued C423: run with a smaller step, C421 + commands to 1.4 m/s (WARM=C421, 6k).

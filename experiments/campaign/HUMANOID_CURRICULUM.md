@@ -5752,3 +5752,14 @@ from 5900). auto_eval vx=0.4 open loop: speed 0.372, tilt_rms 4.5, clearance 4.5
 (C398 -90), det falls 1.6% (C398 0.0%). Sheet: upright, same facing in all 12 frames, alternating steps. Heading and speed
 pass; falls 1.6 points worse, so C398 stays the walk/turn/carry candidate. First policy that walks straight without H2.
 Next: C420 = C416 + 6k (WARM=C416) to bring falls down; a turn-rate check at 0.3 rad/s is still to do.
+
+### C417-C422 verdicts (2026-11-18)
+H2 = eval_falls.py --heading-hold 1, 256 envs x 25 s over the training commands.
+- **C421 (C417 + yaw-rate weight 3): new jog best.** Open loop at vx 1.2: 0.99 m/s, drift +106 deg, 0% falls. With H2:
+  **0/256 falls, 1.1 deg** (C414: 0.4%, 0.9). Sheet: upright jog, alternating steps; turns from profile to front open loop.
+- C417 (C414 + 12k, turn fix): 1.17 m/s open loop, H2 0.8% / 0.9 deg. Reject (C414 0.4%).
+- C419 (run, commands to 1.6 m/s): 0.88 m/s at a 1.2 command, -134 deg, H2 27% falls. Reject.
+- C418 (legs-only, yaw weight 2) stood still; C422 (yaw 1.5, lin-vel 3) 0.28 m/s, -153 deg open loop, H2 0.4% / 3.3 deg.
+  Reject. C400 + H2: 1.2% / 2.7 deg (51.6 deg without), so the hold already fixes legs-only heading; C400 stays.
+- C420 (C416 polish) did not train on 17 Nov (row had two WARM keys); re-run from 18 Nov 01:00.
+- Queued C423 = C421 + commands to 1.4 m/s.
