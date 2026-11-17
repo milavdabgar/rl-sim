@@ -1,0 +1,16 @@
+- env.events.add_base_mass.params.mass_distribution_params=[-1.0,2.0]
+- agent.run_name=C420
+- env.rewards.feet_too_close.weight=-20.0
+- env.rewards.feet_too_close.params.min_dist=0.14
+- env.rewards.feet_air_time.weight=4.0
+- env.rewards.feet_air_time.params.threshold=0.6
+- env.events.push_robot.params.velocity_range.x=[-0.75,0.75]
+- env.events.push_robot.params.velocity_range.y=[-0.75,0.75]
+- env.actions.joint_pos.max_delay_substeps=6
+- env.events.scale_effort.params.scale_range=[0.7,1.0]
+- env.events.physics_material.params.static_friction_range=[0.3,1.3]
+- env.events.physics_material.params.dynamic_friction_range=[0.3,1.3]
+- env.rewards.track_lin_vel_xy_exp.weight=3.0
+- env.commands.base_velocity.ranges.ang_vel_z=[-0.5,0.5]
+- env.rewards.track_ang_vel_z_exp.weight=2.0
+- env.rewards.track_ang_vel_z_exp.params.std=0.25
