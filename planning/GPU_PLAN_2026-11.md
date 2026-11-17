@@ -395,3 +395,16 @@ Owner direction 2026-11-07: no new humanoid/biped training; rl-sim focuses on th
   ACTV1000S3 83/83/91/94: training on physics DR does not help; SOV2000P/ACTV2000P dropped. 2000 DR demos: 87/58/88
   under DR (seeds 2/3/4), nominal 91/82/91: no better than 1000. Wide-DR seed 2: 76/60/84. SO-101 sim has plateaued
   at ~85-88% under DR; the big lever now is real demos.
+
+## 2026-11-17 (Tue) review
+
+- Health: no Xid since the 15 Nov reboot; 466 GB free. C419 was stale-killed at 02:15 (3600/12000) and resumed; now
+  ~6230/12000.
+- **Lane contention found**: C419 iteration time 1.6 s alone vs 12-15 s while a diffusion run shares the GPU (7x
+  slower; ~2-3x with ACT). The three watchdog kills (C417 04:30, C418 17:25, C419 02:15) all fell in such stretches.
+  Killed DIFV2000 (1.75 h in) and re-queued it as DIFV2000G, gated: it waits until no train_custom.py is running.
+  C419 back to 1.59 s/iter at once. Rule from now: heavy testbed jobs do not share the GPU with humanoid training.
+- SO-101: DIFV1000S2 (diffusion, DR data, seed 3) 87 / 86 / 86 / 90 (visual / v+p / physics / nominal), clip checked:
+  clean grasps on varied scenes. Diffusion on DR data is the most seed-stable recipe (87/88 and 87/90 over two seeds;
+  ACT 86/48/83).
+- Queue: C419 (to ~12:00), C420, C421, C422 (~22:00), then DIFV2000G (~9 h). ~1 day; refill after C419-C422 report.
