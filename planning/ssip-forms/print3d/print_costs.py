@@ -12,7 +12,7 @@ import json, math, pathlib
 HERE = pathlib.Path(__file__).parent
 Q = json.loads((HERE / "quotes.json").read_text())
 DESIGN_G = {"base": {"PLA": 89.2, "PETG": 91.4}, "arm": {"PLA": 31.2, "PETG": 31.9}}
-SETUP_GST = 99 * 1.18          # Voltomni setup fee per file (job), with GST
+SETUP_GST = 29 * 1.18          # Voltomni setup fee per file (job), with GST; Rs 29 from 17 Nov 2026 14:45 (was Rs 99)
 
 
 def rate(v, mat):
