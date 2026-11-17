@@ -427,3 +427,16 @@ Owner direction 2026-11-07: no new humanoid/biped training; rl-sim focuses on th
   Every policy wanders without the hold and holds 1-3 deg with it; the H2 eval is the gate that matters. Stop
   training for open-loop heading on legs-only (C418, C422 both lost speed).
 - Queued C423: run with a smaller step, C421 + commands to 1.4 m/s (WARM=C421, 6k).
+
+## 2026-11-18 01:15 correction and queue
+
+- C421 video with H2 (desi_C421_vx1.2_h2.mp4, sheet C421_vx1.2_h2.jpg, close strip at 5 fps) watched: upright, same facing
+  for 16 s, 1.07 m/s, flight 21%, alternating steps, but crouched (deep knee bend, trailing toe pitched up) and tilt RMS
+  7.6 deg vs C414 5.3. H2 falls 0/256 vs C414 1/257 is within noise. **Verdict revised: C414 and C421 are equal jog
+  candidates**, not "C421 new best". Handbook ch. 4 (EN+GU) says the same.
+- Queue (humanoid lane, ~19 h): C420 (running from 01:00), C423 (run to 1.4), C424 (C421 + upright weight -3, for the
+  lean/crouch), C425 (C400 legs-only polish), C426 (C424 seed 2), C427 (C421 + 12k). Then the testbed lane (~20 h):
+  DIFV2000H, DIFV2000H2.
+- New experiments/campaign/defer_until_humanoid_idle.sh: a testbed row that must not share the GPU re-queues itself
+  (row kept in deferred/NAME.tsv) and exits 3 while the humanoid lane is busy, instead of waiting inside
+  testbed_fill.sh's 24 h timeout (DIFV2000H would have waited ~19 h, then been killed partway through a 10 h run).

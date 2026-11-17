@@ -5755,7 +5755,7 @@ Next: C420 = C416 + 6k (WARM=C416) to bring falls down; a turn-rate check at 0.3
 
 ### C417-C422 verdicts (2026-11-18)
 H2 = eval_falls.py --heading-hold 1, 256 envs x 25 s over the training commands.
-- **C421 (C417 + yaw-rate weight 3): new jog best.** Open loop at vx 1.2: 0.99 m/s, drift +106 deg, 0% falls. With H2:
+- **C421 (C417 + yaw-rate weight 3): jog candidate, equal to C414 (video: more crouched, tilt 7.6 vs 5.3 deg).** Open loop at vx 1.2: 0.99 m/s, drift +106 deg, 0% falls. With H2:
   **0/256 falls, 1.1 deg** (C414: 0.4%, 0.9). Sheet: upright jog, alternating steps; turns from profile to front open loop.
 - C417 (C414 + 12k, turn fix): 1.17 m/s open loop, H2 0.8% / 0.9 deg. Reject (C414 0.4%).
 - C419 (run, commands to 1.6 m/s): 0.88 m/s at a 1.2 command, -134 deg, H2 27% falls. Reject.
