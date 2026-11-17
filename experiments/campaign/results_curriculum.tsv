@@ -412,3 +412,4 @@ C418	bhl_register	Velocity-DesiLite-Biped-8108DRYaw-v0	8192	63	8000	[-1.0,4.0]	1
 C418	bhl_register	Velocity-DesiLite-Biped-8108DRYaw-v0	8192	63	8000	[-1.0,4.0]	1	5538	35.86	0.0511	-0.0699
 C419	bhl_register	Velocity-DesiLite-Humanoid-8108S-PushDRYawCarry-v0	8192	64	12000	[-1.0,2.0]	137	26255	21.61	0.4117	-0.5100
 C419	bhl_register	Velocity-DesiLite-Humanoid-8108S-PushDRYawCarry-v0	8192	64	12000	[-1.0,2.0]	124	25861	17.11	0.4440	-0.4869
+C419	bhl_register	Velocity-DesiLite-Humanoid-8108S-PushDRYawCarry-v0	8192	64	12000	[-1.0,2.0]	1	8642	17.73	0.4470	-0.5141
