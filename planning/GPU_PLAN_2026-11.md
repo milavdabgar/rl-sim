@@ -440,3 +440,16 @@ Owner direction 2026-11-07: no new humanoid/biped training; rl-sim focuses on th
 - New experiments/campaign/defer_until_humanoid_idle.sh: a testbed row that must not share the GPU re-queues itself
   (row kept in deferred/NAME.tsv) and exits 3 while the humanoid lane is busy, instead of waiting inside
   testbed_fill.sh's 24 h timeout (DIFV2000H would have waited ~19 h, then been killed partway through a 10 h run).
+
+## 2026-11-18 (Wed) 09:15 check-in
+
+- Health: C420, C423, C424 trained cleanly (2.6 h each); C425 running since 08:51 (GPU 78%, 54 C). Disk 75%.
+  DIFV2000H/H2 are deferring every 15 min as designed (humanoid lane busy).
+- Humanoid verdicts (H2 = eval_falls --heading-hold 1, 256 envs x 25 s; hold videos watched, C424 also from the side):
+  | run | open loop | H2 falls / heading err | hold video | verdict |
+  | C420 C416 + 6k | 0.36 m/s, -81 deg, 1.2% | 0.4% / 0.9 | upright walk, 0.36 m/s | reject (C398 stays walk/turn/carry best) |
+  | C423 C421 + cmd to 1.4 | 1.20 m/s, -41 deg, 1.9% | 1.2% / 1.1 | 1.28 m/s at 1.4 cmd, upright, flight 0.34 | **new fastest** (C419: 27% falls) |
+  | C424 C421 + upright -3 | 0.76 m/s, +133 deg, 0.4% | **0.0% / 1.0** | 1.22 m/s at 1.2 cmd, torso visibly straighter than C421, tilt 5.9 vs 7.6 | **new jog best** (replaces C414/C421) |
+  Still knee-bent with the trailing toe pitched up in C424; better posture, not a finished gait.
+- Queue: C427 now warms from C424 (was C421). Added C428 (C423 polish), C429 (C424 posture + cmd to 1.4 m/s),
+  C430 (legs-only C400 + upright -3). Humanoid lane to about Fri 01:30, then DIFV2000H/H2 to about Fri 22:00.
