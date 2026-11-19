@@ -2,16 +2,21 @@
 
 Reinforcement-learning-for-robotics sandbox: simulating locomotion, balancing,
 and control tasks (MuJoCo/PyBullet, later Gazebo), trained with PPO/SAC on the
-local AMD GPU.
+local AMD GPU, with GPU-parallel Isaac Lab work on the local NVIDIA GPU.
 
 ## Hardware
 
-- CPU: AMD Ryzen 5 3600X, 6 cores / 12 threads. Physics stepping (MuJoCo/
+- CPU: AMD Ryzen 9 9950X3D, 16 cores / 32 threads. Physics stepping (MuJoCo/
   PyBullet) is CPU-bound — vectorize across cores for throughput, this is
   expected and not a limitation.
-- GPU: AMD Radeon AI PRO R9700 (gfx1201, RDNA4), 32GB VRAM. No NVIDIA GPU
-  exists on this machine — Isaac Sim/Isaac Lab are not an option (CUDA-only).
-- ROCm 7.1, installed system-wide via apt.
+- GPU 1: AMD Radeon AI PRO R9700 (gfx1201, RDNA4), 32GB VRAM, ROCm 7.1
+  installed system-wide via apt. Used for PyTorch training in `venv` (setup
+  below).
+- GPU 2: NVIDIA GeForce RTX 5080, 16GB VRAM (added ~Sept 2026). The CUDA GPU
+  for Isaac Sim/Isaac Lab (GPU-parallel simulation) and LeRobot work, in the
+  `venv-isaac*` / `venv-lerobot` environments - see
+  `experiments/campaign/HANDOFF.md` and `planning/GPU_PLAN_2026-11.md`.
+  Everything below in "Environment setup" is the AMD/ROCm `venv` only.
 
 ## Environment setup
 
