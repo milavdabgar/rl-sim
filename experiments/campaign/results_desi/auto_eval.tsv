@@ -175,3 +175,4 @@ C427	Velocity-DesiLite-Humanoid-8108S-PushDRYawCarry-v0	vx=1.2	speed=0.471 tilt_
 C428	Velocity-DesiLite-Humanoid-8108S-PushDRYawCarry-v0	vx=1.2	speed=1.082 tilt_rms=5.9 hip_range=[0.452, 0.484] clearance_cm=10.4 flight=0.229 step_hz=4.93 stance_w=0.162 yaw_drift_deg=-48 fwd=1.03 det_fall_rate=0.004
 C429	Velocity-DesiLite-Humanoid-8108S-PushDRYawCarry-v0	vx=1.2	speed=1.269 tilt_rms=6.7 hip_range=[0.449, 0.493] clearance_cm=11.1 flight=0.329 step_hz=4.71 stance_w=0.172 yaw_drift_deg=3 fwd=1.24 det_fall_rate=0.012
 C430	Velocity-DesiLite-Biped-8108DRYaw-v0	vx=0.4	speed=0.32 tilt_rms=6.7 hip_range=[0.452, 0.501] clearance_cm=6.2 flight=0.0 step_hz=2.71 stance_w=0.15 yaw_drift_deg=-45 fwd=0.30 det_fall_rate=0.008
+C431	Velocity-DesiLite-Biped-8108DRYaw-v0	vx=0.4	speed=0.337 tilt_rms=3.5 hip_range=[0.454, 0.492] clearance_cm=6.0 flight=0.0 step_hz=2.93 stance_w=0.124 yaw_drift_deg=60 fwd=0.29 det_fall_rate=0.004
