@@ -453,3 +453,20 @@ Owner direction 2026-11-07: no new humanoid/biped training; rl-sim focuses on th
   Still knee-bent with the trailing toe pitched up in C424; better posture, not a finished gait.
 - Queue: C427 now warms from C424 (was C421). Added C428 (C423 polish), C429 (C424 posture + cmd to 1.4 m/s),
   C430 (legs-only C400 + upright -3). Humanoid lane to about Fri 01:30, then DIFV2000H/H2 to about Fri 22:00.
+
+## 2026-11-19 (Thu) 09:15 check-in
+
+- Health: C425-C430 all trained cleanly (humanoid lane done 01:18). DIFV2000H2 started 01:30 once the lane was idle
+  (defer script worked), 94% at 09:30, ends about 10:10. No Xid since 17 Nov. Disk 76%.
+- Humanoid verdicts (H2 = eval_falls --heading-hold 1, 256 envs x 25 s; hold videos watched from two angles):
+  | run | H2 falls / heading err | hold video (speed, tilt) | verdict |
+  | C426 C424 recipe, seed 2 | 0.0% / 1.1 | 1.24 m/s, 5.9 deg, upright jog | recipe reproduces; equal to C424 |
+  | C427 C424 + 12k | 0.0% / 1.0 | 1.19 m/s, 7.7 deg | reject (leans more; longer training no gain) |
+  | C428 C423 + 6k | 0.8% / 1.2 | 1.16 m/s at 1.4 cmd | reject (slower than the C424 jog) |
+  | C429 C424 posture + cmd 1.4 | 1.6% / 1.1 | 1.25 m/s, 8.4 deg, visible forward lean | reject |
+  | C425 C400 legs-only + 6k | **0.4% / 3.3** | 0.38 m/s, 3.5 deg, upright steps | **new legs-only best** (C400: 1.2%) |
+  | C430 C400 + upright -3 | 1.9% / 4.0 | 0.43 m/s | reject |
+  Bests: C398 walk/turn/carry, C424 (= C426) jog 1.22 m/s, C423 run 1.28 m/s, C425 legs-only.
+- Queue: C431 (C425 polish), C432 (C398 + upright -3), C433 (C423 + upright -2), C434 (legs-only to 0.8 m/s),
+  C435 (C424 to 1.3 m/s), C436 (C423 seed 2). Appended automatically when DIFV2000H2 exits, so the lanes do not
+  overlap; then DIFV2000H. About 25 h queued, to about Fri 11:00.
