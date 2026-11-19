@@ -470,3 +470,10 @@ Owner direction 2026-11-07: no new humanoid/biped training; rl-sim focuses on th
 - Queue: C431 (C425 polish), C432 (C398 + upright -3), C433 (C423 + upright -2), C434 (legs-only to 0.8 m/s),
   C435 (C424 to 1.3 m/s), C436 (C423 seed 2). Appended automatically when DIFV2000H2 exits, so the lanes do not
   overlap; then DIFV2000H. About 25 h queued, to about Fri 11:00.
+
+## 2026-11-19 (Thu) 13:15 progress
+- DIFV2000H2 (diffusion, 2000 visual-DR demos, seed 3) finished 10:18: visual DR 92, visual+physics 84, physics 91,
+  nominal 91. Visual-DR clip watched: different arm colours, floors and lighting; reaches, grasps the red cube, drops it
+  in the box. **New SO-101 best under visual DR** (ACTV1000 86, earlier diffusion 87-88). DIFV2000H (seed 2) runs after
+  the humanoid rows, to check it is not a lucky seed.
+- C431 done (open loop 0.34 m/s, 0.4% falls; H2 and video at the next check-in). C432 training since 12:07.
